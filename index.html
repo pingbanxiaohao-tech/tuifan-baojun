@@ -654,32 +654,35 @@ const bt=(id,dn,up)=>{const b=$(id);b.addEventListener('touchstart',e=>{e.preven
 /* 陀螺仪瞄准：点「陀螺仪」按钮开关，转动手机带动视角，触屏拖动仍可同时用。
    用设备方向四元数的增量转角叠加到 yaw/pitch，不锁死视角、不需要校准。 */
 let gyroOn=false,gyroPrevQ=null,gyroEvents=0,gyroBaseQ=null,gyroBaseYaw=0,gyroBasePitch=0;
-let gyroInvert=false;try{gyroInvert=localStorage.tyrant_gyro_invert==='1'}catch(e){}
+let gyroInvert=false,gyroInvertYaw=false,gyroInvertPitch=false;
+try{gyroInvert=localStorage.tyrant_gyro_invert==='1';gyroInvertYaw=localStorage.tyrant_gyro_invert_yaw==='1';gyroInvertPitch=localStorage.tyrant_gyro_invert_pitch==='1'}catch(e){}
 let gyroSens=1;try{gyroSens=Math.max(.2,Math.min(3,parseFloat(localStorage.tyrant_gyro_sens)||1))}catch(e){}
 function gyroQuat(e){const a=(e.alpha||0)*Math.PI/180,b=(e.beta||0)*Math.PI/180,g=(e.gamma||0)*Math.PI/180,orient=((screen.orientation&&screen.orientation.angle)||window.orientation||0)*Math.PI/180;
  const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(b,a,-g,'YXZ'));
  q.multiply(new THREE.Quaternion(-Math.sqrt(.5),0,0,Math.sqrt(.5)));
  q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),-orient));return q}
-function onGyro(e){if(!gyroOn||e.alpha==null||!playing)return;gyroEvents++;const q=gyroQuat(e);
- /* 用完整四元数增量旋转相机，而不是拆欧拉角增量：
-    横屏时欧拉角的 x/y 会互相串扰，导致方向反转和漂移 */
- if(!gyroBaseQ){gyroBaseQ=q.clone();gyroBaseYaw=P.yaw;gyroBasePitch=P.pitch;return}
- const dq=q.clone().multiply(gyroBaseQ.clone().inverse());
- const cam0=new THREE.Quaternion().setFromEuler(new THREE.Euler(gyroBasePitch,gyroBaseYaw,0,'YXZ'));
- const camQ=dq.multiply(cam0);
- const eu=new THREE.Euler().setFromQuaternion(camQ,'YXZ');
- let dy=wrap(eu.y-gyroBaseYaw),dp=eu.x-gyroBasePitch;
- dy*=gyroSens;dp*=gyroSens;
- if(gyroInvert){dy=-dy;dp=-dp}
- /* 触屏拖动改过视角后，以当前视角为新基准，避免跳回 */
- if(Math.abs(wrap(P.yaw-(gyroBaseYaw+dy)))>.6||Math.abs(P.pitch-(gyroBasePitch+dp))>.6){
-  gyroBaseQ=q.clone();gyroBaseYaw=P.yaw;gyroBasePitch=P.pitch;return}
- P.yaw=gyroBaseYaw+dy;
- P.pitch=Math.max(-1.4,Math.min(1.4,gyroBasePitch+dp))}
+let gyroPrevAlpha=null,gyroPrevGamma=null;
+function onGyro(e){if(!gyroOn||e.alpha==null||!playing)return;gyroEvents++;
+ /* 横屏原始轴增量：alpha 是左右转头，gamma 是上下俯仰，两轴完全独立。
+    之前用四元数增量再拆欧拉角，横屏时滚转分量会串进 yaw/pitch，
+    视角只能沿左上-右下对角线动。增量叠加也保证触屏拖动不被覆盖。 */
+ if(gyroPrevAlpha==null){gyroPrevAlpha=e.alpha;gyroPrevGamma=e.gamma||0;return}
+ const orient=(screen.orientation&&screen.orientation.angle)||window.orientation||0;
+ const landscapeFlip=(orient===270||orient===-90)?-1:1;
+ const dAlpha=wrap((e.alpha-gyroPrevAlpha)*Math.PI/180);
+ const dGamma=wrap(((e.gamma||0)-gyroPrevGamma)*Math.PI/180);
+ gyroPrevAlpha=e.alpha;gyroPrevGamma=e.gamma||0;
+ const clamp=v=>Math.max(-.35,Math.min(.35,v));
+ let dy=clamp(dAlpha)*gyroSens;
+ let dp=-clamp(dGamma)*gyroSens*landscapeFlip;
+ if(gyroInvert||gyroInvertYaw)dy=-dy;
+ if(gyroInvert||gyroInvertPitch)dp=-dp;
+ P.yaw+=dy;
+ P.pitch=Math.max(-1.4,Math.min(1.4,P.pitch+dp))}
 async function toggleGyro(){const btn=$('bgyro');
- if(gyroOn){gyroOn=false;gyroPrevQ=null;gyroBaseQ=null;removeEventListener('deviceorientation',onGyro);if(btn){btn.style.background='';btn.style.color=''}hintMsg('陀螺仪已关闭');return}
+ if(gyroOn){gyroOn=false;gyroPrevQ=null;gyroPrevAlpha=null;gyroPrevGamma=null;gyroPrevQ=null;gyroPrevAlpha=null;gyroPrevGamma=null;removeEventListener('deviceorientation',onGyro);if(btn){btn.style.background='';btn.style.color=''}hintMsg('陀螺仪已关闭');return}
  try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted'){hintMsg('陀螺仪权限被拒绝，请在浏览器设置里允许传感器');return}}}catch(err){hintMsg('陀螺仪开启失败：'+err.message);return}
- gyroOn=true;gyroPrevQ=null;gyroBaseQ=null;gyroEvents=0;addEventListener('deviceorientation',onGyro);
+ gyroOn=true;gyroPrevQ=null;gyroPrevAlpha=null;gyroPrevGamma=null;gyroPrevQ=null;gyroPrevAlpha=null;gyroPrevGamma=null;gyroEvents=0;addEventListener('deviceorientation',onGyro);
  if(btn){btn.style.background='#ffcc33';btn.style.color='#111'}
  hintMsg('陀螺仪已开启：转动手机瞄准，再点一次关闭');
  setTimeout(()=>{if(gyroOn&&gyroEvents===0)hintMsg('没收到陀螺仪数据，浏览器可能拦截了本地文件的传感器')},2500)}
@@ -3648,7 +3651,7 @@ start(0);requestAnimationFrame(loop);
    longPressed=true;
    gyroInvert=!gyroInvert;
    try{localStorage.tyrant_gyro_invert=gyroInvert?'1':'0'}catch(e){}
-   gyroBaseQ=null;
+   gyroPrevQ=null;gyroPrevAlpha=null;gyroPrevGamma=null;
    hintMsg('陀螺仪方向已'+(gyroInvert?'反转':'恢复正常')+'，转动手机试试');
   },650);
  });
@@ -3718,21 +3721,24 @@ start(0);requestAnimationFrame(loop);
   gyroSens=parseFloat(gyroSlider.value);
   gyroVal.textContent=gyroSens.toFixed(2)+'x';
   try{localStorage.tyrant_gyro_sens=String(gyroSens)}catch(e){}
-  gyroBaseQ=null;
+  gyroPrevQ=null;gyroPrevAlpha=null;gyroPrevGamma=null;
  };
  gyroRow.append('陀螺仪灵敏度',gyroSlider,gyroVal);
  pages[1].page.appendChild(gyroRow);
- const invertBtn=document.createElement('span');
- invertBtn.className='df2';
- const refreshInvert=()=>invertBtn.textContent='陀螺仪方向：'+(gyroInvert?'反转':'正常');
- refreshInvert();
- invertBtn.onclick=()=>{
-  gyroInvert=!gyroInvert;
-  try{localStorage.tyrant_gyro_invert=gyroInvert?'1':'0'}catch(e){}
-  gyroBaseQ=null;refreshInvert();
-  hintMsg('陀螺仪方向已'+(gyroInvert?'反转':'恢复正常'));
+ const makeInvert=(label,get,set,key)=>{
+  const btn=document.createElement('span');btn.className='df2';
+  const refresh=()=>btn.textContent=label+'：'+(get()?'反转':'正常');
+  refresh();
+  btn.onclick=()=>{
+   set(!get());
+   try{localStorage.setItem(key,get()?'1':'0')}catch(e){}
+   gyroPrevAlpha=null;gyroPrevGamma=null;refresh();
+   hintMsg(label+'已'+(get()?'反转':'恢复正常'));
+  };
+  pages[1].page.appendChild(btn);
  };
- pages[1].page.appendChild(invertBtn);
+ makeInvert('陀螺仪左右方向',()=>gyroInvertYaw,v=>gyroInvertYaw=v,'tyrant_gyro_invert_yaw');
+ makeInvert('陀螺仪上下方向',()=>gyroInvertPitch,v=>gyroInvertPitch=v,'tyrant_gyro_invert_pitch');
  const gyroTip=document.createElement('div');
  gyroTip.textContent='灵敏度越高，转动手机时视角转得越多。方向不对时点上面的方向开关，或长按游戏里的陀螺仪按钮。';
  gyroTip.style.cssText='font-size:13px;color:#bbb;max-width:520px';
