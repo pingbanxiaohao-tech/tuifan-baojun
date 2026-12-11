@@ -653,21 +653,33 @@ const bt=(id,dn,up)=>{const b=$(id);b.addEventListener('touchstart',e=>{e.preven
 
 /* 陀螺仪瞄准：点「陀螺仪」按钮开关，转动手机带动视角，触屏拖动仍可同时用。
    用设备方向四元数的增量转角叠加到 yaw/pitch，不锁死视角、不需要校准。 */
-let gyroOn=false,gyroPrevQ=null,gyroEvents=0;
+let gyroOn=false,gyroPrevQ=null,gyroEvents=0,gyroBaseQ=null,gyroBaseYaw=0,gyroBasePitch=0;
+let gyroInvert=false;try{gyroInvert=localStorage.tyrant_gyro_invert==='1'}catch(e){}
+let gyroSens=1;try{gyroSens=Math.max(.2,Math.min(3,parseFloat(localStorage.tyrant_gyro_sens)||1))}catch(e){}
 function gyroQuat(e){const a=(e.alpha||0)*Math.PI/180,b=(e.beta||0)*Math.PI/180,g=(e.gamma||0)*Math.PI/180,orient=((screen.orientation&&screen.orientation.angle)||window.orientation||0)*Math.PI/180;
  const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(b,a,-g,'YXZ'));
  q.multiply(new THREE.Quaternion(-Math.sqrt(.5),0,0,Math.sqrt(.5)));
  q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),-orient));return q}
 function onGyro(e){if(!gyroOn||e.alpha==null||!playing)return;gyroEvents++;const q=gyroQuat(e);
- if(gyroPrevQ){const dq=q.clone().multiply(gyroPrevQ.clone().inverse()),eu=new THREE.Euler().setFromQuaternion(dq,'YXZ');
-  const clamp=v=>Math.max(-.2,Math.min(.2,v));
-  if(Math.abs(eu.y)>.0004)P.yaw-=clamp(eu.y); /* 陀螺仪方向修正：之前是反的 */
-  if(Math.abs(eu.x)>.0004)P.pitch=Math.max(-1.4,Math.min(1.4,P.pitch-clamp(eu.x)))}
- gyroPrevQ=q}
+ /* 用完整四元数增量旋转相机，而不是拆欧拉角增量：
+    横屏时欧拉角的 x/y 会互相串扰，导致方向反转和漂移 */
+ if(!gyroBaseQ){gyroBaseQ=q.clone();gyroBaseYaw=P.yaw;gyroBasePitch=P.pitch;return}
+ const dq=q.clone().multiply(gyroBaseQ.clone().inverse());
+ const cam0=new THREE.Quaternion().setFromEuler(new THREE.Euler(gyroBasePitch,gyroBaseYaw,0,'YXZ'));
+ const camQ=dq.multiply(cam0);
+ const eu=new THREE.Euler().setFromQuaternion(camQ,'YXZ');
+ let dy=wrap(eu.y-gyroBaseYaw),dp=eu.x-gyroBasePitch;
+ dy*=gyroSens;dp*=gyroSens;
+ if(gyroInvert){dy=-dy;dp=-dp}
+ /* 触屏拖动改过视角后，以当前视角为新基准，避免跳回 */
+ if(Math.abs(wrap(P.yaw-(gyroBaseYaw+dy)))>.6||Math.abs(P.pitch-(gyroBasePitch+dp))>.6){
+  gyroBaseQ=q.clone();gyroBaseYaw=P.yaw;gyroBasePitch=P.pitch;return}
+ P.yaw=gyroBaseYaw+dy;
+ P.pitch=Math.max(-1.4,Math.min(1.4,gyroBasePitch+dp))}
 async function toggleGyro(){const btn=$('bgyro');
- if(gyroOn){gyroOn=false;gyroPrevQ=null;removeEventListener('deviceorientation',onGyro);if(btn){btn.style.background='';btn.style.color=''}hintMsg('陀螺仪已关闭');return}
+ if(gyroOn){gyroOn=false;gyroPrevQ=null;gyroBaseQ=null;removeEventListener('deviceorientation',onGyro);if(btn){btn.style.background='';btn.style.color=''}hintMsg('陀螺仪已关闭');return}
  try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted'){hintMsg('陀螺仪权限被拒绝，请在浏览器设置里允许传感器');return}}}catch(err){hintMsg('陀螺仪开启失败：'+err.message);return}
- gyroOn=true;gyroPrevQ=null;gyroEvents=0;addEventListener('deviceorientation',onGyro);
+ gyroOn=true;gyroPrevQ=null;gyroBaseQ=null;gyroEvents=0;addEventListener('deviceorientation',onGyro);
  if(btn){btn.style.background='#ffcc33';btn.style.color='#111'}
  hintMsg('陀螺仪已开启：转动手机瞄准，再点一次关闭');
  setTimeout(()=>{if(gyroOn&&gyroEvents===0)hintMsg('没收到陀螺仪数据，浏览器可能拦截了本地文件的传感器')},2500)}
@@ -3622,6 +3634,116 @@ start(0);requestAnimationFrame(loop);
  const priorTint=tint;
  tint=function(i){priorTint(i);rebuildSolids()};
  rebuildSolids();
+})();
+</script>
+
+<script>
+// 陀螺仪方向长按反转
+(function(){
+ const btn=document.getElementById('bgyro');if(!btn)return;
+ let timer=null,longPressed=false;
+ btn.addEventListener('pointerdown',()=>{
+  longPressed=false;
+  timer=setTimeout(()=>{
+   longPressed=true;
+   gyroInvert=!gyroInvert;
+   try{localStorage.tyrant_gyro_invert=gyroInvert?'1':'0'}catch(e){}
+   gyroBaseQ=null;
+   hintMsg('陀螺仪方向已'+(gyroInvert?'反转':'恢复正常')+'，转动手机试试');
+  },650);
+ });
+ ['pointerup','pointerleave','pointercancel'].forEach(ev=>
+  btn.addEventListener(ev,()=>{if(timer)clearTimeout(timer);timer=null}));
+ btn.addEventListener('click',e=>{
+  if(longPressed){e.stopImmediatePropagation();e.preventDefault();longPressed=false}
+ },true);
+})();
+</script>
+
+<script>
+// === 设置分页：画面与声音 / 操作与陀螺仪 / 键位自定义 ===
+(function(){
+ const pm=document.getElementById('pm');if(!pm)return;
+ const title=pm.querySelector('h2');
+ const resume=document.getElementById('rs');
+ // 页签栏
+ const tabs=document.createElement('div');
+ tabs.style.cssText='display:flex;gap:8px;flex-wrap:wrap;justify-content:center';
+ const pageNames=['画面与声音','操作与陀螺仪','键位自定义'];
+ const pages=pageNames.map((name,idx)=>{
+  const tab=document.createElement('button');
+  tab.textContent=name;
+  tab.style.cssText='padding:9px 20px;border-radius:9px;border:1px solid #ffffff44;'+
+   'background:#273442;color:#fff;font-size:16px;font-weight:700;cursor:pointer';
+  tabs.appendChild(tab);
+  const page=document.createElement('div');
+  page.style.cssText='display:none;flex-direction:column;align-items:center;gap:12px;'+
+   'width:min(640px,94vw);max-height:62vh;overflow:auto;padding:6px 2px';
+  pm.insertBefore(page,resume);
+  tab.onclick=()=>showPage(idx);
+  return{page,tab};
+ });
+ pm.insertBefore(tabs,title.nextSibling);
+ function showPage(idx){
+  pages.forEach((p,k)=>{
+   p.page.style.display=k===idx?'flex':'none';
+   p.tab.style.background=k===idx?'var(--acc)':'#273442';
+   p.tab.style.color=k===idx?'#111':'#fff';
+  });
+ }
+ const move=(el,pageIdx)=>{
+  const node=typeof el==='string'?document.getElementById(el):el;
+  if(node)pages[pageIdx].page.appendChild(node);
+  return node;
+ };
+ const moveLabel=inputId=>{
+  const input=document.getElementById(inputId);
+  if(input&&input.closest('label'))return input.closest('label');
+  return input;
+ };
+ // 第1页：画面与声音
+ move(moveLabel('fov'),0);move(moveLabel('vo'),0);
+ ['tx','td','tb','tm','ts','tq','tg'].forEach(id=>move(id,0));
+ // 第2页：操作与陀螺仪
+ move(moveLabel('ss'),1);
+ const gyroRow=document.createElement('label');
+ gyroRow.style.cssText='display:flex;gap:10px;align-items:center;font-size:16px';
+ const gyroVal=document.createElement('span');
+ gyroVal.textContent=gyroSens.toFixed(2)+'x';
+ gyroVal.style.cssText='min-width:52px;color:var(--acc);font-weight:700';
+ const gyroSlider=document.createElement('input');
+ gyroSlider.type='range';gyroSlider.min='0.2';gyroSlider.max='3';gyroSlider.step='0.05';
+ gyroSlider.value=gyroSens;gyroSlider.style.width='190px';
+ gyroSlider.oninput=()=>{
+  gyroSens=parseFloat(gyroSlider.value);
+  gyroVal.textContent=gyroSens.toFixed(2)+'x';
+  try{localStorage.tyrant_gyro_sens=String(gyroSens)}catch(e){}
+  gyroBaseQ=null;
+ };
+ gyroRow.append('陀螺仪灵敏度',gyroSlider,gyroVal);
+ pages[1].page.appendChild(gyroRow);
+ const invertBtn=document.createElement('span');
+ invertBtn.className='df2';
+ const refreshInvert=()=>invertBtn.textContent='陀螺仪方向：'+(gyroInvert?'反转':'正常');
+ refreshInvert();
+ invertBtn.onclick=()=>{
+  gyroInvert=!gyroInvert;
+  try{localStorage.tyrant_gyro_invert=gyroInvert?'1':'0'}catch(e){}
+  gyroBaseQ=null;refreshInvert();
+  hintMsg('陀螺仪方向已'+(gyroInvert?'反转':'恢复正常'));
+ };
+ pages[1].page.appendChild(invertBtn);
+ const gyroTip=document.createElement('div');
+ gyroTip.textContent='灵敏度越高，转动手机时视角转得越多。方向不对时点上面的方向开关，或长按游戏里的陀螺仪按钮。';
+ gyroTip.style.cssText='font-size:13px;color:#bbb;max-width:520px';
+ pages[1].page.appendChild(gyroTip);
+ ['ta','tv','te'].forEach(id=>move(id,1));
+ move('crouch-mode-setting',1);
+ // 第3页：键位自定义
+ const kbTitle=[...pm.querySelectorAll('h3')].find(h=>h.textContent.includes('键位'));
+ if(kbTitle)move(kbTitle,2);
+ move('keybind-panel',2);move('keybind-note',2);
+ showPage(0);
 })();
 </script>
 </body></html>
