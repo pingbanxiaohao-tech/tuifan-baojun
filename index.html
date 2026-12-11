@@ -1063,7 +1063,7 @@ RANGED_ATK.forEach((moves,i)=>moves.forEach(a=>ATK[i].push(a)));
 // 小弟在 Boss 周围固定角度出现，不锁玩家位置；普通小兵仍然没有，只有 Boss 能召唤。
 function makeSummoned(x,z){
  const g=new THREE.Group();
- const enemy={m:g,hp:Math.round(BH[stage]/2),maxHp:Math.round(BH[stage]/2),role:'summon',big:1,sh:false,bm:false,gh:false,sd:0,hl:false,skillIdx:0,skillCD:2.5+Math.random()*2, /* 小弟血量为Boss一半 */
+ const enemy={m:g,hp:Math.round(BH[stage]/4),maxHp:Math.round(BH[stage]/4),role:'summon',big:1,sh:false,bm:false,gh:false,sd:0,hl:false,skillIdx:0,skillCD:2.5+Math.random()*2, /* 小弟血量为Boss四分之一 */
   legs:[new THREE.Group(),new THREE.Group()],arms:[new THREE.Group(),new THREE.Group()],
   walk:Math.random()*6,atk:1.4,wind:0,recover:0,detected:true,lastSeen:{x:P.x,z:P.z}};
  g.userData.mn=enemy;
@@ -3529,9 +3529,33 @@ start(0);requestAnimationFrame(loop);
     const gt=o.geometry.type;
     if((gt==='ConeGeometry'||gt==='SphereGeometry')&&sx>3&&bb.min.y>.8)return;
     const standOnly=sy<.45&&sx>2&&sz>2;
-    solids.push({minX:bb.min.x,maxX:bb.max.x,minZ:bb.min.z,maxZ:bb.max.z,top:bb.max.y,standOnly});
+    const cx=(bb.min.x+bb.max.x)/2,cz=(bb.min.z+bb.max.z)/2;
+    if(gt==='SphereGeometry'||gt==='DodecahedronGeometry'||gt==='CylinderGeometry'||gt==='ConeGeometry'){
+     solids.push({shape:'circle',cx,cz,r:Math.min(sx,sz)/2*.88,
+      minX:bb.min.x,maxX:bb.max.x,minZ:bb.min.z,maxZ:bb.max.z,top:bb.max.y,standOnly});
+    }else{
+     if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
+     const gb=o.geometry.boundingBox,ws=new THREE.Vector3();o.getWorldScale(ws);
+     const hx=(gb.max.x-gb.min.x)/2*Math.abs(ws.x),hz=(gb.max.z-gb.min.z)/2*Math.abs(ws.z);
+     const eu=new THREE.Euler().setFromQuaternion(o.getWorldQuaternion(new THREE.Quaternion()),'YXZ');
+     solids.push({shape:'obb',cx,cz,hx,hz,cos:Math.cos(eu.y),sin:Math.sin(eu.y),
+      minX:bb.min.x,maxX:bb.max.x,minZ:bb.min.z,maxZ:bb.max.z,top:bb.max.y,standOnly});
+    }
    });
   });
+ }
+ function solidDist(b,x,z){
+  if(b.shape==='circle'){
+   const d=Math.hypot(x-b.cx,z-b.cz);
+   return{dist:Math.max(0,d-b.r),inside:d<b.r,
+    px:b.cx+(d>1e-6?(x-b.cx)/d*b.r:b.r),pz:b.cz+(d>1e-6?(z-b.cz)/d*b.r:0)};
+  }
+  const dx=x-b.cx,dz=z-b.cz;
+  const lx=dx*b.cos-dz*b.sin,lz=dx*b.sin+dz*b.cos;
+  const qx=Math.max(-b.hx,Math.min(b.hx,lx)),qz=Math.max(-b.hz,Math.min(b.hz,lz));
+  const ddx=lx-qx,ddz=lz-qz;
+  return{dist:Math.hypot(ddx,ddz),inside:ddx===0&&ddz===0,
+   px:b.cx+qx*b.cos+qz*b.sin,pz:b.cz-qx*b.sin+qz*b.cos,lx,lz};
  }
  const priorBlocked=playerBlockedAt;
  playerBlockedAt=function(x,z){
@@ -3539,9 +3563,9 @@ start(0);requestAnimationFrame(loop);
   const r=PLAYER_RADIUS,feet=P.y-1.6;
   for(const b of solids){
    if(b.standOnly||feet>=b.top-.35)continue;
-   const qx=Math.max(b.minX,Math.min(b.maxX,x)),qz=Math.max(b.minZ,Math.min(b.maxZ,z));
-   const dx=x-qx,dz=z-qz;
-   if(dx*dx+dz*dz<r*r)return true;
+   if(x<b.minX-r||x>b.maxX+r||z<b.minZ-r||z>b.maxZ+r)continue;
+   const sd=solidDist(b,x,z);
+   if(sd.inside||sd.dist<r)return true;
   }
   return false;
  };
@@ -3553,15 +3577,22 @@ start(0);requestAnimationFrame(loop);
    let changed=false;
    for(const b of solids){
     if(b.standOnly||feet>=b.top-.35)continue;
-    const qx=Math.max(b.minX,Math.min(b.maxX,P.x)),qz=Math.max(b.minZ,Math.min(b.maxZ,P.z));
-    let dx=P.x-qx,dz=P.z-qz;const d2=dx*dx+dz*dz;
-    if(d2>=r*r)continue;
-    if(d2<1e-10){
-     const choices=[{d:P.x-b.minX+r,x:-1,z:0},{d:b.maxX-P.x+r,x:1,z:0},
-      {d:P.z-b.minZ+r,x:0,z:-1},{d:b.maxZ-P.z+r,x:0,z:1}].sort((a,b)=>a.d-b.d);
-     P.x+=choices[0].x*(choices[0].d+.012);P.z+=choices[0].z*(choices[0].d+.012);
+    if(P.x<b.minX-r||P.x>b.maxX+r||P.z<b.minZ-r||P.z>b.maxZ+r)continue;
+    const sd=solidDist(b,P.x,P.z);
+    if(!sd.inside&&sd.dist>=r)continue;
+    if(sd.inside){
+     if(b.shape==='circle'){
+      const d=Math.hypot(P.x-b.cx,P.z-b.cz)||1e-6;
+      P.x=b.cx+(P.x-b.cx)/d*(b.r+r+.012);P.z=b.cz+(P.z-b.cz)/d*(b.r+r+.012);
+     }else{
+      const choices=[{d:sd.lx+b.hx+r,lx:-b.hx-r,lz:sd.lz},{d:b.hx-sd.lx+r,lx:b.hx+r,lz:sd.lz},
+       {d:sd.lz+b.hz+r,lx:sd.lx,lz:-b.hz-r},{d:b.hz-sd.lz+r,lx:sd.lx,lz:b.hz+r}]
+       .sort((a,b)=>a.d-b.d)[0];
+      P.x=b.cx+choices.lx*b.cos+choices.lz*b.sin;
+      P.z=b.cz-choices.lx*b.sin+choices.lz*b.cos;
+     }
     }else{
-     const d=Math.sqrt(d2),push=(r-d)+.012;
+     const dx=P.x-sd.px,dz=P.z-sd.pz,d=Math.hypot(dx,dz)||1e-6,push=(r-sd.dist)+.012;
      P.x+=dx/d*push;P.z+=dz/d*push;
     }
     changed=true;
@@ -3575,8 +3606,9 @@ start(0);requestAnimationFrame(loop);
   let best=-99;
   for(const b of solids){
    if(b.top>feet+.85)continue;
-   if(x>=b.minX-.08&&x<=b.maxX+.08&&z>=b.minZ-.08&&z<=b.maxZ+.08)
-    best=Math.max(best,b.top);
+   if(x<b.minX-.08||x>b.maxX+.08||z<b.minZ-.08||z>b.maxZ+.08)continue;
+   const sd=solidDist(b,x,z);
+   if(sd.inside||sd.dist<=.08)best=Math.max(best,b.top);
   }
   for(const c of cover){
    if(!c||!c.parent)continue;
