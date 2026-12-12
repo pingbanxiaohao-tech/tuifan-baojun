@@ -984,7 +984,7 @@ const MK=[
 }];
 function build(i){const w=new THREE.Group(),body=new THREE.Group(),R={};w.add(body);MK[i](body,R);const meshes=[];body.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;meshes.push(o)}});w.scale.setScalar(SCL[i]);w.position.set(0,0,-52);w.visible=true;scene.add(w);const hp=Math.round(BH[i]*D.hp*(MODE==3&&DK==1?1.4:1));
  /* 发光弱点核心：平时隐藏，弱点暴露时才亮起，位置在各 Boss 胸口/头部正面 */
- const weak=new THREE.Group(),wp=[[0,4.6,2.6],[0,6.8,1.7],[0,2.4,5.1],[0,3.3,4.0],[0,6.0,3.5],[0,6.6,3.9]][i] /* 弱点全在正面专属部位：肚脐/胸口压力表/喉部毒囊/胸口冰晶/肚皮蜜罐/太阳徽章 */,weakName=['肚脐上的发光核心','胸口压力表上的发光核心','喉部毒囊上的发光核心','胸口冰晶上的发光核心','肚皮蜜罐上的发光核心','肚皮太阳徽章上的发光核心'][i];weak.position.set(wp[0],wp[1],wp[2]);
+ const weak=new THREE.Group(),wp=[[0,4.6,2.6],[0,6.8,1.7],[0,2.4,5.9],[0,3.3,4.0],[0,6.0,3.5],[0,6.6,3.9]][i] /* 弱点全在正面专属部位：肚脐/胸口压力表/喉部毒囊/胸口冰晶/肚皮蜜罐/太阳徽章 */,weakName=['肚脐上的发光核心','胸口压力表上的发光核心','喉部毒囊上的发光核心','胸口冰晶上的发光核心','肚皮蜜罐上的发光核心','肚皮太阳徽章上的发光核心'][i];weak.position.set(wp[0],wp[1],wp[2]);
  const wcore=new THREE.Mesh(new THREE.SphereGeometry(.55,16,12),new THREE.MeshBasicMaterial({color:0xff7722,depthTest:false,transparent:true,opacity:.95}));wcore.renderOrder=999;weak.add(wcore);
  const winner=new THREE.Mesh(new THREE.SphereGeometry(.3,12,10),new THREE.MeshBasicMaterial({color:0xffee88,depthTest:false}));winner.renderOrder=1000;weak.add(winner);
  const wring=new THREE.Mesh(new THREE.TorusGeometry(.9,.08,8,28),new THREE.MeshBasicMaterial({color:0xffcc33,depthTest:false,transparent:true,opacity:.9}));wring.renderOrder=999;weak.add(wring);
@@ -3117,7 +3117,7 @@ start(0);requestAnimationFrame(loop);
     else if(k%3===1)sph(x,.55,z,.85,.65,.85,0x1e2024);
     else box(x,.5,z,1.2,1,.8,0x6e5a44,seeded(k+110)*3);}
    arenaCover(-16,10,2.2,1.5,4.6,0x4a3a36);arenaCover(16,-12,2.2,1.5,4.6,0x36424c);
-   arenaCover(0,26,5,1.3,1.6,0x3a3f46);
+   arenaCover(0,29,5,1.3,1.6,0x3a3f46); /* 世界坐标 z=58, 避开出生点 (0,50) */
   }else if(i===2){
    // ===== 潮湿沼泽和水域 =====
    // 大片水面
