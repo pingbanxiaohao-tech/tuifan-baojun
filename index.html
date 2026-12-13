@@ -57,10 +57,16 @@ canvas{display:block;width:100%;height:100%}
 <div id="boss"><b id="bname"></b><div class="bar"><i id="bhp"></i><span class="mk" style="left:33%"></span><span class="mk" style="left:66%"></span></div></div>
 <div id="me" class="bar"><i id="hp"></i><span id="hptext">生命 300 / 300</span></div><div id="ammo" style="position:absolute;right:18px;bottom:16px;font-size:22px;font-weight:700;text-shadow:0 1px 4px #000"></div><button id="pz">⏸</button><button id="fs">⛶</button><div id="sc"></div><div id="arr">▶</div><div id="hint"></div><div id="intro"></div><div id="kf"></div><div id="scope" style="position:absolute;inset:0;background:linear-gradient(to right,transparent calc(50% - 1px),rgba(0,0,0,.85) calc(50% - 1px),rgba(0,0,0,.85) calc(50% + 1px),transparent calc(50% + 1px)),linear-gradient(to bottom,transparent calc(50% - 1px),rgba(0,0,0,.85) calc(50% - 1px),rgba(0,0,0,.85) calc(50% + 1px),transparent calc(50% + 1px)),radial-gradient(circle,transparent 28%,#000 29%);opacity:0;transition:opacity .15s"></div><div id="smk" style="position:absolute;inset:0;background:radial-gradient(#888c,#444f);opacity:0;transition:opacity .4s"></div><div id="flash"></div><div id="tc"><button id="bf">开火</button><button id="bj">跳</button><button id="br">换弹</button><button id="bw">换枪</button><button id="bd">闪</button><button id="ba">瞄准</button><button id="bgyro">陀螺仪</button></div></div>
 <div id="msg"><h1>推翻暴君</h1><p style="color:#ffcc33;font-weight:700">Boss放大精细版 · 第6关太阳肥猪独裁者</p>
+<div id="sf-step1" class="sf-step"><button id="sf-start">开始游戏</button></div>
+<div id="sf-step2" class="sf-step" style="display:none"><h2 class="sf-h">选择难度</h2>
+<div id="mds"><span class="df3 on" data-md="0">主线</span><span class="df3" data-md="1">Boss 连战</span><span class="df3" data-md="2">无尽</span><span class="df3" data-md="3">每日挑战</span></div><div id="dfs"><span class="df" data-d="0">简单</span><span class="df on" data-d="1">普通</span><span class="df" data-d="2">困难</span></div>
+<div class="sf-nav"><button id="sf-back1" class="sf-back">返回</button><button id="sf-next">下一步</button></div></div>
+<div id="sf-step3" class="sf-step" style="display:none"><h2 class="sf-h">背景介绍</h2>
 <p>虚构的荒诞王国里，六位主题各异的暴君霸占着领土。穿越恶劣战场，击败他们，救出幸存者，夺回自由。</p>
-<p><b>WASD</b> 移动　<b>鼠标</b> 瞄准（或方向键）　<b>左键</b> 射击　<b>Shift</b> 冲刺　<b>空格</b> 跳跃<br><b>R</b> 换弹　<b>1/2/3</b> 步枪/霰弹枪/狙击枪　<b>Q</b> 开镜</p>
-<p>电脑：F11 全屏，Esc 暂停，E 闪避；F 匕首、Ctrl 蹲伏、C 滑铲、V 翻越。所有键位可在暂停菜单自定义。</p><p>手机：左侧移动、右侧瞄准；右侧按钮支持开火、换弹、换枪、跳跃、闪避、瞄准、蹲伏、冲刺和翻越。</p><p>躲开红色弹幕，捡绿色补给。Boss 血量过半会进入狂暴阶段。</p>
-<div id="mds"><span class="df3 on" data-md="0">主线</span><span class="df3" data-md="1">Boss 连战</span><span class="df3" data-md="2">无尽</span><span class="df3" data-md="3">每日挑战</span></div><div id="dfs"><span class="df" data-d="0">简单</span><span class="df on" data-d="1">普通</span><span class="df" data-d="2">困难</span></div><button id="go">开始战斗</button></div>
+<p>六位暴君：腊味将军 · 风干肥肉统帅、咖啡烟雾博士、沼泽蛤蟆王、雪域猛虎、蜂蜜暴君 · 黄色巨熊、太阳肥猪独裁者。</p>
+<p><b>WASD</b> 移动　<b>鼠标</b> 瞄准（或方向键）　<b>左键</b> 射击　<b>Shift</b> 冲刺　<b>空格</b> 跳跃<br><b>R</b> 换弹　<b>1/2/3</b> 步枪/霰弹枪/狙击枪　<b>4/5</b> 激光枪/冰冻枪（商店解锁后）　<b>Q</b> 开镜</p>
+<p>电脑：F11 全屏，Esc 暂停，E 闪避，Ctrl 蹲伏，C 滑铲，V 翻越；键位可在暂停菜单自定义。</p><p>手机：左侧移动、右侧瞄准；右侧按钮支持开火、换弹、换枪、跳跃、闪避、瞄准、蹲伏、冲刺和翻越；点“陀螺仪”按钮可转动手机瞄准，可与触屏同时用。</p><p>躲开红色弹幕，捡绿色补给。Boss 血量过半会进入狂暴阶段。</p>
+<div class="sf-nav"><button id="sf-back2" class="sf-back">返回</button><button id="go">开始战斗</button></div></div></div>
 <div id="pm" style="display:none;overflow:auto;padding:10px;position:fixed;inset:0;z-index:7;background:rgba(5,6,12,.9);color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center"><h2 style="margin:0;color:var(--acc)">已暂停</h2><label>瞄准灵敏度 <input id="ss" type="range" min="0.4" max="2.5" step="0.1" value="1"></label><label>视野 <input id="fov" type="range" min="60" max="100" value="75"></label><label>音量 <input id="vo" type="range" min="0" max="1.5" step="0.1" value="1"></label><div><span class="df2" id="tx">准星：圆</span><span class="df2" id="ta">辅助瞄准：中</span><span class="df2" id="td">伤害数字：开</span><span class="df2" id="tv">震动：开</span><span class="df2" id="tb">色盲模式：关</span><span class="df2" id="tg">图鉴</span></div>
 <div><span class="df2" id="tm">音乐：开</span><span class="df2" id="ts">音效：开</span><span class="df2" id="tq">画质：高</span><span class="df2" id="te">按钮布局</span></div><h3 style="margin:4px 0 0;color:var(--acc)">键位自定义</h3><div id="keybind-panel"></div><div id="keybind-note">点击右侧按键，再按下你想设置的键。设置会自动保存；重复键位会自动交换。</div><button id="rs" style="padding:10px 30px;font-size:18px;border:0;border-radius:8px;background:var(--acc);font-weight:700">继续</button></div>
 <button id="ed" style="display:none;position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:8;padding:8px 22px;border:0;border-radius:8px;background:#ffcc33;font-weight:700">完成布局（拖动按钮调整位置）</button>
@@ -87,7 +93,7 @@ canvas{display:block;width:100%;height:100%}
 </script>
 <script>
 const $=id=>document.getElementById(id);
-const renderer=new THREE.WebGLRenderer({antialias:!matchMedia('(pointer:coarse)').matches}) /* 性能：触屏关抗锯齿，靠动态分辨率保帧率 */;renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const renderer=new THREE.WebGLRenderer({antialias:true}) /* perf3画质: 原生MSAA开启(合并+砍灯省下的预算花回画质) */;renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18 /* perf3画质: 曝光微调更通透 */;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 document.body.prepend(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x10131f);scene.fog=new THREE.Fog(0x10131f,30,100);
@@ -95,7 +101,7 @@ const cam=new THREE.PerspectiveCamera(75,1,.1,360);scene.add(cam);
 function resize(){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 scene.add(new THREE.HemisphereLight(0xaabbff,0x332211,.9));
-const sun=new THREE.DirectionalLight(0xffffff,1.1);sun.position.set(25,45,20);sun.castShadow=true;sun.shadow.mapSize.set(matchMedia('(pointer:coarse)').matches?512:2048,matchMedia('(pointer:coarse)').matches?512:2048) /* 性能：触屏阴影贴图 512，每帧更新；低画质自动档会整关阴影 */;{const sc=sun.shadow.camera;sc.left=sc.bottom=-100;sc.right=sc.top=100;sc.near=1;sc.far=280}sun.shadow.bias=-.0005;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffffff,1.1);sun.position.set(25,45,20);sun.castShadow=true;sun.shadow.mapSize.set(matchMedia('(pointer:coarse)').matches?1024:2048,matchMedia('(pointer:coarse)').matches?1024:2048) /* perf3画质: 阴影范围收紧到±34后贴图512→1024, 清晰度大涨 */;{const sc=sun.shadow.camera;sc.left=sc.bottom=-100;sc.right=sc.top=100;sc.near=1;sc.far=280}sun.shadow.bias=-.0005;scene.add(sun);
 // arena
 const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.8},o||{}));
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(176,176,120,120),M(0x2a2f44));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
@@ -110,7 +116,7 @@ const envFill=new THREE.PointLight(0xffffff,.45,190);envFill.position.set(0,18,0
 const TP={a:1,f:.14,q:0},TPS=[[.35,.16,0],[.3,.18,.5],[.8,.1,0],[2.4,.07,0],[1.1,.12,0],[2.6,.09,0]],vents=[];let vt=3;
 function H(x,z){const v=TP.a*(Math.sin(x*TP.f+1)*Math.sin(z*TP.f*1.3)+.5*Math.sin((x+z)*TP.f*.6+1));return TP.q?Math.round(v/TP.q)*TP.q:v}
 function terrain(){const p=floor.geometry.attributes.position;for(let k=0;k<p.count;k++)p.setZ(k,H(p.getX(k),-p.getY(k)));p.needsUpdate=true;floor.geometry.computeVertexNormals()}
-function zoneAt(x,z,tt){const m=new THREE.Mesh(new THREE.CircleGeometry(2.2,24),new THREE.MeshBasicMaterial({color:0xcccccc,transparent:true,opacity:.45}));m.rotation.x=-Math.PI/2;m.position.set(x,H(x,z)+.15,z);scene.add(m);zones.push({m,t:tt||1.3,r:2.2})}
+function zoneAt(x,z,tt,dmg){const m=new THREE.Mesh(new THREE.CircleGeometry(2.2,24),new THREE.MeshBasicMaterial({color:0xcccccc,transparent:true,opacity:.45}));m.rotation.x=-Math.PI/2;m.position.set(x,H(x,z)+.15,z);scene.add(m);zones.push({m,t:tt||1.3,r:2.2,dmg:dmg})}
 const K0=0x111111,deco=new THREE.Group(),pools=[];scene.add(deco);const worldDetail=new THREE.Group();scene.add(worldDetail);let snow=null;
 const TH=[
  {c:0xff8866,f:0x241416,fl:0x4a4448,cv:0x8a8f96,sh:'b',pos:[[-8,-2],[8,-2],[0,3],[-14,6],[14,6],[-12,-10],[12,-10],[0,-6]],pl:[[0,-1,3],[-12,8,2.5],[12,8,2.5]],pc:0x6e1420},
@@ -699,7 +705,7 @@ async function toggleGyro(){const btn=$('bgyro');
 {const gb=$('bgyro');if(gb)gb.addEventListener('pointerup',e=>{e.preventDefault();toggleGyro()})}
 bt('bf',()=>fire=true,()=>fire=false);bt('bj',()=>keys.jump=true,()=>keys.jump=false);bt('br',()=>reload());bt('bd',()=>dash());bt('ba',()=>{ads=!ads}); /* 点击开镜，再点收枪 */bt('bw',()=>{if(rl<=0){wi=(wi+1)%(U.fz?5:U.lz?4:3);hudA()}});
 const ray=new THREE.Raycaster(),v3=new THREE.Vector3();
-const W=[{n:'步枪',cd:.18,dmg:13,mag:30,pel:1,spr:.035,adsSpr:.004,rl:1.4},{n:'霰弹枪',cd:1.1,dmg:9,mag:6,pel:8,spr:.09,adsSpr:.05,rl:1.8},{n:'狙击枪',cd:1.6,dmg:70,mag:5,pel:1,spr:.065,adsSpr:0,rl:2},{n:'激光枪',cd:.22,dmg:18,mag:40,pel:1,spr:.028,adsSpr:.003,rl:1.6,pier:1},{n:'冰冻枪',cd:.3,dmg:11,mag:30,pel:1,spr:.038,adsSpr:.006,rl:1.5,frz:1}]; /* spr=腰射散布，adsSpr=开镜散布 */
+const W=[{n:'步枪',cd:.144,dmg:13,mag:30,pel:1,spr:.035,adsSpr:.004,rl:1.4},{n:'霰弹枪',cd:1.1,dmg:9,mag:6,pel:8,spr:.09,adsSpr:.05,rl:1.8},{n:'狙击枪',cd:1.6,dmg:70,mag:5,pel:1,spr:.065,adsSpr:0,rl:2},{n:'激光枪',cd:.22,dmg:18,mag:40,pel:1,spr:.028,adsSpr:.003,rl:1.6,pier:1},{n:'冰冻枪',cd:.3,dmg:11,mag:30,pel:1,spr:.038,adsSpr:.006,rl:1.5,frz:1}]; /* spr=腰射散布，adsSpr=开镜散布 */
 let wi=0,rl=0,mins=[],mt=6;const ammo=W.map(w=>w.mag);
 function hudA(){$('ammo').textContent=rl>0?'换弹中…':W[wi].n+'  '+ammo[wi]+' / '+W[wi].mag}
 function reload(){if(rl>0||ammo[wi]==W[wi].mag)return;rl=W[wi].rl;hudA()}
@@ -724,9 +730,9 @@ const MUTE={m:false,s:false},S={sc:0,cb:0,ct:0};let SS=1,QL=false,PZ=false;
 function pause(on){if(on){if(!playing)return;PZ=true;playing=false;fire=false;waitingBind=null;renderKeybinds();$('pm').style.display='flex';if(document.pointerLockElement)document.exitPointerLock()}else{if(!PZ)return;PZ=false;$('pm').style.display='none';playing=true;requestGamePointerLock()}}
 $('pz').addEventListener('pointerup',e=>{e.preventDefault();pause(true)});$('rs').onclick=()=>pause(false);$('ss').oninput=e=>SS=+e.target.value;
 $('tm').onclick=e=>{MUTE.m=!MUTE.m;e.target.textContent='音乐：'+(MUTE.m?'关':'开')};$('ts').onclick=e=>{MUTE.s=!MUTE.s;e.target.textContent='音效：'+(MUTE.s?'关':'开')};
-$('tq').onclick=e=>{QL=!QL;e.target.textContent='画质：'+(QL?'低':'高');renderer.setPixelRatio(QL?.85:Math.min(devicePixelRatio,coarse?1.15:2));sun.castShadow=!QL;resize()};
+$('tq').onclick=e=>{QL=!QL;e.target.textContent='画质：'+(QL?'低':'高');renderer.setPixelRatio(QL?.9:Math.min(devicePixelRatio,coarse?1.25:2));sun.castShadow=!QL;resize()};
 function dash(){if(!playing||(P.dc||0)>0)return;let df=(keys.forward?1:0)-(keys.back?1:0)-tm.y,ds=(keys.right?1:0)-(keys.left?1:0)+tm.x;if(Math.abs(df)+Math.abs(ds)<.3)df=-1;P.df=df;P.ds=ds;P.dash=.2;P.dc=U.dc?2:3;snd(300,900,.2,'sine',.06)}
-function giveGold(n){const g=Math.max(0,n);S.sc=(S.sc||0)+g;S.stageGold=(S.stageGold||0)+g;return g} // 金币无上限
+function giveGold(n){const g=Math.round(Math.max(0,n)*(window.__ngGoldMul||1)); /* 全面加强B: 新周目金币词缀 */S.sc=(S.sc||0)+g;S.stageGold=(S.stageGold||0)+g;return g} // 金币无上限
 function addSc(dv){S.cb++;S.ct=1.5} // 打Boss不按伤害给金币，击败Boss给500
 function hint(a){a.forEach((s,k)=>setTimeout(()=>{$('hint').textContent=s;$('hint').style.opacity=1;setTimeout(()=>$('hint').style.opacity=0,3200)},3000+k*4000))}
 let EDIT=false;const BK='fpsbtn';
@@ -739,12 +745,12 @@ const LORE=['腊味将军的肥肉要塞崩塌了，油腻的雾气渐渐散去�
 const UP=[['dmg','伤害 +25%'],['spd','移速 +15%'],['arm','减伤 15%'],['mag','配件·扩容弹匣 +30%'],['rk','配件·消焰器 后座力 -40%'],['hs','配件·瞄准镜 爆头 x2.5'],['dc','技能·冲刺冷却 -1 秒'],['hp','技能·缓慢回血']];
 function applyUp(k){if(k=='dmg')U.dmg*=1.25;else if(k=='spd')U.spd=Math.min(1.6,U.spd*1.15);else if(k=='arm')U.arm*=.85;else if(k=='mag')W.forEach(w=>{w.m0=w.m0||w.mag;w.mag=Math.round(w.mag*1.3)});else if(k=='rk')U.rk=(U.rk||1)*.6;else if(k=='hs')U.hs=2.5;else if(k=='dc')U.dc=1;else if(k=='hp')U.rg=1;else if(k=='buy'&&S.sc>=500){S.sc-=500;U.dmg*=1.2}}
 function hintMsg(s){$('hint').textContent=s;$('hint').style.opacity=1;setTimeout(()=>$('hint').style.opacity=0,1800)}
-function expose(){if(!boss||(boss.exCD||0)>0||boss.dead)return;boss.ex=3.5;boss.exCD=22;if(boss.weak)boss.weak.visible=true;hintMsg('⚡ 弱点暴露！打'+(boss.weakName||'发光核心')+'，弱点伤害 ×4')}
+function expose(){if(!boss||(boss.exCD||0)>0||boss.dead)return;boss.ex=3.5;boss.exCD=(boss.phase2?16:22)+(window.__ngWeakAdd||0); /* 全面加强B: 二阶段16s + 新周目词缀 */if(boss.weak)boss.weak.visible=true;hintMsg('⚡ 弱点暴露！打'+(boss.weakName||'发光核心')+'，弱点伤害 ×4')}
 function partBreak(){const p=boss.pt;burst(p.getWorldPosition(new THREE.Vector3()),0xffaa22,16);boss.g.remove(p);boss.pb=1;roar(stage);hintMsg('💥 部件被击碎！Boss 的一项技能失效了')}
 function spawnBarrels(){barrels.forEach(b=>scene.remove(b));barrels.length=0;for(let k=0;k<5;k++){const x=(Math.random()-.5)*110,z=-34+Math.random()*66,m=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,1.4,10),M(0xcc2222,{emissive:0x551111}));m.position.set(x,H(x,z)+.7,z);m.userData.br=1;scene.add(m);barrels.push(m)}}
-function explode(m){const i=barrels.indexOf(m);if(i<0)return;barrels.splice(i,1);scene.remove(m);burst(m.position,0xff8800,24);snd(120,30,.5,'sawtooth',.14);P.shk=.04;
- mins.slice().forEach(o=>{if(o.m.position.distanceTo(m.position)<6){o.hp-=30;if(o.hp<=0)killMin(o)}});
- if(boss.g.position.distanceTo(m.position)<9){boss.hp-=40;upd();dmgTxt(boss.g.position.clone().setY(boss.g.position.y+3),40);if(boss.hp<=0){defeat();return}}
+function explode(m){const i=barrels.indexOf(m);if(i<0)return;barrels.splice(i,1);scene.remove(m);const trap=m.userData.trap;burst(m.position,trap?trap.color:0xff8800,trap?36:24);snd(trap?trap.snd:120,30,.5,'sawtooth',.14);P.shk=trap?.07:.04;if(trap)hintMsg('💥 '+trap.name+'被打爆！范围伤害 400');
+ mins.slice().forEach(o=>{if(o.m.position.distanceTo(m.position)<6){o.hp-=trap?400:30;if(window.__statHit)window.__statHit(trap?400:30,'other');if(o.hp<=0)killMin(o)}});
+ if(boss.g.position.distanceTo(m.position)<9){boss.hp-=trap?400:40;if(window.__statHit)window.__statHit(trap?400:40,'other');upd();dmgTxt(boss.g.position.clone().setY(boss.g.position.y+3),trap?400:40);if(boss.hp<=0){defeat();return}}
  if(Math.hypot(P.x-m.position.x,P.z-m.position.z)<5)hurt(15,m.position.x,m.position.z);barrels.slice().forEach(b=>{if(b.position.distanceTo(m.position)<5)setTimeout(()=>explode(b),250)})}
 function allyUpd(dt){at-=dt;if(!ally&&at<=0){at=40;const x=(Math.random()-.5)*50,z=Math.random()*20,g=new THREE.Group(),a=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,1.1,8),M(0x3377ff)),h=new THREE.Mesh(new THREE.SphereGeometry(.3,8,8),M(0xffd8b0));a.position.y=.55;h.position.y=1.3;g.add(a,h);g.position.set(x,H(x,z),z);scene.add(g);ally={g,p:0,on:0};hintMsg('📣 发现被困同伴！靠近救援')}
  if(!ally)return;const A=ally,gp=A.g.position;
@@ -758,7 +764,7 @@ $('tx').onclick=e=>{XI=(XI+1)%4;const p=XP[XI],c=$('cross');c.style.width=c.styl
 $('ta').onclick=e=>{AAI=(AAI+1)%3;e.target.textContent='辅助瞄准：'+['关','中','强'][AAI]};$('ta').textContent='辅助瞄准：'+['关','中','强'][AAI];
 $('td').onclick=e=>{DNO=!DNO;e.target.textContent='伤害数字：'+(DNO?'开':'关')};$('tv').onclick=e=>{VIB=!VIB;e.target.textContent='震动：'+(VIB?'开':'关')};
 $('tb').onclick=e=>{CB=!CB;wl.material.color.setHex(CB?0x22aaff:0xff2222);e.target.textContent='色盲模式：'+(CB?'开':'关')};$('tg').onclick=showCodex;
-if(coarse){renderer.setPixelRatio(Math.min(devicePixelRatio,1.15))} /* 性能：触屏初始分辨率封顶 1.15，动态分辨率在此基础上再调 */
+if(coarse){renderer.setPixelRatio(Math.min(devicePixelRatio,1.25))} /* perf3画质: 触屏初始分辨率封顶1.25 */
 const SCL=[1.7,1.8,1.7,1.9,2.1,2.3];
 function detail(g,i){const B=THREE.BoxGeometry,S=THREE.SphereGeometry,C=THREE.ConeGeometry,a=(geo,c,x,y,z,o)=>{const m=new THREE.Mesh(geo,M(c,o));m.position.set(x,y,z);g.add(m);return m};
  if(i==0){a(new B(.8,.3,.5),0xffd84a,-1.9,4.2,0);a(new B(.8,.3,.5),0xffd84a,1.9,4.2,0);a(new B(3.7,.3,2),0x2f4a2a,0,2,0);for(let k=-3;k<=3;k++)a(new B(.3,1.5,.1),k%2?0xf2d0c0:0xc03a30,k*.5,1.2,1.7);a(new S(.18,8,8),0x111111,-.3,5,.8);a(new S(.18,8,8),0x111111,.3,5,.8);a(new B(.9,.15,.1),0x222222,0,4.55,.85)}
@@ -770,7 +776,7 @@ const TAUNT=['想从我的腊肠阵里逃出去？','烟雾散尽之前，没人
 const sky=new THREE.Mesh(new THREE.SphereGeometry(340,16,12),new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,fog:false}));sky.geometry.setAttribute('color',new THREE.BufferAttribute(new Float32Array(sky.geometry.attributes.position.count*3),3));scene.add(sky);
 function skyC(f){const t=new THREE.Color(f).multiplyScalar(2.4),b=new THREE.Color(f),p=sky.geometry.attributes.position,c=sky.geometry.attributes.color;for(let k=0;k<p.count;k++){const u=Math.max(0,Math.min(1,p.getY(k)/180)),col=b.clone().lerp(t,u);c.setXYZ(k,col.r,col.g,col.b)}c.needsUpdate=true}
 function tick(dt){P.bl=(P.bl||0)*.94;$('cross').style.transform='scale('+((1+P.bl*.5+Math.hypot(P.vx||0,P.vz||0)*3)*(ads?.55:1.3)).toFixed(2)+')';FA=FA*.98+dt*.02;
- if(!QL&&FA>.028&&t>3){QL=true;renderer.setPixelRatio(.85);sun.castShadow=false;$('tq').textContent='画质：低';hintMsg('已自动降低画质')}
+ /* 全面加强C: 原FA>.028一刀切自动降画质已移除, 由C层分档自动降档接管(可关) */
  if(P.pull>0){P.pull-=dt;const bp=boss.g.position,dx=bp.x-P.x,dz=bp.z-P.z,L=Math.hypot(dx,dz)||1;if(L>6){movePlayerWithSlide(dx/L*14*dt,dz/L*14*dt)}}
  const gp=navigator.getGamepads&&navigator.getGamepads()[0];if(gp){const ax=gp.axes[0]||0,ay=gp.axes[1]||0,rx=gp.axes[2]||0,ry=gp.axes[3]||0;tm.x=Math.abs(ax)>.15?ax:0;tm.y=Math.abs(ay)>.15?ay:0;if(Math.abs(rx)>.12)P.yaw-=rx*dt*2.8*SS;if(Math.abs(ry)>.12)P.pitch=Math.max(-1.4,Math.min(1.4,P.pitch-ry*dt*2*SS));fire=!!(gp.buttons[7]&&gp.buttons[7].pressed);keys.jump=!!(gp.buttons[0]&&gp.buttons[0].pressed);const e=i=>{const p=!!(gp.buttons[i]&&gp.buttons[i].pressed),o=GP[i];GP[i]=p;return p&&!o};if(e(2))reload();if(e(1))dash();if(e(6))ads=!ads;if(e(5)&&rl<=0){wi=(wi+1)%(U.fz?5:U.lz?4:3);hudA()}}}
 const FC=[0xd05a48,0x8a5a2a,0x6ad04a,0x99ddff,0xffb000,0xff5522],parts=[],fxs=[],PG=new THREE.SphereGeometry(.12,6,6);
@@ -806,11 +812,11 @@ function shoot(){
  const tg=boss.meshes.filter(m=>!m.userData.weak||boss.ex>0).concat(mins.map(o=>o.m)).concat(barrels);
  for(let k=0;k<w.pel;k++){
   {const spread=(ads?(w.adsSpr||0):w.spr)+(P.bl||0)*.02*(ads?.25:1)+(ads?0:(P.walkBlend||0)*.02);ray.setFromCamera({x:(Math.random()-.5)*spread,y:(Math.random()-.5)*spread},cam)} /* 腰射散布大、开镜准；移动和连射让腰射更散 */
-  if(w.pier){let bh=0;ray.intersectObjects(tg,true).forEach(hh=>{const mn=hh.object.userData.mn,wk=!!(hh.object.userData.weak&&boss.ex>0),dv=w.dmg*U.dmg*(P.boost>0?2:1)*(wk?4:1);burst(hh.point,wk?0xff9933:0x66ccff,wk?10:4);if(window.__hitFeedback)window.__hitFeedback(wk?'weak':'torso');if(mn){mn.hp-=dv;dmgTxt(hh.point,dv,false,wk,wk?'弱点!':'');if(mn.hp<=0)killMin(mn)}else if(!bh){bh=1;boss.hp-=dv;dmgTxt(hh.point,dv,false,wk);addSc(dv)}});continue}
-  const h=ray.intersectObjects(tg,true)[0];let wall=null;{const ro=ray.ray.origin,rd=ray.ray.direction,near=shoot._near||(shoot._near=[]);near.length=0;for(let ci=0;ci<cover.length;ci++){const cm=cover[ci],dx=cm.position.x-ro.x,dy=cm.position.y-ro.y,dz=cm.position.z-ro.z,along=dx*rd.x+dy*rd.y+dz*rd.z;if(along<0||along>180)continue;const px=dx-rd.x*along,py=dy-rd.y*along,pz=dz-rd.z*along;if(px*px+py*py+pz*pz<64)near.push(cm)}wall=ray.intersectObjects(near,false)[0]} /* 性能：掩体先按射线距离粗筛（半径8内）再做精确 raycast，霰弹8发不再全量遍历 */if(wall&&(!h||wall.distance<h.distance)){hitBuildingWall(wall,w);continue}if(!h){if(AAI>0&&k==0){const bc=new THREE.Vector3(boss.g.position.x,boss.g.position.y+3*SCL[stage],boss.g.position.z).sub(ray.ray.origin);if(ray.ray.direction.angleTo(bc)<[0,.03,.07][AAI]){const dv=w.dmg*U.dmg*(P.boost>0?2:1);burst(bc.add(ray.ray.origin),0xffdd66,5);boss.hp-=dv}}continue}
+  if(w.pier||(wi==2&&U.spPier)){let bh=0,hi2=0;const seen2=wi==2?new Set():null;ray.intersectObjects(tg,true).forEach(hh=>{if(hh.object.userData.br){explode(hh.object);return}const mn=hh.object.userData.mn; /* 全面加强B: 穿透枪打机关/油桶也引爆 */if(seen2&&mn){if(seen2.has(mn))return;seen2.add(mn)} /* 狙击穿透同一小弟多部件只结算一次(激光原行为不变) */wk=!!(hh.object.userData.weak&&boss.ex>0);let dv=w.dmg*U.dmg*(P.boost>0?2:1)*(wk?4:1);if(wi==2)dv*=Math.pow(Math.min(1,.7+.1*((U.spPier||1)-1)),hi2);hi2++;if(wi==3&&U.spBurn){const bt=mn||boss;bt.burnT=2;bt.burnDps=dv*.3*(1+.3*(U.spBurn-1))} /* 全面加强A: 狙击穿透后续目标70%起, 激光灼烧2s共60%命中伤害 */burst(hh.point,wk?0xff9933:0x66ccff,wk?10:4);if(window.__hitFeedback)window.__hitFeedback(wk?'weak':'torso');if(window.__statHit)window.__statHit(dv,wk?'weak':'other');if(mn){mn.hp-=dv;dmgTxt(hh.point,dv,false,wk,wk?'弱点!':'');if(mn.hp<=0)killMin(mn)}else if(!bh){bh=1;boss.hp-=dv;dmgTxt(hh.point,dv,false,wk);addSc(dv)}});continue}
+  const h=ray.intersectObjects(tg,true)[0];let wall=null;{const ro=ray.ray.origin,rd=ray.ray.direction,near=shoot._near||(shoot._near=[]);near.length=0;for(let ci=0;ci<cover.length;ci++){const cm=cover[ci],dx=cm.position.x-ro.x,dy=cm.position.y-ro.y,dz=cm.position.z-ro.z,along=dx*rd.x+dy*rd.y+dz*rd.z;if(along<0||along>180)continue;const px=dx-rd.x*along,py=dy-rd.y*along,pz=dz-rd.z*along;if(px*px+py*py+pz*pz<64)near.push(cm)}wall=ray.intersectObjects(near,false)[0]} /* 性能：掩体先按射线距离粗筛（半径8内）再做精确 raycast，霰弹8发不再全量遍历 */if(wall&&(!h||wall.distance<h.distance)){hitBuildingWall(wall,w);continue}if(!h){if(AAI>0&&k==0){const bc=new THREE.Vector3(boss.g.position.x,boss.g.position.y+3*SCL[stage],boss.g.position.z).sub(ray.ray.origin);if(ray.ray.direction.angleTo(bc)<[0,.03,.07][AAI]){const dv=w.dmg*U.dmg*(P.boost>0?2:1);burst(bc.add(ray.ray.origin),0xffdd66,5);boss.hp-=dv;if(window.__statHit)window.__statHit(dv,'other')}}continue}
   if(h.object.userData.br){explode(h.object);continue}const mn=h.object.userData.mn;
-  if(mn){if(w.frz)mn.fz=2.5;const localY=h.point.y-mn.m.position.y,isHead=localY>(mn.big?5.4:1.35),isLeg=localY<(mn.big?1.9:.48),partMul=isHead?2:isLeg?.65:1,partName=mn.sd>0?'护盾':isHead?'爆头!':isLeg?'腿部':'';burst(h.point,mn.sd>0?0x66ccff:isHead?0xff4444:isLeg?0xaaddff:0xff6644,isHead?9:5);{const dv2=w.dmg*U.dmg*(P.boost>0?2:1)*partMul;dmgTxt(h.point,dv2,isHead,false,partName);if(mn.sd>0){mn.sd-=dv2;if(mn.sd<=0&&!mn.big){mn.m.children.slice().forEach(c=>mn.m.remove(c));burst(mn.m.position,0x66ccff,10)}}else mn.hp-=dv2}if(window.__hitFeedback)window.__hitFeedback(mn.sd>0?'shield':isHead?'head':isLeg?'leg':'torso');beep(isHead?520:isLeg?220:300,.05,'square',.04);if(mn.hp<=0)killMin(mn)}
-  else{const lp=boss.g.worldToLocal(h.point.clone()),wk=!!(h.object.userData.weak&&boss.ex>0),hd=!wk&&bossHead(lp),isLeg=!wk&&!hd&&lp.y<LG[stage],isPart=h.object===boss.pt&&boss.pth>0,zm=wk?4:(hd?(U.hs||2):isLeg?.6:1)*(w.frz?[1.3,1,1.2,.5,1.4,1.5][stage]:1) /* 太阳肥猪怕冰冻 */,dv=w.dmg*U.dmg*(P.boost>0?2:1)*zm,partName=wk?'弱点!':hd?'爆头!':isPart?'部件':isLeg?'腿部':'';burst(h.point,wk?0xff9933:hd?0xff4444:isPart?0xffcc33:isLeg?0xaaddff:0xffdd66,wk?14:hd?10:isPart?8:5);dmgTxt(h.point,dv,hd,wk,partName);P.hm=.12;if(window.__hitFeedback)window.__hitFeedback(wk?'weak':hd?'head':isPart?'part':isLeg?'leg':'torso');if(wk)snd(1800,900,.16,'sine',.1);else if(hd)snd(1400,900,.12,'sine',.08);else if(isPart)snd(700,350,.1,'square',.07);else if(isLeg)snd(320,180,.08,'triangle',.06);if(isPart){boss.pth-=dv;if(boss.pth<=0)partBreak()}boss.hp-=dv;addSc(dv);if(w.frz)boss.fz=2.5;beep(200,.06,'square',.05);if(Math.random()<.08)roar(stage)}
+  if(mn){if(w.frz){mn.fz=2.5;if(U.spChain){const cr=6+2*(U.spChain-1);mins.forEach(o=>{if(o!==mn&&o.m.position.distanceTo(mn.m.position)<=cr)o.fz=Math.max(o.fz||0,2.5)})}}if(wi==1&&U.spKnock){const now2=performance.now();if(!mn._kbT||now2-mn._kbT>500){mn._kbT=now2;mn._kbLeft=2.2+.8*(U.spKnock-1)}const push=Math.min(.4*U.spKnock,mn._kbLeft||0);if(push>0){mn._kbLeft-=push;const kx=mn.m.position.x-P.x,kz=mn.m.position.z-P.z,kl=Math.hypot(kx,kz)||1;mn.m.position.x=Math.max(-76,Math.min(76,mn.m.position.x+kx/kl*push));mn.m.position.z=Math.max(-76,Math.min(76,mn.m.position.z+kz/kl*push))}} /* 全面加强A: 冰冻连锁半径6m+ / 霰弹击退仅小弟, 每0.5s上限2.2m+ */const localY=h.point.y-mn.m.position.y,isHead=localY>(mn.big?5.4:1.35),isLeg=localY<(mn.big?1.9:.48),partMul=isHead?2:isLeg?.65:1,partName=mn.sd>0?'护盾':isHead?'爆头!':isLeg?'腿部':'';burst(h.point,mn.sd>0?0x66ccff:isHead?0xff4444:isLeg?0xaaddff:0xff6644,isHead?9:5);{const dv2=w.dmg*U.dmg*(P.boost>0?2:1)*partMul;if(window.__statHit)window.__statHit(dv2,isHead?'head':'other');dmgTxt(h.point,dv2,isHead,false,partName);if(mn.sd>0){mn.sd-=dv2;if(mn.sd<=0&&!mn.big){mn.m.children.slice().forEach(c=>mn.m.remove(c));burst(mn.m.position,0x66ccff,10)}}else mn.hp-=dv2}if(window.__hitFeedback)window.__hitFeedback(mn.sd>0?'shield':isHead?'head':isLeg?'leg':'torso');beep(isHead?520:isLeg?220:300,.05,'square',.04);if(mn.hp<=0)killMin(mn)}
+  else{const lp=boss.g.worldToLocal(h.point.clone()),wk=!!(h.object.userData.weak&&boss.ex>0),hd=!wk&&bossHead(lp),isLeg=!wk&&!hd&&lp.y<LG[stage],isPart=h.object===boss.pt&&boss.pth>0,zm=wk?4:(hd?(U.hs||2):isLeg?.6:1)*(w.frz?[1.3,1,1.2,.5,1.4,1.5][stage]:1) /* 太阳肥猪怕冰冻 */,dv=w.dmg*U.dmg*(P.boost>0?2:1)*zm,partName=wk?'弱点!':hd?'爆头!':isPart?'部件':isLeg?'腿部':'';burst(h.point,wk?0xff9933:hd?0xff4444:isPart?0xffcc33:isLeg?0xaaddff:0xffdd66,wk?14:hd?10:isPart?8:5);dmgTxt(h.point,dv,hd,wk,partName);if(window.__statHit)window.__statHit(dv,wk?'weak':hd?'head':'other');P.hm=.12;if(window.__hitFeedback)window.__hitFeedback(wk?'weak':hd?'head':isPart?'part':isLeg?'leg':'torso');if(wk)snd(1800,900,.16,'sine',.1);else if(hd)snd(1400,900,.12,'sine',.08);else if(isPart)snd(700,350,.1,'square',.07);else if(isLeg)snd(320,180,.08,'triangle',.06);if(isPart){boss.pth-=dv;if(boss.pth<=0)partBreak()}boss.hp-=dv;addSc(dv);if(wk&&wi==0&&U.spRefund){ammo[0]=Math.min(W[0].mag,ammo[0]+U.spRefund);hudA()} /* 全面加强A: 步枪弱点命中返还子弹到弹匣 */if(w.frz)boss.fz=2.5;beep(200,.06,'square',.05);if(Math.random()<.08)roar(stage)}
  }
  upd();
  const np=boss.hp<=boss.max*.33?2:boss.hp<=boss.max*.66?1:0;if(np>(boss.ph||0)){boss.ph=np;boss.rage=true;roar(stage);boss.fr=1.4;boss.gs=(boss.gs||1)*1.06;boss.g.traverse(o=>{if(o.isMesh&&o.material.emissive&&!o.material.transparent)o.material.emissive.add(new THREE.Color(.25,.03,.03))});$('flash').style.background='#fff';$('flash').style.opacity=.8;setTimeout(()=>{$('flash').style.opacity=0;setTimeout(()=>$('flash').style.background='#f00',300)},150);P.shk=.1;hintMsg(np==2?'🔥 第三阶段！Boss 暴走了':'🔥 Boss 进入狂暴');if(np==2)aoe(6)}
@@ -831,7 +837,7 @@ function loop(now){
  if(playing){t+=dt;runT+=dt;
   if(keys.lookLeft)P.yaw+=2*dt;if(keys.lookRight)P.yaw-=2*dt;
   if(keys.lookUp)P.pitch=Math.min(1.4,P.pitch+1.5*dt);if(keys.lookDown)P.pitch=Math.max(-1.4,P.pitch-1.5*dt);
-  const moveSpeed=(keys.sprint?7.4:5.5)*U.spd*(MODE==3&&DK==2?.85:1)*(P.dash>0?3.5:1)*(P.y<H(P.x,P.z)+2.2&&pools.some(q=>Math.hypot(P.x-q[0],P.z-q[1])<q[2])?.5:1);
+  const moveSpeed=(keys.sprint?7.4:5.5)*U.spd*(MODE==3&&DK==2?.85:1)*(P.dash>0?3.5:1)*(ads?.6:1) /* 全面加强C: 开镜移速x0.6 */*(P.y<H(P.x,P.z)+2.2&&pools.some(q=>Math.hypot(P.x-q[0],P.z-q[1])<q[2])?.5:1);
   const f=P.dash>0?P.df:(keys.forward?1:0)-(keys.back?1:0)-tm.y,s=P.dash>0?P.ds:(keys.right?1:0)-(keys.left?1:0)+tm.x;
   const fl=Math.hypot(f,s)||1,nf=Math.abs(f)+Math.abs(s)>1?f/fl:f,ns=Math.abs(f)+Math.abs(s)>1?s/fl:s;
   const kx=(-Math.sin(P.yaw)*nf+Math.cos(P.yaw)*ns)*moveSpeed*dt,kz=(-Math.cos(P.yaw)*nf-Math.sin(P.yaw)*ns)*moveSpeed*dt;
@@ -854,10 +860,10 @@ function loop(now){
   b.fr=(b.fr||0)-dt;b.ex=(b.ex||0)-dt;b.exCD=Math.max(0,(b.exCD||0)-dt);b.summonCD=Math.max(0,(b.summonCD||0)-dt);b.fz=(b.fz||0)-dt;
   /* 小兵已去掉：不再周期刷小兵，只打 Boss */
   // Articulated minions: eased locomotion, facing, attack wind-up, strike and recovery.
-  for(let mi=mins.length-1;mi>=0;mi--){const o=mins[mi];if(!o||!o.m.parent)continue;const m=o.m,side=o.flank||(o.flank=Math.random()<.5?-1:1),orbit=o.bm?0:(o.sh||o.role==='raider'?4.2:1.6),targetX=(o.detected===false&&o.lastSeen?o.lastSeen.x:P.x)+Math.cos(t*.52+side)*orbit,targetZ=(o.detected===false&&o.lastSeen?o.lastSeen.z:P.z)+Math.sin(t*.52+side)*orbit,dx=targetX-m.position.x,dz=targetZ-m.position.z,d=Math.hypot(dx,dz)||1,realD=Math.hypot(P.x-m.position.x,P.z-m.position.z)||1,dir=o.hl?(realD>13?1:realD<10?-1:0):o.sh?(realD>(o.role==='sniper'?18:10)?1:realD<(o.role==='sniper'?14:7)?-1:0):1;const speed=(o.bm?1.15:o.role==='raider'?1.25:0.82)*1.2*(o.big?4.4:1)*(o.fz>0?.35:1)*dir; o.fz=Math.max(0,(o.fz||0)-dt);o.walk=(o.walk||0)+dt*(dir?5.2:1.4);const tx=Math.atan2(dx,dz);m.rotation.y+=wrap(tx-m.rotation.y)*Math.min(1,dt*5);if(dir){m.position.x+=dx/d*speed*dt;m.position.z+=dz/d*speed*dt;}m.position.y=H(m.position.x,m.position.z)+(o.legs?-0.07:1.05)+Math.abs(Math.sin(o.walk))*(o.legs?0.03:0.055); /* 人形敌人脚贴地面：以前所有敌人 +1.05，渲染时全悬空 */const swing=Math.sin(o.walk)*0.48*(dir?1:0);if(o.legs){o.legs[0].rotation.x=swing;o.legs[1].rotation.x=-swing;}if(o.arms){o.arms[0].rotation.x=-swing*.55;o.arms[1].rotation.x=swing*.55;}o.atk=(o.atk||0)-dt;o.wind=(o.wind||0)-dt;o.recover=Math.max(0,(o.recover||0)-dt);if(o.sh&&o.atk<=0&&realD<(o.role==='sniper'?28:o.role==='raider'?18:14)&&(!window.__hasLOS||window.__hasLOS(m.position.x,m.position.z,P.x,P.z))&&!(window.__smokeBlocks&&window.__smokeBlocks(m.position.x,m.position.z,P.x,P.z))){o.atk=3.8;o.wind=.42;o.action='shoot'}else if(o.hl){o.atk=(o.atk||0)-0;if(o.atk<=0){o.atk=4.5;if(boss.hp<boss.max){boss.hp=Math.min(boss.max,boss.hp+4);upd();burst(boss.g.position.clone().setY(boss.g.position.y+3),0x66ff88,3)}}}else if(!o.bm&&realD<(o.big?6:2.15)&&o.atk<=0&&!o.recover){o.atk=2.1;o.wind=.48;o.action='melee'}if(o.wind>0){const u=1-o.wind/.48;if(o.arms)o.arms[0].rotation.x=-1.25*u;if(o.action==='shoot'&&o.wind<=dt){const q=new THREE.Mesh(new THREE.SphereGeometry(.18,8,8),new THREE.MeshBasicMaterial({color:0x66aaff}));q.position.copy(m.position);q.position.y+=(o.legs?1.3:0.15);scene.add(q);{const pdx=P.x-m.position.x,pdz=P.z-m.position.z,plen=Math.hypot(pdx,pdz)||1;shots.push({m:q,v:new THREE.Vector3(pdx/plen*4,(P.y-.2-q.position.y)/plen*4,pdz/plen*4)})};o.wind=0;o.recover=.45}else if(o.action==='melee'&&o.wind<=dt){if(realD<(o.big?7.5:2.7))hurt(o.big?22:o.bm?14:8,m.position.x,m.position.z);o.wind=0;o.recover=.62;} }else if(o.arms&&o.recover<=0){o.arms[0].rotation.x+=(0-o.arms[0].rotation.x)*Math.min(1,dt*8);o.arms[1].rotation.x+=(0-o.arms[1].rotation.x)*Math.min(1,dt*8)}if(o.gh)o.m.material.opacity=.55+.12*Math.sin(t*2);if(o.bm&&realD<1.5&&o.atk<=0){o.atk=2.4;hurt(16,m.position.x,m.position.z)}}
+  for(let mi=mins.length-1;mi>=0;mi--){const o=mins[mi];if(!o||!o.m.parent)continue;const m=o.m,side=o.flank||(o.flank=Math.random()<.5?-1:1),orbit=o.bm?0:(o.sh||o.role==='raider'?4.2:1.6),targetX=(o.detected===false&&o.lastSeen?o.lastSeen.x:P.x)+Math.cos(t*.52+side)*orbit,targetZ=(o.detected===false&&o.lastSeen?o.lastSeen.z:P.z)+Math.sin(t*.52+side)*orbit,dx=targetX-m.position.x,dz=targetZ-m.position.z,d=Math.hypot(dx,dz)||1,realD=Math.hypot(P.x-m.position.x,P.z-m.position.z)||1,dir=o.hl?(realD>13?1:realD<10?-1:0):o.sh?(realD>(o.role==='sniper'?18:10)?1:realD<(o.role==='sniper'?14:7)?-1:0):1;const speed=(o.bm?1.15:o.role==='raider'?1.25:0.82)*1.2*(o.big?3.52:1)* /* 小弟移速降20%: 4.4*0.8=3.52 */(o.fz>0?.35:1)*dir; o.fz=Math.max(0,(o.fz||0)-dt);o.walk=(o.walk||0)+dt*(dir?5.2:1.4);const tx=Math.atan2(dx,dz);m.rotation.y+=wrap(tx-m.rotation.y)*Math.min(1,dt*5);if(dir){m.position.x+=dx/d*speed*dt;m.position.z+=dz/d*speed*dt;}m.position.y=H(m.position.x,m.position.z)+(o.legs?-0.07:1.05)+Math.abs(Math.sin(o.walk))*(o.legs?0.03:0.055); /* 人形敌人脚贴地面：以前所有敌人 +1.05，渲染时全悬空 */const swing=Math.sin(o.walk)*0.48*(dir?1:0);if(o.legs){o.legs[0].rotation.x=swing;o.legs[1].rotation.x=-swing;}if(o.arms){o.arms[0].rotation.x=-swing*.55;o.arms[1].rotation.x=swing*.55;}o.atk=(o.atk||0)-dt;o.wind=(o.wind||0)-dt;o.recover=Math.max(0,(o.recover||0)-dt);if(o.sh&&o.atk<=0&&realD<(o.role==='sniper'?28:o.role==='raider'?18:14)&&(!window.__hasLOS||window.__hasLOS(m.position.x,m.position.z,P.x,P.z))&&!(window.__smokeBlocks&&window.__smokeBlocks(m.position.x,m.position.z,P.x,P.z))){o.atk=3.8;o.wind=.42;o.action='shoot'}else if(o.hl){o.atk=(o.atk||0)-0;if(o.atk<=0){o.atk=4.5;if(boss.hp<boss.max){boss.hp=Math.min(boss.max,boss.hp+4);upd();burst(boss.g.position.clone().setY(boss.g.position.y+3),0x66ff88,3)}}}else if(!o.bm&&realD<(o.big?6:2.15)&&o.atk<=0&&!o.recover){o.atk=2.1;o.wind=.48;o.action='melee'}if(o.wind>0){const u=1-o.wind/.48;if(o.arms)o.arms[0].rotation.x=-1.25*u;if(o.action==='shoot'&&o.wind<=dt){const q=new THREE.Mesh(new THREE.SphereGeometry(.18,8,8),new THREE.MeshBasicMaterial({color:0x66aaff}));q.position.copy(m.position);q.position.y+=(o.legs?1.3:0.15);scene.add(q);{const pdx=P.x-m.position.x,pdz=P.z-m.position.z,plen=Math.hypot(pdx,pdz)||1;shots.push({m:q,v:new THREE.Vector3(pdx/plen*4,(P.y-.2-q.position.y)/plen*4,pdz/plen*4)})};o.wind=0;o.recover=.45}else if(o.action==='melee'&&o.wind<=dt){if(realD<(o.big?7.5:2.7))hurt(o.big?17.6:o.bm?14:8 /* 小弟近战伤害降20%: 22*0.8=17.6 */,m.position.x,m.position.z);o.wind=0;o.recover=.62;} }else if(o.arms&&o.recover<=0){o.arms[0].rotation.x+=(0-o.arms[0].rotation.x)*Math.min(1,dt*8);o.arms[1].rotation.x+=(0-o.arms[1].rotation.x)*Math.min(1,dt*8)}if(o.gh)o.m.material.opacity=.55+.12*Math.sin(t*2);if(o.bm&&realD<1.5&&o.atk<=0){o.atk=2.4;hurt(16,m.position.x,m.position.z)}}
   for(let i=shots.length-1;i>=0;i--){const q=shots[i];q.m.position.addScaledVector(q.v,dt);if(pools.length&&pools.some(p=>Math.hypot(q.m.position.x-p[0],q.m.position.z-p[1])<p[2]))q.v.multiplyScalar(1-dt*2.5);
    const dx=q.m.position.x-P.x,dy=q.m.position.y-(P.y-.2),dz=q.m.position.z-P.z;
-   if(dx*dx+dy*dy+dz*dz<.9){scene.remove(q.m);shots.splice(i,1);burst(q.m.position,0xff4422,8);hurt(10+stage*3,q.m.position.x-q.v.x,q.m.position.z-q.v.z);continue}
+   if(dx*dx+dy*dy+dz*dz<.9){scene.remove(q.m);shots.splice(i,1);burst(q.m.position,0xff4422,8);hurt(q.dmg!=null?q.dmg:10+stage*3,q.m.position.x-q.v.x,q.m.position.z-q.v.z);continue}
    if(Math.abs(q.m.position.x)>86||Math.abs(q.m.position.z)>86||q.m.position.y<H(q.m.position.x,q.m.position.z)||cover.some(c=>{if(coverHit(q.m.position.x,q.m.position.z,c,.12)&&q.m.position.y<c.position.y+((c.userData&&c.userData.building)?2.5:2.5)){c.userData.hp=(c.userData.hp==null?6:c.userData.hp)-1;c.scale.multiplyScalar(.93);burst(c.position,0xaaaaaa,3);if(c.userData.hp<=0){const pos=c.position.clone();scene.remove(c);cover.splice(cover.indexOf(c),1);burst(pos,0xaaaaaa,14)}return true}return false})){scene.remove(q.m);shots.splice(i,1)}}
   packT-=dt;if(packT<=0&&packs.length<2){packT=12+Math.random()*6;if(Math.random()<.85)dropPack((Math.random()-.5)*130,(Math.random()-.2)*104,Math.random()<.6?1:null);
    }
@@ -880,7 +886,7 @@ function loop(now){
   for(let k=parts.length-1;k>=0;k--){const q=parts[k];q.l-=dt;q.v.y-=12*dt;q.m.position.addScaledVector(q.v,dt);if(q.m.geometry===PG)q.m.scale.setScalar(Math.max(.01,Math.min(1,q.l/.3)));if(q.l<=0){scene.remove(q.m);parts.splice(k,1);q.m.scale.setScalar(1);if(q.m.geometry===PG&&burstPool.length<160)burstPool.push(q)}} /* 性能：粒子淡出改由池回收；共享材质不能逐个改 opacity（原来同批粒子共用材质互相覆盖，本就无效） */
   for(let k=fxs.length-1;k>=0;k--){const q=fxs[k];q.l-=dt;const u=1-q.l/.55;q.m.scale.y=Math.sin(Math.min(1,u*1.6)*Math.PI*.5)+.05;q.m.position.y=1.5*q.m.scale.y+(q.m.userData.b||0);q.m.material.opacity=Math.min(1,q.l*3);if(q.l<=0){scene.remove(q.m);fxs.splice(k,1)}}
   {const cc=P.hm>0?'#f33':b.ex>0?'#3f3':b.wu>0?(CB?'#2af':'#f22'):P.boost>0?'#f93':'#fff';if(loop._cc!==cc){loop._cc=cc;$('cross').style.borderColor=cc}const ms=P.sh>0?'0 0 8px 3px #3fe':'none';if(loop._ms!==ms){loop._ms=ms;$('me').style.boxShadow=ms}} /* 性能：DOM 样式脏检查，避免每帧写 boxShadow 触发重绘 */
-  for(let k=zones.length-1;k>=0;k--){const z=zones[k];z.t-=dt;z.m.material.opacity=.3+.3*Math.abs(Math.sin(t*12));if(z.t<=0){scene.remove(z.m);zones.splice(k,1);beep(110,.25,'sawtooth',.09);spikes(z.m.position.x,z.m.position.z);if(P.y<H(P.x,P.z)+2.2&&Math.hypot(P.x-z.m.position.x,P.z-z.m.position.z)<z.r)hurt(22,z.m.position.x,z.m.position.z)}}
+  for(let k=zones.length-1;k>=0;k--){const z=zones[k];z.t-=dt;z.m.material.opacity=.3+.3*Math.abs(Math.sin(t*12));if(z.t<=0){scene.remove(z.m);zones.splice(k,1);beep(110,.25,'sawtooth',.09);spikes(z.m.position.x,z.m.position.z);if(P.y<H(P.x,P.z)+2.2&&Math.hypot(P.x-z.m.position.x,P.z-z.m.position.z)<z.r)hurt(z.dmg!=null?z.dmg:22,z.m.position.x,z.m.position.z)}}
   if(snow){const a=snow.geometry.attributes.position.array;for(let k=1;k<a.length;k+=3){a[k]-=dt*3;if(a[k]<0)a[k]=12}snow.geometry.attributes.position.needsUpdate=true}
  }
  const walkAmt=P.walkBlend||0,walkPhase=P.walkTime||0,breath=Math.sin(t*1.35)*.006;
@@ -1083,11 +1089,11 @@ const RANGED_ATK=[
 RANGED_ATK.forEach((moves,i)=>moves.forEach(a=>ATK[i].push(a)));
 
 
-// Boss 召唤的小弟：每个 Boss 的小弟模型都不一样，最多同时存在3只，召唤冷却25秒。
+// Boss 召唤的小弟：每个 Boss 的小弟模型都不一样，最多同时存在3只，召唤冷却40秒（原25秒，用户要求加长）。
 // 小弟在 Boss 周围固定角度出现，不锁玩家位置；普通小兵仍然没有，只有 Boss 能召唤。
 function makeSummoned(x,z){
  const g=new THREE.Group();
- const enemy={m:g,hp:Math.round(BH[stage]/4),maxHp:Math.round(BH[stage]/4),role:'summon',big:1,sh:false,bm:false,gh:false,sd:0,hl:false,skillIdx:0,skillCD:2.5+Math.random()*2, /* 小弟血量为Boss四分之一 */
+ const enemy={m:g,hp:Math.round(BH[stage]/8),maxHp:Math.round(BH[stage]/8),role:'summon',big:1,sh:false,bm:false,gh:false,sd:0,hl:false,skillIdx:0,skillCD:2.5+Math.random()*2, /* 小弟血量为Boss八分之一（原四分之一减半） */
   legs:[new THREE.Group(),new THREE.Group()],arms:[new THREE.Group(),new THREE.Group()],
   walk:Math.random()*6,atk:1.4,wind:0,recover:0,detected:true,lastSeen:{x:P.x,z:P.z}};
  g.userData.mn=enemy;
@@ -1158,7 +1164,7 @@ function makeSummoned(x,z){
 function summonBossMinions(n){
  if(!boss||boss.dead||(boss.summonCD||0)>0)return;
  const can=Math.min(n,3-mins.length);if(can<=0)return;
- boss.summonCD=25;const bp=boss.g.position;
+ boss.summonCD=40;const bp=boss.g.position; /* 召唤冷却25→40秒；二阶段/新周目系数只缩短技能间隔b.cd，不作用于summonCD */
  for(let k=0;k<can;k++){const a=k/Math.max(1,can)*Math.PI*2+.7,rr=boss.rad+5.5;
   makeSummoned(Math.max(-74,Math.min(74,bp.x+Math.cos(a)*rr)),Math.max(-74,Math.min(74,bp.z+Math.sin(a)*rr)))}
  hintMsg('⚠ Boss 召唤了巨型小弟！体型和战斗力都有 Boss 一半，最多3只');
@@ -1183,7 +1189,7 @@ function fxHit(h){const b=boss,bp=b.g.position;if(h.k=='ring'){spikes(bp.x,bp.z)
 function bossAI(dt){const sprinting=!!(keys.sprint);const fovT=ads?[58,62,24,58,58][wi]:(FOV+(sprinting?3.5:0));if(Math.abs(cam.fov-fovT)>.01){cam.fov+=(fovT-cam.fov)*Math.min(1,dt*7);if(Math.abs(cam.fov-fovT)<=.01)cam.fov=fovT;cam.updateProjectionMatrix()}gun.position.x+=((ads?0:.3)-gun.position.x)*Math.min(1,dt*14);const scopeOn=(ads&&wi==2)?1:0;if(bossAI._sc!==scopeOn){bossAI._sc=scopeOn;$('scope').style.opacity=scopeOn}gun.visible=!(ads&&wi==2);if(bossAI._ba!==ads){bossAI._ba=ads;const baBtn=$('ba');if(baBtn){baBtn.style.background=ads?'#ffcc33':'';baBtn.style.color=ads?'#111':''}}
  const b=boss;if(!b||!b.rig)return;const R=b.rig,bp=b.g.position,bd=b.body;if(stage===2)b.frogJumpCD=Math.max(0,(b.frogJumpCD||0)-dt);
  // Boss visibility/transform guard: animated limbs can exceed static bounds; keep every part renderable.
- b.g.visible=true;if(!b._parts||b._partsRoot!==b.g){b._parts=[];b.g.traverse(o=>b._parts.push(o));b._partsRoot=b.g}for(const o of b._parts){o.visible=true;if(o.isMesh){o.frustumCulled=false;if(o.material&&!Array.isArray(o.material))o.material.visible=true}} /* 性能：零件列表缓存，不再每帧 traverse */
+ b.g.visible=true;if(!b._parts||b._partsRoot!==b.g){b._parts=[];b.g.traverse(o=>{b._parts.push(o);o.visible=true;if(o.isMesh){o.frustumCulled=false;if(o.material&&!Array.isArray(o.material))o.material.visible=true}});b._partsRoot=b.g} /* 性能：零件 visible 只在 Boss 重建时设置，不再每帧遍历（装饰远距隐藏由渲染层低频控制） */
  if(!Number.isFinite(bp.x)||!Number.isFinite(bp.y)||!Number.isFinite(bp.z)){bp.set(0,H(0,-18),-18);b.at=null;b.pi=0;b.pe=0;b.ent=0.8;hideMk();}
  bp.x=Math.max(-68,Math.min(68,bp.x));bp.z=Math.max(-72,Math.min(68,bp.z));
  const dx=P.x-bp.x,dz=P.z-bp.z,dist=Math.hypot(dx,dz)||1,pa=Math.atan2(dx,dz);let pose={},yawR=4,wk=0,jy=0;if(b.yaw==null)b.yaw=pa;b.sp=(.75+.08*(b.ph||0))*1.2;
@@ -1199,10 +1205,10 @@ function bossAI(dt){const sprinting=!!(keys.sprint);const fovT=ads?[58,62,24,58,
   if(ph.lp){const e=u*u*(3-2*u);bp.x=b.l0.x+(b.l1.x-b.l0.x)*e;bp.z=b.l0.z+(b.l1.z-b.l0.z)*e;jy=Math.sin(u*Math.PI)*ph.lp.h}
   if(ph.tg!=null)b.tgt=ph.tg;
   if(ph.hit){if(ph.hit.c){if(!b.hf&&melee(ph.hit)){b.hf=1;fxHit(ph.hit)}}else if(!b.hf&&b.pt2>=ph.t*(ph.ht==null?.5:ph.ht)){b.hf=1;melee(ph.hit);fxHit(ph.hit);if(ph.fx)bossSkillFx(ph.fx)}}
-  if(b.pt2>=ph.t){if(ph.hit)hideMk();b.pi++;b.pe=0;if(b.pi>=at.ph.length){hideMk();b.exd=0;const nx=at.nx&&Math.random()<.45?ATK[stage].find(a=>a.n==at.nx):null;if(nx){b.at=nx;b.pi=0}else{b.at=null;b.cd=(1.6+Math.random()*1.0)/b.sp;b.last=at.n;b.tgt=.2}}}}
+  if(b.pt2>=ph.t){if(ph.hit)hideMk();b.pi++;b.pe=0;if(b.pi>=at.ph.length){hideMk();b.exd=0;const nx=at.nx&&Math.random()<.45?ATK[stage].find(a=>a.n==at.nx):null;if(nx){b.at=nx;b.pi=0}else{b.at=null;b.cd=(1.6+Math.random()*1.0)/b.sp*(b.phase2?.8:1)*(window.__ngSkillMul||1); /* 全面加强B: 二阶段技能冷却-20%, 新周目词缀 */b.last=at.n;b.tgt=.2}}}}
  else{b.cd=(b.cd||0)-dt;let c=ATK[stage].filter(a=>a.w>0&&!(b.pb&&a.dis)&&!(stage===2&&a.ph.some(ph=>ph.lp)&&(b.frogJumpCD||0)>0)&&dist>=a.rg[0]&&dist<=a.rg[1]&&a.n!==b.last);if(!c.length)c=ATK[stage].filter(a=>a.w>0&&!(b.pb&&a.dis)&&!(stage===2&&a.ph.some(ph=>ph.lp)&&(b.frogJumpCD||0)>0)&&dist>=a.rg[0]&&dist<=a.rg[1]);
   if(b.cd<=0&&c.length){let s=0;c.forEach(a=>s+=a.w);let r=Math.random()*s,pk=c[0];for(const a of c){r-=a.w;if(r<=0){pk=a;break}}b.at=pk;b.pi=0;b.pe=0;if(pk.cn)hintMsg('⚠ '+pk.cn+'！离开 Boss 周围的红圈')}
-  else if(dist>Math.max(b.rad+1.5,3)){const s=WS[stage]*.8*b.sp*dt,mx=dx/dist*s,mz=dz/dist*s,bossBlocked=(x,z)=>cover.some(cv=>cv.userData&&cv.userData.building&&coverHit(x,z,cv,b.rad*.55));if(!bossBlocked(bp.x+mx,bp.z+mz)){bp.x+=mx;bp.z+=mz}else if(!bossBlocked(bp.x+mx,bp.z)){bp.x+=mx}else if(!bossBlocked(bp.x,bp.z+mz)){bp.z+=mz}wk=WS[stage]*b.sp*1.4}}
+  else if(dist>Math.max(b.rad+1.5,3)){const s=WS[stage]*.8*b.sp*(b.phase2?1.15:1)*dt, /* 全面加强B: 二阶段移速+15% */mx=dx/dist*s,mz=dz/dist*s,bossBlocked=(x,z)=>cover.some(cv=>cv.userData&&cv.userData.building&&coverHit(x,z,cv,b.rad*.55));if(!bossBlocked(bp.x+mx,bp.z+mz)){bp.x+=mx;bp.z+=mz}else if(!bossBlocked(bp.x+mx,bp.z)){bp.x+=mx}else if(!bossBlocked(bp.x,bp.z+mz)){bp.z+=mz}wk=WS[stage]*b.sp*(b.phase2?1.15:1)*1.4}}
  if(!b.at&&!b.fr&&!(b.ent>0)){b.k=10;const s=Math.sin(b.wp=(b.wp||0)+dt*wk*.9);pose=wk>0?{lR:[s*.7,0,0],lL:[-s*.7,0,0],aR:[-s*.5,0,0],aL:[s*.5,0,0]}:{tr:[Math.sin(t*2)*.04,0,0],aR:[.1,0,.1],aL:[.1,0,-.1]}}
  const PM={tr:R.torso,hd:R.head,aR:R.armR,aL:R.armL,lR:R.legR,lL:R.legL,tl:R.tail},kk=Math.min(1,dt*(b.k||10));
  for(const key in PM){const o=PM[key];if(!o)continue;const tg=pose[key]||[0,0,0];o.rotation.x+=(tg[0]-o.rotation.x)*kk;o.rotation.y+=(tg[1]-o.rotation.y)*kk;o.rotation.z+=(tg[2]-o.rotation.z)*kk}
@@ -1383,7 +1389,7 @@ start(0);requestAnimationFrame(loop);
     }else if((navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4))QL=true;
   }catch(e){}
   cam.fov=FOV;cam.updateProjectionMatrix();
-  renderer.setPixelRatio(QL?.85:Math.min(devicePixelRatio,coarse?1.15:2));
+  renderer.setPixelRatio(QL?.9:Math.min(devicePixelRatio,coarse?1.25:2));
   sun.castShadow=!QL;
   $('ss').value=SS;$('fov').value=FOV;$('vo').value=VOL;
   $('tm').textContent='音乐：'+(MUTE.m?'关':'开');$('ts').textContent='音效：'+(MUTE.s?'关':'开');$('tq').textContent='画质：'+(QL?'低':'高');
@@ -1395,7 +1401,7 @@ start(0);requestAnimationFrame(loop);
   addEventListener('pagehide',save);addEventListener('beforeunload',save);
   // 画质切换后保存；低帧率自动降级时也会在下一次页面离开时保存。
   const oldRender=renderer.render.bind(renderer);
-  renderer.render=function(s,c){if(QL&&renderer.getPixelRatio()>.85){renderer.setPixelRatio(.85);resize()}return oldRender(s,c)};
+  renderer.render=function(s,c){if(QL&&renderer.getPixelRatio()>.9){renderer.setPixelRatio(.9);resize()}return oldRender(s,c)};
 })();
 
 </script>
@@ -2139,12 +2145,12 @@ start(0);requestAnimationFrame(loop);
  const modal=document.createElement('div');modal.id='combat-modal';modal.innerHTML='<div class="panel"><h2 id="combat-title"></h2><p id="combat-copy"></p><div id="combat-content"></div></div>';document.body.appendChild(modal);
 
  // Finite magazines and reserve pools. Tactical reloads preserve every unused round.
- const baseMags=[30,8,5,40,20],initialReserve=[120,120,80,160,80]; // 霰弹备弹 40->120，狙击 25->80
+ const baseMags=[30,8,5,40,20],initialReserve=[180,120,80,160,80]; // 霰弹备弹 40->120，狙击 25->80
  const reserveMax=[180,180,120,240,120],baseReserveMax=[180,180,120,240,120],ammoPickup=[15,12,10,20,10]; // 霰弹上限 60->180 / 拾取 4->12，狙击上限 40->120 / 拾取 3->10
  let reserveAmmo=[...initialReserve],ammoInitialized=false,ammoLootTimer=0;window.reserveAmmo=reserveAmmo;window.reserveMax=reserveMax;window.ammoPickup=ammoPickup;
  W.forEach((w,i)=>{w.mag=baseMags[i];w.m0=baseMags[i]});
  ammo.forEach((v,i)=>ammo[i]=baseMags[i]);
- function ammoText(){const w=W[wi];$('ammo').innerHTML=`${w.n}　<strong>${ammo[wi]}</strong> / ${w.mag}<small>备用 ${reserveAmmo[wi]}</small>`}
+ function ammoText(){const w=W[wi];$('ammo').innerHTML=`${w.n}　<strong>${ammo[wi]}</strong> / ${w.mag}<small>备用 ${reserveAmmo[wi]}${window.__wuHud?window.__wuHud(wi):''}</small>`}
  let fragCount=2,smokeCount=1;
  function hud(){ammoText();const a=Math.max(0,P.armor||0);armorBar.firstElementChild.style.width=Math.min(100,a)+'%';armorLabel.textContent='护甲 '+Math.ceil(a)+' / 100';staminaBar.firstElementChild.style.width=stamina+'%';staminaLabel.textContent='体力 '+Math.ceil(stamina)+' / 100'}
  hudA=ammoText;
@@ -2161,7 +2167,7 @@ start(0);requestAnimationFrame(loop);
  };
  ammoInitialized=true;
  // A new campaign is the only action that resets all carried resources.
- function newCampaign(){freshCampaign=true;U.dmg=1;U.spd=1;U.arm=1;U.rk=1;U.hs=0;U.dc=0;U.rg=0;U.loot=0;U.magBonus=0;U.reloadBonus=0;W.forEach((w,i)=>{w.mag=baseMags[i];w.rl=[1.4,1.8,2,1.6,1.5][i]});reserveMax.splice(0,reserveMax.length,...baseReserveMax);S.sc=0;S.k=0;runT=0;P.taken=0;P.hp=PLAYER_MAX_HP;P.sh=0;P.armor=100;P.stamina=100;stamina=100;reserveAmmo.splice(0,reserveAmmo.length,...initialReserve);window.reserveAmmo=reserveAmmo;fragCount=2;smokeCount=1;ammo.forEach((v,i)=>ammo[i]=W[i].mag);start(0);begin();saveCombat()}
+ function newCampaign(){freshCampaign=true;U.dmg=1;U.spd=1;U.arm=1;U.rk=1;U.hs=0;U.dc=0;U.rg=0;U.loot=0;U.spPier=U.spChain=U.spBurn=U.spKnock=U.spRefund=0;U.magBonus=0;U.reloadBonus=0;W.forEach((w,i)=>{w.mag=baseMags[i];w.rl=[1.4,1.8,2,1.6,1.5][i]});reserveMax.splice(0,reserveMax.length,...baseReserveMax);S.sc=0;S.k=0;runT=0;P.taken=0;P.hp=PLAYER_MAX_HP;P.sh=0;P.armor=100;P.stamina=100;stamina=100;reserveAmmo.splice(0,reserveAmmo.length,...initialReserve);window.reserveAmmo=reserveAmmo;fragCount=2;smokeCount=1;ammo.forEach((v,i)=>ammo[i]=W[i].mag);start(0);begin();saveCombat()}
 
  // HUD and pickups: all five ammunition types can drop randomly; reserve caps prevent waste.
  window.dropAmmoPack=function(x,z){const ty=1,k=Math.floor(Math.random()*5),g=new THREE.Group(),mat=new THREE.MeshStandardMaterial({color:[0x8b9aa8,0x9b8a55,0x596b7d,0x25b9ca,0x9bdcf2][k],metalness:.35,roughness:.5});
@@ -2264,31 +2270,40 @@ start(0);requestAnimationFrame(loop);
   ['🎒','弹药携带','备用弹药上限提高 30%。',()=>{reserveMax.forEach((v,i)=>reserveMax[i]=Math.ceil(v*1.3));reserveAmmo.forEach((v,i)=>reserveAmmo[i]=v+Math.ceil(v*.15))}],
   ['⚡','快速换弹','换弹时间减少 25%。',()=>W.forEach(w=>w.rl=Math.max(.65,w.rl*.75))],
   ['❤️','战地医疗','立即恢复 100 生命并恢复 35 护甲。',()=>{P.hp=Math.min(PLAYER_MAX_HP,P.hp+100);P.armor=Math.min(100,P.armor+35);upd();hud()}],
-  ['🧲','战场搜刮','敌人弹药掉落概率提高 15%。',()=>U.loot=(U.loot||0)+.15]
+  ['🧲','战场搜刮','敌人弹药掉落概率提高 15%。',()=>U.loot=(U.loot||0)+.15],
+  ['🎯','狙击穿透','狙击枪子弹穿透所有目标，后续目标造成 70% 伤害。重复选择提高穿透伤害（+10%，上限 100%）。',()=>U.spPier=(U.spPier||0)+1],
+  ['❄️','冰冻连锁','冰冻枪命中小弟时，减速扩散到半径 6 米内的小弟。重复选择扩大半径（+2 米）。',()=>U.spChain=(U.spChain||0)+1],
+  ['🔥','激光灼烧','激光命中后点燃目标，2 秒内造成命中伤害 60% 的持续伤害。重复选择再 +30%。',()=>U.spBurn=(U.spBurn||0)+1],
+  ['💨','霰弹击退','霰弹命中小弟时将其击退（对 Boss 无效）。重复选择增强击退距离。',()=>U.spKnock=(U.spKnock||0)+1],
+  ['♻️','步枪回弹','步枪命中弱点核心时返还 1 发子弹到弹匣。重复选择多返还 1 发。',()=>U.spRefund=(U.spRefund||0)+1]
  ];
- const shopItems=[
-  ['步枪弹药包','30 发',100,()=>reserveAmmo[0]+=30],
-  ['霰弹枪弹药包','16 发',120,()=>reserveAmmo[1]+=16],
-  ['狙击枪弹药包','10 发',150,()=>reserveAmmo[2]+=10],
-  ['激光能量包','40 单位',130,()=>reserveAmmo[3]+=40],
-  ['冰冻能量包','20 单位',130,()=>reserveAmmo[4]+=20],
-  ['医疗包','恢复 100 生命（可超上限）',150,()=>{P.hp+=100;upd();return true}],
-  ['护甲补给','恢复 50 护甲（可超上限）',100,()=>{P.armor=(P.armor||0)+50;return true}],
+ const shopItems=[ /* 价格 ×1.5（2026-12-13）：总价 880→1320，效果/库存规则不变 */
+  ['步枪弹药包','30 发',150,()=>reserveAmmo[0]+=30],
+  ['霰弹枪弹药包','16 发',180,()=>reserveAmmo[1]+=16],
+  ['狙击枪弹药包','10 发',225,()=>reserveAmmo[2]+=10],
+  ['激光能量包','40 单位',195,()=>reserveAmmo[3]+=40],
+  ['冰冻能量包','20 单位',195,()=>reserveAmmo[4]+=20],
+  ['医疗包','恢复 100 生命（可超上限）',225,()=>{P.hp+=100;upd();return true}],
+  ['护甲补给','恢复 50 护甲（可超上限）',150,()=>{P.armor=(P.armor||0)+50;return true}],
  ];
  let pendingNext=0,stageIsFinal=false;
  function showModal(title,copy,html){$('combat-title').textContent=title;$('combat-copy').textContent=copy;$('combat-content').innerHTML=html;modal.style.display='flex';playing=false;fire=false;if(document.pointerLockElement)document.exitPointerLock()}
- function showShop(){const money=S.sc||0;showModal('战场整备 · 补给商店','购买弹药、医疗和战术装备。金币来自击杀与关卡奖励。',`<div class="money">可用金币：${money}</div><div class="shop">${shopItems.map((it,i)=>`<button data-shop="${i}"><strong>${it[0]} · ${it[2]} 金币</strong>${it[1]}<div class="muted">点击购买；库存无上限，可超上限累积</div></button>`).join('')}</div><button class="wide" id="shop-next">${stageIsFinal?'完成结算':'整备完成 · 进入下一关'}</button>`);
+ function showShop(){const money=S.sc||0;const wuTab=window.__wuTab==='up';showModal('战场整备 · 补给商店','购买弹药、医疗和战术装备。金币来自击杀与关卡奖励。',`<div class="money">可用金币：${money}</div><div id="wu-tabs"><button data-wutab="supply" class="${wuTab?'':'on'}">补给</button><button data-wutab="up" class="${wuTab?'on':''}">武器升级（永久保留）</button></div><div class="shop" style="display:${wuTab?'none':'grid'}">${shopItems.map((it,i)=>`<button data-shop="${i}"><strong>${it[0]} · ${it[2]} 金币</strong>${it[1]}<div class="muted">点击购买；库存无上限，可超上限累积</div></button>`).join('')}</div><div id="wu-panel" style="display:${wuTab?'block':'none'}"></div><button class="wide" id="shop-next">${stageIsFinal?'完成结算':'整备完成 · 进入下一关'}</button>`);
   $('combat-content').querySelectorAll('[data-shop]').forEach(b=>b.onclick=()=>{const it=shopItems[+b.dataset.shop];if(S.sc<it[2]){hintMsg('金币不足');return}it[3]();S.sc-=it[2];saveCombat();showShop();hud()});
+  $('combat-content').querySelectorAll('[data-wutab]').forEach(b=>b.onclick=()=>{window.__wuTab=b.dataset.wutab;showShop()});
+  if(window.__wuRenderShop)window.__wuRenderShop();
   $('shop-next').onclick=()=>{modal.style.display='none';saveCombat();if(stageIsFinal){showVictory()}else{start(pendingNext);begin()}};
  }
+ window.__showShop=showShop;window.__saveCombat=saveCombat;
  function showVictory(){showModal('自由了！','六位怪诞首领全部倒下。你的战斗记录已保存。',`<div class="money">总分 ${S.sc} · 击败 Boss ${S.k} 位 · 用时 ${Math.round(runT)} 秒</div><button class="wide" id="new-campaign">重新开始战役</button>`);$('new-campaign').onclick=()=>{modal.style.display='none';newCampaign()}}
- finish=function(){pendingNext=(stage+1)%STAGES.length;stageIsFinal=(MODE!==1&&MODE!==2)&&stage===STAGES.length-1;const clearGold=giveGold(200); /* 通关奖励200金币，无上限 */const picks=upgradeChoices.slice().sort(()=>Math.random()-.5).slice(0,3);showModal('第 '+(stage+1)+' 关完成 · 选择永久强化','击败「'+STAGES[stage].name+'」获得战场奖励。选择一项强化后进入补给商店。',`<div class="grid">${picks.map((u,i)=>`<button data-up="${i}"><strong>${u[0]} ${u[1]}</strong>${u[2]}</button>`).join('')}</div><div class="money">关卡奖励 +${clearGold} 金币 · 本关共获得 ${S.stageGold||0} 金币 · 当前金币 ${S.sc||0}</div>`);$('combat-content').querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{picks[+b.dataset.up][3]();saveCombat();showShop()})};
+ finish=function(){pendingNext=(stage+1)%STAGES.length;stageIsFinal=(MODE!==1&&MODE!==2)&&stage===STAGES.length-1;const clearGold=giveGold(200); /* 通关奖励200金币，无上限 */let rerolls=2; /* 全面加强A: 100金重抽, 每次选择限2次 */const showPicks=()=>{const picks=upgradeChoices.slice().sort(()=>Math.random()-.5).slice(0,3);showModal('第 '+(stage+1)+' 关完成 · 选择永久强化','击败「'+STAGES[stage].name+'」获得战场奖励。选择一项强化后进入补给商店。',`<div class="grid">${picks.map((u,i)=>`<button data-up="${i}"><strong>${u[0]} ${u[1]}</strong>${u[2]}</button>`).join('')}</div><div class="money">关卡奖励 +${clearGold} 金币 · 本关共获得 ${S.stageGold||0} 金币 · 当前金币 ${S.sc||0}</div><button class="wide" id="up-reroll" ${rerolls<=0||S.sc<100?'disabled':''}>🔄 花 100 金币重抽（剩余 ${rerolls} 次）${S.sc<100?' · 金币不足':''}</button>`);$('combat-content').querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{picks[+b.dataset.up][3]();saveCombat();showShop()});const rb=$('up-reroll');if(rb)rb.onclick=()=>{if(rerolls<=0||S.sc<100)return;S.sc-=100;rerolls--;saveCombat();showPicks()}};showPicks()};
 
  // Persist inventory, armor and upgrades locally; death retries keep the exact current stock.
  const SAVE_KEY='tyrant_fps_combat_v3';let saveClock=0;
- function saveCombat(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({ammo:[...ammo],reserve:[...reserveAmmo],frag:fragCount,smoke:smokeCount,armor:P.armor,score:S.sc||0,bossKills:S.k||0,runT:runT||0,mag:W.map(w=>w.mag),reserveMax,stats:{dmg:U.dmg,spd:U.spd,arm:U.arm,loot:U.loot||0,hs:U.hs||0,rk:U.rk||1,dc:U.dc||0,rg:U.rg||0}}))}catch(e){}}
+ function saveCombat(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({ammo:[...ammo],reserve:[...reserveAmmo],frag:fragCount,smoke:smokeCount,armor:P.armor,score:S.sc||0,bossKills:S.k||0,runT:runT||0,mag:W.map(w=>w.mag),reserveMax,stats:{dmg:U.dmg,spd:U.spd,arm:U.arm,loot:U.loot||0,hs:U.hs||0,rk:U.rk||1,dc:U.dc||0,rg:U.rg||0,spPier:U.spPier||0,spChain:U.spChain||0,spBurn:U.spBurn||0,spKnock:U.spKnock||0,spRefund:U.spRefund||0}}))}catch(e){}}
  try{const saved=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(saved&&Array.isArray(saved.ammo)&&saved.ammo.length===5){saved.mag?.forEach((v,i)=>{if(Number.isFinite(v))W[i].mag=Math.max(baseMags[i],v)});saved.ammo.forEach((v,i)=>ammo[i]=Math.max(0,Math.min(W[i].mag,v)));if(Array.isArray(saved.reserveMax))saved.reserveMax.forEach((v,i)=>{if(Number.isFinite(v))reserveMax[i]=Math.max(reserveMax[i],v)});if(Array.isArray(saved.reserve))reserveAmmo.splice(0,reserveAmmo.length,...saved.reserve.map(v=>Math.max(0,v))) /* 商店可超上限，读档不削库存 */;window.reserveAmmo=reserveAmmo;if(Number.isFinite(saved.score))S.sc=saved.score;if(Number.isFinite(saved.bossKills))S.k=saved.bossKills;if(Number.isFinite(saved.runT))runT=saved.runT;fragCount=Math.max(0,Math.min(4,saved.frag|0));smokeCount=Math.max(0,Math.min(3,saved.smoke|0));P.armor=Math.max(0,saved.armor||0);if(saved.stats)Object.assign(U,saved.stats)}}catch(e){}
  window.__resetAmmoForNewGame=function(){reserveAmmo.splice(0,reserveAmmo.length,...initialReserve);window.reserveAmmo=reserveAmmo;ammo.forEach((v,i)=>ammo[i]=W[i].mag);rl=0;ammoText();saveCombat()};
+ try{if(!localStorage.getItem('tyrant_ammo_reserve_v3')){reserveAmmo[0]=Math.max(reserveAmmo[0]||0,initialReserve[0]);window.reserveAmmo=reserveAmmo;localStorage.setItem('tyrant_ammo_reserve_v3','1');ammoText();saveCombat()}}catch(e){}
  try{if(!localStorage.getItem('tyrant_ammo_reserve_v2')){reserveAmmo[1]=Math.max(reserveAmmo[1]||0,initialReserve[1]);reserveAmmo[2]=Math.max(reserveAmmo[2]||0,initialReserve[2]);window.reserveAmmo=reserveAmmo;localStorage.setItem('tyrant_ammo_reserve_v2','1');ammoText();saveCombat()}}catch(e){}
  const loopForSave=loop;
  loop=function(now){loopForSave(now);saveClock+=Math.min(.05,(now-(loop._last||now))/1000);loop._last=now;if(saveClock>3){saveClock=0;saveCombat()}};
@@ -2474,16 +2489,16 @@ start(0);requestAnimationFrame(loop);
    const wave=off=>{if(!o.m.parent)return;const c=new THREE.Vector3(p.x,p.y+4,p.z);
     for(let k=0;k<n;k++){const a=off+k/n*Math.PI*2,m=projMesh(stage);m.position.copy(c);
      const d=new THREE.Vector3(Math.cos(a),0,Math.sin(a));m.lookAt(c.clone().add(d));scene.add(m);
-     shots.push({m,v:d.multiplyScalar(arg)})}
+     shots.push({m,v:d.multiplyScalar(arg),dmg:(10+stage*3)*.8})} /* 小弟弹丸伤害降20% */
     burst(c,FC[stage],14)};
    wave(Math.random()*6.28);if(kind==='radial2')setTimeout(()=>wave(Math.PI/n),480);
   }else if(kind==='ring'){
    spikes(p.x,p.z);burst(new THREE.Vector3(p.x,p.y+.6,p.z),FC[stage],22);
    const d=Math.hypot(P.x-p.x,P.z-p.z);
-   if(d<n&&P.y<H(P.x,P.z)+2.4){hurt(arg,p.x,p.z);P.shk=.12;
+   if(d<n&&P.y<H(P.x,P.z)+2.4){hurt(arg*.8,p.x,p.z); /* 小弟技能伤害降20% */P.shk=.12;
     const dx=(P.x-p.x)/(d||1),dz=(P.z-p.z)/(d||1);movePlayerWithSlide(dx*3,dz*3);P.vx=P.vz=0}
   }else if(kind==='zones'){
-   for(let k=0;k<n;k++){const a=k/n*Math.PI*2;zoneAt(p.x+Math.cos(a)*arg,p.z+Math.sin(a)*arg,1.25)}
+   for(let k=0;k<n;k++){const a=k/n*Math.PI*2;zoneAt(p.x+Math.cos(a)*arg,p.z+Math.sin(a)*arg,1.25,17.6)} /* 小弟落点圈伤害降20%: 22*0.8 */
   }else if(kind==='spikes'){
    for(let k=0;k<n;k++){const a=k/n*Math.PI*2;spikes(p.x+Math.cos(a)*arg,p.z+Math.sin(a)*arg)}
   }else if(kind==='heal'){
@@ -2824,21 +2839,21 @@ start(0);requestAnimationFrame(loop);
  hud.appendChild(blurEdge);
  // 受击方向指示弧（池化，可同时显示多个方向）
  const indicators=[];
- for(let k=0;k<6;k++){
+ for(let k=0;k<4;k++){ /* 全面加强C: 受击方向弧池上限4个 */
   const el=document.createElement('div');
   el.style.cssText='position:absolute;left:50%;top:50%;width:190px;height:190px;margin:-95px 0 0 -95px;'+
    'border-radius:50%;border:7px solid transparent;border-top-color:rgba(255,40,30,.95);'+
    'pointer-events:none;opacity:0;z-index:6;filter:drop-shadow(0 0 6px rgba(255,0,0,.8))';
   hud.appendChild(el);indicators.push({el,t:0,ang:0});
  }
- let hurtPulse=0,breathSpike=0;
+ let hurtPulse=0,breathSpike=0,uiFrame=0;
  window.__playerHurt=function(d,sx,sz){
   hurtPulse=Math.min(1.4,hurtPulse+Math.min(.9,d/45));
   breathSpike=Math.min(1,breathSpike+d/60);
   if(sx==null||sz==null)return;
   const rel=wrap(Math.atan2(-(sx-P.x),-(sz-P.z))-P.yaw);
   const ind=indicators.find(q=>q.t<=0)||indicators[0];
-  ind.t=1.15;ind.ang=-rel*180/Math.PI;
+  ind.t=1.0;ind.ang=-rel*180/Math.PI; /* 全面加强C: 1s淡出 */
  };
  // --- 声音合成工具 ---
  let noiseBuf=null;
@@ -2919,11 +2934,13 @@ start(0);requestAnimationFrame(loop);
   // 屏幕边缘变红 + 视野模糊：受伤瞬间最强，低血量持续脉动
   const pulse=lowHp>0?.5+.5*Math.sin(now*.006*(1+lowHp)) :0;
   const red=Math.min(1,hurtPulse*.85+lowHp*(.38+.3*pulse));
-  vignette.style.opacity=playing?red.toFixed(3):0;
-  blurEdge.style.opacity=playing?Math.min(1,hurtPulse*.8+lowHp*.75).toFixed(3):0;
-  const cv=renderer.domElement;
-  if(cv)cv.style.filter=playing&&(hurtPulse>.25||lowHp>.25)
-   ?'blur('+Math.min(2.2,hurtPulse*1.6+lowHp*1.4).toFixed(2)+'px) saturate('+(1-lowHp*.45).toFixed(2)+')':'';
+  if((uiFrame++%3)===0){ /* 全面加强C: 低血红晕/模糊低频写DOM(约20Hz), 不每帧写 */
+   vignette.style.opacity=playing?red.toFixed(3):0;
+   blurEdge.style.opacity=playing?Math.min(1,hurtPulse*.8+lowHp*.75).toFixed(3):0;
+   const cv=renderer.domElement;
+   if(cv)cv.style.filter=playing&&(hurtPulse>.25||lowHp>.25)
+    ?'blur('+Math.min(2.2,hurtPulse*1.6+lowHp*1.4).toFixed(2)+'px) saturate('+(1-lowHp*.45).toFixed(2)+')':'';
+  }
   // 受击方向指示跟随视角转动，逐渐淡出
   indicators.forEach(ind=>{
    if(ind.t>0){ind.t-=dt;
@@ -2947,9 +2964,9 @@ start(0);requestAnimationFrame(loop);
     if(heartT<=0){heartbeat(lowHp);heartT=.95-lowHp*.42}
    }
    // 血条低血量脉动
-   const hpBar=$('hp');
+   if((uiFrame%3)===0){const hpBar=$('hp');
    if(hpBar)hpBar.style.background=lowHp>0
-    ?(Math.sin(now*.012)>0?'#ff2222':'#aa0000'):'';
+    ?(Math.sin(now*.012)>0?'#ff2222':'#aa0000'):'';}
   }
   // 冲刺枪械下垂：冲刺移动时枪自然垂下，开火/开镜立刻抬起
   const sprinting=playing&&keys.sprint&&(P.walkBlend||0)>.45&&!ads&&!fire&&rl<=0;
@@ -3796,7 +3813,7 @@ start(0);requestAnimationFrame(loop);
  background:linear-gradient(180deg,#ffe9a3 15%,var(--ui-gold) 45%,#e07b1f 75%,#b83a12);
  -webkit-background-clip:text;background-clip:text;color:transparent;
  filter:drop-shadow(0 3px 0 rgba(90,10,5,.9)) drop-shadow(0 6px 18px rgba(217,38,28,.45))}
-#msg h1::after{content:"UI 美化版";display:block;margin-top:8px;font-size:12px;letter-spacing:.5em;
+#msg h1::after{content:"UI 美化版 · 全面加强";display:block;margin-top:8px;font-size:12px;letter-spacing:.5em;
  color:var(--ui-gold);-webkit-text-fill-color:var(--ui-gold);filter:none;opacity:.85}
 #msg p{color:var(--ui-dim);max-width:600px}
 #msg p b{color:#fff;background:rgba(255,255,255,.1);border:1px solid var(--ui-line2);
@@ -3940,21 +3957,25 @@ start(0);requestAnimationFrame(loop);
    低画质模式(QL)时不干预。resize/全屏/横竖屏由原 resize() 处理，这里只改比例后调用它。 */
 (function(){
  try{
-  var cap=Math.min(devicePixelRatio||1,coarse?1.15:2);
-  var floor=coarse?.8:1;
-  var cur=Math.min(renderer.getPixelRatio(),cap);
+  var capBase=Math.min(devicePixelRatio||1,coarse?1.25:2);
+  var floorBase=coarse?.95:1; /* perf3画质: 地板0.95防糊 */
+  function cap(){return window.__aqCap!=null?Math.min(capBase,window.__aqCap):capBase} /* 全面加强C: 自动降档上限, 降后不回升 */
+  function floor(){return window.__aqFloor!=null?window.__aqFloor:floorBase}
+  var cur=Math.min(renderer.getPixelRatio(),cap());
+  window.__dynResSet=function(v){cur=v;renderer.setPixelRatio(cur);resize();return cur};
+  window.__dynResGet=function(){return cur};
   if(cur!==renderer.getPixelRatio()){renderer.setPixelRatio(cur);resize()}
   var last=performance.now(),acc=0,n=0,good=0,cool=0;
   var prev=renderer.render.bind(renderer);
   renderer.render=function(s,c){
     var now=performance.now(),dt=now-last;last=now;
     if(dt>0&&dt<250){acc+=dt;n++}
-    if(n>=30){ /* 约每30帧评估一次，响应更快 */
+    if(n>=45){ /* perf3: 45帧评估, 避免频繁resize跳变 */
       var avg=acc/n;acc=0;n=0;
       if(cool>0)cool--;
       else if(!QL){
-        if(avg>20&&cur>floor){cur=Math.max(floor,Math.round((cur-(avg>26?.25:.15))*100)/100);renderer.setPixelRatio(cur);resize();good=0;cool=1}
-        else if(avg<16.5&&cur<cap){if(++good>=2){cur=Math.min(cap,Math.round((cur+.1)*100)/100);renderer.setPixelRatio(cur);resize();good=0;cool=1}}
+        if(avg>21&&cur>floor()){cur=Math.max(floor(),Math.round((cur-(avg>28?.15:.1))*100)/100);renderer.setPixelRatio(cur);resize();good=0;cool=2}
+        else if(avg<16&&cur<cap()){if(++good>=3){cur=Math.min(cap(),Math.round((cur+.05)*100)/100);renderer.setPixelRatio(cur);resize();good=0;cool=2}}
         else good=0;
       }
     }
@@ -3986,23 +4007,1675 @@ start(0);requestAnimationFrame(loop);
         scene.children.forEach(function(o){if(o.name&&(/theme-map/.test(o.name)||o.name==='harsh-stage-dressing'))groups.push(o)});
         if(typeof deco!=='undefined')groups.push(deco);
         if(typeof worldDetail!=='undefined')groups.push(worldDetail);
-        groups.forEach(function(g){g.traverse(function(o){
-          if(!o.isMesh)return;
-          if(o.userData._cr===undefined){
+        /* 缓存静态网格清单与世界坐标：组构成变化（换关重建）才重新收集，
+           平时250ms只做距离比较，避免全遍历+getWorldPosition的周期性顿挫 */
+        var sig=groups.map(function(g){return g.uuid+':'+g.children.length+':'+(g.children[0]?g.children[0].uuid:'')+':'+(g.children[g.children.length-1]?g.children[g.children.length-1].uuid:'')}).join('|');
+        if(sig!==window.__cullSig){window.__cullSig=sig;window.__cullList=[];
+          groups.forEach(function(g){g.traverse(function(o){
+            if(!o.isMesh)return;
             if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();
-            o.getWorldScale(_s);
-            o.userData._cr=o.geometry.boundingSphere.radius*Math.max(_s.x,_s.y,_s.z);
-          }
-          o.getWorldPosition(_v);
-          var dx=_v.x-P.x,dz=_v.z-P.z,lim=85+o.userData._cr;
-          o.visible=(dx*dx+dz*dz)<lim*lim;
-        })});
+            o.getWorldScale(_s);o.getWorldPosition(_v);
+            window.__cullList.push({o:o,x:_v.x,z:_v.z,
+              lim:85+o.geometry.boundingSphere.radius*Math.max(_s.x,_s.y,_s.z)});
+          })});
+        }
+        var list=window.__cullList;
+        for(var ci=0;ci<list.length;ci++){var it=list[ci];
+          var dx=it.x-P.x,dz=it.z-P.z,vis=(dx*dx+dz*dz)<it.lim*it.lim;
+          if(it.o.visible!==vis)it.o.visible=vis;
+        }
       }catch(e){}
     },250);
   }catch(e){}
   /* 进场预热：在开始界面就编译首关场景的 shader，避免点开始战斗第一帧集中编译卡顿 */
   setTimeout(function(){try{renderer.compile(scene,cam)}catch(e){}},60);
  }catch(e){}
+})();
+</script>
+
+<style>
+/* ===== 开局三步流程（2026-12-13）：首屏只有开始游戏 → 选难度 → 背景介绍 ===== */
+.sf-step{display:flex;flex-direction:column;align-items:center;justify-content:center}
+.sf-h{color:var(--ui-gold,#ffcc33);letter-spacing:.3em;margin:10px 0 4px;font-size:clamp(20px,4vh,28px);font-weight:900}
+#msg #sf-start,#msg #sf-next{margin-top:22px;padding:16px 64px;font-size:clamp(20px,3.4vw,26px);font-weight:900;letter-spacing:.3em;
+ color:#fff;border:2px solid var(--ui-gold,#ffcc33);border-radius:4px;cursor:pointer;
+ background:linear-gradient(180deg,#f0442e,#d9261c 55%,#8d1010);
+ clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%);
+ filter:drop-shadow(0 6px 18px rgba(217,38,28,.5));text-shadow:0 2px 4px rgba(0,0,0,.55)}
+.sf-nav{display:flex;gap:18px;align-items:center;justify-content:center;margin-top:6px}
+.sf-nav #go,.sf-nav #sf-next{margin-top:16px}
+#msg .sf-back{margin-top:16px;padding:12px 34px;font-size:16px;font-weight:700;letter-spacing:.2em;color:var(--ui-txt,#f5ead2);
+ border:1px solid var(--ui-line2,rgba(255,255,255,.22));border-radius:4px;background:rgba(0,0,0,.45);cursor:pointer;
+ clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+#sf-step3 p{margin:4px 0}
+@media (max-height:500px){
+ #sf-start,#sf-next{margin-top:12px;padding:12px 48px}
+ .sf-h{margin:4px 0 2px;font-size:20px}
+ #sf-step3 p{font-size:12px;line-height:1.4;margin:2px 0;max-width:720px}
+ #msg{padding-top:10px}
+ #msg>p:first-of-type{padding:2px 14px;margin:2px 0}
+ .sf-back{padding:9px 26px;font-size:14px}
+}
+</style>
+<script>
+/* 开局三步：1 首屏只有「开始游戏」 2 选模式/难度（继续入口也在此步） 3 背景介绍 → 开始战斗(#go 原逻辑) */
+(function(){
+ var msg=document.getElementById('msg');
+ var steps=[document.getElementById('sf-step1'),document.getElementById('sf-step2'),document.getElementById('sf-step3')];
+ if(!msg||steps.some(function(x){return !x}))return;
+ /* 旧层追加到 #msg 的说明段落（战术键位）挪进背景介绍步，避免出现在首屏 */
+ Array.prototype.slice.call(msg.children).forEach(function(el,i){
+   if(el.tagName==='P'&&i>1)el.remove(); /* 旧层追加的战术键位段与背景页重复，首屏也不能出现 */
+ });
+ function showStep(n){steps.forEach(function(el,i){el.style.display=i===n?'flex':'none'})}
+ function wire(id,n){var b=document.getElementById(id);if(b)b.addEventListener('click',function(e){e.stopPropagation();showStep(n)})}
+ wire('sf-start',1);wire('sf-back1',0);wire('sf-next',2);wire('sf-back2',1);
+ showStep(0);
+})();
+</script>
+<script>
+/* ===== 打击感+音效分层升级（2026-12-13）：顿帧/闪白/抖动/弱点特效 + 合成音分层，不改伤害数值 ===== */
+(function(){
+ var lastStop=0,stopUntil=0,jitter=0,flashUntil=0,flashBoss=null,flashMats=[],flashStrength=0;
+ var stopScale=1,stopToken=0;
+ function hitstop(ms,scale){
+   var now=performance.now();
+   if(now<stopUntil&&ms<=stopUntil-now)return; /* 同级/更弱不叠加，霰弹多发只触发一次；弱点等强档可延长 */
+   if(TS!==1&&TS!==stopScale)return; /* 击杀慢动作等已有时间缩放不打扰 */
+   stopUntil=now+ms;stopScale=scale;TS=scale;
+   var tk=++stopToken;
+   setTimeout(function(){if(tk===stopToken&&TS===scale){TS=1;stopScale=1}},ms); /* 真实时间恢复，只冻世界更新，视角输入不受影响 */
+ }
+ function bossFlash(strength){
+   if(!boss||!boss.g)return;
+   if(flashBoss!==boss){flashBoss=boss;flashMats=[];flashStrength=0;
+     var seen=new Set();
+     boss.g.traverse(function(o){if(o.isMesh&&o.material&&o.material.emissive&&!seen.has(o.material)){
+       seen.add(o.material);
+       flashMats.push({m:o.material,e:o.material.emissive.getHex(),i:o.material.emissiveIntensity})}});
+   }
+   /* 轻微提亮而非全身变白；已在闪且强度不更高时只延时，不重复写80个材质 */
+   if(!(flashUntil>performance.now()&&strength<=flashStrength)){
+     for(var i=0;i<flashMats.length;i++){flashMats[i].m.emissive.setHex(0xffffff);
+       flashMats[i].m.emissiveIntensity=strength}
+     flashStrength=strength;
+   }
+   flashUntil=performance.now()+40;
+ }
+ function restoreFlash(){
+   for(var i=0;i<flashMats.length;i++){flashMats[i].m.emissive.setHex(flashMats[i].e);
+     flashMats[i].m.emissiveIntensity=flashMats[i].i}
+   flashStrength=0;
+ }
+ /* --- 合成音工具：共享噪声缓冲，节点播完自动断开 --- */
+ var noiseBuf=null,audioWin=0,audioCount=0;
+ function audioBudget(){var now=performance.now();
+   if(now-audioWin>100){audioWin=now;audioCount=0}
+   return ++audioCount<=18}
+ function actx2(){try{return beep.a||(beep.a=new AudioContext())}catch(e){return null}}
+ function tone(f0,f1,dur,type,vol,delay){
+   if(MUTE.s||!audioBudget())return;var a=actx2();if(!a)return;
+   try{var t0=a.currentTime+(delay||0),o=a.createOscillator(),g=a.createGain();
+     o.type=type;o.frequency.setValueAtTime(Math.max(20,f0),t0);
+     o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t0+dur);
+     g.gain.setValueAtTime(vol*VOL,t0);g.gain.exponentialRampToValueAtTime(.001,t0+dur);
+     o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+dur+.02);
+     o.onended=function(){o.disconnect();g.disconnect()}}catch(e){}
+ }
+ function noiseHit(dur,freq,type,vol,delay){
+   if(MUTE.s||!audioBudget())return;var a=actx2();if(!a)return;
+   try{if(!noiseBuf){noiseBuf=a.createBuffer(1,a.sampleRate*.5,a.sampleRate);
+       var d=noiseBuf.getChannelData(0);
+       for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,1.4)}
+     var t0=a.currentTime+(delay||0),src=a.createBufferSource();src.buffer=noiseBuf;
+     var f=a.createBiquadFilter();f.type=type;f.frequency.value=freq;
+     var g=a.createGain();g.gain.setValueAtTime(vol*VOL,t0);
+     g.gain.exponentialRampToValueAtTime(.001,t0+dur);
+     src.connect(f);f.connect(g);g.connect(a.destination);
+     src.start(t0);src.stop(t0+dur+.02);
+     src.onended=function(){src.disconnect();f.disconnect();g.disconnect()}}catch(e){}
+ }
+ /* --- 枪声再分层：机械击发声 + 低频尾音（原 __gunSound 已有爆鸣+冲击） --- */
+ var priorGunSound=window.__gunSound;
+ window.__gunSound=function(w){
+   if(priorGunSound)priorGunSound(w);
+   var mech=[2400,900,1400,3200,3600][w],tail=[110,55,42,0,0][w];
+   tone(mech,mech*.55,.035,'square',.05); /* 机械声 */
+   if(tail)tone(tail,tail*.6,.22,'sine',.10,.01); /* 低频尾音 */
+   if(w===1)noiseHit(.18,500,'lowpass',.10,.03); /* 霰弹轰鸣尾 */
+   if(w===2)noiseHit(.3,900,'lowpass',.07,.12); /* 狙击远山回声 */
+ };
+ /* --- 命中分级反馈：顿帧+闪白+抖动+分层音 --- */
+ var priorHit=window.__hitFeedback,lastHitSnd=0;
+ window.__hitFeedback=function(kind){
+   if(priorHit)priorHit(kind);
+   var now=performance.now();
+   if(kind==='weak'){
+     hitstop(45,.08);bossFlash(.18);jitter=Math.min(1,jitter+.8);P.shk=Math.max(P.shk||0,.035);
+     if(boss&&boss.weak){var p=new THREE.Vector3();boss.weak.getWorldPosition(p);
+       burst(p,0xff9933,9);burst(p,0xffee88,5)} /* 弱点橙金双层粒子，走现有对象池 */
+     tone(2100,1400,.14,'sine',.10);tone(3150,2100,.18,'sine',.06,.03);noiseHit(.08,6000,'highpass',.05);
+   }else if(kind==='head'){
+     hitstop(32,.12);bossFlash(.12);jitter=Math.min(1,jitter+.55);
+     tone(1500,950,.10,'sine',.08);noiseHit(.05,4500,'highpass',.04);
+   }else if(kind==='part'){
+     hitstop(22,.18);bossFlash(.09);jitter=Math.min(1,jitter+.4);
+     tone(760,380,.09,'square',.06);noiseHit(.07,2500,'bandpass',.06);
+   }else if(kind==='torso'||kind==='leg'||kind==='shield'){
+     hitstop(10,.3);bossFlash(.05);jitter=Math.min(1,jitter+.22);
+     if(now-lastHitSnd>70){lastHitSnd=now; /* 连发命中音节流防叠爆 */
+       if(kind==='shield')tone(1100,800,.06,'triangle',.05);
+       else noiseHit(.04,1800,'bandpass',.035)}
+   }
+ };
+ /* --- 击杀反馈：小怪顿帧+震屏，Boss 已有慢动作再叠一层低鸣 --- */
+ var priorKillMin=killMin;
+ killMin=function(o){hitstop(60,.08);P.shk=Math.max(P.shk||0,.05);
+   tone(520,160,.18,'sawtooth',.08);tone(1040,520,.12,'square',.04,.02);priorKillMin(o)};
+ var priorDefeat=defeat;
+ defeat=function(){var wasDead=boss&&boss.dead;priorDefeat();
+   if(!wasDead){tone(70,28,1.4,'sine',.16);noiseHit(.6,300,'lowpass',.12);jitter=1}};
+ /* --- Boss 技能主题标志音（出招预警 warn 时触发，按关卡主题合成近似） --- */
+ var priorWarn=warn,lastTheme=0;
+ warn=function(k){priorWarn(k);
+   var now=performance.now();if(now-lastTheme<900)return;lastTheme=now;
+   if(stage===0){noiseHit(.5,3500,'highpass',.045);noiseHit(.4,5200,'highpass',.03,.12)} /* 油锅滋滋 */
+   else if(stage===1){noiseHit(.55,2600,'bandpass',.05);tone(880,1320,.3,'sine',.025,.05)} /* 咖啡蒸汽 */
+   else if(stage===2){tone(300,520,.16,'sine',.06);tone(240,430,.16,'sine',.05,.14);tone(190,360,.18,'sine',.05,.28)} /* 毒液泡 */
+   else if(stage===3){noiseHit(.22,7000,'highpass',.06);tone(2400,900,.25,'triangle',.04,.02)} /* 冰裂 */
+   else if(stage===4){tone(180,90,.45,'sine',.07);tone(135,70,.5,'triangle',.05,.1)} /* 蜂蜜黏稠低鸣 */
+   else{noiseHit(.6,700,'lowpass',.09);tone(95,55,.6,'sawtooth',.06)} /* 烈焰轰鸣 */
+ };
+ /* --- 闪白恢复 + Boss 部位抖动（渲染前叠加、渲染后还原，不改 Boss 逻辑位置） --- */
+ var priorRender=renderer.render.bind(renderer);
+ renderer.render=function(sc,c){
+   if(flashUntil&&performance.now()>flashUntil){flashUntil=0;restoreFlash()}
+   var savedRot=null;
+   if(jitter>.01&&boss&&boss.g){savedRot=boss.g.rotation.z;
+     boss.g.rotation.z+=Math.sin(performance.now()*.09)*.012*jitter;
+     jitter*= .86;if(jitter<=.01)jitter=0}
+   try{return priorRender(sc,c)}finally{if(savedRot!==null&&boss&&boss.g)boss.g.rotation.z=savedRot}
+ };
+ window.__feelState=function(){return{TS:TS,jitter:jitter,flashing:!!flashUntil}};
+})();
+</script>
+<script>
+/* ===== 性能合并（2026-12-13）：枪械同材质静态零件合并几何 + Boss 装饰远距隐藏 =====
+   活动部件不合并：换弹弹匣(userData.baseY)、枪口火光/枪机/双手等挂在 gun 根节点不在 gs 内，不受影响。
+   合并只换渲染载体，外观/瞄准线/动画不变。 */
+(function(){
+ function matKey(m){
+   return [m.type,m.color?m.color.getHex():0,m.emissive?m.emissive.getHex():0,
+     m.emissiveIntensity||0,m.roughness,m.metalness,m.transparent?1:0,m.opacity].join('|');
+ }
+ function mergeGeos(list){
+   var pos=[],nor=[],uv=[],idx=[],off=0;
+   list.forEach(function(g){
+     var p=g.attributes.position,n=g.attributes.normal,u=g.attributes.uv;
+     for(var i=0;i<p.count;i++){pos.push(p.getX(i),p.getY(i),p.getZ(i));
+       nor.push(n?n.getX(i):0,n?n.getY(i):1,n?n.getZ(i):0);
+       uv.push(u?u.getX(i):0,u?u.getY(i):0)}
+     if(g.index){for(var j=0;j<g.index.count;j++)idx.push(g.index.getX(j)+off)}
+     else{for(var j2=0;j2<p.count;j2++)idx.push(j2+off)}
+     off+=p.count;
+   });
+   var geo=new THREE.BufferGeometry();
+   geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+   geo.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+   geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+   geo.setIndex(idx);
+   return geo;
+ }
+ var before=0,after=0;
+ gs.forEach(function(g){
+   var groups={},order=[];
+   g.children.slice().forEach(function(child){
+     if(!child.isMesh||child.userData.baseY!==undefined)return; /* 换弹弹匣保留独立 */
+     child.updateMatrix();
+     var key=matKey(child.material);
+     if(!groups[key]){groups[key]={mat:child.material,geos:[],cast:child.castShadow};order.push(key)}
+     var geo=child.geometry.clone();geo.applyMatrix4(child.matrix);
+     groups[key].geos.push(geo);
+     g.remove(child);before++;
+   });
+   order.forEach(function(key){
+     var grp=groups[key];
+     var mesh=new THREE.Mesh(mergeGeos(grp.geos),grp.mat);
+     mesh.castShadow=grp.cast;mesh.frustumCulled=false;
+     g.add(mesh);after++;
+   });
+ });
+ window.__gunMerge={before:before,after:after};
+ /* Boss 装饰层远距隐藏：非命中网格（不在 boss.meshes、非弱点、非可破坏部件）距离>62m 隐藏，本体不藏 */
+ var decorBoss=null,decorList=[],decorShow=null,decorAt=0;
+ /* bossAI 每帧把全部零件 visible=true，所以隐藏必须在渲染前做（bossAI 之后、render 之前） */
+ var priorRender2=renderer.render.bind(renderer);
+ renderer.render=function(sc,c){
+   try{
+     if(boss&&boss.g){
+       if(decorBoss!==boss){decorBoss=boss;decorList=[];decorShow=null;decorAt=0;
+         var hitSet=new Set(boss.meshes||[]);
+         boss.g.traverse(function(o){
+           if(!o.isMesh||hitSet.has(o)||o===boss.pt||o.userData.weak)return;
+           decorList.push(o)});
+         window.__bossDecor=decorList.length;
+       }
+       var nowD=performance.now();
+       if(nowD-decorAt>200){decorAt=nowD;
+         var dx=boss.g.position.x-P.x,dz=boss.g.position.z-P.z;
+         var show=(dx*dx+dz*dz)<62*62;
+         if(show!==decorShow){decorShow=show;
+           for(var i=0;i<decorList.length;i++)decorList[i].visible=show;}}
+     }
+   }catch(e){}
+   return priorRender2(sc,c);
+ };
+})();
+</script>
+<style>
+#hero-lore{font-size:13px;line-height:1.5}
+@media (max-height:500px){#sf-step3{overflow-y:auto;max-height:64vh;justify-content:flex-start;padding-bottom:2px}#sf-step3 .sf-nav{position:sticky;bottom:0;background:rgba(10,8,6,.92);padding:4px 18px;width:100%}#hero-lore{font-size:12px}}
+#combo-buff{position:absolute;top:34px;left:max(14px,env(safe-area-inset-left));font-size:12px;font-weight:700;color:#ffcc33;text-shadow:0 1px 3px #000;pointer-events:none}
+#boss-line{position:absolute;top:64px;left:50%;transform:translateX(-50%);max-width:88vw;padding:6px 18px;background:rgba(10,8,6,.72);border:1px solid #c99d4a;border-left:4px solid #c33;color:#ffe9b0;font-size:15px;font-weight:700;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none;z-index:4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-height:500px){#boss-line{top:52px;font-size:13px}}
+#ending{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(3,7,13,.94);color:#fff;font-family:system-ui,'PingFang SC',sans-serif}
+#ending .panel{width:min(760px,96vw);max-height:94vh;overflow:auto;border:1px solid #c99d4a;border-radius:16px;background:linear-gradient(145deg,#1b2937,#090e15);padding:20px;text-align:center}
+#ending h2{color:#ffda7a;margin:4px 0 8px}#ending p{color:#e8e2d0;line-height:1.65;font-size:14px;margin:8px 0}
+#ending .fates{text-align:left;margin:10px auto;max-width:560px;color:#cbd5e1;font-size:13.5px;line-height:1.7}
+#ending button{border:1px solid #c99d4a;border-radius:10px;background:linear-gradient(145deg,#7a1f1f,#4a1212);color:#ffe9b0;padding:12px 28px;margin:8px 6px 0;font:inherit;font-weight:900;cursor:pointer;touch-action:manipulation}
+#codex2{position:fixed;inset:0;z-index:61;background:rgba(5,6,12,.97);color:#fff;overflow:auto;padding:18px;font-family:system-ui,'PingFang SC',sans-serif}
+#codex2 h2{color:#ffcc33;margin:0 0 4px}#codex2 .sub{color:#999;font-size:12px;margin-bottom:12px}
+#codex2 .card{border:1px solid #554a2a;border-left:4px solid #c33;background:#12100c;border-radius:10px;padding:12px 16px;margin:0 auto 12px;max-width:720px;text-align:left}
+#codex2 .card.locked{opacity:.75;border-left-color:#555}
+#codex2 .card h3{margin:0 0 6px;color:#ffda7a;font-size:17px}
+#codex2 .card p{margin:4px 0;color:#ddd;font-size:13.5px;line-height:1.65}
+#codex2 .card b{color:#ffcc33}
+#codex2 .close{display:block;margin:6px auto 20px;padding:10px 36px;border:0;border-radius:8px;background:#ffcc33;font-weight:900;font-size:15px;cursor:pointer}
+</style>
+<script>
+/* ===== 连击奖励 + 设定升级（2026-12-13）：白纸革命者 / 图鉴 / 台词 / 结局 =====
+   只挂钩现有函数，不改基础伤害（50连弱点增益除外）、Boss HP、金币、商店价、旧存档键、按钮 id、陀螺仪、开局三步。 */
+(function(){
+ var $id=function(i){return document.getElementById(i)};
+
+ /* ---------- 文案数据 ---------- */
+ var CODEX2=[
+  {title:'腊味将军 · 风干肥肉统帅',rumor:'传闻：屠宰场方向飘来的油烟味，十里外都闻得到。',
+   origin:'原是王国御膳房的腊肉总管，靠把进贡的猪肉层层克扣、风干囤积，攒下了整整一座要塞的肥肉。某天他把厨师帽换成将军帽，宣布：谁掌握了油水，谁就掌握了王国。',
+   crime:'把全王国的猪肉收归「将军府」统一风干，百姓过年只能闻味；敢私藏一根腊肠的，按「通敌」论处，腊肠没收，人去晒场挂三天。',
+   weak:'弱点成因：肚脐是他全身唯一没被肥肉盖住的地方——据说是当年系围裙勒出来的。弱点暴露时打中肚脐发光核心，伤害 ×4。'},
+  {title:'咖啡烟雾博士',rumor:'传闻：街区深处整夜亮着灯，空气里全是焦苦味，没人敢靠近。',
+   origin:'原是王国科学院的提神饮料研究员，发明了「一杯顶三天」的浓缩咖啡后走火入魔。他认为清醒的人最听话，于是把整条街区改造成了他的实验室和咖啡馆。',
+   crime:'强迫居民每天喝八杯他的实验咖啡，睡不着的人被编入「夜巡队」免费站岗；谁打哈欠，就是「思想松懈」，罚喝双倍浓缩。',
+   weak:'弱点成因：胸口的压力表连着他体内的咖啡锅炉，压力一高就发光。弱点暴露时打中压力表发光核心，伤害 ×4。'},
+  {title:'沼泽蛤蟆王',rumor:'传闻：沼泽里夜夜蛙鸣如雷，渔民说那是它在点名。',
+   origin:'原是沼泽里一只普通的蛤蟆，吞了王国排进沼泽的整整十年毒废水，非但没死，还越长越大。它自封蛤蟆王，宣布沼泽是它的朝廷，蛙鸣是它的圣旨。',
+   crime:'把毒液排进河流，逼下游村庄交「清水税」买它净化过的水；不交税的村子，第二天井里全是蝌蚪。',
+   weak:'弱点成因：喉部毒囊装着它全部的毒液，鼓起来时薄得透光。弱点暴露时打中毒囊发光核心，伤害 ×4。'},
+  {title:'雪域猛虎',rumor:'传闻：雪山上没有猎人敢过夜，只听见风里有磨牙声。',
+   origin:'原是雪域的山神守卫，被暴君们用金项圈和整车冻肉收买，成了镇守北境的打手。它至今以为自己在守护雪山，其实守的是暴君们的后门。',
+   crime:'封锁雪山所有山口，商队过境要交一半货物当「过路肉」；交不起的，就留在雪地里给它当冬储粮的标记。',
+   weak:'弱点成因：胸口的冰晶是它心脏外凝了百年的寒气，越战越亮。弱点暴露时打中冰晶发光核心，伤害 ×4。'},
+  {title:'蜂蜜暴君 · 黄色巨熊',rumor:'传闻：被破坏的城市废墟里，甜香浓得发苦，蜜蜂整夜不归巢。',
+   origin:'原是蜂蜜森林的守林熊，尝过一次进贡的王室蜜糖后就再也停不下来。它把整片森林的蜂巢收归己有，肚子越吃越大，脾气也越来越像个暴君。',
+   crime:'垄断全王国的蜂蜜，百姓吃糖要凭「甜度许可证」；私自养蜂的，蜂箱没收，人被涂上蜂蜜绑在树上「体验一下」。',
+   weak:'弱点成因：它把最宝贝的蜜罐挂在肚皮上寸步不离，罐口的蜜光就是命门。弱点暴露时打中蜜罐发光核心，伤害 ×4，且它惧冰。'},
+  {title:'太阳肥猪独裁者',rumor:'传闻：焦土中央有一座行宫，正午的太阳都不敢比它亮。',
+   origin:'原是王国最肥的一头贡猪，在祭天大典上挣脱绳子坐上了祭坛，从此自称太阳转世。它下令全国正午必须对它行注目礼——因为「太阳升起时，所有人都该看着太阳」。',
+   crime:'把全国的粮食收进自己的行宫，宣称「太阳不需要吃饭，但太阳的肚子需要」；敢说它胖的，按「诽谤太阳」论处，晒在焦土上反省。',
+   weak:'弱点成因：肚皮上的太阳徽记是它自己烫上去的，烫得太深，成了全身最脆的地方。弱点暴露时打中徽记发光核心，伤害 ×4，且它惧冰。'}
+ ];
+ var LINES=[
+  {intro:'来者何人？先报上你的油水！',half:'我的肥肉……在滋滋作响？！',weak:'别、别打肚脐！那是将军的尊严！',death:'油……油干了……要塞……塌了……'},
+  {intro:'嘘——实验进行中，请保持清醒。',half:'压力……压力要爆表了！',weak:'别碰压力表！那是科学！',death:'咖啡……凉了……我也……困了……'},
+  {intro:'呱！进了我的沼泽，就别想干着出去！',half:'呱呱！毒液在沸腾！',weak:'喉咙！我的喉咙不能碰！',death:'呱……沼泽……还给你们了……'},
+  {intro:'雪域是我的领地，退下。',half:'吼——寒气在撕裂我的胸口！',weak:'冰晶……那是山神的心脏！',death:'雪……停了……我也……自由了……'},
+  {intro:'甜蜜的陷阱，你逃不掉。',half:'我的蜜！我的蜜在往外流！',weak:'别打蜜罐！那是我的一切！',death:'好甜……最后一口……好甜……'},
+  {intro:'太阳是我，规矩也是我定的！',half:'太阳下山了？不可能，太阳就是我！',weak:'徽记！不许直视太阳的徽记！',death:'太阳……落山了……原来我……只是头猪……'}
+ ];
+ var FATES=[
+  '腊味将军的肥肉要塞被改成了公共食堂，风干的腊肉按户分发，他本人被安排去晒场当管理员——只许看，不许吃。',
+  '咖啡博士的实验室改成了夜校，他被要求每天睡满八小时，醒来第一件事是给全街区的人道歉，咖啡只许喝一杯。',
+  '蛤蟆王缩回了普通蛤蟆大小，蹲在净化后的沼泽边，夜夜蛙鸣——这回只是普通的蛙鸣。',
+  '雪域猛虎摘下了金项圈，重新做回山神守卫，山口的过路肉取消了，商队路过会给它留一块，它假装没看见。',
+  '蜂蜜暴君的蜜罐被打开分给了全城孩子，它被聘为养蜂顾问，工资是每天一勺蜜，多一滴都没有。',
+  '太阳肥猪的行宫改成了广场，焦土上种满了向日葵——真正的太阳升起来时，没人再需要对它行注目礼。'
+ ];
+
+ /* ---------- 图鉴解锁状态（新键，老存档按 fpsm 推断已击败） ---------- */
+ var unlocked=[false,false,false,false,false,false];
+ try{
+   var saved=JSON.parse(localStorage.getItem('tyrant_codex_unlocked')||'null');
+   if(Array.isArray(saved))saved.forEach(function(v,i){if(i<6)unlocked[i]=!!v});
+   var mx=+localStorage.fpsm||0;
+   for(var i=0;i<mx&&i<6;i++)unlocked[i]=true; /* 老存档：已进入第 N+1 关，说明前面已击败 */
+ }catch(e){}
+ function saveUnlocked(){try{localStorage.setItem('tyrant_codex_unlocked',JSON.stringify(unlocked))}catch(e){}}
+ window.__codexUnlocked=function(){return unlocked.slice()};
+
+ function showCodex2(){
+   var old=$id('codex2');if(old)old.remove();
+   var d=document.createElement('div');d.id='codex2';
+   var html='<h2>暴君图鉴</h2><div class="sub">击败暴君后解锁完整条目 · 已解锁 '+unlocked.filter(Boolean).length+' / 6</div>';
+   CODEX2.forEach(function(c,i){
+     if(unlocked[i]){
+       html+='<div class="card"><h3>'+c.title+'</h3><p><b>来历</b>　'+c.origin+'</p><p><b>罪行</b>　'+c.crime+'</p><p><b>'+c.weak.split('：')[0]+'</b>　'+c.weak.split('：').slice(1).join('：')+'</p></div>';
+     }else{
+       html+='<div class="card locked"><h3>？？？</h3><p>'+c.rumor+'</p><p>击败它之后，这里会写下它的来历与罪行。</p></div>';
+     }
+   });
+   html+='<div class="card"><h3>道具</h3><p>'+IT.join('；')+'</p></div><button class="close">关闭</button>';
+   d.innerHTML=html;
+   d.querySelector('.close').onclick=function(){d.remove()};
+   document.body.appendChild(d);
+ }
+ var tg=$id('tg');if(tg)tg.onclick=showCodex2;
+ window.__showCodex2=showCodex2;
+
+ /* ---------- Boss 台词横幅 ---------- */
+ var lineEl=document.createElement('div');lineEl.id='boss-line';document.body.appendChild(lineEl);
+ var lineTimer=0;
+ function bossLine(text,ms){
+   lineEl.textContent=text;lineEl.style.opacity=1;
+   clearTimeout(lineTimer);
+   lineTimer=setTimeout(function(){lineEl.style.opacity=0},ms||2600);
+ }
+ window.__bossLine=bossLine;
+
+ var seenBoss=null,introShown=false,halfShown=false,weakLineCount=0,weakLineAt=0;
+ setInterval(function(){
+   try{
+     if(!boss||!boss.g)return;
+     if(boss!==seenBoss){seenBoss=boss;introShown=false;halfShown=false;weakLineCount=0;weakLineAt=0}
+     if(playing&&!boss.dead){
+       if(!introShown){introShown=true;bossLine('「'+LINES[stage].intro+'」')}
+       else if(!halfShown&&boss.hp<=boss.max/2){halfShown=true;bossLine('「'+LINES[stage].half+'」')}
+     }
+   }catch(e){}
+ },200);
+
+ /* 弱点暴露台词：每场最多2次、间隔30s */
+ var priorExpose=expose;
+ expose=function(){
+   var wasCD=boss&&(boss.exCD||0)>0;
+   priorExpose();
+   try{
+     if(boss&&!wasCD&&boss.ex>0&&weakLineCount<2&&performance.now()-weakLineAt>30000){
+       weakLineCount++;weakLineAt=performance.now();
+       bossLine('「'+LINES[stage].weak+'」',2200);
+     }
+     if(boss&&comboTier()>=4&&boss.ex>0)boss.exCD=Math.min(boss.exCD,14); /* 100连：弱点暴露冷却 22s→14s */
+   }catch(e){}
+ };
+
+ /* 击败：解锁图鉴 + 死亡台词 */
+ var priorDefeat=defeat;
+ defeat=function(){
+   var st=stage,wasDead=boss&&boss.dead;
+   priorDefeat();
+   if(!wasDead){
+     if(st>=0&&st<6&&!unlocked[st]){unlocked[st]=true;saveUnlocked()}
+     bossLine('「'+LINES[st].death+'」',3000);
+   }
+ };
+
+ /* ---------- 连击奖励 ---------- */
+ var TIERS=[
+   {at:10,name:'疾风',desc:'移速 +10%'},
+   {at:25,name:'熟手',desc:'换弹 +25%'},
+   {at:50,name:'破绽',desc:'弱点伤害 ×5'},
+   {at:100,name:'白纸之怒',desc:'全增益 · 弱点冷却缩短'}
+ ];
+ function comboTier(){var cb=(typeof S!=='undefined'&&S.cb)||0,t=0;TIERS.forEach(function(x,i){if(cb>=x.at)t=i+1});return t}
+ window.__comboTier=comboTier;
+ window.__comboTiers=TIERS;
+
+ var buffEl=document.createElement('div');buffEl.id='combo-buff';document.body.appendChild(buffEl);
+ var lastTier=0,lastBuffTxt='',cachedTier=0;
+ setInterval(function(){
+   try{
+     var t=comboTier();cachedTier=t;
+     if(t>lastTier){
+       var x=TIERS[t-1];
+       hintMsg('🔥 '+x.at+' 连击 · '+x.name+'：'+x.desc);
+       try{snd(880,1320,.18,'sine',.07)}catch(e){}
+     }
+     lastTier=t;
+     var txt=t>0?('连击增益 · '+TIERS[t-1].name+'（'+TIERS[t-1].desc+'）'):'';
+     if(txt!==lastBuffTxt){lastBuffTxt=txt;buffEl.textContent=txt}
+   }catch(e){}
+ },120);
+
+ /* 25连起连击窗口延长到2.5s（原1.5s），让高档位可达；断连规则不变（超时清零） */
+ var priorAddSc=addSc;
+ addSc=function(dv){priorAddSc(dv);if(S.cb>=25)S.ct=Math.max(S.ct,2.5)};
+
+ /* 10连移速+10%：只在 loop 内临时放大 U.spd，不写存档 */
+ var priorLoop=loop;
+ loop=function(now){
+   if(cachedTier>=1){var old=U.spd;U.spd=old*1.1;try{priorLoop(now)}finally{U.spd=old}}
+   else priorLoop(now);
+ };
+
+ /* 25连换弹+25%：换弹时间 ×0.8 */
+ var priorReload=reload;
+ reload=function(){
+   var before=rl;priorReload();
+   if(before<=0&&rl>0&&comboTier()>=2)rl*=.8;
+ };
+
+ /* 50连弱点伤害 ×4→×5：在命中反馈时补上 +25% 弱点伤害（反馈在扣血前触发，顺序不影响结果） */
+ var priorHit=window.__hitFeedback;
+ window.__hitFeedback=function(kind){
+   if(kind==='weak'&&comboTier()>=3&&boss&&!boss.dead){
+     try{var _bd=W[wi].dmg*U.dmg*(P.boost>0?2:1);boss.hp-=_bd;if(window.__statHit)window.__statHit(_bd,'weak')}catch(e){} /* 弱点原伤害的25% = 基础×1 */
+   }
+   if(priorHit)priorHit(kind);
+ };
+
+ /* ---------- 主角设定：白纸革命者 ---------- */
+ try{
+   var step3=$id('sf-step3');
+   if(step3&&!$id('hero-lore')){
+     var p=document.createElement('p');p.id='hero-lore';
+     p.innerHTML='<b style="color:#ffcc33">你，是白纸革命者。</b>荒诞王国里，你举起一张白纸，什么都没写——六位暴君却都害怕了。因为每个人都能在白纸上，读出自己的那句话。';
+     var nav=step3.querySelector('.sf-nav');
+     if(nav)step3.insertBefore(p,nav);else step3.appendChild(p);
+   }
+ }catch(e){}
+
+ /* 过关结算带一句主角台词：拦截 finish，在原流程弹窗后追加 */
+ var HERO_LINES=['白纸上，又少了一个名字要划掉。','他们怕的不是枪，是那张什么都没写的纸。','这一页，翻过去了。','自由不是写好的，是自己写上去的。','又一位暴君，读懂了白纸上的话。','最后一页了。'];
+ var priorFinish=finish;
+ finish=function(){
+   var st=stage;
+   priorFinish();
+   try{
+     var copy=$id('combat-copy');
+     if(copy&&copy.textContent.indexOf('白纸')<0)
+       copy.textContent+=' 白纸革命者收起枪：「'+HERO_LINES[st]+'」';
+   }catch(e){}
+ };
+
+ /* ---------- 结局页：接在第6关商店「完成结算」之后，替代原最终结算 ---------- */
+ var ending=document.createElement('div');ending.id='ending';document.body.appendChild(ending);
+ function showEnding(){
+   var T=Math.round(runT),G=(P.taken||0)<150?'S':(P.taken||0)<300?'A':'B';
+   var bs=T;try{bs=+localStorage.fpsb||0;if(!bs||T<bs){localStorage.fpsb=T;bs=T}}catch(e){}
+   ending.innerHTML='<div class="panel"><h2>王国解放了</h2>'
+     +'<p>六位暴君全部倒下。白纸革命者站在行宫前的广场上，把那张举了整整六关的白纸，轻轻贴在了公告栏上。</p>'
+     +'<p><b style="color:#ffcc33">现在，白纸上终于可以写字了。</b>第一个走上前的人，写下了自己的名字。第二个，写下了想说很久的话。很快，整面墙都写满了——没有一句是暴君批准的。</p>'
+     +'<div class="fates">'+FATES.map(function(f){return '<p>· '+f+'</p>'}).join('')+'</div>'
+     +'<p>用时 '+T+' 秒（最佳 '+bs+' 秒）· 受伤 '+Math.round(P.taken||0)+' · 评级 '+G+' · 击败 Boss '+(S.k||0)+' 位 · 金币 '+(S.sc||0)+'</p>'
+     +'<button id="ending-ng">新周目</button><button id="ending-title">返回标题</button></div>';
+   ending.style.display='flex';playing=false;
+   if(document.pointerLockElement)document.exitPointerLock();
+   $id('ending-ng').onclick=function(){
+     ending.style.display='none';
+     /* 新周目：难度档位保留、图鉴解锁保留；金币/弹药按新游戏重置 */
+     U.dmg=1;U.spd=1;U.arm=1;U.rk=1;U.hs=0;U.dc=0;U.rg=0;U.loot=0;U.magBonus=0;U.reloadBonus=0;U.lz=0;U.fz=0;
+     var mags=[30,6,5,40,30],rls=[1.4,1.8,2,1.6,1.5];
+     W.forEach(function(w,i){w.mag=mags[i];w.rl=rls[i];if(w.m0)w.m0=mags[i]});
+     S.sc=0;S.k=0;S.cb=0;S.ct=0;runT=0;P.taken=0;P.hp=PLAYER_MAX_HP;P.sh=0;P.armor=100;
+     try{localStorage.removeItem('tyrant_fps_combat_v3')}catch(e){}
+     if(window.__resetAmmoForNewGame)window.__resetAmmoForNewGame();
+     start(0);begin();
+   };
+   $id('ending-title').onclick=function(){
+     ending.style.display='none';playing=false;
+     var msg=$id('msg');
+     if(msg&&$id('sf-step1')){
+       ['sf-step1','sf-step2','sf-step3'].forEach(function(id,i){var el=$id(id);if(el)el.style.display=i===0?'flex':'none'});
+       msg.style.display='flex';
+     }else location.reload();
+   };
+ }
+ window.__showEnding=showEnding;
+ document.addEventListener('click',function(e){
+   var btn=e.target&&e.target.closest?e.target.closest('#shop-next'):null;
+   if(btn&&btn.textContent.indexOf('完成结算')>=0){
+     e.stopPropagation();e.preventDefault();
+     var modal=$id('combat-modal');if(modal)modal.style.display='none';
+     showEnding();
+   }
+ },true);
+})();
+</script>
+<script>
+/* ===== 性能深度优化 perf3（2026-12-13）：帧率稳 + 画面不糊 =====
+   根因：每关 1200-1850 网格、1100-1700 独立材质、12 盏灯（8 建筑点光源+环境补光）、
+   1000+ 投影物、地面 28800 三角形。动态分辨率降到 0.8 地板仍卡且糊。
+   手段：静态装饰按 24m 分块+材质合并并降 Lambert；Boss 装饰按骨骼父级合并；
+   砍建筑点光源与环境补光（半球光补偿）；地面降段数+Lambert；
+   阴影相机 ±48→±34（更清晰）；合并块距离剔除。碰撞 solids 在合并前已生成，不受影响。 */
+(function(){
+ try{
+  /* ---- 工具：几何合并（同 gun 合并层） ---- */
+  function mergeGeos(list){
+    var pos=[],nor=[],uv=[],idx=[],off=0;
+    list.forEach(function(g){
+      var p=g.attributes.position,n=g.attributes.normal,u=g.attributes.uv;
+      for(var i=0;i<p.count;i++){pos.push(p.getX(i),p.getY(i),p.getZ(i));
+        nor.push(n?n.getX(i):0,n?n.getY(i):1,n?n.getZ(i):0);
+        uv.push(u?u.getX(i):0,u?u.getY(i):0)}
+      if(g.index){for(var j=0;j<g.index.count;j++)idx.push(g.index.getX(j)+off)}
+      else{for(var j2=0;j2<p.count;j2++)idx.push(j2+off)}
+      off+=p.count;
+    });
+    var geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    geo.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+    geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    geo.setIndex(idx);
+    geo.computeBoundingSphere();
+    return geo;
+  }
+  /* 静态材质降级：Standard→Lambert，颜色/自发光/贴图保留，粗糙度金属度丢弃（静态粗糙表面差异小） */
+  var lamCache={};
+  function qCol(hex){ /* 颜色量化到32级/通道: 近似色合并, 肉眼差异<1.5%, 合并块大幅减少 */
+    var r=(hex>>16)&255,g=(hex>>8)&255,b=hex&255;
+    r=(r>>3)<<3|4;g=(g>>3)<<3|4;b=(b>>3)<<3|4;
+    return (r<<16)|(g<<8)|b;
+  }
+  var stdCache={};
+  function lambertOf(m,near){
+    if(near){ /* 近景(竞技场中心42m内)保留Standard质感, 仍合并+缓存共享 */
+      var scol=qCol(m.color?m.color.getHex():0xffffff);
+      var semi=qCol(m.emissive?m.emissive.getHex():0);
+      var skey='S|'+[scol,semi,Math.round((m.emissiveIntensity||0)*10),m.map?m.map.uuid:'',m.side||0].join('|');
+      if(!stdCache[skey])stdCache[skey]=new THREE.MeshStandardMaterial({
+        color:scol,emissive:semi,emissiveIntensity:m.emissiveIntensity||0,
+        roughness:.8,map:m.map||null,side:m.side||THREE.FrontSide});
+      return {key:skey,mat:stdCache[skey]};
+    }
+    var col=qCol(m.color?m.color.getHex():0xffffff);
+    var emi=qCol(m.emissive?m.emissive.getHex():0);
+    var key=[col,emi,
+      Math.round((m.emissiveIntensity||0)*10),m.map?m.map.uuid:'',m.side||0].join('|');
+    if(!lamCache[key]){
+      lamCache[key]=new THREE.MeshLambertMaterial({
+        color:col,
+        emissive:emi,
+        emissiveIntensity:m.emissiveIntensity||0,
+        map:m.map||null,side:m.side||THREE.FrontSide});
+    }
+    return {key:key,mat:lamCache[key]};
+  }
+
+  /* ---- 1) 静态场景分块合并 ---- */
+  var mergedGroup=null,mergedBlocks=[];
+  function mergeStatic(){
+    if(mergedGroup){scene.remove(mergedGroup);mergedGroup=null;mergedBlocks=[]}
+    var groups=[];
+    if(typeof deco!=='undefined')groups.push(deco);
+    if(typeof worldDetail!=='undefined')groups.push(worldDetail);
+    scene.children.forEach(function(o){
+      if(o.name&&(/theme-map/.test(o.name)||o.name==='harsh-stage-dressing'))groups.push(o)});
+    var coverSet=new Set(typeof cover!=='undefined'?cover:[]);
+    var buckets={},order=[],removed=0,kept=0,lightsCut=0;
+    var bb=new THREE.Box3(),ctr=new THREE.Vector3();
+    groups.forEach(function(g){
+      if(!g)return;
+      g.updateWorldMatrix(true,true);
+      var meshes=[];
+      g.traverse(function(o){
+        if(o.isPointLight){meshes.push({light:o});return}
+        if(o.isMesh)meshes.push({mesh:o});
+      });
+      meshes.forEach(function(it){
+        if(it.light){ /* 建筑点光源：每盏都让所有材质多算一遍，砍掉，灯具自发光网格保留 */
+          if(it.light.parent)it.light.parent.remove(it.light);lightsCut++;return}
+        var o=it.mesh;
+        if(coverSet.has(o)){kept++;return} /* 掩体/可破坏墙保留独立（碰撞+射线+破坏） */
+        var m=o.material;
+        if(!m||Array.isArray(m)||m.transparent||(m.opacity!==undefined&&m.opacity<.99)){kept++;return}
+        if(!o.geometry||!o.geometry.attributes||!o.geometry.attributes.position){kept++;return}
+        bb.setFromObject(o);bb.getCenter(ctr);
+        var sx=bb.max.x-bb.min.x,sy=bb.max.y-bb.min.y,sz=bb.max.z-bb.min.z;
+        /* 只让大件投影（建筑/大石/塔），小道具合并后不投影，阴影 pass 大幅减负 */
+        var cast=(o.castShadow&&sy>2&&sx*sz>2)?1:0;
+        var lm=lambertOf(m,(ctr.x*ctr.x+(ctr.z+10)*(ctr.z+10))<42*42);
+        var key=Math.floor(ctr.x/24)+','+Math.floor(ctr.z/24)+'|'+lm.key+'|'+cast;
+        if(!buckets[key]){buckets[key]={mat:lm.mat,geos:[],cast:cast,cx:ctr.x,cz:ctr.z};order.push(key)}
+        var geo=o.geometry.clone();geo.applyMatrix4(o.matrixWorld);
+        buckets[key].geos.push(geo);
+        if(o.parent)o.parent.remove(o);
+        removed++;
+      });
+    });
+    mergedGroup=new THREE.Group();mergedGroup.name='merged-static';
+    order.forEach(function(key){
+      var b=buckets[key];
+      var mesh=new THREE.Mesh(mergeGeos(b.geos),b.mat);
+      mesh.castShadow=!!b.cast;mesh.receiveShadow=true;
+      mesh.matrixAutoUpdate=false;
+      mergedGroup.add(mesh);
+      mergedBlocks.push({o:mesh,x:b.cx,z:b.cz,
+        r:mesh.geometry.boundingSphere?mesh.geometry.boundingSphere.radius:20});
+    });
+    scene.add(mergedGroup);
+    window.__staticMerge={removed:removed,blocks:order.length,kept:kept,lightsCut:lightsCut};
+  }
+  /* 合并块距离剔除：块中心距玩家 >85m+块半径 隐藏，250ms 检查，状态变化才写 */
+  setInterval(function(){
+    try{
+      if(!coarse||!mergedBlocks.length)return;
+      for(var i=0;i<mergedBlocks.length;i++){var b=mergedBlocks[i];
+        var dx=b.x-P.x,dz=b.z-P.z,lim=85+b.r;
+        var vis=(dx*dx+dz*dz)<lim*lim;
+        if(b.o.visible!==vis)b.o.visible=vis;
+      }
+    }catch(e){}
+  },250);
+  /* tint 链最外层：priorTint 已重建场景+solids，之后再合并，碰撞数据不受合并影响 */
+  var priorTint3=tint;
+  tint=function(i){priorTint3(i);try{mergeStatic()}catch(e){}};
+  mergeStatic();
+
+  /* ---- 2) Boss 装饰按骨骼父级合并（保留命中网格/弱点/可破坏/发光动画件/themeFX） ---- */
+  function mergeBossDecor(b){
+    if(!b||!b.g)return;
+    var hitSet=new Set(b.meshes||[]);
+    var fxSet=new Set();
+    if(b.themeFX)b.themeFX.traverse(function(o){fxSet.add(o)});
+    var byParent=new Map();
+    b.g.traverse(function(o){
+      if(!o.isMesh||hitSet.has(o)||fxSet.has(o)||o===b.pt)return;
+      if(o.userData&&o.userData.weak)return;
+      var m=o.material;
+      if(!m||Array.isArray(m)||m.transparent)return;
+      if((m.emissiveIntensity||0)>.3)return; /* 发光件可能有呼吸动画，保留独立 */
+      if(!o.parent)return;
+      if(!byParent.has(o.parent))byParent.set(o.parent,[]);
+      byParent.get(o.parent).push(o);
+    });
+    var before=0,after=0;
+    byParent.forEach(function(list,parent){
+      var groups={},order=[];
+      list.forEach(function(o){
+        var m=o.material;
+        var key=[m.type,m.color?m.color.getHex():0,m.emissive?m.emissive.getHex():0,
+          Math.round((m.emissiveIntensity||0)*20),m.map?m.map.uuid:''].join('|');
+        if(!groups[key]){groups[key]={mat:m,geos:[]};order.push(key)}
+        o.updateMatrix();
+        var geo=o.geometry.clone();geo.applyMatrix4(o.matrix);
+        groups[key].geos.push(geo);
+        parent.remove(o);before++;
+      });
+      order.forEach(function(key){
+        var grp=groups[key];
+        var mesh=new THREE.Mesh(mergeGeos(grp.geos),grp.mat);
+        mesh.castShadow=true;mesh.frustumCulled=false;
+        parent.add(mesh);after++;
+      });
+    });
+    window.__bossMerge={before:before,after:after};
+  }
+  var priorBuild3=build;
+  build=function(i){var b=priorBuild3(i);try{mergeBossDecor(b)}catch(e){}return b};
+  if(typeof boss!=='undefined'&&boss)try{mergeBossDecor(boss)}catch(e){}
+
+  /* ---- 3) 灯光削减：环境补光点光源移除，半球光补偿 ---- */
+  scene.traverse(function(o){
+    if(o.isHemisphereLight)o.intensity+=.18;
+  });
+  if(typeof envFill!=='undefined'&&envFill&&envFill.parent)envFill.parent.remove(envFill);
+
+  /* ---- 4) 地面：120→64 段（28800→8192 三角形）+ Lambert（保留贴图，tint 改色仍有效） ---- */
+  try{
+    var oldFloorMat=floor.material;
+    floor.geometry.dispose();
+    floor.geometry=new THREE.PlaneGeometry(176,176,64,64);
+    floor.material=new THREE.MeshLambertMaterial({color:oldFloorMat.color.getHex(),map:oldFloorMat.map||null});
+    if(typeof terrain==='function')terrain();
+  }catch(e){}
+
+  /* ---- 5) 阴影相机 ±48→±34：同贴图更清晰，阴影 pass 只画玩家近处 ---- */
+  try{
+    var sc3=sun.shadow.camera;
+    sc3.left=sc3.bottom=-34;sc3.right=sc3.top=34;sc3.updateProjectionMatrix();
+  }catch(e){}
+ }catch(e){}
+})();
+</script>
+<script>
+/* ===== 全面加强批次A（2026-12-13）：武器升级系统 + 激光灼烧结算 =====
+   武器升级: 5枪×4线(伤害/射速/弹匣/换弹)各3级, 价格200/350/550,
+   每级 伤害+8% / 间隔-6% / 弹匣+25%(取整至少+1) / 换弹-12%, 均从原始值复利重算不漂移。
+   存档新键 tyrant_weapon_upgrades; 新周目/新游戏保留(永久成长)。
+   与强化叠加: 扩容弹匣/快速换弹等外部倍率以 extMag/extRl 记录后乘在升级值之上, 互不覆盖。
+   专属强化(狙击穿透/冰冻连锁/激光灼烧/霰弹击退/步枪回弹)已入 upgradeChoices 池,
+   触发在 shoot() 内; 本层只负责灼烧的低频(250ms)持续伤害结算, 无每帧遍历/DOM写。
+   给后续批次的钩子: window.__wu{lv,total,apply,buy,prices}, __wuTab, __wuHud, __wuRenderShop;
+   U.spPier/spChain/spBurn/spKnock/spRefund 为专属强化等级(随 combat 存档 stats 保存)。 */
+(function(){
+ 'use strict';
+ if(typeof W==='undefined'||typeof S==='undefined')return;
+ var $id=function(i){return document.getElementById(i)};
+ var KEY='tyrant_weapon_upgrades',PRICES=[200,350,550];
+ /* 原始数值: dmg/cd/rl 取 W 表, mag 取补给层的 baseMags[30,8,5,40,20] */
+ var WB=[{dmg:13,cd:.144,mag:30,rl:1.4},{dmg:9,cd:1.1,mag:8,rl:1.8},{dmg:70,cd:1.6,mag:5,rl:2},
+         {dmg:18,cd:.22,mag:40,rl:1.6},{dmg:11,cd:.3,mag:20,rl:1.5}];
+ var LINES=[{k:'dmg',n:'伤害',d:'+8%'},{k:'cd',n:'射速',d:'间隔-6%'},{k:'mag',n:'弹匣',d:'+25%'},{k:'rl',n:'换弹',d:'-12%'}];
+ var lv=[[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]];
+ try{var sv=JSON.parse(localStorage.getItem(KEY)||'null');
+   if(sv&&Array.isArray(sv.lv))for(var i=0;i<5;i++)if(Array.isArray(sv.lv[i]))
+     for(var j=0;j<4;j++)lv[i][j]=Math.max(0,Math.min(3,sv.lv[i][j]|0));
+ }catch(e){}
+ function saveLv(){try{localStorage.setItem(KEY,JSON.stringify({v:1,lv:lv}))}catch(e){}}
+ function upMag(i,l){return Math.max(WB[i].mag+l,Math.round(WB[i].mag*Math.pow(1.25,l)))} /* 取整至少每级+1 */
+ function upRl(i,l){return WB[i].rl*Math.pow(.88,l)}
+ /* 外部倍率初始化: 读档后 w.mag 已含扩容强化, w.rl 不存档(快速换弹刷新即失, 原有行为)故 extRl 封顶1 */
+ var extMag=[],extRl=[],lastMag=[],lastRl=[];
+ for(var i2=0;i2<5;i2++){
+   extMag[i2]=Math.max(1,Math.min(3,W[i2].mag/upMag(i2,lv[i2][2])));
+   extRl[i2]=Math.max(.3,Math.min(1,W[i2].rl/upRl(i2,lv[i2][3])));
+   lastMag[i2]=W[i2].mag;lastRl[i2]=W[i2].rl;
+ }
+ function syncExt(){ /* 购买前吸收外部变化: 扩容使 mag 变大 / 快速换弹使 rl 变小 */
+   for(var i=0;i<5;i++){
+     if(W[i].mag>lastMag[i])extMag[i]=Math.max(1,Math.min(3,W[i].mag/upMag(i,lv[i][2])));
+     if(W[i].rl<lastRl[i]-1e-9)extRl[i]=Math.max(.3,Math.min(1,W[i].rl/upRl(i,lv[i][3])));
+   }
+ }
+ function applyWU(sync){
+   if(sync)syncExt();
+   for(var i=0;i<5;i++){var w=W[i];
+     w.dmg=WB[i].dmg*Math.pow(1.08,lv[i][0]);
+     w.cd=WB[i].cd*Math.pow(.94,lv[i][1]);
+     w.mag=Math.max(1,Math.round(upMag(i,lv[i][2])*extMag[i]));
+     w.rl=upRl(i,lv[i][3])*extRl[i];
+     w.m0=w.mag; /* 旧「再玩一次」以 m0 还原弹匣, 同步为升级后值 */
+     lastMag[i]=w.mag;lastRl[i]=w.rl;
+     if(typeof ammo!=='undefined'&&ammo[i]>w.mag)ammo[i]=w.mag;
+   }
+   if(typeof hudA==='function')hudA();
+ }
+ function total(i){return lv[i][0]+lv[i][1]+lv[i][2]+lv[i][3]}
+ window.__wuHud=function(i){var t=total(i);return t>0?' · 升级 Lv'+t:''};
+ window.__wu={lv:lv,total:total,apply:applyWU,prices:PRICES,base:WB,
+   buy:function(i,j){var l=lv[i][j];if(l>=3||S.sc<PRICES[l])return false;
+     syncExt(); /* 必须在等级+1前吸收外部倍率, 否则会用新等级把扩容倍率算没 */
+     S.sc-=PRICES[l];lv[i][j]++;saveLv();applyWU(false);
+     if(window.__saveCombat)window.__saveCombat();return true}};
+ /* 进关时校准: 新战役/新周目把 mag/rl 还原为原始值 -> 外部倍率清零但升级保留;
+    扩容/快速换弹刚选完 -> 吸收为外部倍率。普通过关 mag/rl 不变, 无动作。 */
+ var priorStart=start;
+ start=function(i){
+   try{
+     var fresh=false;try{fresh=!localStorage.getItem('tyrant_fps_combat_v3')}catch(e){}
+     for(var k=0;k<5;k++){
+       if(fresh){extMag[k]=1;extRl[k]=1;continue}
+       if(W[k].mag<lastMag[k])extMag[k]=1;               /* 被重置回原始弹匣 */
+       else if(W[k].mag>lastMag[k])extMag[k]=Math.max(1,Math.min(3,W[k].mag/upMag(k,lv[k][2])));
+       if(W[k].rl>lastRl[k]+1e-9)extRl[k]=1;            /* 被重置回原始换弹 */
+       else if(W[k].rl<lastRl[k]-1e-9)extRl[k]=Math.max(.3,Math.min(1,W[k].rl/upRl(k,lv[k][3])));
+     }
+     applyWU(false);
+   }catch(e){}
+   priorStart(i);
+ };
+ applyWU(false);
+ /* ---------- 商店武器升级页 ---------- */
+ var st=document.createElement('style');
+ st.textContent='#wu-tabs{display:flex;gap:8px;margin:6px 0 10px}'
+  +'#wu-tabs button{flex:1;min-height:40px!important;padding:8px!important;text-align:center!important;font-weight:900}'
+  +'#wu-tabs button.on{border-color:#ffd56a;background:linear-gradient(145deg,#5a4a22,#2c2410);color:#ffe08a}'
+  +'#wu-panel .wu-note{text-align:center;color:#ffdc82;font-size:12px;margin:2px 0 10px}'
+  +'#wu-panel .wu-gun{border:1px solid #44566b;border-radius:10px;padding:8px 10px;margin-bottom:8px;background:#0d1622aa}'
+  +'#wu-panel .wu-head{display:flex;justify-content:space-between;color:#ffe08a;font-weight:900;font-size:14px;margin-bottom:6px}'
+  +'#wu-panel .wu-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}'
+  +'#wu-panel button{min-height:0!important;padding:7px 6px!important;font-size:12px;line-height:1.45;text-align:center!important}'
+  +'#wu-panel button:disabled{opacity:.42;cursor:default}'
+  +'#combat-modal button:disabled{opacity:.45;cursor:default}'
+  +'@media(max-width:600px){#wu-panel .wu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}';
+ document.head.appendChild(st);
+ function fmt(i,j,l){ /* 当前(或指定等级)数值文案, 含外部倍率的实际值 */
+   if(j===0)return (WB[i].dmg*Math.pow(1.08,l)).toFixed(1);
+   if(j===1)return Math.round(WB[i].cd*Math.pow(.94,l)*1000)+'ms';
+   if(j===2)return Math.round(upMag(i,l)*extMag[i])+' 发';
+   return (upRl(i,l)*extRl[i]).toFixed(2)+'s';
+ }
+ window.__wuRenderShop=function(){
+   var panel=$id('wu-panel');if(!panel)return;
+   syncExt();
+   var html='<div class="wu-note">升级永久保留：新周目 / 新游戏不重置 · 每把枪 4 条线各 3 级</div>';
+   for(var i=0;i<5;i++){
+     html+='<div class="wu-gun"><div class="wu-head"><span>'+W[i].n+'</span><span>总等级 Lv'+total(i)+' / 12</span></div><div class="wu-grid">';
+     for(var j=0;j<4;j++){var l=lv[i][j],max=l>=3,price=max?0:PRICES[l],poor=!max&&S.sc<price;
+       var pips='●'.repeat(l)+'○'.repeat(3-l);
+       html+='<button data-wu="'+i+'-'+j+'"'+(max||poor?' disabled':'')+'><strong>'+LINES[j].n+' '+pips+'</strong>'
+         +fmt(i,j,l)+(max?'（已满级）':' → '+fmt(i,j,l+1)+'<br>'+LINES[j].d+' · '+price+' 金币'+(poor?'（不足）':''))
+         +'</button>';
+     }
+     html+='</div></div>';
+   }
+   panel.innerHTML=html;
+   panel.querySelectorAll('[data-wu]').forEach(function(b){
+     b.onclick=function(){var a=b.dataset.wu.split('-');
+       if(window.__wu.buy(+a[0],+a[1])){if(typeof hintMsg==='function')hintMsg('升级完成：'+W[+a[0]].n+' '+LINES[+a[1]].n+' Lv'+lv[+a[0]][+a[1]]);
+         if(window.__showShop)window.__showShop();if(typeof hudA==='function')hudA();}
+       else if(typeof hintMsg==='function')hintMsg('金币不足或已满级');
+     };
+   });
+ };
+ /* ---------- 激光灼烧持续伤害: 250ms 低频结算 ---------- */
+ setInterval(function(){
+   try{
+     if(typeof playing==='undefined'||!playing)return;
+     if(typeof boss!=='undefined'&&boss&&boss.burnT>0&&!boss.dead){
+       boss.burnT-=.25;boss.hp-=boss.burnDps*.25;if(window.__statHit)window.__statHit(boss.burnDps*.25,'burn');
+       if(typeof burst==='function'&&boss.g)burst(boss.g.position.clone().setY(boss.g.position.y+3),0xff7722,2);
+       if(typeof upd==='function')upd();
+       if(boss.hp<=0&&typeof defeat==='function'){boss.burnT=0;defeat();return}
+     }
+     if(typeof mins!=='undefined')for(var i=mins.length-1;i>=0;i--){var o=mins[i];
+       if(o&&o.burnT>0){o.burnT-=.25;o.hp-=o.burnDps*.25;if(window.__statHit)window.__statHit(o.burnDps*.25,'burn');
+         if(o.hp<=0&&typeof killMin==='function')killMin(o);}}
+   }catch(e){}
+ },250);
+})();
+</script>
+<script>
+/* ===== 全面加强批次B（2026-12-13）：Boss半血二阶段+召唤波 / 环境机关 / 新周目词缀 / 举白纸 =====
+   3 二阶段: HP<50%每场一次, 技能冷却-20%(bossAI的b.cd赋值处×.8)、弱点冷却22→16s(expose赋值处)、
+     移速+15%(bossAI追击速度×1.15)、外观=材质色温偏红(一次性, 不碰emissive以免被打击闪白层还原)+主题色光环。
+     半血台词沿用设定层200ms检测, 本层不重复发, 确保只播一次。
+   4 半血召唤波: 固定2只, 受上限3约束(满3只不补发), 绕过并保留原summonCD, 与技能冷却召唤并存。
+   5 机关: 每关2个主题机关进barrels数组(射线目标集tg已含barrels), 打爆对Boss(半径9)/小弟(半径6)各400,
+     玩家半径5受15(同油桶), 链式引爆半径5同油桶; 每关start时重置。单网格/个, draw calls+2。
+   16 新周目: 存档新键 tyrant_ng_plus; 词缀 技能冷却-15%/周目(封顶-45%)、弱点冷却+4s/周目(封顶+12,
+     与二阶段叠加为 16+词缀; 100连白纸之怒仍封顶14s为既有奖励)、金币+50%/周目(封顶+150%, giveGold乘系数取整)。
+     取舍: 普通新游戏(开始战斗/再玩一次)不清周目, 词缀持续生效; 背景页提供显式「新战役」按钮清零周目。
+   17 举白纸: #bpaper触屏按钮(陀螺仪/冲刺右侧)+F键; 2s不能开火(shoot入口拦截)+移速×.5(loop内临时U.spd),
+     Boss立即暴露弱点(绕过exCD, 暴露后按二阶段/词缀规则重计冷却), 冷却45s按钮低频显示。
+   给批次C的钩子: window.__ng{get,set,add,clear,text,factors}、__paper{raise,state}、__traps(当前机关数组)、
+     boss.phase2(1=已二阶段)、boss.phaseRing、window.__ngSkillMul/__ngWeakAdd/__ngGoldMul(核心钩子读这三个)。 */
+(function(){
+ 'use strict';
+ var $id=function(i){return document.getElementById(i)};
+
+ /* ---------- 16 新周目词缀 ---------- */
+ var NG_KEY='tyrant_ng_plus',ng=0;
+ try{ng=Math.max(0,parseInt(localStorage.getItem(NG_KEY)||'0',10)||0)}catch(e){}
+ function factors(n){return{skill:Math.max(.55,1-.15*n),weakAdd:Math.min(12,4*n),gold:1+Math.min(1.5,.5*n)}}
+ function applyNG(){
+   var f=factors(ng);
+   window.__ngSkillMul=f.skill;window.__ngWeakAdd=f.weakAdd;window.__ngGoldMul=f.gold;
+   try{localStorage.setItem(NG_KEY,String(ng))}catch(e){}
+   refreshNGUI();
+ }
+ function ngText(n){
+   if(n<=0)return'当前周目 0 · 无词缀';
+   var f=factors(n);
+   return'新周目'+n+'·词缀生效：Boss技能冷却-'+Math.round((1-f.skill)*100)+'%、弱点冷却+'+f.weakAdd+'s、金币收入+'+Math.round((f.gold-1)*100)+'%';
+ }
+ function refreshNGUI(){
+   var bg=$id('ng-line-bg');if(bg)bg.textContent=ngText(ng)+(ng>0?'（普通新游戏不清周目；点下方「新战役」清零）':'');
+   var nc=$id('ng-newcampaign');if(nc)nc.style.display=ng>0?'inline-block':'none';
+ }
+ /* 背景介绍页明示 + 新战役清零按钮(仅ng>0显示, 不改开局三步结构) */
+ try{
+   var step3=$id('sf-step3');
+   if(step3&&!$id('ng-line-bg')){
+     var p=document.createElement('p');p.id='ng-line-bg';
+     p.style.cssText='color:#ffcc33;font-weight:700';
+     var btn=document.createElement('button');btn.id='ng-newcampaign';btn.textContent='新战役（清零周目词缀）';
+     btn.style.cssText='display:none;margin:2px auto 4px;padding:6px 18px;font-size:13px;border:1px solid #ffcc3388;border-radius:6px;background:rgba(0,0,0,.45);color:#ffcc33;cursor:pointer';
+     btn.onclick=function(e){e.stopPropagation();ng=0;applyNG();if(typeof hintMsg==='function')hintMsg('新战役：周目词缀已清零')};
+     var nav=step3.querySelector('.sf-nav');
+     if(nav){step3.insertBefore(p,nav);step3.insertBefore(btn,nav)}else{step3.appendChild(p);step3.appendChild(btn)}
+   }
+ }catch(e){}
+ /* 结局页明示 + 新周目按钮递增(capture先于原onclick执行, 原流程随后重置并start(0)) */
+ document.addEventListener('click',function(e){
+   var b=e.target&&e.target.closest?e.target.closest('#ending-ng'):null;
+   if(b){ng++;applyNG();if(typeof hintMsg==='function')hintMsg(ngText(ng))}
+ },true);
+ function injectEndingNG(){
+   var ending=$id('ending');
+   if(!ending||ending.style.display!=='flex')return;
+   if($id('ng-line-ending'))return;
+   var panel=ending.querySelector('.panel');if(!panel)return;
+   var p=document.createElement('p');p.id='ng-line-ending';
+   p.style.cssText='color:#ffcc33;font-weight:700';
+   p.textContent=ngText(ng)+'；点「新周目」进入新周目'+(ng+1)+'（'+ngText(ng+1).split('：')[1]+'）。普通新游戏不清周目，新战役在背景介绍页清零。';
+   var btn=$id('ending-ng');
+   if(btn)panel.insertBefore(p,btn);else panel.appendChild(p);
+ }
+ window.__ng={get:function(){return ng},set:function(n){ng=Math.max(0,n|0);applyNG();return ng},
+   add:function(){ng++;applyNG();return ng},clear:function(){ng=0;applyNG();return ng},
+   text:function(n){return ngText(n==null?ng:n)},factors:factors};
+
+ /* ---------- 5 环境互动机关 ---------- */
+ var TRAPS=[
+  {name:'油锅',color:0xff6600,snd:90,geo:function(){return new THREE.CylinderGeometry(1.35,1.0,1.1,12)},mat:0x2e1a10,y:.55},
+  {name:'咖啡机',color:0xffaa33,snd:140,geo:function(){return new THREE.BoxGeometry(1.4,2.0,1.2)},mat:0x4b2a19,y:1.0},
+  {name:'毒沼气泡',color:0x66ff44,snd:180,geo:function(){return new THREE.SphereGeometry(1.25,14,10)},mat:0x2d5a20,y:.7,sy:.72},
+  {name:'冰柱',color:0x99ddff,snd:700,geo:function(){return new THREE.ConeGeometry(.95,3.4,9)},mat:0xbfe8ff,y:1.7},
+  {name:'蜂巢',color:0xffb000,snd:320,geo:function(){return new THREE.CylinderGeometry(.75,1.15,1.9,10)},mat:0xc08a10,y:.95},
+  {name:'太阳镜',color:0xff7722,snd:520,geo:function(){return new THREE.CylinderGeometry(1.45,1.45,.22,18)},mat:0xffcc33,y:1.5,rx:1.15}
+ ];
+ var CAND=[[-16,-8],[16,-8],[-22,8],[22,8],[-12,-24],[12,-24],[-26,-20],[26,-20],[0,4],[-18,24],[18,24],[-30,2],[30,2]];
+ function trapClear(x,z,picked){
+   if(Math.hypot(x,z-50)<12)return false;                 /* 不挡出生点 */
+   if(boss&&boss.g&&Math.hypot(x-boss.g.position.x,z-boss.g.position.z)<11)return false;
+   for(var i=0;i<picked.length;i++)if(Math.hypot(x-picked[i][0],z-picked[i][1])<16)return false;
+   if(typeof cover!=='undefined'&&typeof coverHit==='function')
+     for(var j=0;j<cover.length;j++){var c=cover[j];if(c&&c.parent&&coverHit(x,z,c,2.2))return false}
+   return true;
+ }
+ function spawnTraps(st){
+   /* 清掉旧机关(核心spawnBarrels已清时这里为空转) */
+   for(var i=barrels.length-1;i>=0;i--)if(barrels[i].userData.trap){scene.remove(barrels[i]);barrels.splice(i,1)}
+   var def=TRAPS[st%6],picked=[],order=CAND.slice();
+   /* 左右各一: 先取负x候选, 再取正x候选, 保证分散在战斗区两侧可见处 */
+   var sides=[order.filter(function(c){return c[0]<0}),order.filter(function(c){return c[0]>=0})];
+   for(var s2=0;s2<2;s2++){
+     var pos=null;
+     for(var k=0;k<sides[s2].length;k++)if(trapClear(sides[s2][k][0],sides[s2][k][1],picked)){pos=sides[s2][k];break}
+     if(!pos)pos=s2? [16,-8]:[-16,-8];
+     picked.push(pos);
+     var m=new THREE.Mesh(def.geo(),M(def.mat,{emissive:def.color,emissiveIntensity:.55}));
+     m.position.set(pos[0],H(pos[0],pos[1])+def.y,pos[1]);
+     if(def.sy)m.scale.y=def.sy;
+     if(def.rx)m.rotation.x=def.rx;
+     m.castShadow=true;
+     m.userData.br=1;
+     m.userData.trap={name:def.name,color:def.color,snd:def.snd};
+     scene.add(m);barrels.push(m);
+   }
+   window.__traps=barrels.filter(function(b){return b.userData.trap});
+ }
+ var priorStart=start;
+ start=function(i){priorStart(i);try{spawnTraps(i)}catch(e){}};
+ try{spawnTraps(typeof stage==='number'?stage:0)}catch(e){} /* 本层加载时首关已start, 补机关 */
+
+ /* ---------- 3+4 半血二阶段与召唤波 ---------- */
+ function enterPhase2(){
+   var b=boss;if(!b||b.dead||b.phase2)return;
+   b.phase2=1;
+   /* 外观: 缓存材质列表一次性色温偏红(克制, 不动emissive避免被闪白层还原) */
+   try{
+     var seen=new Set(),tint=new THREE.Color(0x8a1a08);
+     b.g.traverse(function(o){
+       if(o.isMesh&&o.material&&o.material.color&&!o.material.transparent&&!o.userData.weak&&!seen.has(o.material)){
+         seen.add(o.material);o.material.color.lerp(tint,.28);
+       }});
+     var ring=new THREE.Mesh(new THREE.TorusGeometry(3.4,.17,8,36),
+       new THREE.MeshBasicMaterial({color:typeof FC!=='undefined'?FC[stage]:0xff5522,transparent:true,opacity:.85}));
+     ring.rotation.x=1.15;ring.position.y=3.8;
+     (b.body||b.g).add(ring);b.phaseRing=ring;
+   }catch(e){}
+   if(typeof roar==='function')try{roar(stage)}catch(e){}
+   if(typeof burst==='function'&&b.g)burst(b.g.position.clone().setY(b.g.position.y+4),0xff5522,26);
+   /* 召唤波: 固定2只, 上限3, 绕过且保留原召唤冷却 */
+   var before=(typeof mins!=='undefined')?mins.length:0;
+   try{
+     var savedCD=b.summonCD||0;b.summonCD=0;
+     summonBossMinions(2);
+     b.summonCD=savedCD;
+   }catch(e){}
+   var summoned=((typeof mins!=='undefined')?mins.length:0)-before;
+   if(typeof hintMsg==='function')
+     hintMsg('🔥 Boss 半血二阶段！技能更快、移速提升、弱点更勤'+(summoned>0?'，并召唤了 '+summoned+' 只小弟':'（小弟已满，未能召唤）'));
+   /* 半血台词由设定层检测播报(每场一次), 不在此重复 */
+ }
+
+ /* ---------- 17 举白纸 ---------- */
+ var paperT=0,paperCD=0,paperBtn=null,paperCard=null,lastBtnTxt='';
+ var PAPER_LINES=['那张纸……上面写了什么？！','别举了！我什么都没看见！','呱？！那张白纸比毒液还吓人！','吼……纸上，是雪山的名字吗？','蜜都吓得不甜了……纸上写了什么？','太阳不许看白纸！不许！'];
+ var st=document.createElement('style');
+ st.textContent='#tc #bpaper{left:150px;top:206px;width:60px;height:60px;font-size:12px;background:#f5f2e8cc;color:#222;border-color:#fff}'
+  +'#paper-card{position:fixed;left:50%;bottom:4%;width:min(228px,40vw);aspect-ratio:1.35;z-index:6;pointer-events:none;'
+  +'background:linear-gradient(160deg,#ffffff,#ece7da);border-radius:3px;box-shadow:0 14px 34px rgba(0,0,0,.55);'
+  +'display:flex;align-items:center;justify-content:center;color:#9a958a;font-size:15px;letter-spacing:.5em;'
+  +'opacity:0;transform:translate(-50%,46px) rotate(-2.5deg);transition:opacity .18s,transform .22s}'
+  +'#paper-card.on{opacity:1;transform:translate(-50%,0) rotate(-2.5deg)}';
+ document.head.appendChild(st);
+ paperCard=document.createElement('div');paperCard.id='paper-card';paperCard.textContent='';
+ document.body.appendChild(paperCard);
+ try{
+   var tc=$id('tc');
+   if(tc&&!$id('bpaper')){
+     paperBtn=document.createElement('button');paperBtn.id='bpaper';paperBtn.textContent='举白纸';
+     tc.appendChild(paperBtn);
+     /* 恢复玩家拖动保存的位置(核心loadBtn在本层之前已跑完) */
+     try{var o=JSON.parse(localStorage.getItem('fpsbtn')||'{}');
+       if(o.bpaper){paperBtn.style.left=o.bpaper[0]+'px';paperBtn.style.top=o.bpaper[1]+'px';paperBtn.style.right='auto';paperBtn.style.bottom='auto'}}catch(e){}
+     paperBtn.addEventListener('pointerdown',function(e){e.preventDefault();raisePaper()});
+     paperBtn.addEventListener('touchmove',function(e){
+       if(typeof EDIT==='undefined'||!EDIT)return;e.preventDefault();
+       var t=e.touches[0],x=t.clientX-paperBtn.offsetWidth/2,y=t.clientY-paperBtn.offsetHeight/2;
+       paperBtn.style.left=x+'px';paperBtn.style.top=y+'px';paperBtn.style.right=paperBtn.style.bottom='auto';
+       try{var oo=JSON.parse(localStorage.getItem('fpsbtn')||'{}');oo.bpaper=[x,y];localStorage.setItem('fpsbtn',JSON.stringify(oo))}catch(e2){}
+     },{passive:false});
+   }
+ }catch(e){}
+ function raisePaper(){
+   if(typeof playing==='undefined'||!playing||paperT>0||paperCD>0)return false;
+   if(!boss||boss.dead)return false;
+   paperT=2;paperCD=45;fire=false;
+   paperCard.classList.add('on');
+   boss.exCD=0;expose(); /* 绕过冷却立即暴露; 暴露后冷却按二阶段16/22+词缀重计 */
+   if(window.__bossLine)window.__bossLine('「'+PAPER_LINES[stage%6]+'」',2400);
+   if(typeof hintMsg==='function')hintMsg('📄 你举起了白纸——什么都没写。Boss 弱点暴露！（2秒内不能开火）');
+   if(typeof snd==='function')snd(660,990,.22,'sine',.06);
+   return true;
+ }
+ addEventListener('keydown',function(e){
+   if(e.code==='KeyF'&&!e.repeat&&typeof playing!=='undefined'&&playing)raisePaper();
+ });
+ /* 不能开火: shoot入口拦截(最外层包装) */
+ var priorShoot=shoot;
+ shoot=function(){if(paperT>0)return;priorShoot()};
+ /* 移速×.5 + 二阶段光环/机关呼吸(单网格级, 无DOM写) */
+ var priorLoop=loop;
+ loop=function(now){
+   if(paperT>0){var old=U.spd;U.spd=old*.5;try{priorLoop(now)}finally{U.spd=old}}
+   else priorLoop(now);
+   try{
+     if(boss&&boss.phaseRing&&boss.phaseRing.parent){
+       var pu=1+Math.sin(now*.006)*.07;boss.phaseRing.scale.set(pu,pu,1);boss.phaseRing.rotation.z=now*.0012;
+     }
+     if(window.__traps)for(var i=0;i<window.__traps.length;i++){
+       var tr=window.__traps[i];
+       if(tr.parent&&tr.material)tr.material.emissiveIntensity=.45+Math.sin(now*.005+i*2)*.22;
+     }
+   }catch(e){}
+ };
+ window.__paper={raise:raisePaper,state:function(){return{t:paperT,cd:paperCD}}};
+
+ /* ---------- 低频tick: 二阶段检测 / 白纸计时 / 按钮冷却 / 结局注入 ---------- */
+ var lastTick=performance.now();
+ setInterval(function(){
+   try{
+     var now=performance.now(),dt=Math.min(.5,(now-lastTick)/1000);lastTick=now;
+     if(typeof playing!=='undefined'&&playing){
+       if(boss&&!boss.dead&&!boss.phase2&&boss.hp>0&&boss.hp<=boss.max/2)enterPhase2();
+       if(paperT>0){paperT-=dt;if(paperT<=0){paperT=0;paperCard.classList.remove('on')}}
+       if(paperCD>0)paperCD=Math.max(0,paperCD-dt);
+     }
+     if(paperBtn){
+       var txt=paperT>0?'举纸中':paperCD>0?'白纸'+Math.ceil(paperCD)+'s':'举白纸';
+       if(txt!==lastBtnTxt){lastBtnTxt=txt;paperBtn.textContent=txt;
+         paperBtn.style.opacity=paperCD>0&&paperT<=0?.55:1}
+     }
+     injectEndingNG();
+   }catch(e){}
+ },150);
+
+ applyNG();
+})();
+</script>
+<script>
+/* ===== 全面加强批次C（2026-12-13）：反馈/引导/结算/音乐/自动降档/成就 =====
+   7 开镜移速x0.6(核心moveSpeed处)+准星旁提示(状态变化才写DOM)
+   8 受击方向弧: 沿用既有反馈层(池已改4个/1s淡出/方向数学核对无误), 本层不重复造
+   9 低血红晕+心跳: 沿用既有反馈层(边缘径向红晕不遮准星, 心跳间隔随血量), 已改低频写DOM
+   10 新手引导: 第一关首次四步浮动提示, 完成/超时推进, tyrant_tutorial_done只一次;
+      引导运行时抑制begin()旧五条hint(HT标记), 避免双份刷屏, 下个会话旧提示照常
+   11 暂停页本关目标+弱点部位  12 结算伤害构成(__statHit钩子低开销累加, 每关清零)
+   13 分层音乐: 既有350ms单音为基础层, 半血/二阶段/出招时叠鼓点+低音打击层, 增益淡入淡出
+   14 自动降档: 2s平均帧时>22ms依次 分辨率上限步进(代替关AA, 见下)->阴影1024->512->地板0.95->0.85,
+      不自动升回, 每档间隔>=5s, 开关tyrant_auto_quality默认开。
+      AA说明: WebGLRenderer antialias创建后不可改, 重建renderer风险大, 故第一档用分辨率上限
+      1.25->1.10(桌面2->1.5)等效降档; 动态分辨率层已改尊重__aqCap/__aqFloor, 不会升回去。
+   15 成就6项 tyrant_achievements + 最佳成绩 tyrant_best(最快通关仍以fpsb为准并镜像)
+   不改基础数值/价格/旧存档键/按钮id/陀螺仪/开局三步/Boss不锁人。 */
+(function(){
+ 'use strict';
+ var $id=function(i){return document.getElementById(i)};
+ function lsGet(k,d){try{var v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}}
+ function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+
+ var st=document.createElement('style');
+ st.textContent=
+  '#ads-tip{position:absolute;left:50%;top:calc(50% + 34px);transform:translateX(-50%);z-index:4;pointer-events:none;'
+  +'color:#ffe9a3;font-size:12px;font-weight:700;text-shadow:0 1px 4px #000;opacity:0;transition:opacity .18s;white-space:nowrap}'
+  +'#tut{position:fixed;left:50%;bottom:27%;transform:translateX(-50%);z-index:8;pointer-events:none;max-width:88vw;'
+  +'background:rgba(10,8,6,.78);border:1px solid rgba(255,204,51,.55);border-radius:12px;padding:10px 18px;'
+  +'color:#fff;font-size:16px;font-weight:700;text-align:center;text-shadow:0 1px 3px #000;opacity:0;transition:opacity .3s}'
+  +'#tut small{display:block;color:#ffcc33;font-size:12px;margin-top:3px;font-weight:600}'
+  +'#pm-objective{color:#ffe9a3;font-size:15px;font-weight:700;text-align:center;line-height:1.6;max-width:92vw}'
+  +'#c-stats{color:#ffdc82;font-weight:700;text-align:center;font-size:14px;line-height:1.7;margin:6px 0}'
+  +'#best-line,#best-line-bg{color:#cbd5e1;font-size:13px;text-align:center}'
+  +'#ach-overlay{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(3,5,10,.92);padding:16px}'
+  +'#ach-overlay .panel{width:min(560px,94vw);max-height:92vh;overflow:auto;border:1px solid #c99d4a;border-radius:16px;'
+  +'background:linear-gradient(145deg,#1b2937,#090e15);color:#fff;padding:20px;text-align:left}'
+  +'#ach-overlay h2{color:#ffda7a;text-align:center;margin:4px 0 10px}'
+  +'#ach-overlay .row{display:flex;justify-content:space-between;gap:12px;padding:9px 4px;border-bottom:1px solid #ffffff22;font-size:15px}'
+  +'#ach-overlay .row.locked{opacity:.45}'
+  +'#ach-overlay .close{display:block;margin:16px auto 4px;padding:10px 34px;border:0;border-radius:8px;background:#ffcc33;font-weight:800;cursor:pointer}';
+ document.head.appendChild(st);
+
+ /* ---------- 12/15 共用统计 ---------- */
+ var stats=null;
+ function resetStats(){stats={dmg:0,weakDmg:0,head:0,maxCombo:0,taken:0,weapons:{},lastKind:'',lastAt:0}}
+ resetStats();
+ var runMaxCombo=0,runTaken=0,lastRunT=0;
+ window.__statHit=function(dv,kind){
+   if(!(dv>0))return;
+   stats.dmg+=dv;
+   if(kind==='weak'){stats.weakDmg+=dv;stats.lastKind='weak';stats.lastAt=performance.now()}
+   else if(kind==='head'){stats.head++;stats.lastKind='head';stats.lastAt=performance.now()}
+   else if(kind==='other'){stats.lastKind='other';stats.lastAt=performance.now()}
+   /* burn只计总伤害, 不抢弱点击杀判定 */
+ };
+ window.__stageStats=function(){return{dmg:stats.dmg,weakDmg:stats.weakDmg,head:stats.head,
+   maxCombo:stats.maxCombo,taken:stats.taken,weapons:Object.keys(stats.weapons).map(Number),lastKind:stats.lastKind}};
+
+ /* ---------- 15 成就 + 最佳成绩 ---------- */
+ var ACH=[
+  {id:'nohurt',name:'毫发无伤',desc:'任意一关无伤过关'},
+  {id:'rifleonly',name:'一枪一纸',desc:'只用步枪过关'},
+  {id:'weakkills',name:'直击命门',desc:'以弱点伤害击杀 Boss'},
+  {id:'combo100',name:'白纸之怒',desc:'达成 100 连击'},
+  {id:'clear',name:'王国解放',desc:'通关六关'},
+  {id:'ngclear',name:'再翻一页',desc:'新周目（周目≥1）通关'}
+ ];
+ var ach={};try{ach=JSON.parse(lsGet('tyrant_achievements','{}'))||{}}catch(e){ach={}}
+ var best={combo:0,leastTaken:null,fastest:null};
+ try{var _b=JSON.parse(lsGet('tyrant_best','null'));if(_b)best=Object.assign(best,_b)}catch(e){}
+ function saveBest(){lsSet('tyrant_best',JSON.stringify(best));refreshBestLines()}
+ var achQueue=[],achShowing=false,bestDirty=false;
+ function unlock(id){
+   if(ach[id])return false;
+   ach[id]=Date.now();lsSet('tyrant_achievements',JSON.stringify(ach));
+   var a=ACH.filter(function(x){return x.id===id})[0];
+   achQueue.push('🏆 成就解锁：'+(a?a.name:id));
+   pumpAch();return true;
+ }
+ function pumpAch(){
+   if(achShowing||!achQueue.length)return;
+   achShowing=true;
+   var t=achQueue.shift();
+   if(typeof killFeed==='function')killFeed(t,1);
+   if(typeof snd==='function')try{snd(880,1320,.22,'sine',.07)}catch(e){}
+   setTimeout(function(){achShowing=false;pumpAch()},2300);
+ }
+ window.__achievements=function(){return Object.assign({},ach)};
+ window.__best=function(){return Object.assign({},best)};
+ function bestText(){
+   var f=best.fastest||(+lsGet('fpsb','0')||0);
+   var parts=[];
+   if(f)parts.push('最快通关 '+f+' 秒');
+   if(best.combo)parts.push('最高连击 '+best.combo);
+   if(best.leastTaken!=null)parts.push('最少受伤 '+Math.round(best.leastTaken));
+   return parts.length?('最佳成绩：'+parts.join(' · ')):'最佳成绩：暂无记录';
+ }
+ function refreshBestLines(){
+   ['best-line','best-line-bg'].forEach(function(id){
+     var el=$id(id);if(el&&el.textContent!==bestText())el.textContent=bestText();
+   });
+ }
+ /* 标题首屏 + 背景介绍页展示最佳成绩(不改开局三步结构) */
+ try{
+   var step1=$id('sf-step1'),step3=$id('sf-step3');
+   if(step1&&!$id('best-line')){var p1=document.createElement('p');p1.id='best-line';step1.appendChild(p1)}
+   if(step3&&!$id('best-line-bg')){
+     var p3=document.createElement('p');p3.id='best-line-bg';
+     var nav3=step3.querySelector('.sf-nav');
+     if(nav3)step3.insertBefore(p3,nav3);else step3.appendChild(p3);
+   }
+   refreshBestLines();
+ }catch(e){}
+
+ /* 成就列表(暂停页入口) */
+ var achOverlay=document.createElement('div');achOverlay.id='ach-overlay';
+ document.body.appendChild(achOverlay);
+ function showAch(){
+   var rows=ACH.map(function(a){
+     var got=!!ach[a.id];
+     return '<div class="row'+(got?'':' locked')+'"><span>'+(got?'🏆 ':'🔒 ')+a.name+'<br><small>'+a.desc+'</small></span><span>'+(got?'已解锁':'未解锁')+'</span></div>';
+   }).join('');
+   achOverlay.innerHTML='<div class="panel"><h2>成就 '+ACH.filter(function(a){return ach[a.id]}).length+' / '+ACH.length+'</h2>'
+     +'<p style="text-align:center;color:#cbd5e1">'+bestText()+'</p>'+rows
+     +'<button class="close">关闭</button></div>';
+   achOverlay.style.display='flex';
+   achOverlay.querySelector('.close').onclick=function(){achOverlay.style.display='none'};
+ }
+ window.__showAchievements=showAch;
+
+ /* ---------- 7 开镜提示 ---------- */
+ var adsTip=document.createElement('div');adsTip.id='ads-tip';adsTip.textContent='';adsTip.style.display='none';
+ var hud=$id('hud');if(hud)hud.appendChild(adsTip);
+ var lastAdsShown=null;
+ function refreshAdsTip(){
+   var show=!!(typeof playing!=='undefined'&&playing&&typeof ads!=='undefined'&&ads);
+   if(show!==lastAdsShown){lastAdsShown=show;adsTip.style.opacity=show?1:0}
+ }
+
+ /* ---------- 10 新手引导 ---------- */
+ var tutEl=document.createElement('div');tutEl.id='tut';document.body.appendChild(tutEl);
+ var tut={active:false,step:-1,stepAt:0,startX:0,startZ:0,weakShown:0};
+ var TUT=[
+  {txt:'移动：左侧摇杆 / WASD 走动',sub:'先动起来，躲开红色范围',timeout:12000},
+  {txt:'开镜瞄准：点「瞄准」按钮 / Q / 右键',sub:'开镜更准',timeout:12000},
+  {txt:'陀螺仪：点左上「陀螺仪」按钮，转动手机瞄准',sub:'可与触屏同时用，不想用可等它自动跳过',timeout:8000},
+  {txt:'弱点暴露时，打 Boss 身上发光的核心！',sub:'弱点伤害 ×4，举白纸也能逼它暴露',timeout:25000}
+ ];
+ function tutShow(i){
+   tut.step=i;tut.stepAt=performance.now();
+   tutEl.innerHTML=TUT[i].txt+'<small>'+TUT[i].sub+'（'+(i+1)+'/'+TUT.length+'）</small>';
+   tutEl.style.opacity=1;
+ }
+ function tutEnd(){
+   tut.active=false;tut.step=-1;tutEl.style.opacity=0;
+   lsSet('tyrant_tutorial_done','1');
+ }
+ function tutStart(){
+   if(tut.active||lsGet('tyrant_tutorial_done','')==='1')return false;
+   if(typeof stage==='undefined'||stage!==0)return false;
+   tut.active=true;tut.startX=P.x;tut.startZ=P.z;tut.weakShown=0;
+   tutShow(0);return true;
+ }
+ function tutTick(now){
+   if(!tut.active)return;
+   if(typeof playing==='undefined'||!playing)return;
+   if(stage!==0){tutEnd();return}
+   var i=tut.step,done=false;
+   if(i===0)done=Math.hypot(P.x-tut.startX,P.z-tut.startZ)>2.5;
+   else if(i===1)done=!!ads;
+   else if(i===2)done=(typeof gyroOn!=='undefined'&&gyroOn);
+   else if(i===3){
+     if(boss&&boss.ex>0&&tut.weakShown<1){tut.weakShown=1;tut.stepAt=now} /* 暴露出现时重置超时, 给足瞄准时间 */
+     done=stats.lastKind==='weak'&&stats.lastAt>=tut.stepAt; /* 提示出现后打中弱点才算完成 */
+   }
+   if(done||now-tut.stepAt>TUT[i].timeout){
+     if(i>=TUT.length-1)tutEnd();else tutShow(i+1);
+   }
+ }
+ window.__tutorial={state:function(){return{active:tut.active,step:tut.step}},
+   reset:function(){try{localStorage.removeItem('tyrant_tutorial_done')}catch(e){}}};
+
+ /* ---------- 11 暂停页目标 + 成就/降档开关入口 ---------- */
+ var pm=$id('pm'),objectiveEl=null;
+ if(pm){
+   objectiveEl=document.createElement('div');objectiveEl.id='pm-objective';
+   var h2=pm.querySelector('h2');
+   if(h2&&h2.nextSibling)pm.insertBefore(objectiveEl,h2.nextSibling);else pm.appendChild(objectiveEl);
+ }
+ function refreshObjective(){
+   if(!objectiveEl)return;
+   var name=(typeof STAGES!=='undefined'&&STAGES[stage])?STAGES[stage].name:'暴君';
+   var weak=(typeof boss!=='undefined'&&boss&&boss.weakName)?boss.weakName:'发光核心';
+   objectiveEl.innerHTML='本关目标：击败「'+name+'」<br>弱点：'+weak+'（暴露时打中 ×4）<br>'
+     +'<small style="color:#cbd5e1">'+bestText()+' · 成就 '+ACH.filter(function(a){return ach[a.id]}).length+'/'+ACH.length+'</small>';
+ }
+ var priorPause=pause;
+ pause=function(on){
+   priorPause(on);
+   if(on&&typeof PZ!=='undefined'&&PZ)refreshObjective();
+ };
+
+ /* 设置开关: 自动降档 + 成就查看(挂到画质按钮所在分页) */
+ var autoQ=lsGet('tyrant_auto_quality','1')!=='0';
+ try{
+   var tq=$id('tq'),host=tq?tq.parentNode:pm;
+   if(host&&!$id('taq')){
+     var bq=document.createElement('span');bq.className='df2';bq.id='taq';
+     bq.textContent='自动降档：'+(autoQ?'开':'关');
+     bq.onclick=function(){
+       autoQ=!autoQ;lsSet('tyrant_auto_quality',autoQ?'1':'0');
+       bq.textContent='自动降档：'+(autoQ?'开':'关');
+       if(typeof hintMsg==='function')hintMsg('自动降档已'+(autoQ?'开启：持续掉帧时分档降低画质':'关闭'));
+     };
+     host.appendChild(bq);
+     var ba=document.createElement('span');ba.className='df2';ba.id='tach';ba.textContent='成就';
+     ba.onclick=function(){showAch()};
+     host.appendChild(ba);
+   }
+ }catch(e){}
+
+ /* ---------- 14 自动降档 ---------- */
+ var aq={tier:0,lastDrop:0,acc:0,n:0,winStart:0,stageAt:performance.now()};
+ function aqApply(tier){
+   aq.tier=tier;aq.lastDrop=performance.now();aq.acc=0;aq.n=0;aq.winStart=0;
+   if(tier===1){
+     /* 代替关AA: 分辨率上限步进(AA创建后不可改) */
+     window.__aqCap=(typeof coarse!=='undefined'&&coarse)?1.10:1.5;
+     if(window.__dynResSet&&window.__dynResGet&&window.__dynResGet()>window.__aqCap)
+       window.__dynResSet(window.__aqCap);
+     if(typeof hintMsg==='function')hintMsg('持续掉帧：已自动降档（分辨率上限降低）');
+   }else if(tier===2){
+     try{
+       sun.shadow.mapSize.set(512,512);
+       if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}
+     }catch(e){}
+     if(typeof hintMsg==='function')hintMsg('持续掉帧：已自动降档（阴影 1024→512）');
+   }else if(tier===3){
+     window.__aqFloor=(typeof coarse!=='undefined'&&coarse)?.85:.8;
+     window.__aqCap=window.__aqFloor; /* 不自动升回 */
+     if(window.__dynResSet)window.__dynResSet(window.__aqFloor);
+     else{try{renderer.setPixelRatio(window.__aqFloor);resize()}catch(e){}}
+     if(typeof hintMsg==='function')hintMsg('持续掉帧：已自动降档（分辨率地板降低）');
+   }
+   return aq.tier;
+ }
+ window.__autoQuality={tier:function(){return aq.tier},apply:aqApply,
+   enabled:function(){return autoQ},
+   /* 验证用: 注入一段慢帧样本走同一判定路径 */
+   feed:function(frameMs,count){
+     var base=Math.max(performance.now(),aq._simNow||0);
+     for(var i=0;i<(count||120);i++){base+=frameMs;aqFrame(frameMs,base)}
+     aq._simNow=base;return aq.tier;
+   }};
+ function aqFrame(dtMs,now){
+   if(!autoQ||aq.tier>=3)return;
+   if(typeof QL!=='undefined'&&QL)return; /* 手动低画质时不干预 */
+   if(now-aq.stageAt<4000)return; /* 进关预热期不计 */
+   if(!(dtMs>0&&dtMs<250))return;
+   if(!aq.winStart)aq.winStart=now;
+   aq.acc+=dtMs;aq.n++;
+   if(now-aq.winStart>=2000&&aq.n>=30){
+     var avg=aq.acc/aq.n;
+     aq.acc=0;aq.n=0;aq.winStart=now;
+     if(avg>22&&now-aq.lastDrop>=5000)aqApply(aq.tier+1);
+   }
+ }
+
+ /* ---------- 13 分层音乐: 打击层 ---------- */
+ var mus={gain:null,noise:null,step:0,nextAt:0,intense:false,lastAtSeen:0};
+ function musEnsure(){
+   if(mus.gain)return true;
+   var a=(typeof beep!=='undefined'&&beep.a)?beep.a:null;
+   if(!a)return false; /* 等既有音频上下文(用户手势后)再建, 不抢先创建 */
+   try{
+     mus.gain=a.createGain();mus.gain.gain.value=0;mus.gain.connect(a.destination);
+     mus.noise=a.createBuffer(1,a.sampleRate,a.sampleRate);
+     var d=mus.noise.getChannelData(0);
+     for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+     return true;
+   }catch(e){return false}
+ }
+ function musHit(kind,freq,vol,dur){
+   var a=beep.a,t0=a.currentTime;
+   try{
+     if(kind==='hat'){
+       var src=a.createBufferSource();src.buffer=mus.noise;
+       var f=a.createBiquadFilter();f.type='highpass';f.frequency.value=6500;
+       var g=a.createGain();g.gain.setValueAtTime(vol,t0);
+       g.gain.exponentialRampToValueAtTime(.001,t0+dur);
+       src.connect(f);f.connect(g);g.connect(mus.gain);src.start(t0);src.stop(t0+dur+.02);
+     }else{
+       var o=a.createOscillator(),g2=a.createGain();
+       o.type=kind==='kick'?'sine':'triangle';
+       o.frequency.setValueAtTime(freq,t0);
+       if(kind==='kick')o.frequency.exponentialRampToValueAtTime(42,t0+dur);
+       g2.gain.setValueAtTime(vol,t0);
+       g2.gain.exponentialRampToValueAtTime(.001,t0+dur);
+       o.connect(g2);g2.connect(mus.gain);o.start(t0);o.stop(t0+dur+.02);
+     }
+   }catch(e){}
+ }
+ function musTick(){
+   var want=false;
+   try{
+     if(typeof playing!=='undefined'&&playing&&typeof boss!=='undefined'&&boss&&!boss.dead
+        &&typeof MUTE!=='undefined'&&!MUTE.m){
+       if(boss.phase2||boss.hp<=boss.max/2)want=true;
+       else if(boss.at){mus.lastAtSeen=performance.now();want=true}
+       else if(performance.now()-mus.lastAtSeen<4000&&boss.hp<=boss.max*.75)want=true;
+     }
+   }catch(e){}
+   if(want!==mus.intense){
+     mus.intense=want;
+     if(musEnsure()){
+       var a=beep.a;
+       mus.gain.gain.cancelScheduledValues(a.currentTime);
+       mus.gain.gain.setTargetAtTime(want?1:0,a.currentTime,.6); /* 约1.5s淡入淡出 */
+     }
+   }
+   if(!mus.intense||!musEnsure())return;
+   if(typeof MUTE!=='undefined'&&MUTE.m)return;
+   var now=performance.now();
+   if(now<mus.nextAt)return;
+   mus.nextAt=now+175; /* 基础层350ms一音, 打击层八分音符对齐 */
+   var vol=(typeof VOL!=='undefined'?VOL:1);
+   var root=(typeof SC!=='undefined'&&SC[stage])?SC[stage][0]/2:55;
+   var s=mus.step++%8;
+   if(s===0||s===4)musHit('kick',120,.10*vol,.16);
+   if(s===0||s===3||s===6)musHit('bass',root,.055*vol,.22);
+   if(s===2||s===6)musHit('bass',root*1.5,.04*vol,.18);
+   if(s%2===1)musHit('hat',0,.012*vol,.05);
+ }
+ window.__musicLayer={intense:function(){return mus.intense}};
+
+ /* ---------- 包装: start/begin/shoot/hurt/addSc/defeat/finish/loop ---------- */
+ var priorStart=start;
+ start=function(i){
+   priorStart(i);
+   resetStats();aq.stageAt=performance.now();aq.acc=0;aq.n=0;aq.winStart=0;
+   var cs=$id('c-stats');if(cs)cs.style.display='none';
+   refreshBestLines();
+ };
+ var priorBegin=begin;
+ begin=function(){
+   /* 引导将运行时抑制旧五条hint, 避免双份刷屏 */
+   if(typeof stage!=='undefined'&&stage===0&&lsGet('tyrant_tutorial_done','')!=='1')
+     window.HT=1;
+   priorBegin();
+   if(typeof playing!=='undefined'&&playing)tutStart();
+ };
+ var priorShoot=shoot;
+ shoot=function(){
+   var w0=(typeof wi!=='undefined')?wi:0;
+   var before=(typeof ammo!=='undefined')?ammo[w0]:null;
+   priorShoot();
+   if(before!=null&&ammo[w0]<before)stats.weapons[w0]=1; /* 真开火才记用枪 */
+ };
+ var priorHurt=hurt;
+ hurt=function(d,sx,sz){
+   var before=(typeof P!=='undefined'&&P.taken)||0;
+   priorHurt(d,sx,sz);
+   var diff=((P.taken||0)-before);
+   if(diff>0){stats.taken+=diff;runTaken+=diff}
+ };
+ var priorAddSc=addSc;
+ addSc=function(dv){
+   priorAddSc(dv);
+   if(S.cb>stats.maxCombo)stats.maxCombo=S.cb;
+   if(S.cb>runMaxCombo)runMaxCombo=S.cb;
+   if(S.cb>=100)unlock('combo100');
+   if(runMaxCombo>best.combo){best.combo=runMaxCombo;bestDirty=true} /* 低频tick统一存, 不每发写localStorage */
+ };
+ var priorDefeat=defeat;
+ defeat=function(){
+   var wasDead=typeof boss!=='undefined'&&boss&&boss.dead;
+   var snap=wasDead?null:{taken:stats.taken,weapons:Object.keys(stats.weapons),
+     lastKind:stats.lastKind,lastAt:stats.lastAt};
+   priorDefeat();
+   if(snap){
+     if(snap.taken<=0)unlock('nohurt');
+     if(snap.weapons.length===1&&snap.weapons[0]==='0')unlock('rifleonly');
+     if(snap.lastKind==='weak'&&performance.now()-snap.lastAt<3000)unlock('weakkills');
+   }
+ };
+ function statsLine(){
+   var pct=stats.dmg>0?Math.round(stats.weakDmg/stats.dmg*100):0;
+   return '本关伤害构成：总伤害 '+Math.round(stats.dmg)+' · 弱点伤害 '+Math.round(stats.weakDmg)
+     +'（'+pct+'%）· 爆头 '+stats.head+' 次 · 最高连击 '+stats.maxCombo
+     +'<br>'+bestText();
+ }
+ var priorFinish=finish;
+ finish=function(){
+   priorFinish();
+   try{
+     var copy=$id('combat-copy'),content=$id('combat-content');
+     if(copy&&content){
+       var el=$id('c-stats');
+       if(!el){
+         el=document.createElement('div');el.id='c-stats';
+         content.parentNode.insertBefore(el,content); /* 独立于content, 重抽/商店重渲染不丢 */
+       }
+       el.innerHTML=statsLine();el.style.display='block';
+     }
+   }catch(e){}
+ };
+ var priorLoop=loop,lastFrameAt=performance.now();
+ loop=function(now){
+   var dtMs=now-lastFrameAt;lastFrameAt=now;
+   priorLoop(now);
+   if(typeof playing!=='undefined'&&playing)aqFrame(dtMs,now);
+ };
+
+ /* 结局出现: 通关/新周目通关成就 + 最佳成绩结算(低频检测, 每场一次) */
+ var endingSeen=false;
+ function endingTick(){
+   var ending=$id('ending');
+   var vis=!!(ending&&ending.style.display==='flex');
+   if(vis&&!endingSeen){
+     endingSeen=true;
+     unlock('clear');
+     var ng=(window.__ng&&window.__ng.get)?window.__ng.get():0;
+     if(ng>=1)unlock('ngclear');
+     var f=+lsGet('fpsb','0')||0;
+     if(f&&(!best.fastest||f<best.fastest))best.fastest=f;
+     if(runMaxCombo>best.combo)best.combo=runMaxCombo;
+     var taken=Math.round(typeof P!=='undefined'?(P.taken||0):runTaken);
+     if(best.leastTaken==null||taken<best.leastTaken)best.leastTaken=taken;
+     saveBest();
+     var cs=$id('c-stats');if(cs)cs.style.display='none';
+   }else if(!vis)endingSeen=false;
+ }
+
+ /* 低频总tick: ADS提示/引导/音乐/结局/新局检测 */
+ setInterval(function(){
+   try{
+     var now=performance.now();
+     if(typeof runT!=='undefined'&&runT<lastRunT-1){runTaken=0;runMaxCombo=0} /* 新局/新周目重置 */
+     if(typeof runT!=='undefined')lastRunT=runT;
+     if(bestDirty){bestDirty=false;saveBest()}
+     refreshAdsTip();
+     tutTick(now);
+     musTick();
+     endingTick();
+   }catch(e){}
+ },150);
+})();
+</script>
+
+<script>
+/* ===== 举白纸动画（2026-12-13 修订）：收枪→双手掏白纸→收纸→掏枪，任何一帧最多两只手 =====
+   机制不变（2s不能开火/移速减半/冷却45s/弱点暴露）；本层只做第一人称动画。
+   动画状态跟随 __paper.state().t；渲染前给枪加偏移、渲染后还原，不与开镜/换弹动画打架。
+   换弹中不可举纸（捕获阶段拦截按钮/F键）；举纸自动退出开镜。DOM纸卡片隐藏，改3D模型。 */
+(function(){
+ try{
+  var st=document.createElement('style');
+  st.textContent='#paper-card{display:none!important}';
+  document.head.appendChild(st);
+
+  /* --- 白纸+双手 rig（9个网格，挂 cam） --- */
+  var rig=new THREE.Group();rig.visible=false;cam.add(rig);
+  var paperGeo=new THREE.PlaneGeometry(.27,.38,16,1);
+  var pos=paperGeo.attributes.position,cols=[];
+  for(var i=0;i<pos.count;i++){var px=pos.getX(i),py=pos.getY(i);
+    pos.setZ(i,.025*Math.pow(px/.135,2)); /* 两侧微向观看者弯 */
+    var sh=.86+.14*(1-Math.pow(px/.135,2))-.06*(.5-py/.38); /* 顶点明暗: 中间亮、边缘与下部略暗 */
+    cols.push(sh,sh*.985,sh*.94);}
+  paperGeo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
+  var paper=new THREE.Mesh(paperGeo,new THREE.MeshBasicMaterial({color:0xf8f5ee,vertexColors:true,side:THREE.DoubleSide})); /* 无光照, 保证是白纸 */
+  rig.add(paper);
+  var sleeveM=new THREE.MeshStandardMaterial({color:0x27313c,roughness:.92});
+  var gloveM=new THREE.MeshStandardMaterial({color:0x171c22,roughness:.72});
+  function seg(a,b,r,m){var A=new THREE.Vector3(a[0],a[1],a[2]),B=new THREE.Vector3(b[0],b[1],b[2]),d=B.clone().sub(A);
+    var mesh=new THREE.Mesh(new THREE.CylinderGeometry(r*.82,r,d.length(),10),m);
+    mesh.position.copy(A.clone().add(B).multiplyScalar(.5));
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());rig.add(mesh);return mesh;}
+  [-1,1].forEach(function(sd){
+    var hx=sd*.12,hy=-.165; /* 捏住白纸下角 */
+    var palm=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),gloveM);
+    palm.scale.set(1.05,.8,1.3);palm.position.set(hx,hy,.012);rig.add(palm);
+    var thumb=new THREE.Mesh(new THREE.CylinderGeometry(.013,.017,.07,7),gloveM);
+    thumb.position.set(hx-sd*.035,hy+.035,.02);thumb.rotation.z=sd*.7;rig.add(thumb);
+    seg([hx,hy-.01,.01],[sd*.36,-.58,.22],.05,sleeveM); /* 小臂伸向画面下角 */
+    var cuff=new THREE.Mesh(new THREE.CylinderGeometry(.055,.058,.06,10),gloveM);
+    cuff.position.set(sd*.30,-.47,.16);cuff.rotation.z=sd*.65;rig.add(cuff);
+  });
+
+  /* --- 换弹中不可举纸 + 举纸退出开镜（捕获阶段，先于原按钮/F键监听） --- */
+  function guard(e){
+    try{
+      if(typeof playing==='undefined'||!playing)return;
+      if(typeof rl!=='undefined'&&rl>0){e.stopPropagation();e.preventDefault();
+        if(typeof hintMsg==='function')hintMsg('换弹中不能举白纸');return;}
+      if(typeof ads!=='undefined'&&ads)ads=false;
+    }catch(err){}
+  }
+  document.addEventListener('pointerdown',function(e){
+    if(e.target&&e.target.id==='bpaper')guard(e);
+  },true);
+  document.addEventListener('keydown',function(e){
+    if(e.code==='KeyF'&&!e.repeat)guard(e);
+  },true);
+
+  /* --- 动画序列（总1.9s，机制2s内）：收枪→掏白纸→停留→收白纸→掏枪 ---
+     关键：任何一帧最多两只手。枪的双手/手臂/火光/弹匣都是 gun 子网格，收枪偏移整体带走，
+     gunK>=.98 时再 gun.visible=false 兜底；白纸 rig 起始位在画面下方外，paperK>.25 才 visible
+     （此时纸顶仍在画面下沿之外），举纸的手进入画面（约0.44s）时枪早已完全出画（约0.35s）。
+     收纸时举纸的手约1.53s出画，掏枪1.55s才开始，枪手进入画面更晚。 */
+  var animT=-1,prevActive=false,gunK=0,paperK=0,wi0=0,lastNow=performance.now();
+  function easeIn(x){return x*x*x;}
+  function easeOut(x){return 1-Math.pow(1-x,3);}
+  function clamp01(x){return x<0?0:x>1?1:x;}
+  /* 动画期间不可换弹/切枪/开镜（开火已由机制层拦截） */
+  var priorReload=reload;
+  reload=function(){if(animT>=0)return;priorReload();};
+  document.addEventListener('pointerdown',function(e){
+    if(animT>=0&&e.target&&/^(bw|br|ba)$/.test(e.target.id)){e.stopPropagation();e.preventDefault();}
+  },true);
+  document.addEventListener('keydown',function(e){
+    if(animT>=0&&/^(Digit[1-5]|KeyR|KeyQ)$/.test(e.code)){e.stopPropagation();e.preventDefault();}
+  },true);
+  var priorRender=renderer.render.bind(renderer);
+  renderer.render=function(scene,camera){
+    var now=performance.now(),dt=Math.min(.12,(now-lastNow)/1000);lastNow=now; /* 低帧率时动画仍跟上真实时间 */
+    var active=false;
+    try{active=!!(window.__paper&&window.__paper.state().t>0);}catch(e){}
+    if(active&&!prevActive){animT=0;wi0=(typeof wi!=='undefined'?wi:0);} /* 举纸上升沿启动序列 */
+    prevActive=active;
+    if(animT<0){rig.visible=false;return priorRender(scene,camera);}
+    if(typeof playing==='undefined'||playing)animT+=dt; /* 暂停时冻结动画 */
+    if(typeof ads!=='undefined'&&ads)ads=false; /* 兜底退开镜 */
+    if(typeof wi!=='undefined'&&wi!==wi0){wi=wi0;if(typeof hudA==='function')hudA();} /* 手柄切枪也拦回 */
+    var t=animT,bob=0;
+    /* 枪：0-.35 收枪(easeIn) / .35-1.55 完全出画 / 1.55-1.90 掏枪(easeOut+上抬回弹) */
+    if(t<.35)gunK=easeIn(clamp01(t/.35));
+    else if(t<1.55)gunK=1;
+    else{var dp=clamp01((t-1.55)/.35);gunK=1-easeOut(dp);
+      if(dp>.7)bob=.02*Math.sin((dp-.7)/.3*Math.PI);} /* 掏枪末尾轻微上抬再落回 */
+    /* 白纸：.30-.65 升起(easeOut) / .65-1.35 停留呼吸 / 1.35-1.65 收下(easeIn) */
+    if(t<.30)paperK=0;
+    else if(t<.65)paperK=easeOut(clamp01((t-.30)/.35));
+    else if(t<1.35)paperK=1;
+    else if(t<1.65)paperK=1-easeIn(clamp01((t-1.35)/.30));
+    else paperK=0;
+    if(t>=1.90){animT=-1;gunK=0;paperK=0;rig.visible=false;return priorRender(scene,camera);}
+    /* 白纸 rig：起始位完全在画面下方外，升到中央偏下（顶边在准星下方，不挡Boss） */
+    rig.visible=paperK>.25;
+    if(rig.visible){
+      var breath=paperK>=1?Math.sin(now*.0022)*.006:0;
+      rig.position.set(0,-1.08+.82*paperK+breath,-.75);
+      rig.rotation.set(.55-.61*paperK,0,-.03*paperK+(paperK>=1?Math.sin(now*.0017)*.008:0));
+    }
+    if(gunK<=0)return priorRender(scene,camera);
+    /* 收枪：整体下沉出画+右移+微后退+枪口下倾，连同枪上双手一起带走 */
+    var gx=gun.position.x,gy=gun.position.y,gz=gun.position.z;
+    var grx=gun.rotation.x,gry=gun.rotation.y,grz=gun.rotation.z,gvis=gun.visible;
+    gun.position.x+=.16*gunK;gun.position.y+=-1.02*gunK+bob;gun.position.z+=.04*gunK;
+    gun.rotation.x+=.5*gunK;gun.rotation.z-=.14*gunK;
+    if(gunK>=.98)gun.visible=false; /* 兜底：停留期枪与枪手绝不出现在画面里 */
+    try{return priorRender(scene,camera);}
+    finally{gun.position.set(gx,gy,gz);gun.rotation.set(grx,gry,grz);gun.visible=gvis;}
+  };
+  window.__paperAnim={state:function(){
+    var t=animT,phase=t<0?'done':t<.35?'holster':t<.65?'rise':t<1.35?'hold':t<1.55?'lower':t<1.65?'lower+draw':'draw';
+    return{anim:paperK,animT:t,phase:phase,gunK:gunK,paperK:paperK,
+      rigVisible:rig.visible,rigY:rig.position.y,gunVisible:gun.visible};},
+    debugSet:function(t){animT=t;prevActive=true;}}; /* 验证钩子: 定格动画阶段 */
+ }catch(e){try{console.warn('paper anim layer failed',e)}catch(_){}}
 })();
 </script>
 </body></html>
