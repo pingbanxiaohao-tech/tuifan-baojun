@@ -113,8 +113,6 @@ canvas{display:block;width:100%;height:100%}
  background:linear-gradient(180deg,#ffe9a3 15%,var(--ui-gold) 45%,#e07b1f 75%,#b83a12);
  -webkit-background-clip:text;background-clip:text;color:transparent;
  filter:drop-shadow(0 3px 0 rgba(90,10,5,.9)) drop-shadow(0 6px 18px rgba(217,38,28,.45))}
-#msg h1::after{content:"UI 美化版 · 全面加强";display:block;margin-top:8px;font-size:12px;letter-spacing:.5em;
- color:var(--ui-gold);-webkit-text-fill-color:var(--ui-gold);filter:none;opacity:.85}
 #msg p{color:var(--ui-dim);max-width:600px}
 #msg p b{color:#fff;background:rgba(255,255,255,.1);border:1px solid var(--ui-line2);
  border-radius:5px;padding:0 6px;font-weight:800}
@@ -295,8 +293,7 @@ canvas{display:block;width:100%;height:100%}
 <div id="hud"><div id="cross"></div>
 <div id="boss"><b id="bname"></b><div class="bar"><i id="bhp"></i><span class="mk" style="left:33%"></span><span class="mk" style="left:66%"></span></div></div>
 <div id="me" class="bar"><i id="hp"></i><span id="hptext">生命 300 / 300</span></div><div id="ammo" style="position:absolute;right:18px;bottom:16px;font-size:22px;font-weight:700;text-shadow:0 1px 4px #000"></div><button id="pz">⏸</button><button id="fs">⛶</button><div id="sc"></div><div id="arr">▶</div><div id="hint"></div><div id="intro"></div><div id="kf"></div><div id="scope" style="position:absolute;inset:0;background:linear-gradient(to right,transparent calc(50% - 1px),rgba(0,0,0,.85) calc(50% - 1px),rgba(0,0,0,.85) calc(50% + 1px),transparent calc(50% + 1px)),linear-gradient(to bottom,transparent calc(50% - 1px),rgba(0,0,0,.85) calc(50% - 1px),rgba(0,0,0,.85) calc(50% + 1px),transparent calc(50% + 1px)),radial-gradient(circle,transparent 28%,#000 29%);opacity:0;transition:opacity .15s"></div><div id="smk" style="position:absolute;inset:0;background:radial-gradient(#888c,#444f);opacity:0;transition:opacity .4s"></div><div id="flash"></div><div id="tc"><button id="bf">开火</button><button id="bj">跳</button><button id="br">换弹</button><button id="bw">换枪</button><button id="bd">翻滚</button><button id="ba">瞄准</button><button id="bgyro">陀螺仪</button></div></div>
-<div id="msg"><h1>推翻暴君</h1><p style="color:#ffcc33;font-weight:700">UI 美化版 · 全面加强 · 第7关钢铁沙皇</p>
-<div id="sf-step1" class="sf-step"><button id="sf-start">开始游戏</button></div>
+<div id="msg"><h1>推翻暴君</h1><div id="sf-step1" class="sf-step"><button id="sf-start">开始游戏</button></div>
 <div id="sf-step2" class="sf-step" style="display:none"><h2 class="sf-h">选择难度</h2>
 <div id="mds"><span class="df3 on" data-md="0">主线</span><span class="df3" data-md="1">Boss 连战</span><span class="df3" data-md="2">无尽</span><span class="df3" data-md="3">每日挑战</span></div><div id="dfs"><span class="df" data-d="0">简单</span><span class="df on" data-d="1">普通</span><span class="df" data-d="2">困难</span></div>
 <div class="sf-nav"><button id="sf-back1" class="sf-back">返回</button><button id="sf-next">下一步</button></div></div>
@@ -7052,15 +7049,8 @@ function claimAchGold(){
 window.__claimAchGold=claimAchGold;
 setInterval(claimAchGold,1500);
 
-/* ---------- 10 难度推荐说明 + 连战最佳 ---------- */
+/* ---------- 连战最佳 ---------- */
 try{
-  var dfs=$id('dfs');
-  if(dfs&&!$id('diff-note')){
-    var dn=document.createElement('p');dn.id='diff-note';
-    dn.style.cssText='color:#cbd5e1;font-size:13px;margin:6px 0 0;text-align:center';
-    dn.textContent='第一次玩推荐「简单」；「普通」为标准体验；「困难」给熟手。';
-    dfs.parentNode.insertBefore(dn,dfs.nextSibling);
-  }
   var mds=$id('mds'),rushBest=+lsGet('tyrant_rush_best','0')||0;
   if(mds&&rushBest&&!$id('rush-best')){
     var rb=document.createElement('p');rb.id='rush-best';
