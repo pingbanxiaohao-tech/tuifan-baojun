@@ -7496,15 +7496,25 @@ function hazZone(i){while(MP.hazZones.length<=i){
 function onMsg(m){
   if(m.t==='start'&&MP.role==='guest'){
     panel.style.display='none';MP.started=true;MP.downed=false;ensureRemoteModel();
-    MP.pendingSeed=m.seed;start(m.stage);ensureMpAmmo();begin();resetQuality();hint2('联机战斗开始！');
+    MP.bossTgt=null;MP._deadSeen=0;MP._atn='';MP._mkKey='';MP._atpi=null;clearGhosts();clearHazards();
+    MP.pendingSeed=m.seed;start(m.stage);ensureMpAmmo();
+    /* 血条:本地start按客机难度建Boss(无x1.6),立即用房主开局血量覆盖,别等首个快照 */
+    if(boss&&m.max){boss.max=m.max;boss.hp=(m.hp!=null?m.hp:m.max);upd()}
+    begin();resetQuality();hint2('联机战斗开始！');
   }else if(m.t==='pos'){
     m._at=performance.now();MP.remoteTgt=m;MP.remoteDowned=!!m.downed;
     MP.posBuf.push(m);if(MP.posBuf.length>12)MP.posBuf.shift();if(!MP.model)ensureRemoteModel();
   }else if(m.t==='snap'&&MP.role==='guest'){
+    if(m.stage!=null&&m.stage!==stage)return; /* 切关后旧关快照(不可靠通道乱序)不得覆盖新Boss血条 */
     MP.bossTgt=m;MP.lastSnap=performance.now();
-    if(boss){var hpCh=boss.hp!==m.hp;boss.hp=m.hp;boss.max=m.max;
+    if(boss){var hpCh=boss.hp!==m.hp||boss.max!==m.max;
+      boss.hp=m.dead?Math.min(m.hp,0):m.hp;boss.max=m.max;
       if(boss.weak)boss.weak.visible=!!m.ex;
-      boss.ex=m.ex?Math.max(boss.ex||0,.2):0;if(hpCh)upd();
+      boss.ex=m.ex?Math.max(boss.ex||0,.2):0;
+      /* 血条自愈:显示宽度与应有宽度不一致就重刷(客机开火曾把血条刷满且hp未变时旧逻辑不再upd) */
+      var wantW=Math.max(0,Math.min(100,boss.hp/Math.max(1,boss.max)*100));
+      var barEl=$('bhp'),curW=barEl?parseFloat(barEl.style.width):NaN;
+      if(hpCh||!(Math.abs(curW-wantW)<.01))upd();
       if(m.atn&&m.atn!==MP._atn){MP._atn=m.atn;
         if(m.atcn)try{hintMsg('⚠ '+m.atcn+'！')}catch(e){}}
       if(!m.atn)MP._atn='';
@@ -7709,7 +7719,7 @@ shoot=function(){
       var ammoB=ammo[wi];
       priorShoot();
       var dealt=boss?Math.max(0,hpBefore+100000-boss.hp):0;
-      if(boss)boss.hp=hpBefore;
+      if(boss){boss.hp=hpBefore;upd()} /* priorShoot内upd()曾按+100000把血条刷成100%,还原后必须重刷 */
       if(ammo[wi]<ammoB){MP._dbgSent=(MP._dbgSent||0)+1;
         send({t:'fx',wi:wi});
         var minFirst=false;
@@ -7760,7 +7770,8 @@ start=function(i){
   var r=withSeed(seed,i,function(){return priorStart(i)}); /* 同种子生成相同地图装饰/掩体/油桶 */
   if(MP.connected&&MP.started)ensureMpAmmo();
   if(MP.connected&&MP.role==='host'&&MP.started){
-    applyBossMul();send({t:'start',stage:i,seed:seed});
+    applyBossMul();send({t:'start',stage:i,seed:seed,
+      hp:boss?Math.round(boss.hp):null,max:boss?boss.max:null});
   }
   return r;
 };
