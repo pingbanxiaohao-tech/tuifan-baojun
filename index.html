@@ -3239,11 +3239,13 @@ start(0);requestAnimationFrame(loop);
   const savedPos=gun.userData._sp2||(gun.userData._sp2=new THREE.Vector3()),savedRot=gun.userData._sr2||(gun.userData._sr2=new THREE.Euler());savedPos.copy(gun.position);savedRot.copy(gun.rotation);
   // 冲刺下垂
   if(sprintBlend>.01){
-   gun.position.y-=sprintBlend*.17;
-   gun.position.x+=sprintBlend*.07;
-   gun.rotation.x-=sprintBlend*.58;
-   gun.rotation.z+=sprintBlend*.34;
-   gun.rotation.y+=sprintBlend*.22;
+   /* 冲刺持枪:枪身降低侧倾(枪托不再顶高),步频同步bob+sway,克制不晕 */
+   var ph=(typeof P!=='undefined'&&P.walkTime)||0;
+   gun.position.y-=sprintBlend*(.24+Math.abs(Math.sin(ph))*.035);
+   gun.position.x+=sprintBlend*(.09+Math.sin(ph*.5)*.028);
+   gun.rotation.x-=sprintBlend*(.36+Math.sin(ph)*.045);
+   gun.rotation.z+=sprintBlend*(.24+Math.sin(ph*.5)*.05);
+   gun.rotation.y+=sprintBlend*.16;
   }
   // 武器惯性延迟
   gun.position.x+=inertiaX*.55;
@@ -6906,7 +6908,7 @@ renderer.render=function(sc,c){
   var savedZ=c.rotation.z,gy=null;
   try{
     if(typeof playing!=='undefined'&&playing){
-      if((P.rollT||0)>0){var u=1-P.rollT/.45;c.rotation.z+=Math.sin(u*Math.PI)*.55*(P.rollSide||1)}
+      if((P.rollT||0)>0){var u=1-P.rollT/.45;c.rotation.z+=Math.sin(u*Math.PI)*.27*(P.rollSide||1) /* 翻滚倾斜减小约一半,不晕 */}
       else if(tiltOn&&P.hp>0&&P.hp<PLAYER_MAX_HP*.3)
         c.rotation.z+=Math.sin(performance.now()*.0016)*.045;
       if(switchT>0&&typeof gun!=='undefined'){gy=gun.position.y;
@@ -7459,28 +7461,21 @@ function ensureRemoteModel(){
 }
 function clearGhosts(){MP.ghosts.forEach(function(m){scene.remove(m)});MP.ghosts=[]}
 function ghostMin(i){
+  /* 客机小怪与房主同模型:直接用makeSummoned建每关主题模型(颜色/部件一致),
+     建完从mins摘除避免客机本地AI驱动,仅按快照摆位/摆肢 */
+  if(MP._ghostStage!==stage){clearGhosts();MP._ghostStage=stage}
   while(MP.ghosts.length<=i){
-    var g=new THREE.Group();
-    var mat=function(c){return new THREE.MeshLambertMaterial({color:c})};
-    var b=new THREE.Mesh(new THREE.SphereGeometry(1.5,10,8),mat(0x8a5a3a));
-    b.position.y=2.3;b.scale.y=1.15;g.add(b);
-    var belly=new THREE.Mesh(new THREE.SphereGeometry(1.05,10,8),mat(0xd8b088));
-    belly.position.set(0,2.0,-.75);g.add(belly);
-    var h=new THREE.Mesh(new THREE.SphereGeometry(.78,10,8),mat(0xa8744a));
-    h.position.y=4.35;g.add(h);
-    var eyeM=mat(0x1a0d08);
-    [-.28,.28].forEach(function(x){var e=new THREE.Mesh(
-      new THREE.SphereGeometry(.11,8,6),eyeM);e.position.set(x,4.5,-.68);g.add(e)});
-    var mouth=new THREE.Mesh(new THREE.BoxGeometry(.5,.14,.1),mat(0x5a1a12));
-    mouth.position.set(0,4.12,-.72);g.add(mouth);
-    function limb(x,y,len,r,c){var piv=new THREE.Group();piv.position.set(x,y,0);
-      var m=new THREE.Mesh(new THREE.CylinderGeometry(r,r*.8,len,7),mat(c));
-      m.position.y=-len/2;piv.add(m);g.add(piv);return piv}
-    g.userData={armL:limb(-1.55,3.1,1.9,.34,0x7a4a2e),
-      armR:limb(1.55,3.1,1.9,.34,0x7a4a2e),
-      legL:limb(-.6,1.15,1.15,.4,0x6b4026),
-      legR:limb(.6,1.15,1.15,.4,0x6b4026),body:b};
-    scene.add(g);MP.ghosts.push(g)}
+    var en=null;
+    try{var before=mins.length;en=makeSummoned(0,-60);
+      if(mins.length>before)mins.splice(mins.indexOf(en),1);
+    }catch(e){en=null}
+    if(!en||!en.m){var g0=new THREE.Group();scene.add(g0);
+      g0.userData={armL:null,armR:null,legL:null,legR:null,body:null};
+      MP.ghosts.push(g0);continue}
+    var g=en.m;g.visible=false;en.hp=1e9; /* 本地不结算,房主快照为准 */
+    g.userData={armL:en.arms?en.arms[0]:null,armR:en.arms?en.arms[1]:null,
+      legL:en.legs?en.legs[0]:null,legR:en.legs?en.legs[1]:null,body:null,enemy:en};
+    MP.ghosts.push(g)}
   return MP.ghosts[i];
 }
 /* ---------- 危险物幽灵（客机渲染 Boss 弹道/落点圈并自判受击） ---------- */
@@ -7526,14 +7521,14 @@ function onMsg(m){
       g.position.x+=(mm[0]-g.position.x)*.55;
       g.position.z+=(mm[1]-g.position.z)*.55;
       g.position.y=(typeof H==='function'?H(mm[0],mm[1]):0);
-      if(mm[3]!=null)g.rotation.y=mm[3];
-      var sc2=mm[6]?1.25:.8;g.scale.setScalar(sc2);
+      if(mm[3]!=null){var dgy=mm[3]-g.rotation.y;while(dgy>Math.PI)dgy-=Math.PI*2;while(dgy<-Math.PI)dgy+=Math.PI*2;g.rotation.y+=dgy*.55}
+      /* 真模型已是房主同体型,不再缩放 */
       var u2=g.userData,walk2=mm[4]||0,act2=mm[5]||0;
       if(u2.armL){var sw3=Math.sin(walk2)*.55;
         u2.legL.rotation.x=sw3;u2.legR.rotation.x=-sw3;
         u2.armL.rotation.x=act2===1?-2.2:(act2===2?.9:-sw3*.7);
         u2.armR.rotation.x=act2===1?-2.2:(act2===2?.9:sw3*.7);
-        if(u2.body)u2.body.position.y=2.3+Math.abs(Math.sin(walk2))*.12}}
+        }}
     for(var j=n;j<MP.ghosts.length;j++)MP.ghosts[j].visible=false;
     if(m.dead&&!MP._deadSeen){MP._deadSeen=1;
       try{giveGold(window.__bossGoldFor?window.__bossGoldFor(stage):750)}catch(e){}
@@ -7554,12 +7549,12 @@ function onMsg(m){
     if(boss&&!boss.dead){var w2=W[m.wi]||W[0];
       var cap=w2.dmg*(w2.pel||1)*4.2*(m.mul||1)+1;
       var dv2=Math.max(0,Math.min(m.dmg||0,cap));
-      if(dv2>0){boss.hp-=dv2;MP._dbgRecv=(MP._dbgRecv||0)+1;upd();
+      if(dv2>0){boss.hp-=dv2;MP._aggroGuest=(MP._aggroGuest||0)+dv2;MP._dbgRecv=(MP._dbgRecv||0)+1;upd();
         send({t:'hit',dmg:Math.round(dv2),wk:0,p:null});
         if(boss.hp<=0)defeat();}}
   }else if(m.t==='claimMin'&&MP.role==='host'){
     var mo3=mins[m.idx];
-    if(mo3){var w3=W[m.wi]||W[0];mo3.hp-=w3.dmg*(m.mul||1);
+    if(mo3){var w3=W[m.wi]||W[0];mo3.hp-=w3.dmg*(m.mul||1);MP._aggroGuest=(MP._aggroGuest||0)+w3.dmg*.5;
       MP._dbgRecv=(MP._dbgRecv||0)+1;
       if(mo3.hp<=0){send({t:'gold',amt:(window.__minGoldFor?window.__minGoldFor(stage):300)});
         try{killMin(mo3)}catch(e){}}}
@@ -7588,10 +7583,12 @@ function onMsg(m){
   }else if(m.t==='revive'){
     if(MP.downed){MP.downed=false;P.hp=Math.max(P.hp,150);upd();
       hint2('被队友救起来了！')}
+  }else if(m.t==='ping'){send({t:'pong',ts:m.ts});
+  }else if(m.t==='pong'){MP._ping=Math.round(performance.now()-m.ts);
   }else if(m.t==='leave'){
     hint2('队友已返回大厅，联机断开（单机继续）');teardown();setSt('已断开（单机）');
   }else if(m.t==='restart'&&MP.role==='host'){
-    start(stage);applyBossMul();begin();
+    if(MP.downed){start(stage);applyBossMul();begin()}
   }
 }
 /* 房主判定队员开火（带瞄准容错：客机看到的 Boss 是插值位置，与房主真实位置有偏差） */
@@ -7674,10 +7671,28 @@ bossAI=function(dt){
     }
     return;
   }
-  if(MP.connected&&MP.started&&MP.role==='host'&&MP.downed&&MP.remoteTgt&&!MP.remoteDowned){
-    /* 房主倒地时Boss改打存活的队员:临时把目标坐标换成队员位置 */
-    var sx=P.x,sz=P.z;P.x=MP.remoteTgt.x;P.z=MP.remoteTgt.z;
-    try{return priorBossAI(dt)}finally{P.x=sx;P.z=sz}
+  if(MP.connected&&MP.started&&MP.role==='host'&&MP.remoteTgt){
+    /* Boss目标判断:距离+仇恨(伤害贡献),每1.5s重评,迟滞防抖;倒地者不选 */
+    MP._tgtT=(MP._tgtT||0)-dt;
+    MP._aggroHost=(MP._aggroHost||0)*Math.exp(-dt*.08);
+    MP._aggroGuest=(MP._aggroGuest||0)*Math.exp(-dt*.08);
+    if(MP.downed&&!MP.remoteDowned)MP._bossTarget='guest';
+    else if(MP.remoteDowned&&!MP.downed)MP._bossTarget='host';
+    else if(MP._tgtT<=0&&boss){MP._tgtT=1.5;
+      var bp=boss.g.position;
+      var dH=Math.hypot(P.x-bp.x,P.z-bp.z),dG=Math.hypot(MP.remoteTgt.x-bp.x,MP.remoteTgt.z-bp.z);
+      var sH=(MP._aggroHost||0)+Math.max(0,40-dH)*2;
+      var sG=(MP._aggroGuest||0)+Math.max(0,40-dG)*2;
+      var cur=MP._bossTarget||'host';
+      if(cur==='host'&&sG>sH*1.25+15)MP._bossTarget='guest';
+      else if(cur==='guest'&&sH>sG*1.25+15)MP._bossTarget='host';
+      else MP._bossTarget=cur}
+    if(MP._bossTarget==='guest'&&!MP.remoteDowned){
+      var sx=P.x,sz=P.z,sy=P.y;P.x=MP.remoteTgt.x;P.z=MP.remoteTgt.z;
+      if(MP.remoteTgt.y!=null)P.y=MP.remoteTgt.y;
+      MP._aiTargetGuest=1;
+      try{return priorBossAI(dt)}finally{P.x=sx;P.z=sz;P.y=sy;MP._aiTargetGuest=0}
+    }
   }
   return priorBossAI(dt);
 };
@@ -7722,6 +7737,9 @@ shoot=function(){
       return;
     }
     send({t:'fx',wi:wi});
+    var hpB2=boss?boss.hp:0,r2=priorShoot();
+    if(boss&&boss.hp<hpB2)MP._aggroHost=(MP._aggroHost||0)+(hpB2-boss.hp);
+    return r2;
   }
   return priorShoot();
 };
@@ -7765,10 +7783,13 @@ function tick(now){
     try{keys.forward=keys.back=keys.left=keys.right=false;fire=false;
       if(typeof tm!=='undefined'){tm.x=0;tm.y=0}}catch(e){}
     MP.downT-=dt;
-    if(MP.downT<=0){MP.downed=false;
-      if(MP.role==='host'){start(stage);applyBossMul();begin()}
-      else send({t:'restart'});
-      hint2('救援超时，本关重开')}
+    if(MP.downT<=0){
+      if(MP.remoteDowned){ /* 双方都倒地才失败重开 */
+        MP.downed=false;
+        if(MP.role==='host'){start(stage);applyBossMul();begin()}
+        else send({t:'restart'});
+        hint2('双方倒地，本关重开')}
+      else{MP.downT=30;hint2('队友还活着，继续等救援！')}}
   }
   /* 救援判定：站着的一方靠近倒地队友 3 秒 */
   var rp=MP.remoteTgt;
@@ -7779,18 +7800,26 @@ function tick(now){
         hint2('队友已复活！')}
     }else MP.reviveT=0;
   }
+  if(MP.downed&&MP.remoteDowned&&!MP._bothDown){MP._bothDown=1;
+    MP.downed=false;
+    if(MP.role==='host'){start(stage);applyBossMul();begin()}
+    else send({t:'restart'});
+    hint2('双方倒地，本关重开')}
+  if(!(MP.downed&&MP.remoteDowned))MP._bothDown=0;
   /* 举白纸同步给房主触发弱点 */
   var paperNow=(window.__paper&&window.__paper.state().t>0)?1:0;
   if(paperNow&&!MP._paperSent&&MP.role==='guest'){MP._paperSent=1;send({t:'paper'})}
   if(!paperNow)MP._paperSent=0;
   /* 位置广播 20Hz */
-  if(now-lastSend>66){lastSend=now;
+  if(now-lastSend>66){var _pk=[P.x.toFixed(1),P.z.toFixed(1),P.yaw.toFixed(2),wi,MP.downed?1:0].join(',');
+    if(_pk===MP._lastPosKey&&now-(MP._lastPosAt||0)<500){/* 静止不发,省带宽 */}
+    else{MP._lastPosKey=_pk;MP._lastPosAt=now;lastSend=now;
     send({t:'pos',x:+P.x.toFixed(2),z:+P.z.toFixed(2),y:+P.y.toFixed(2),
       yaw:+P.yaw.toFixed(3),pitch:+P.pitch.toFixed(3),wi:wi,
       spd:+Math.hypot(P.vx||0,P.vz||0).toFixed(2),
       hp:Math.round(P.hp),downed:MP.downed?1:0,
-      roll:(P.rollT||0)>0?1:0,rl:rl>0?1:0,ads:ads?1:0,
-      paper:paperNow});
+      roll:(P.rollT||0)>0?1:0,rl:rl>0?1:0,ads:ads?1:0,spr:keys.sprint?1:0,air:+(Math.max(0,P.y-1.6-(typeof H==='function'?H(P.x,P.z):0))).toFixed(2),vy:+(P.vy||0).toFixed(1),rev:(MP.reviveT>0)?1:0,
+      paper:paperNow});}
   }
   /* 房主快照 12Hz */
   if(MP.role==='host'&&MP.started&&boss&&now-lastSnapSend>100){
@@ -7807,7 +7836,7 @@ function tick(now){
       pose:pose,atn:at?(at.n||'x'):'',atcn:at?(at.cn||''):'',atpi:boss.pi||0,
       mk:(ph&&ph.mk)?[ph.mk.k==='ring'?1:0,ph.mk.r||8,ph.mk.a||1]:null,
       ph2:boss.phase2?1:0,
-      byaw:+boss.g.rotation.y.toFixed(3),hp:Math.round(boss.hp),
+      byaw:+(boss.yaw||0).toFixed(3),tgt:MP._bossTarget==='guest'?1:0,hp:Math.round(boss.hp),
       max:boss.max,ex:(boss.ex>0)?1:0,dead:boss.dead?1:0,
       mins:mins.slice(0,6).map(function(o){
         return[+o.m.position.x.toFixed(1),+o.m.position.z.toFixed(1),
@@ -7884,25 +7913,30 @@ function tick(now){
     else if(MP.legL){var sw2=Math.sin(now*.01)*.4;
       MP.legL.rotation.x=sw2;MP.legR.rotation.x=-sw2}
   }
+  if(now-(MP._pingT||0)>2000){MP._pingT=now;send({t:'ping',ts:now})}
   if(now-(MP._dbgT||0)>1000){MP._dbgT=now;
     if(MP.connected&&MP.started)statusEl.textContent='联机 ✓ '+
       (MP.role==='host'?'房主 收到伤害申领 '+(MP._dbgRecv||0)
         :'队员 开火 '+(MP._dbgSent||0)+' 命中申领 '+(MP._dbgClaim||0))+
-      ' · Boss血 '+(boss?Math.round(boss.hp):'-')}
+      ' · Boss血 '+(boss?Math.round(boss.hp):'-')+(MP._ping!=null?' · 延迟 '+MP._ping+'ms':'')+(MP._bossTarget?' · Boss目标 '+(MP._bossTarget==='guest'?'队员':'房主'):'')}
   /* 客机 Boss 插值 */
   if(MP.role==='guest'&&MP.bossTgt&&boss){
     var b=boss.g.position,k3=1-Math.exp(-dt*12);
     b.x+=(MP.bossTgt.bx-b.x)*k3;b.z+=(MP.bossTgt.bz-b.z)*k3;
     if(MP.bossTgt.bpy!=null)b.y+=(MP.bossTgt.bpy-b.y)*k3;
     boss.yaw=MP.bossTgt.byaw;
-    var dby=MP.bossTgt.byaw-boss.g.rotation.y;
+    /* 朝向在boss.body上(g从不转):旧版快照取g.rotation.y恒为0,客机Boss永远面朝前 */
+    var bdY=boss.body||boss.g;
+    var dby=MP.bossTgt.byaw-bdY.rotation.y;
     while(dby>Math.PI)dby-=Math.PI*2;while(dby<-Math.PI)dby+=Math.PI*2;
-    boss.g.rotation.y+=dby*k3;
+    bdY.rotation.y+=dby*k3;
   }
 }
 requestAnimationFrame(tick);
 var priorHurtMp=hurt;
 hurt=function(d,sx,sz){
+  if(MP.connected&&MP.started&&MP.role==='host'&&MP._aiTargetGuest){
+    if(!MP.remoteDowned)send({t:'hurt',dmg:Math.round(d),x:sx,z:sz});return}
   /* 倒地无敌:旧版倒地后再受击触发单机死亡弹窗playing=false,
      且MP.downed已为true不再拦截,Boss就此停滞(队友一死Boss不动) */
   if(MP.connected&&MP.started&&MP.downed)return;
@@ -7946,7 +7980,7 @@ window.__mpTest={encode:encodeSDP,decode:decodeSDP,onMsg:onMsg,send:send,
   ensureModel:ensureRemoteModel,ensureAmmo:ensureMpAmmo,state:function(){return{role:MP.role,connected:MP.connected,
     started:MP.started,downed:MP.downed,
     bossHp:boss?boss.hp:null,stage:stage,
-    remote:MP.remoteTgt,bossTgt:MP.bossTgt}}};
+    remote:MP.remoteTgt,bossTgt:MP.bossTgt,bossTarget:MP._bossTarget||'host',ghosts:MP.ghosts.length}}};
 })();
 </script>
 <script>
@@ -8068,28 +8102,57 @@ if(window.__mp){
 var heroAnim={ph:0};
 window.__mpAnimateHero=function(MP,rp,dt,now){
   var hero=MP.model&&MP.model.userData.hero;if(!hero)return;
-  var u=hero.userData,spd=rp.spd||0;
-  heroAnim.ph+=dt*(2+spd*1.9);
-  var amp=Math.min(1,spd/4),sw=Math.sin(heroAnim.ph)*.62*amp;
-  if(u.legL){u.legL.rotation.x=sw;u.legR.rotation.x=-sw}
-  hero.position.y=Math.abs(Math.sin(heroAnim.ph))*.07*amp;
-  hero.rotation.z=Math.sin(heroAnim.ph)*.045*amp;
-  /* 上身随瞄准俯仰，持枪稳定 */
-  hero.rotation.x=rp.downed?0:-(rp.pitch||0)*.55;
-  if(u.head)u.head.rotation.x=-(rp.pitch||0)*.4;
-  /* 左臂：举白纸高举 / 换弹下探 / 平时托护木 */
-  var armLT=rp.paper?2.55:(rp.rl?.15:.95);
-  u.armL.rotation.z+=(armLT-u.armL.rotation.z)*Math.min(1,dt*10);
-  u.armL.rotation.x+=(((rp.paper?.25:1.05))-u.armL.rotation.x)*Math.min(1,dt*10);
-  u.paper.visible=!!rp.paper; /* 非举纸时不显示白纸，双手持枪 */
-  /* 右臂握把，开镜抬枪 */
-  u.armR.rotation.x+=(((rp.ads?1.25:.95))-u.armR.rotation.x)*Math.min(1,dt*10);
-  if(u.rifle){u.rifle.position.y+=(((rp.ads?1.52:1.38))-u.rifle.position.y)*Math.min(1,dt*10);
-    u.rifle.rotation.x=-(rp.pitch||0)*.8}
-  /* 武器切换 */
-  if(u.weapons&&rp.wi!=null&&u._wi!==rp.wi){u._wi=rp.wi;
+  var u=hero.userData,spd=rp.spd||0,L=function(c,t,k){return c+(t-c)*Math.min(1,dt*k)};
+  var sprint=!!rp.spr&&spd>4.5&&!rp.ads&&!rp.paper;
+  heroAnim.ph+=dt*(2.2+spd*(sprint?2.6:2.0));
+  var amp=Math.min(1,spd/(sprint?7:4.5)),sw=Math.sin(heroAnim.ph)*(sprint?.95:.62)*amp;
+  var air=rp.air||0,jumping=air>.25;
+  /* 腿:跑步摆幅随速度/冲刺加大;跳跃收腿;翻滚抱膝;倒地伸直 */
+  if(u.legL){
+    if(rp.downed){u.legL.rotation.x=L(u.legL.rotation.x,.12,8);u.legR.rotation.x=L(u.legR.rotation.x,-.08,8)}
+    else if(rp.roll){u.legL.rotation.x=L(u.legL.rotation.x,-1.9,14);u.legR.rotation.x=L(u.legR.rotation.x,-1.7,14)}
+    else if(jumping){var tuck=(rp.vy||0)>0?-.85:-.35;
+      u.legL.rotation.x=L(u.legL.rotation.x,tuck,10);u.legR.rotation.x=L(u.legR.rotation.x,tuck*.45,10)}
+    else{u.legL.rotation.x=sw;u.legR.rotation.x=-sw}}
+  hero.position.y=jumping?0:Math.abs(Math.sin(heroAnim.ph))*(sprint?.11:.07)*amp;
+  hero.rotation.z=Math.sin(heroAnim.ph)*(sprint?.07:.045)*amp;
+  /* 躯干:冲刺前倾/开镜稳定/俯仰跟随/救援弯腰 */
+  var lean=rp.downed?0:(rp.rev?.55:(sprint?.34:0))-(rp.pitch||0)*.5;
+  hero.rotation.x=L(hero.rotation.x,lean,10);
+  if(u.head){u.head.rotation.x=L(u.head.rotation.x,-(rp.pitch||0)*.45+(sprint?-.18:0),10);
+    u.head.rotation.y=Math.sin(now*.0006)*.05*(spd<.5?1:0)}
+  /* 换枪动画计时 */
+  if(u.weapons&&rp.wi!=null&&u._wi!==rp.wi){u._wi=rp.wi;heroAnim.swapT=.32;
     u.weapons.forEach(function(w,i){w.visible=i===rp.wi})}
-  /* 开火枪口火光 */
+  heroAnim.swapT=Math.max(0,(heroAnim.swapT||0)-dt);
+  var swapDip=heroAnim.swapT>0?Math.sin((1-heroAnim.swapT/.32)*Math.PI)*.34:0;
+  /* 左臂:举纸高举/换弹下探循环/救援伸手/冲刺摆臂/托护木 */
+  var armLT,armLX;
+  if(rp.paper){armLT=2.55;armLX=.25}
+  else if(rp.rev){armLT=.15;armLX=1.5}
+  else if(rp.rl){armLT=.3;armLX=.45+Math.sin(now*.018)*.4}
+  else if(sprint){armLT=.55;armLX=.75+Math.sin(heroAnim.ph)*.55}
+  else{armLT=rp.ads?.62:.8;armLX=rp.ads?1.22:1.05}
+  u.armL.rotation.z=L(u.armL.rotation.z,armLT,11);
+  u.armL.rotation.x=L(u.armL.rotation.x,armLX-swapDip,11);
+  u.paper.visible=!!rp.paper;
+  if(rp.paper)u.paper.rotation.z=Math.sin(now*.004)*.06;
+  /* 右臂握把:开镜抬至肩/冲刺垂枪摆动/换弹稳枪 */
+  var armRX=rp.paper?.5:(rp.rev?1.35:(sprint?.55+Math.sin(heroAnim.ph)*.4:(rp.ads?1.3:.95)));
+  u.armR.rotation.x=L(u.armR.rotation.x,armRX-swapDip,11);
+  u.armR.rotation.z=L(u.armR.rotation.z,rp.ads?-.12:-.28,11);
+  /* 枪:位置随开镜居中抬高/冲刺斜垂/换枪下沉;枪口俯仰跟随瞄准 */
+  if(u.rifle){
+    var gx=rp.ads?.07:.18,gy=(rp.ads?1.55:(sprint?1.22:1.38))-swapDip*.55,
+        gz=rp.ads?-.5:-.42;
+    u.rifle.position.x=L(u.rifle.position.x,gx,12);
+    u.rifle.position.y=L(u.rifle.position.y,gy,12);
+    u.rifle.position.z=L(u.rifle.position.z,gz,12);
+    u.rifle.rotation.x=L(u.rifle.rotation.x,
+      (rp.paper?.5:(sprint?.42:0))-(rp.pitch||0)*.85,12);
+    u.rifle.rotation.z=L(u.rifle.rotation.z,sprint?.38:(rp.paper?.3:0),12);
+    u.rifle.visible=!rp.rev;
+  }
   if(u.muzzle)u.muzzle.visible=!!(MP._flashT&&now-MP._flashT<70);
 };
 /* ---------- 角色展示 ---------- */
