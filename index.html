@@ -7220,4 +7220,573 @@ window.__fullboost={roll:doRoll,parts:PARTS,papers:papersCount,
   claimAchGold:claimAchGold,shareCard:shareCard};
 })();
 </script>
+<script>
+/* ===== 局域网联机最小版（2026-12-13）：WebRTC 点对点双人合作，主机权威。
+   未连接时本层不运行，单机零影响。配对：邀请码/应答码复制粘贴（SDP 压缩编码）。 ===== */
+(function(){
+'use strict';
+var MP={role:null,pc:null,dc:null,connected:false,downed:false,remoteDowned:false,
+  remote:{x:3,z:50,y:1.6,yaw:0,roll:0,paper:0,hp:300},remoteTgt:null,
+  bossTgt:null,ghosts:[],reviveT:0,downT:0,lastSnap:0,started:false};
+window.__mp=MP;
+function $(id){return document.getElementById(id)}
+function hint2(s){try{hintMsg(s)}catch(e){}}
+/* ---------- 编码：SDP -> 压缩 -> base64url 文本码 ---------- */
+function b64u(buf){var s='';new Uint8Array(buf).forEach(function(b){s+=String.fromCharCode(b)});
+  return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function unb64u(str){str=str.replace(/-/g,'+').replace(/_/g,'/');
+  while(str.length%4)str+='=';var s=atob(str),a=new Uint8Array(s.length);
+  for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}
+async function encodeSDP(desc){
+  var json=JSON.stringify({t:desc.type,s:desc.sdp});
+  if(window.CompressionStream){
+    try{var cs=new CompressionStream('deflate-raw');
+      var buf=await new Response(new Blob([json]).stream().pipeThrough(cs)).arrayBuffer();
+      return 'TY1Z.'+b64u(buf)}catch(e){}
+  }
+  return 'TY1.'+b64u(new TextEncoder().encode(json));
+}
+async function decodeSDP(code){
+  code=(code||'').trim().replace(/\s+/g,'');
+  var m=code.match(/^TY1(Z)?\.(.+)$/);if(!m)throw new Error('邀请码格式不对');
+  var bytes=unb64u(m[2]);
+  if(m[1]){var ds=new DecompressionStream('deflate-raw');
+    var txt=await new Response(new Blob([bytes]).stream().pipeThrough(ds)).text();
+    var o=JSON.parse(txt);return{type:o.t,sdp:o.s}}
+  var o2=JSON.parse(new TextDecoder().decode(bytes));return{type:o2.t,sdp:o2.s};
+}
+function waitIce(pc){return new Promise(function(res){
+  if(pc.iceGatheringState==='complete')return res();
+  var to=setTimeout(res,4000);
+  pc.onicegatheringstatechange=function(){
+    if(pc.iceGatheringState==='complete'){clearTimeout(to);res()}}})}
+function send(o){if(MP.dc&&MP.dc.readyState==='open'){
+  try{MP.dc.send(JSON.stringify(o))}catch(e){}}}
+/* ---------- UI ---------- */
+var css=document.createElement('style');css.textContent=
+'#mp-btn{margin-top:12px;padding:12px 44px;font-size:18px;font-weight:900;letter-spacing:.25em;'+
+'background:linear-gradient(145deg,#3a2c10,#1a1206);color:#ffda7a;border:1px solid #c99d4a;'+
+'clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);cursor:pointer}'+
+'#mp{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;'+
+'background:radial-gradient(ellipse at 50% 30%,#2a1410,#0a0705 70%);color:#f5ead2;'+
+'font-family:system-ui,"PingFang SC",sans-serif;padding:10px;box-sizing:border-box}'+
+'#mp .panel{width:min(680px,97vw);max-height:96vh;overflow:auto;border:1px solid #c99d4a;'+
+'background:linear-gradient(160deg,#1c130b,#0d0906);padding:16px 20px;text-align:center;'+
+'clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px);'+
+'box-shadow:0 0 40px rgba(180,30,20,.25)}'+
+'#mp h2{color:#ffda7a;margin:2px 0 4px;letter-spacing:.3em;font-size:24px;'+
+'text-shadow:0 2px 0 #7a1f1f}'+
+'#mp .sub{color:#c8a86a;font-size:12px;letter-spacing:.2em;margin-bottom:8px}'+
+'#mp p{color:#e8dcc0;font-size:13.5px;line-height:1.65;text-align:left;margin:8px 0}'+
+'#mp p b{color:#ffcc33}'+
+'#mp textarea{width:100%;height:64px;background:#120c07;color:#ffe9b0;border:1px dashed #c99d4a;'+
+'font:600 13px/1.5 ui-monospace,monospace;padding:8px;box-sizing:border-box;word-break:break-all}'+
+'#mp textarea:focus{outline:1px solid #ffcc33}'+
+'#mp button{border:1px solid #c99d4a;background:linear-gradient(145deg,#7a1f1f,#4a1212);'+
+'color:#ffe9b0;padding:11px 24px;margin:6px 4px 0;font:inherit;font-weight:900;letter-spacing:.15em;cursor:pointer;'+
+'clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}'+
+'#mp button:active{transform:scale(.96)}'+
+'#mp .ghost{background:linear-gradient(145deg,#2a2118,#171008)}'+
+'#mp .st{color:#ffcc33;font-weight:900;letter-spacing:.1em;min-height:22px;margin:6px 0}'+
+'#mp .st.on{color:#9fe8b8}'+
+'@keyframes mpPulse{0%,100%{opacity:1}50%{opacity:.35}}'+
+'#mp .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ffcc33;'+
+'margin-right:7px;animation:mpPulse 1.1s infinite}'+
+'#mp .dot.on{background:#5fe88a;animation:none}'+
+'#mp-mate{display:none;border:1px solid #c99d4a;background:linear-gradient(145deg,#241708,#120c05);'+
+'padding:10px 14px;margin:10px auto;max-width:420px;text-align:left}'+
+'#mp-mate b{color:#ffda7a}#mp-mate span{color:#c8b890;font-size:12.5px}'+
+'#mp-status{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:65;display:none;'+
+'background:rgba(20,12,6,.88);color:#ffda7a;border:1px solid #c99d4a;'+
+'padding:4px 14px;font-size:13px;font-weight:700;pointer-events:none;letter-spacing:.08em}'+
+'@media (max-height:500px){#mp h2{font-size:19px}#mp textarea{height:48px}'+
+'#mp p{font-size:12px;line-height:1.5}#mp .panel{padding:10px 14px}}';
+document.head.appendChild(css);
+var panel=document.createElement('div');panel.id='mp';
+panel.innerHTML= '<div class="panel"><h2>邀请码联机</h2><div class="sub">双 人 合 作 · 共 讨 暴 君</div>'+
+'<p>不限局域网，异地也能联。一人创建房间，把<b>邀请码</b>发给队友（微信/当面复制都行）；'+
+'队友加入房间粘贴邀请码，生成<b>应答码</b>发回来；房主粘贴应答码完成连接。'+
+'连接后房主点「开始联机战斗」，两人一起打 Boss（Boss 血量 ×1.6）。多数家庭网络可直连；若长时间连不上，可能是严格 NAT，换个网络（如手机流量）再试。</p>'+
+ '<div class="st" id="mp-st"><span class="dot"></span>未连接</div>'+'<div id="mp-mate"></div>'+
+'<button id="mp-host">创建房间（房主）</button><button id="mp-join">加入房间</button>'+
+'<div id="mp-flow" style="display:none;text-align:left">'+
+'<p id="mp-step1"></p><textarea id="mp-out" readonly placeholder="这里生成你的码，复制发给队友"></textarea>'+
+'<button id="mp-copy">复制上面的码</button>'+
+'<p id="mp-step2"></p><textarea id="mp-in" placeholder="把队友的码粘贴到这里"></textarea>'+
+'<button id="mp-confirm">确认</button></div>'+
+'<div><button id="mp-start" style="display:none">开始联机战斗</button>'+
+'<button id="mp-close">返回单机</button></div></div>';
+document.body.appendChild(panel);
+var statusEl=document.createElement('div');statusEl.id='mp-status';
+document.body.appendChild(statusEl);
+function setSt(s){var el=$('mp-st');el.innerHTML='<span class="dot'+(MP.connected?' on':'')+'"></span>'+s;
+  el.className='st'+(MP.connected?' on':'');
+  var mate=$('mp-mate');if(mate){mate.style.display=MP.connected?'block':'none';
+    if(MP.connected)mate.innerHTML='<b>'+(MP.role==='host'?'队友已加入':'已加入房主房间')+
+    '</b><br><span>双人合作 · Boss 血量 ×1.6 · 倒地可救援</span>'}
+  statusEl.textContent='联机：'+s;
+  statusEl.style.display=MP.connected?'block':'none'}
+var step1=$('sf-step1');
+if(step1){var b=document.createElement('button');b.id='mp-btn';b.textContent='邀请码联机';
+  b.onclick=function(e){e.stopPropagation();panel.style.display='flex'};
+  step1.appendChild(document.createElement('br'));step1.appendChild(b)}
+$('mp-close').onclick=function(){panel.style.display='none';
+  if(!MP.connected)teardown()};
+$('mp-copy').onclick=function(){var t=$('mp-out');t.select();
+  if(navigator.clipboard)navigator.clipboard.writeText(t.value).catch(function(){});
+  try{document.execCommand('copy')}catch(e){}setSt('已复制，发给队友吧')};
+function newPC(){
+  teardown();
+  var pc=new RTCPeerConnection({iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun2.l.google.com:19302','stun:stun.cloudflare.com:3478']}]}); /* 公共STUN打洞，邀请码交换后跨网络直连，无游戏服务器 */
+  MP.pc=pc;
+  pc.onconnectionstatechange=function(){
+    if(pc.connectionState==='failed'||pc.connectionState==='disconnected'){
+      if(MP.connected){hint2('联机已断开，回到单机')}else{setSt('连接失败：可能是严格 NAT，换个网络（如手机流量）重试')}
+      teardown();setSt('已断开（单机）')}};
+  return pc;
+}
+function wireDC(dc){
+  MP.dc=dc;
+  dc.onopen=function(){MP.connected=true;setSt('已连接 ✓ '+(MP.role==='host'?'你是房主':'你是队员'));
+    hint2('联机已连接！'+(MP.role==='host'?'点「开始联机战斗」':'等房主开始'));
+    if(MP.role==='host')$('mp-start').style.display='inline-block';
+    ensureRemoteModel()};
+  dc.onclose=function(){if(MP.connected)hint2('队友已离开，回到单机');
+    teardown();setSt('已断开（单机）')};
+  dc.onmessage=function(ev){try{onMsg(JSON.parse(ev.data))}catch(e){}};
+}
+function teardown(){
+  MP.connected=false;MP.started=false;MP.downed=false;MP.remoteDowned=false;
+  if(MP.dc){try{MP.dc.close()}catch(e){}MP.dc=null}
+  if(MP.pc){try{MP.pc.close()}catch(e){}MP.pc=null}
+  MP.role=null;statusEl.style.display='none';
+  if(MP.model)MP.model.visible=false;
+  clearGhosts();
+}
+$('mp-host').onclick=async function(){
+  MP.role='host';var pc=newPC();MP.role='host';
+  wireDC(pc.createDataChannel('game',{ordered:false,maxRetransmits:0}));
+  setSt('正在生成邀请码…');
+  await pc.setLocalDescription(await pc.createOffer());
+  await waitIce(pc);
+  $('mp-flow').style.display='block';
+  $('mp-step1').textContent='① 把邀请码发给队友：';
+  $('mp-out').value=await encodeSDP(pc.localDescription);
+  $('mp-step2').textContent='② 队友把应答码发回来后，粘贴到这里点确认：';
+  setSt('等队友应答码…');
+};
+$('mp-join').onclick=function(){
+  MP.role='guest';var pc=newPC();MP.role='guest';
+  pc.ondatachannel=function(ev){wireDC(ev.channel)};
+  $('mp-flow').style.display='block';
+  $('mp-step1').textContent='① 先在下面粘贴房主的邀请码，点确认后这里生成应答码：';
+  $('mp-out').value='';
+  $('mp-step2').textContent='② 粘贴房主邀请码：';
+  setSt('等粘贴邀请码');
+};
+$('mp-confirm').onclick=async function(){
+  try{
+    var desc=await decodeSDP($('mp-in').value);
+    if(MP.role==='host'){
+      await MP.pc.setRemoteDescription(desc);setSt('连接中…');
+    }else if(MP.role==='guest'){
+      await MP.pc.setRemoteDescription(desc);
+      await MP.pc.setLocalDescription(await MP.pc.createAnswer());
+      await waitIce(MP.pc);
+      $('mp-out').value=await encodeSDP(MP.pc.localDescription);
+      setSt('应答码已生成，复制发回给房主');
+    }else setSt('先选创建或加入房间');
+  }catch(e){setSt('出错：'+(e.message||e)+'，检查码是否完整')}
+};
+$('mp-start').onclick=function(){
+  if(MP.role!=='host'||!MP.connected)return;
+  panel.style.display='none';
+  send({t:'start',stage:0});
+  MP.started=true;ensureRemoteModel();start(0);applyBossMul();begin();
+  hint2('联机战斗开始！Boss 血量 ×1.6');
+};
+function applyBossMul(){
+  if(boss&&!boss._mpMul){boss._mpMul=1;
+    boss.hp=Math.round(boss.hp*1.6);boss.max=Math.round(boss.max*1.6);upd()}
+}
+/* ---------- 远程玩家模型（低面数） ---------- */
+function ensureRemoteModel(){
+  if(MP.model){MP.model.visible=true;return}
+  var g=new THREE.Group();
+  var mat=function(c){return new THREE.MeshLambertMaterial({color:c})};
+  var body=new THREE.Mesh(new THREE.BoxGeometry(.62,.85,.34),mat(0x2a3a55));body.position.y=1.05;g.add(body);
+  var head=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),mat(0xe8c39a));head.position.y=1.72;g.add(head);
+  var legL=new THREE.Mesh(new THREE.BoxGeometry(.2,.65,.22),mat(0x222831));legL.position.set(-.16,.33,0);g.add(legL);
+  var legR=legL.clone();legR.position.x=.16;g.add(legR);
+  var armL=new THREE.Mesh(new THREE.BoxGeometry(.16,.7,.18),mat(0x2a3a55));armL.position.set(-.42,1.1,0);g.add(armL);
+  var armR=armL.clone();armR.position.x=.42;armR.rotation.x=-1.2;g.add(armR);
+  var gunM=new THREE.Mesh(new THREE.BoxGeometry(.09,.14,.75),mat(0x181818));
+  gunM.position.set(.42,1.35,-.4);g.add(gunM);
+  var paper=new THREE.Mesh(new THREE.PlaneGeometry(.5,.7),
+    new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}));
+  paper.position.set(0,1.5,-.55);paper.visible=false;g.add(paper);
+  var cv=document.createElement('canvas');cv.width=256;cv.height=64;
+  var ctx=cv.getContext('2d');ctx.font='bold 36px system-ui';ctx.textAlign='center';
+  ctx.fillStyle='#9fe8b8';ctx.strokeStyle='#000';ctx.lineWidth=6;
+  var name=MP.role==='host'?'队友':'房主';
+  ctx.strokeText(name,128,42);ctx.fillText(name,128,42);
+  var spr=new THREE.Sprite(new THREE.SpriteMaterial({
+    map:new THREE.CanvasTexture(cv),transparent:true,depthTest:false}));
+  spr.scale.set(1.6,.4,1);spr.position.y=2.25;g.add(spr);
+  MP.model=g;MP.paperMesh=paper;MP.legL=legL;MP.legR=legR;
+  g.position.set(3,0,50);scene.add(g);
+}
+function clearGhosts(){MP.ghosts.forEach(function(m){scene.remove(m)});MP.ghosts=[]}
+function ghostMin(i){
+  while(MP.ghosts.length<=i){
+    var g=new THREE.Group();
+    var b=new THREE.Mesh(new THREE.SphereGeometry(1.6,10,8),
+      new THREE.MeshLambertMaterial({color:0x8a5a3a}));b.position.y=2.2;g.add(b);
+    var h=new THREE.Mesh(new THREE.SphereGeometry(.8,8,6),
+      new THREE.MeshLambertMaterial({color:0xa8744a}));h.position.y=4.2;g.add(h);
+    scene.add(g);MP.ghosts.push(g)}
+  return MP.ghosts[i];
+}
+/* ---------- 消息 ---------- */
+function onMsg(m){
+  if(m.t==='start'&&MP.role==='guest'){
+    panel.style.display='none';MP.started=true;MP.downed=false;ensureRemoteModel();
+    start(m.stage);begin();hint2('联机战斗开始！');
+  }else if(m.t==='pos'){
+    MP.remoteTgt=m;MP.remoteDowned=!!m.downed;
+  }else if(m.t==='snap'&&MP.role==='guest'){
+    MP.bossTgt=m;MP.lastSnap=performance.now();
+    if(boss){boss.hp=m.hp;boss.max=m.max;
+      if(boss.weak)boss.weak.visible=!!m.ex;
+      boss.ex=m.ex?Math.max(boss.ex||0,.2):0;upd()}
+    /* 小怪幽灵 */
+    var n=(m.mins||[]).length;
+    for(var i=0;i<n;i++){var g=ghostMin(i);g.visible=true;
+      g.position.set(m.mins[i][0],0,m.mins[i][1])}
+    for(var j=n;j<MP.ghosts.length;j++)MP.ghosts[j].visible=false;
+    if(m.dead&&!MP._deadSeen){MP._deadSeen=1;
+      try{giveGold(window.__bossGoldFor?window.__bossGoldFor(stage):750)}catch(e){}
+      hint2('Boss 已击败！等房主整备进入下一关')}
+    if(!m.dead)MP._deadSeen=0;
+  }else if(m.t==='fire'&&MP.role==='host'){
+    hostResolveFire(m);
+  }else if(m.t==='fx'){
+    if(MP.model){try{burst(MP.model.position.clone().setY(1.4),0xffcc66,3)}catch(e){}}
+    if(m.dmg)hint2('队友命中 '+Math.round(m.dmg));
+  }else if(m.t==='revive'){
+    if(MP.downed){MP.downed=false;P.hp=Math.max(P.hp,150);upd();
+      hint2('被队友救起来了！')}
+  }else if(m.t==='restart'&&MP.role==='host'){
+    send({t:'start',stage:stage});start(stage);applyBossMul();begin();
+  }
+}
+/* 房主判定队员开火 */
+function hostResolveFire(m){
+  if(!boss||boss.dead)return;
+  var w=W[m.wi]||W[0],pel=w.pel||1,total=0;
+  var origin=new THREE.Vector3(m.x,m.y,m.z);
+  var dir=new THREE.Vector3(-Math.sin(m.yaw)*Math.cos(m.pitch),
+    Math.sin(m.pitch),-Math.cos(m.yaw)*Math.cos(m.pitch)).normalize();
+  for(var k=0;k<pel;k++){
+    var d=dir.clone();
+    d.x+=(Math.random()-.5)*(w.spr||.03)*2;d.y+=(Math.random()-.5)*(w.spr||.03)*2;
+    d.z+=(Math.random()-.5)*(w.spr||.03)*2;d.normalize();
+    var rc=new THREE.Raycaster(origin,d,0,220);
+    var targets=[boss.g];mins.forEach(function(o){targets.push(o.m)});
+    var hits=rc.intersectObjects(targets,true);
+    if(!hits.length)continue;
+    var h=hits[0],mn=h.object.userData&&h.object.userData.mn;
+    var wk=!!(h.object.userData&&h.object.userData.weak&&boss.ex>0);
+    var dv=w.dmg*(wk?4:1);
+    if(mn){mn.hp-=dv;total+=dv;if(mn.hp<=0)killMin(mn)}
+    else{boss.hp-=dv;total+=dv;upd();
+      try{dmgTxt(h.point,dv,false,wk,wk?'弱点!':'')}catch(e){}
+      if(boss.hp<=0){defeat();break}}
+  }
+  if(total>0)send({t:'fx',dmg:total});
+}
+/* ---------- 包装：客机 Boss AI 关闭、开火改发事件、房主广播开局 ---------- */
+var priorBossAI=bossAI;
+bossAI=function(dt){
+  if(MP.connected&&MP.role==='guest'&&MP.started){
+    /* 只保留镜头/枪身部分，Boss 逻辑由房主权威 */
+    var fovT=ads?[58,62,24,58,58][wi]:(75+(keys.sprint?3.5:0));
+    if(Math.abs(cam.fov-fovT)>.01){cam.fov+=(fovT-cam.fov)*Math.min(1,dt*7);
+      cam.updateProjectionMatrix()}
+    gun.visible=!(ads&&wi===2);
+    if(boss){boss.cd=999;boss.at=null;boss.sk=999;boss.tf=999}
+    return;
+  }
+  return priorBossAI(dt);
+};
+var priorShoot=shoot;
+shoot=function(){
+  if(MP.connected&&MP.started){
+    if(MP.downed)return;
+    if(MP.role==='guest'){
+      if(cd>0||rl>0)return;
+      if(typeof ammo!=='undefined'&&ammo[wi]<=0){priorShoot();return}
+      ammo[wi]--;cd=W[wi].cd;
+      if(window.__gunFired)window.__gunFired(wi);
+      try{hudA()}catch(e){}
+      send({t:'fire',wi:wi,x:P.x,y:P.y,z:P.z,yaw:P.yaw,pitch:P.pitch});
+      return;
+    }
+    send({t:'fx'});
+  }
+  return priorShoot();
+};
+var priorStart=start;
+start=function(i){
+  var r=priorStart(i);
+  if(MP.connected&&MP.role==='host'&&MP.started){
+    applyBossMul();send({t:'start',stage:i});
+  }
+  return r;
+};
+/* ---------- 主循环：位置/快照广播、插值、倒地救援 ---------- */
+var lastSend=0,lastSnapSend=0;
+function tick(now){
+  requestAnimationFrame(tick);
+  if(!MP.connected)return;
+  var dt=.016;
+  /* 倒地检测：拦截单机死亡弹窗 */
+  if(MP.started&&playing!==undefined&&P.hp<=0&&!MP.downed){
+    MP.downed=true;MP.downT=30;P.hp=1;
+    var msg=$('msg');if(msg)msg.style.display='none';playing=true;
+    hint2('你倒地了！等队友靠近救援（30 秒）');
+  }
+  if(MP.downed){
+    MP.downT-=dt;
+    if(MP.downT<=0){MP.downed=false;
+      if(MP.role==='host'){send({t:'start',stage:stage});
+        start(stage);applyBossMul();begin()}
+      else send({t:'restart'});
+      hint2('救援超时，本关重开')}
+  }
+  /* 救援判定：站着的一方靠近倒地队友 3 秒 */
+  var rp=MP.remoteTgt;
+  if(rp&&MP.remoteDowned&&!MP.downed&&playing){
+    if(Math.hypot(P.x-rp.x,P.z-rp.z)<4){
+      MP.reviveT+=dt;hint2('救援中… '+Math.ceil(3-MP.reviveT));
+      if(MP.reviveT>=3){MP.reviveT=0;send({t:'revive'});
+        hint2('队友已复活！')}
+    }else MP.reviveT=0;
+  }
+  /* 位置广播 12Hz */
+  if(now-lastSend>83){lastSend=now;
+    send({t:'pos',x:+P.x.toFixed(2),z:+P.z.toFixed(2),y:+P.y.toFixed(2),
+      yaw:+P.yaw.toFixed(3),hp:Math.round(P.hp),downed:MP.downed?1:0,
+      roll:(P.rollT||0)>0?1:0,
+      paper:(typeof paperT!=='undefined'&&paperT>0)?1:0});
+  }
+  /* 房主快照 12Hz */
+  if(MP.role==='host'&&MP.started&&boss&&now-lastSnapSend>83){
+    lastSnapSend=now;
+    send({t:'snap',stage:stage,
+      bx:+boss.g.position.x.toFixed(2),bz:+boss.g.position.z.toFixed(2),
+      byaw:+boss.g.rotation.y.toFixed(3),hp:Math.round(boss.hp),
+      max:boss.max,ex:(boss.ex>0)?1:0,dead:boss.dead?1:0,
+      mins:mins.slice(0,6).map(function(o){
+        return[+o.m.position.x.toFixed(1),+o.m.position.z.toFixed(1),
+          Math.round(o.hp)]})});
+  }
+  /* 远程玩家插值 */
+  if(MP.model&&rp){
+    var g=MP.model;g.visible=true;
+    g.position.x+=(rp.x-g.position.x)*.25;
+    g.position.z+=(rp.z-g.position.z)*.25;
+    g.position.y=((rp.y||1.6)-1.6);
+    g.rotation.y=rp.yaw+Math.PI;
+    g.rotation.x=rp.downed?Math.PI/2:(rp.roll?.9:0);
+    if(MP.paperMesh)MP.paperMesh.visible=!!rp.paper;
+    var sw=Math.sin(now*.01)*.4;
+    if(MP.legL){MP.legL.rotation.x=sw;MP.legR.rotation.x=-sw}
+  }
+  /* 客机 Boss 插值 */
+  if(MP.role==='guest'&&MP.bossTgt&&boss){
+    var b=boss.g.position;
+    b.x+=(MP.bossTgt.bx-b.x)*.3;b.z+=(MP.bossTgt.bz-b.z)*.3;
+    boss.g.rotation.y=MP.bossTgt.byaw;
+  }
+}
+requestAnimationFrame(tick);
+window.__mpTest={encode:encodeSDP,decode:decodeSDP,onMsg:onMsg,send:send,
+  state:function(){return{role:MP.role,connected:MP.connected,
+    started:MP.started,downed:MP.downed,
+    bossHp:boss?boss.hp:null,stage:stage,
+    remote:MP.remoteTgt,bossTgt:MP.bossTgt}}};
+})();
+</script>
+<script>
+/* ===== 主角人物模型（2026-12-13）：白纸革命者精细模型，联机远程模型+角色展示共用 ===== */
+(function(){
+'use strict';
+function buildHero(){
+  var g=new THREE.Group();
+  var M=function(c){return new THREE.MeshLambertMaterial({color:c})};
+  var skin=M(0xe8c39a),hair=M(0x1a1410),jacket=M(0x2e3d2a),shirt=M(0xf2ead8),
+      pants=M(0x2a2f3a),boot=M(0x1c1611),red=M(0xb3241c),dark=M(0x141414),
+      gold=M(0xc99d4a),white=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide});
+  function box(parent,mat,w,h,d,x,y,z,rx,ry,rz){
+    var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+    m.position.set(x,y,z);if(rx)m.rotation.x=rx;if(ry)m.rotation.y=ry;if(rz)m.rotation.z=rz;
+    parent.add(m);return m}
+  function sph(parent,mat,r,x,y,z,sx,sy,sz){
+    var m=new THREE.Mesh(new THREE.SphereGeometry(r,12,10),mat);
+    m.position.set(x,y,z);if(sx)m.scale.set(sx,sy,sz);parent.add(m);return m}
+  /* 腿+靴（枢轴在髋部便于摆动） */
+  function leg(side){
+    var hip=new THREE.Group();hip.position.set(.15*side,.92,0);g.add(hip);
+    box(hip,pants,.2,.5,.23,0,-.25,0);
+    box(hip,pants,.17,.42,.2,0,-.68,.01);
+    box(hip,boot,.19,.13,.34,0,-.87,-.05);
+    box(hip,boot,.2,.06,.36,0,-.93,-.05);
+    return hip}
+  var legL=leg(-1),legR=leg(1);
+  /* 躯干：白衬衫+敞开深绿夹克+腰带 */
+  box(g,shirt,.56,.72,.32,0,1.28,0);
+  box(g,jacket,.2,.74,.36,-.26,1.28,0);box(g,jacket,.2,.74,.36,.26,1.28,0);
+  box(g,jacket,.62,.74,.08,0,1.28,.17);
+  box(g,jacket,.6,.12,.37,0,1.66,0);
+  box(g,dark,.58,.1,.35,0,.95,0);
+  box(g,gold,.14,.09,.02,0,.95,-.19);
+  /* 胸前口袋里露出的白纸一角 */
+  box(g,white,.16,.2,.015,-.16,1.48,-.175,0,0,.12);
+  /* 红围巾 */
+  var scarf=new THREE.Mesh(new THREE.TorusGeometry(.19,.07,8,14),red);
+  scarf.position.set(0,1.68,0);scarf.rotation.x=Math.PI/2.3;g.add(scarf);
+  box(g,red,.16,.42,.04,.12,1.42,-.2,.08,0,-.1);
+  /* 左臂举白纸 */
+  var armL=new THREE.Group();armL.position.set(-.4,1.58,0);g.add(armL);
+  box(armL,jacket,.17,.42,.19,0,-.18,0);
+  box(armL,skin,.14,.36,.15,0,-.55,0);
+  sph(armL,skin,.085,0,-.76,0);
+  box(armL,red,.19,.14,.21,0,-.32,0); /* 红袖章 */
+  var paper=new THREE.Mesh(new THREE.PlaneGeometry(.52,.72),white);
+  paper.position.set(0,-1.05,-.06);paper.rotation.x=.15;armL.add(paper);
+  armL.rotation.z=2.55;armL.rotation.x=-.25; /* 高举 */
+  /* 右臂持枪 */
+  var armR=new THREE.Group();armR.position.set(.4,1.58,0);g.add(armR);
+  box(armR,jacket,.17,.42,.19,0,-.18,0);
+  box(armR,skin,.14,.36,.15,0,-.55,-.05);
+  sph(armR,skin,.085,0,-.76,-.08);
+  armR.rotation.x=-.95;
+  var rifle=new THREE.Group();rifle.position.set(.42,1.32,-.35);g.add(rifle);
+  box(rifle,dark,.08,.13,.95,0,0,0);
+  box(rifle,M(0x5a3a22),.07,.16,.34,0,-.03,.32);
+  box(rifle,dark,.05,.05,.3,0,.03,-.58);
+  box(rifle,dark,.06,.2,.1,0,-.15,-.05,.25);
+  box(rifle,dark,.04,.1,.04,0,.11,-.2);
+  /* 头：脸/头发/五官 */
+  var head=new THREE.Group();head.position.set(0,1.86,0);g.add(head);
+  sph(head,skin,.235,0,.1,0,.92,1.08,.98);
+  box(head,skin,.1,.14,.1,0,-.14,0); /* 脖子 */
+  sph(head,hair,.245,0,.17,.035,.96,.92,1); /* 头发主体 */
+  box(head,hair,.4,.1,.12,0,.3,-.16,-.35); /* 刘海 */
+  box(head,hair,.08,.3,.2,-.21,.08,.02);box(head,hair,.08,.3,.2,.21,.08,.02); /* 鬓角 */
+  sph(head,skin,.05,0,.06,-.225,.7,1.1,.7); /* 鼻子 */
+  sph(head,dark,.028,-.085,.14,-.21);sph(head,dark,.028,.085,.14,-.21); /* 眼睛 */
+  box(head,hair,.11,.025,.02,-.085,.21,-.215,0,0,.18); /* 眉毛 */
+  box(head,hair,.11,.025,.02,.085,.21,-.215,0,0,-.18);
+  box(head,M(0x9a5a4a),.11,.025,.02,0,-.045,-.215); /* 嘴 */
+  sph(head,skin,.055,-.225,.1,0,.5,1,.7);sph(head,skin,.055,.225,.1,0,.5,1,.7); /* 耳朵 */
+  g.userData={legL:legL,legR:legR,armL:armL,armR:armR,head:head,paper:paper};
+  return g;
+}
+window.__buildHero=buildHero;
+/* 替换联机远程模型为精细版 */
+if(window.__mp){
+  var MP=window.__mp;
+  var origEnsure=null;
+  /* ensureRemoteModel 在联机层闭包内，无法直接替换；改为轮询升级模型外观 */
+  setInterval(function(){
+    if(MP.model&&!MP.model.userData.hero){
+      var hero=buildHero();
+      /* 保留名字牌 sprite */
+      MP.model.children.slice().forEach(function(c){
+        if(!c.isSprite)MP.model.remove(c)});
+      MP.model.add(hero);MP.model.userData.hero=hero;
+      MP.legL=hero.userData.legL;MP.legR=hero.userData.legR;
+      MP.paperMesh=hero.userData.paper;
+      hero.userData.paper.visible=false;
+    }
+    if(MP.model&&MP.model.userData.hero&&MP.remoteTgt){
+      var h=MP.model.userData.hero;
+      h.userData.armL.rotation.z=MP.remoteTgt.paper?2.55:.35;
+      h.userData.paper.visible=true; /* 白纸始终在手，举起时高举 */
+    }
+  },400);
+}
+/* ---------- 角色展示 ---------- */
+var css=document.createElement('style');css.textContent=
+'#hero-btn{margin-top:10px;padding:10px 38px;font-size:16px;font-weight:900;letter-spacing:.25em;'+
+'background:linear-gradient(145deg,#2a2118,#171008);color:#ffda7a;border:1px solid #c99d4a;'+
+'clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);cursor:pointer}'+
+'#hero-show{position:fixed;inset:0;z-index:72;display:none;flex-direction:column;align-items:center;'+
+'justify-content:center;background:radial-gradient(ellipse at 50% 35%,#2a1410,#0a0705 72%);'+
+'color:#f5ead2;font-family:system-ui,"PingFang SC",sans-serif}'+
+'#hero-show h2{color:#ffda7a;letter-spacing:.35em;margin:6px 0 0;text-shadow:0 2px 0 #7a1f1f}'+
+'#hero-show .sub{color:#c8a86a;font-size:12.5px;letter-spacing:.15em;margin:4px 0}'+
+'#hero-cv{width:min(520px,92vw);height:min(58vh,460px);touch-action:none}'+
+'#hero-show button{border:1px solid #c99d4a;background:linear-gradient(145deg,#7a1f1f,#4a1212);'+
+'color:#ffe9b0;padding:11px 34px;font:inherit;font-weight:900;letter-spacing:.2em;cursor:pointer;'+
+'clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}';
+document.head.appendChild(css);
+var show=document.createElement('div');show.id='hero-show';
+show.innerHTML='<h2>白纸革命者</h2><div class="sub">举起一张白纸 · 什么都没写 · 暴君却都害怕</div>'+
+'<canvas id="hero-cv"></canvas><div class="sub">拖动旋转查看</div>'+
+'<button id="hero-close">返回</button>';
+document.body.appendChild(show);
+var step1=document.getElementById('sf-step1');
+if(step1){var b=document.createElement('button');b.id='hero-btn';
+  b.textContent='查看角色';
+  b.onclick=function(e){e.stopPropagation();openShow()};
+  step1.appendChild(document.createElement('br'));step1.appendChild(b)}
+var renderer2=null,scene2=null,cam2=null,hero2=null,raf2=0,yaw2=.5,dragX=null;
+function openShow(){
+  show.style.display='flex';
+  var cv=document.getElementById('hero-cv');
+  if(!renderer2){
+    renderer2=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+    scene2=new THREE.Scene();
+    cam2=new THREE.PerspectiveCamera(38,1.3,.1,50);
+    scene2.add(new THREE.HemisphereLight(0xfff2dd,0x332211,1.05));
+    var key=new THREE.DirectionalLight(0xffffff,.95);key.position.set(3,5,-4);scene2.add(key);
+    var rim=new THREE.DirectionalLight(0xff6644,.5);rim.position.set(-4,3,4);scene2.add(rim);
+    hero2=buildHero();scene2.add(hero2);
+    var ground=new THREE.Mesh(new THREE.CircleGeometry(1.5,28),
+      new THREE.MeshBasicMaterial({color:0x3a2410,transparent:true,opacity:.85}));
+    ground.rotation.x=-Math.PI/2;ground.position.y=.01;scene2.add(ground);
+    var ring=new THREE.Mesh(new THREE.RingGeometry(1.42,1.52,40),
+      new THREE.MeshBasicMaterial({color:0xc99d4a,side:THREE.DoubleSide}));
+    ring.rotation.x=-Math.PI/2;ring.position.y=.02;scene2.add(ring);
+    cv.addEventListener('pointerdown',function(e){dragX=e.clientX});
+    cv.addEventListener('pointermove',function(e){
+      if(dragX!=null){yaw2+=(e.clientX-dragX)*.012;dragX=e.clientX}});
+    cv.addEventListener('pointerup',function(){dragX=null});
+    cv.addEventListener('pointerleave',function(){dragX=null});
+  }
+  var w=cv.clientWidth||520,h=cv.clientHeight||400;
+  renderer2.setSize(w,h,false);renderer2.setPixelRatio(Math.min(2,devicePixelRatio||1));
+  cam2.aspect=w/h;cam2.updateProjectionMatrix();
+  var t0=performance.now();
+  (function anim(now){
+    if(show.style.display!=='flex')return;
+    raf2=requestAnimationFrame(anim);
+    var t=(now-t0)/1000;
+    if(dragX==null)yaw2+=.006;
+    hero2.rotation.y=yaw2;
+    hero2.position.y=Math.abs(Math.sin(t*2.2))*.03;
+    hero2.userData.armL.rotation.z=2.55+Math.sin(t*2.2)*.07;
+    hero2.userData.head.rotation.y=Math.sin(t*.7)*.14;
+    cam2.position.set(0,1.45,-4.6);cam2.lookAt(0,1.15,0);
+    renderer2.render(scene2,cam2);
+  })(t0);
+}
+document.getElementById('hero-close').onclick=function(){
+  show.style.display='none';cancelAnimationFrame(raf2)};
+window.__heroShow=openShow;
+})();
+</script>
 <script>requestAnimationFrame(function(){requestAnimationFrame(function(){document.body.classList.add("ui-ready")})})</script></body></html>
