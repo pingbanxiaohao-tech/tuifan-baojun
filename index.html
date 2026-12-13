@@ -7563,11 +7563,19 @@ function onMsg(m){
         send({t:'hit',dmg:Math.round(dv2),wk:0,p:null});
         if(boss.hp<=0)defeat();}}
   }else if(m.t==='claimMin'&&MP.role==='host'){
-    var mo3=mins[m.idx];
-    if(mo3){var w3=W[m.wi]||W[0];mo3.hp-=w3.dmg*(m.mul||1);MP._aggroGuest=(MP._aggroGuest||0)+w3.dmg*.5;
-      MP._dbgRecv=(MP._dbgRecv||0)+1;
-      if(mo3.hp<=0){send({t:'gold',amt:(window.__minGoldFor?window.__minGoldFor(stage):300)});
-        try{killMin(mo3)}catch(e){}}}
+    /* 坐标就近匹配(旧版快照下标:小怪被杀后数组错位会打到另一只) */
+    var mo3=null,bdMin=1e9;
+    for(var mi3=0;mi3<mins.length;mi3++){var dd3=Math.hypot(
+      mins[mi3].m.position.x-(m.x||0),mins[mi3].m.position.z-(m.z||0));
+      if(dd3<bdMin){bdMin=dd3;mo3=mins[mi3]}}
+    if(mo3&&bdMin<7){var w3=W[m.wi]||W[0];
+      /* 申领伤害限幅:霰弹多弹丸x爆头倍率上限 */
+      var cap3=w3.dmg*(w3.pel||1)*2.2*(m.mul||1)+1;
+      var dv3=Math.max(0,Math.min(m.dmg!=null?m.dmg:w3.dmg*(m.mul||1),cap3));
+      if(dv3>0){mo3.hp-=dv3;MP._aggroGuest=(MP._aggroGuest||0)+dv3*.5;
+        MP._dbgRecv=(MP._dbgRecv||0)+1;
+        if(mo3.hp<=0){send({t:'gold',amt:(window.__minGoldFor?window.__minGoldFor(stage):300)});
+          try{killMin(mo3)}catch(e){}}}}
   }else if(m.t==='fire'&&MP.role==='host'){
     hostResolveFire(m);
   }else if(m.t==='fx'){
@@ -7583,6 +7591,11 @@ function onMsg(m){
     P.hm=.12;
   }else if(m.t==='gold'){
     try{var g=giveGold(m.amt||0);hint2('队友击杀，金币 +'+g)}catch(e){}
+  }else if(m.t==='zoneBoom'&&MP.role==='guest'){
+    /* 落点圈结算:客机按单机条件自判(高度/半径),hurt内含翻滚无敌P.dash与倒地无敌 */
+    if(!MP.downed&&playing&&P.y<H(P.x,P.z)+2.2&&
+      Math.hypot(P.x-m.x,P.z-m.z)<(m.r||2.6)){
+      try{hurt(m.dmg!=null?m.dmg:22,m.x,m.z)}catch(e){}}
   }else if(m.t==='hurt'){
     if(!MP.downed){try{hurt(m.dmg||10,m.x,m.z)}catch(e){}}
   }else if(m.t==='paper'&&MP.role==='host'){
@@ -7730,18 +7743,39 @@ shoot=function(){
         if(dealt>0&&!minFirst){MP._dbgClaim=(MP._dbgClaim||0)+1;
           send({t:'claim',dmg:Math.round(dealt*10)/10,wi:wi,
             mul:((typeof U!=='undefined'&&U.dmg)||1)*(P.boost>0?2:1)});}
-        else{ /* 打小怪:幽灵球体判定(小怪在Boss前方时优先) */
-          var bt2=MP.bossTgt,hitMin=-1;
-          if(bt2&&bt2.mins){var dir2=new THREE.Vector3(
-            -Math.sin(P.yaw)*Math.cos(P.pitch),Math.sin(P.pitch),
-            -Math.cos(P.yaw)*Math.cos(P.pitch));
+        /* 打小怪:逐弹丸估算伤害(霰弹多发/爆头x2/腿部x.65),按坐标申领 */
+        var bt2=MP.bossTgt;
+        if(bt2&&bt2.mins&&bt2.mins.length&&(dealt<=0||minFirst)){
+          var wq=W[wi],mulq=((typeof U!=='undefined'&&U.dmg)||1)*(P.boost>0?2:1);
+          var sprq=(ads?(wq.adsSpr||0):wq.spr)+(P.bl||0)*.02*(ads?.25:1);
+          var bdq=boss?Math.hypot(boss.g.position.x-P.x,boss.g.position.z-P.z):1e9;
+          var agg={};
+          for(var pq=0;pq<(wq.pel||1);pq++){
+            var dir2=new THREE.Vector3(
+              -Math.sin(P.yaw)*Math.cos(P.pitch),Math.sin(P.pitch),
+              -Math.cos(P.yaw)*Math.cos(P.pitch));
+            dir2.x+=(Math.random()-.5)*sprq;dir2.y+=(Math.random()-.5)*sprq;
+            dir2.z+=(Math.random()-.5)*sprq;dir2.normalize();
+            var bestQ=null,bestTQ=1e9,bestYQ=0;
             for(var gi2=0;gi2<bt2.mins.length;gi2++){
-              var mc2=new THREE.Vector3(bt2.mins[gi2][0],2.4,bt2.mins[gi2][1]);
+              var gx=bt2.mins[gi2][0],gz=bt2.mins[gi2][1];
+              var gy=(typeof H==='function'?H(gx,gz):0);
+              var mc2=new THREE.Vector3(gx,gy+3.2,gz);
               var oc2=new THREE.Vector3(P.x,P.y,P.z).sub(mc2);
-              var bb2=oc2.dot(dir2),cc2=oc2.lengthSq()-3.4*3.4;
-              if(bb2*bb2-cc2>=0&&-bb2>0){hitMin=gi2;break}}}
-          if(hitMin>=0)send({t:'claimMin',idx:hitMin,wi:wi,
-            mul:((typeof U!=='undefined'&&U.dmg)||1)*(P.boost>0?2:1)});
+              var bb2=oc2.dot(dir2),cc2=oc2.lengthSq()-3.6*3.6;
+              var disc2=bb2*bb2-cc2;
+              if(disc2<0)continue;
+              var tq=-bb2-Math.sqrt(disc2);if(tq<=0)continue;
+              if(tq<bestTQ){bestTQ=tq;bestQ=bt2.mins[gi2];
+                bestYQ=(P.y+dir2.y*tq)-gy}}
+            if(bestQ&&bestTQ<bdq+3){
+              var pmq=bestYQ>5.4?2:(bestYQ<1.9?.65:1);
+              var keyQ=bestQ[0]+','+bestQ[1];
+              if(!agg[keyQ])agg[keyQ]={x:bestQ[0],z:bestQ[1],dmg:0};
+              agg[keyQ].dmg+=wq.dmg*mulq*pmq}}
+          for(var kq in agg){MP._dbgClaim=(MP._dbgClaim||0)+1;
+            send({t:'claimMin',x:agg[kq].x,z:agg[kq].z,
+              dmg:Math.round(agg[kq].dmg*10)/10,wi:wi,mul:mulq})}
         }
       }
       return;
@@ -7832,6 +7866,21 @@ function tick(now){
       roll:(P.rollT||0)>0?1:0,rl:rl>0?1:0,ads:ads?1:0,spr:keys.sprint?1:0,air:+(Math.max(0,P.y-1.6-(typeof H==='function'?H(P.x,P.z):0))).toFixed(2),vy:+(P.vy||0).toFixed(1),rev:(MP.reviveT>0)?1:0,
       paper:paperNow});}
   }
+  /* 房主:落点圈倒计时结束广播zoneBoom,客机自判受击(旧版只同步红圈渲染,客机站圈里免疫) */
+  if(MP.role==='host'&&MP.started&&playing&&typeof zones!=='undefined'){
+    /* 低帧率时zone可能一帧内t从>.06直接到期移除:追踪消失的zone兜底广播 */
+    var prevZ=MP._prevZones||[];
+    for(var pi=0;pi<prevZ.length;pi++){var pz=prevZ[pi];
+      if(zones.indexOf(pz.z)<0&&pz.t<=.3&&!pz.z._boomSent){pz.z._boomSent=1;
+        send({t:'zoneBoom',x:pz.x,z:pz.z2,r:pz.r,dmg:pz.dmg})}}
+    MP._prevZones=zones.map(function(zz){return{z:zz,t:zz.t,
+      x:+zz.m.position.x.toFixed(2),z2:+zz.m.position.z.toFixed(2),
+      r:zz.r||2.6,dmg:zz.dmg!=null?zz.dmg:22}});
+    for(var zi=0;zi<zones.length;zi++){var zz=zones[zi];
+      if(zz.t<=.06&&!zz._boomSent){zz._boomSent=1;
+        send({t:'zoneBoom',x:+zz.m.position.x.toFixed(2),
+          z:+zz.m.position.z.toFixed(2),r:zz.r||2.6,
+          dmg:zz.dmg!=null?zz.dmg:22})}}}
   /* 房主快照 12Hz */
   if(MP.role==='host'&&MP.started&&boss&&now-lastSnapSend>100){
     lastSnapSend=now;
