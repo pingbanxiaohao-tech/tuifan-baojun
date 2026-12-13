@@ -7260,8 +7260,8 @@ function waitIce(pc){return new Promise(function(res){
   var to=setTimeout(res,4000);
   pc.onicegatheringstatechange=function(){
     if(pc.iceGatheringState==='complete'){clearTimeout(to);res()}}})}
-function send(o){if(MP.dc&&MP.dc.readyState==='open'){
-  try{MP.dc.send(JSON.stringify(o))}catch(e){}}}
+function send(o){var ch=((o.t==='pos'||o.t==='snap')&&MP.dcState&&MP.dcState.readyState==='open')?MP.dcState:MP.dc;
+  if(ch&&ch.readyState==='open'){try{ch.send(JSON.stringify(o))}catch(e){}}} /* 状态走不可靠通道不堵开火事件 */
 /* ---------- UI ---------- */
 var css=document.createElement('style');css.textContent=
 '#mp-btn{margin-top:12px;padding:12px 44px;font-size:18px;font-weight:900;letter-spacing:.25em;'+
@@ -7352,7 +7352,8 @@ function newPC(){
       if(MP.connected)setSt('已连接 ✓ '+(MP.role==='host'?'你是房主':'你是队员'))}};
   return pc;
 }
-function wireDC(dc){
+function wireDC(dc,isState){
+  if(isState){MP.dcState=dc;dc.onmessage=function(ev){try{onMsg(JSON.parse(ev.data))}catch(e){}};return}
   MP.dc=dc;
   dc.onopen=function(){MP.connected=true;setSt('已连接 ✓ '+(MP.role==='host'?'你是房主':'你是队员'));
     hint2('联机已连接！'+(MP.role==='host'?'点「开始联机战斗」':'等房主开始'));
@@ -7370,6 +7371,7 @@ function teardown(){
     if(boss){boss.cd=Math.min(boss.cd||0,1.5)}}catch(e){}
   MP.connected=false;MP.started=false;MP.downed=false;MP.remoteDowned=false;
   MP.remoteTgt=null;MP.bossTgt=null;MP.posBuf=[];clearHazards();
+  if(MP.dcState){try{MP.dcState.close()}catch(e){}MP.dcState=null}
   if(MP.dc){try{MP.dc.close()}catch(e){}MP.dc=null}
   if(MP.pc){try{MP.pc.close()}catch(e){}MP.pc=null}
   MP.role=null;statusEl.style.display='none';
@@ -7378,7 +7380,8 @@ function teardown(){
 }
 $('mp-host').onclick=async function(){
   MP.role='host';var pc=newPC();MP.role='host';
-  wireDC(pc.createDataChannel('game')); /* 可靠有序通道：开火/救援等关键事件不丢包（旧版不可靠通道会丢开火事件=队友没伤害） */
+  wireDC(pc.createDataChannel('game')); /* 可靠有序通道：开火/救援等关键事件不丢包 */
+  wireDC(pc.createDataChannel('state',{ordered:false,maxRetransmits:0}),true); /* 位置/快照不可靠通道：丢旧帧不堵新帧 */
   setSt('正在生成邀请码…');
   await pc.setLocalDescription(await pc.createOffer());
   await waitIce(pc);
@@ -7390,7 +7393,7 @@ $('mp-host').onclick=async function(){
 };
 $('mp-join').onclick=function(){
   MP.role='guest';var pc=newPC();MP.role='guest';
-  pc.ondatachannel=function(ev){wireDC(ev.channel)};
+  pc.ondatachannel=function(ev){wireDC(ev.channel,ev.channel.label==='state')};
   $('mp-flow').style.display='block';
   $('mp-step1').textContent='① 先在下面粘贴房主的邀请码，点确认后这里生成应答码：';
   $('mp-out').value='';
@@ -7414,8 +7417,7 @@ $('mp-confirm').onclick=async function(){
 $('mp-start').onclick=function(){
   if(MP.role!=='host'||!MP.connected)return;
   panel.style.display='none';
-  send({t:'start',stage:0});
-  MP.started=true;ensureRemoteModel();start(0);ensureMpAmmo();applyBossMul();begin();
+  MP.started=true;ensureRemoteModel();start(0);ensureMpAmmo();applyBossMul();begin();resetQuality();
   hint2('联机战斗开始！Boss 血量 ×1.6');
 };
 var MP_INIT_RESERVE=[180,120,80,160,80];
@@ -7484,15 +7486,24 @@ function hazZone(i){while(MP.hazZones.length<=i){
 function onMsg(m){
   if(m.t==='start'&&MP.role==='guest'){
     panel.style.display='none';MP.started=true;MP.downed=false;ensureRemoteModel();
-    start(m.stage);ensureMpAmmo();begin();hint2('联机战斗开始！');
+    MP.pendingSeed=m.seed;start(m.stage);ensureMpAmmo();begin();resetQuality();hint2('联机战斗开始！');
   }else if(m.t==='pos'){
     m._at=performance.now();MP.remoteTgt=m;MP.remoteDowned=!!m.downed;
     MP.posBuf.push(m);if(MP.posBuf.length>12)MP.posBuf.shift();if(!MP.model)ensureRemoteModel();
   }else if(m.t==='snap'&&MP.role==='guest'){
     MP.bossTgt=m;MP.lastSnap=performance.now();
-    if(boss){boss.hp=m.hp;boss.max=m.max;
+    if(boss){var hpCh=boss.hp!==m.hp;boss.hp=m.hp;boss.max=m.max;
       if(boss.weak)boss.weak.visible=!!m.ex;
-      boss.ex=m.ex?Math.max(boss.ex||0,.2):0;upd()}
+      boss.ex=m.ex?Math.max(boss.ex||0,.2):0;if(hpCh)upd();
+      if(m.atn&&m.atn!==MP._atn){MP._atn=m.atn;
+        if(m.atcn)try{hintMsg('⚠ '+m.atcn+'！')}catch(e){}}
+      if(!m.atn)MP._atn='';
+      var mkKey=m.mk?m.mk.join(','):'';
+      if(mkKey!==MP._mkKey){MP._mkKey=mkKey;
+        try{if(m.mk)showMk({k:m.mk[0]?'ring':'arc',r:m.mk[1],a:m.mk[2]});else hideMk()}catch(e){}}
+      if(m.atn&&m.atpi!==MP._atpi){MP._atpi=m.atpi;
+        try{burst(boss.g.position.clone().setY(boss.g.position.y+3),0xffaa44,8)}catch(e){}}
+    }
     /* 小怪幽灵 */
     var n=(m.mins||[]).length;
     for(var i=0;i<n;i++){var g=ghostMin(i);g.visible=true;
@@ -7538,7 +7549,7 @@ function onMsg(m){
     if(MP.downed){MP.downed=false;P.hp=Math.max(P.hp,150);upd();
       hint2('被队友救起来了！')}
   }else if(m.t==='restart'&&MP.role==='host'){
-    send({t:'start',stage:stage});start(stage);applyBossMul();begin();
+    start(stage);applyBossMul();begin();
   }
 }
 /* 房主判定队员开火（带瞄准容错：客机看到的 Boss 是插值位置，与房主真实位置有偏差） */
@@ -7549,50 +7560,43 @@ function hostResolveFire(m){
   var dir=new THREE.Vector3(-Math.sin(m.yaw)*Math.cos(m.pitch),
     Math.sin(m.pitch),-Math.cos(m.yaw)*Math.cos(m.pitch)).normalize();
   var sprBase=m.ads?(w.adsSpr||0):(w.spr||.03);
+  /* 解析球体判定：不用 raycast 遍历 Boss 数百网格（卡顿+装饰遮挡），容错稳定 */
+  function raySphere(o,d,c,r){var oc=o.clone().sub(c);var b=oc.dot(d);
+    var cc=oc.lengthSq()-r*r;var disc=b*b-cc;if(disc<0)return -1;
+    var t=-b-Math.sqrt(disc);return t>0?t:(-b+Math.sqrt(disc)>0?0:-1)}
+  var bp=boss.g.position,sc=(typeof SCL!=='undefined'?SCL[stage]:1.7)||1.7;
+  var bossCenters=[1.6,3.6,5.6].map(function(h){return new THREE.Vector3(bp.x,bp.y+h*sc*.62,bp.z)});
+  var bossR=Math.max(2.6,(boss.rad||4)*.78);
+  var weakC=null;
+  if(boss.ex>0&&boss.weak){weakC=new THREE.Vector3();boss.weak.getWorldPosition(weakC)}
   for(var k=0;k<pel;k++){
     var d=dir.clone();
     d.x+=(Math.random()-.5)*sprBase*2;d.y+=(Math.random()-.5)*sprBase*2;
     d.z+=(Math.random()-.5)*sprBase*2;d.normalize();
-    var rc=new THREE.Raycaster(origin,d,0,240);
-    var targets=[boss.g];mins.forEach(function(o){targets.push(o.m)});
-    var hits=[];
-    try{hits=rc.intersectObjects(targets,true)}catch(e){hits=[]}
-    var h=hits[0]||null;
-    if(!h){
-      /* 容错：射线与 Boss 中心夹角够小视为命中（补偿插值偏差/网络延迟） */
-      var bc=new THREE.Vector3(boss.g.position.x,boss.g.position.y+3.2,boss.g.position.z);
-      var toB=bc.clone().sub(origin),distB=toB.length();
-      var ang=d.angleTo(toB.normalize());
-      var tol=Math.atan2((boss.rad||4)*1.15,Math.max(6,distB));
-      if(ang<tol)h={point:bc,object:boss.g,assist:true};
-      else{
-        for(var mi=0;mi<mins.length;mi++){var mo=mins[mi];
-          var mc=mo.m.position.clone();mc.y+=2.4;
-          var toM=mc.clone().sub(origin),dm=toM.length();
-          if(d.angleTo(toM.normalize())<Math.atan2(2.6,Math.max(6,dm))){
-            h={point:mc,object:mo.m,assist:true};break}}
-      }
-      if(!h)continue;
-    }
-    var mn=h.object.userData&&h.object.userData.mn;
-    if(!mn&&h.object!==boss.g){var anc=h.object;
-      while(anc&&anc!==boss.g){if(anc.userData&&anc.userData.mn){mn=anc.userData.mn;break}anc=anc.parent}}
-    var wk=!!(h.object.userData&&h.object.userData.weak&&boss.ex>0);
-    if(!wk&&boss.ex>0&&boss.weak&&!mn){
-      var wp=new THREE.Vector3();boss.weak.getWorldPosition(wp);
-      if(d.angleTo(wp.clone().sub(origin).normalize())<.035)wk=true}
-    var dv=w.dmg*(wk?4:1);
-    if(mn){mn.hp-=dv;total+=dv;hitP=h.point;
-      if(mn.hp<=0){try{send({t:'gold',amt:(window.__minGoldFor?window.__minGoldFor(stage):300)})}catch(e){}
-        killMin(mn)}}
-    else{boss.hp-=dv;total+=dv;hitP=h.point;if(wk)anyWk=1;upd();
-      try{dmgTxt(h.point,dv,false,wk,wk?'弱点!':'')}catch(e){}
-      try{burst(h.point,wk?0xff9933:0xffdd66,wk?10:5)}catch(e){}
-      if(boss.hp<=0){send({t:'hit',dmg:total,wk:anyWk,p:[hitP.x,hitP.y,hitP.z]});
+    var bestT=1e9,best=null;
+    if(weakC){var tw=raySphere(origin,d,weakC,1.35);
+      if(tw>=0&&tw<bestT){bestT=tw;best={wk:true}}}
+    for(var ci=0;ci<bossCenters.length;ci++){
+      var tb=raySphere(origin,d,bossCenters[ci],bossR);
+      if(tb>=0&&tb<bestT){bestT=tb;best={wk:false,top:ci===2}}}
+    for(var mi=0;mi<mins.length;mi++){var mo=mins[mi];
+      var mc=mo.m.position.clone();mc.y+=2.4;
+      var tm2=raySphere(origin,d,mc,mo.big?3.4:2.4);
+      if(tm2>=0&&tm2<bestT){bestT=tm2;best={mn:mo}}}
+    if(!best)continue;
+    var point=origin.clone().add(d.clone().multiplyScalar(Math.max(1,bestT)));
+    var dv=w.dmg*(m.mul||1)*(best.wk?4:(best.top?1.6:1));
+    if(best.mn){best.mn.hp-=dv;total+=dv;hitP=point;
+      if(best.mn.hp<=0){try{send({t:'gold',amt:(window.__minGoldFor?window.__minGoldFor(stage):300)})}catch(e){}}
+        try{killMin(best.mn)}catch(e){}}
+    else{boss.hp-=dv;total+=dv;hitP=point;if(best.wk)anyWk=1;
+      try{dmgTxt(point,dv,false,best.wk,best.wk?'弱点!':'')}catch(e){}
+      try{burst(point,best.wk?0xff9933:0xffdd66,best.wk?10:5)}catch(e){}
+      if(boss.hp<=0){upd();send({t:'hit',dmg:total,wk:anyWk,p:[point.x,point.y,point.z]});
         defeat();return}}
   }
-  if(total>0)send({t:'hit',dmg:total,wk:anyWk,
-    p:hitP?[+hitP.x.toFixed(1),+hitP.y.toFixed(1),+hitP.z.toFixed(1)]:null});
+  if(total>0){upd();send({t:'hit',dmg:total,wk:anyWk,
+    p:hitP?[+hitP.x.toFixed(1),+hitP.y.toFixed(1),+hitP.z.toFixed(1)]:null})}
 }
 /* ---------- 包装：客机 Boss AI 关闭、开火改发事件、房主广播开局 ---------- */
 var priorBossAI=bossAI;
@@ -7610,7 +7614,22 @@ bossAI=function(dt){
     if(bossAI._ba!==ads){bossAI._ba=ads;var baBtn=$('ba');
       if(baBtn){baBtn.style.background=ads?'#ffcc33':'';
         baBtn.style.color=ads?'#111':''}}
-    if(boss){boss.cd=999;boss.at=null;boss.sk=999;boss.tf=999}
+    if(boss){boss.cd=999;boss.sk=999;boss.tf=999;
+      var bt=MP.bossTgt;
+      if(bt&&bt.pose&&boss.rig){var kk=Math.min(1,dt*16),idx=0;
+        ['torso','head','armR','armL','legR','legL','tail','jaw','kneeR','kneeL','elbowR','elbowL'].forEach(function(key){
+          var o=boss.rig[key];if(o){o.rotation.x+=(bt.pose[idx]-o.rotation.x)*kk;
+            o.rotation.y+=(bt.pose[idx+1]-o.rotation.y)*kk;
+            o.rotation.z+=(bt.pose[idx+2]-o.rotation.z)*kk}idx+=3});
+        if(boss.body){boss.body.position.y+=((bt.bdy||0)-boss.body.position.y)*kk;
+          boss.body.rotation.z+=((bt.bdz||0)-boss.body.rotation.z)*kk}
+        if(boss.weak&&bt.ex){var pu=1+Math.sin(performance.now()*.014)*.22;
+          boss.weak.scale.setScalar(pu);boss.weak.rotation.z=performance.now()*.003}
+        if(typeof wm!=='undefined'&&wm){wm.position.set(boss.g.position.x,
+          (typeof H==='function'?H(boss.g.position.x,boss.g.position.z):0)+.2,boss.g.position.z);
+          wm.rotation.z=(boss.yaw||0)-1.5708}
+      }
+    }
     return;
   }
   return priorBossAI(dt);
@@ -7624,7 +7643,8 @@ shoot=function(){
       if(typeof ammo!=='undefined'&&ammo[wi]<=0){priorShoot();return}
       /* 先按当前朝向发事件，再施加后坐力（与单机一致的顺序） */
       send({t:'fire',wi:wi,x:+P.x.toFixed(2),y:+P.y.toFixed(2),z:+P.z.toFixed(2),
-        yaw:P.yaw,pitch:P.pitch,ads:ads?1:0});
+        yaw:P.yaw,pitch:P.pitch,ads:ads?1:0,
+        mul:((typeof U!=='undefined'&&U.dmg)||1)*(P.boost>0?2:1)});
       ammo[wi]--;cd=W[wi].cd;
       /* 完整开火反馈：枪声/枪口光/后坐力/震屏/上抬（旧版全缺） */
       if(window.__gunSound)window.__gunSound(wi);
@@ -7650,12 +7670,24 @@ shoot=function(){
   }
   return priorShoot();
 };
+function resetQuality(){try{delete window.__aqCap;delete window.__aqFloor;
+  if(window.__dynResSet)window.__dynResSet(Math.min(devicePixelRatio||1,coarse?1.25:2))}catch(e){}}
+function withSeed(seed,stageIdx,fn){if(seed==null)return fn();
+  var orig=Math.random,a=(seed^(stageIdx*2654435761))>>>0||1;
+  Math.random=function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);
+    t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  try{return fn()}finally{Math.random=orig}}
 var priorStart=start;
 start=function(i){
-  var r=priorStart(i);
+  var seed=null;
+  if(MP.connected&&MP.started){
+    if(MP.role==='host'){seed=(Math.random()*2147483647)|0;MP.seed=seed}
+    else seed=MP.pendingSeed;
+  }
+  var r=withSeed(seed,i,function(){return priorStart(i)}); /* 同种子生成相同地图装饰/掩体/油桶 */
   if(MP.connected&&MP.started)ensureMpAmmo();
   if(MP.connected&&MP.role==='host'&&MP.started){
-    applyBossMul();send({t:'start',stage:i});
+    applyBossMul();send({t:'start',stage:i,seed:seed});
   }
   return r;
 };
@@ -7677,8 +7709,7 @@ function tick(now){
       if(typeof tm!=='undefined'){tm.x=0;tm.y=0}}catch(e){}
     MP.downT-=dt;
     if(MP.downT<=0){MP.downed=false;
-      if(MP.role==='host'){send({t:'start',stage:stage});
-        start(stage);applyBossMul();begin()}
+      if(MP.role==='host'){start(stage);applyBossMul();begin()}
       else send({t:'restart'});
       hint2('救援超时，本关重开')}
   }
@@ -7705,10 +7736,20 @@ function tick(now){
       paper:paperNow});
   }
   /* 房主快照 12Hz */
-  if(MP.role==='host'&&MP.started&&boss&&now-lastSnapSend>66){
+  if(MP.role==='host'&&MP.started&&boss&&now-lastSnapSend>50){
     lastSnapSend=now;
+    var R=boss.rig||{},pose=[];
+    ['torso','head','armR','armL','legR','legL','tail','jaw','kneeR','kneeL','elbowR','elbowL'].forEach(function(key){
+      var o=R[key];pose.push(o?+o.rotation.x.toFixed(2):0,o?+o.rotation.y.toFixed(2):0,o?+o.rotation.z.toFixed(2):0)});
+    var at=boss.at,ph=at&&at.ph?at.ph[boss.pi]:null;
     send({t:'snap',stage:stage,
       bx:+boss.g.position.x.toFixed(2),bz:+boss.g.position.z.toFixed(2),
+      bpy:+boss.g.position.y.toFixed(2),
+      bdy:boss.body?+boss.body.position.y.toFixed(2):0,
+      bdz:boss.body?+boss.body.rotation.z.toFixed(2):0,
+      pose:pose,atn:at?(at.n||'x'):'',atcn:at?(at.cn||''):'',atpi:boss.pi||0,
+      mk:(ph&&ph.mk)?[ph.mk.k==='ring'?1:0,ph.mk.r||8,ph.mk.a||1]:null,
+      ph2:boss.phase2?1:0,
       byaw:+boss.g.rotation.y.toFixed(3),hp:Math.round(boss.hp),
       max:boss.max,ex:(boss.ex>0)?1:0,dead:boss.dead?1:0,
       mins:mins.slice(0,6).map(function(o){
@@ -7762,7 +7803,7 @@ function tick(now){
     g.position.x+=(ip.x-g.position.x)*k2;
     g.position.z+=(ip.z-g.position.z)*k2;
     g.position.y+=(((ip.y||1.6)-1.6)-g.position.y)*k2;
-    var targetYaw=rp.yaw+Math.PI;
+    var targetYaw=rp.yaw; /* 模型面朝-z与玩家yaw同向，旧版+PI导致脸朝后 */
     var dyaw=targetYaw-g.rotation.y;
     while(dyaw>Math.PI)dyaw-=Math.PI*2;while(dyaw<-Math.PI)dyaw+=Math.PI*2;
     g.rotation.y+=dyaw*k2;
@@ -7776,6 +7817,8 @@ function tick(now){
   if(MP.role==='guest'&&MP.bossTgt&&boss){
     var b=boss.g.position,k3=1-Math.exp(-dt*12);
     b.x+=(MP.bossTgt.bx-b.x)*k3;b.z+=(MP.bossTgt.bz-b.z)*k3;
+    if(MP.bossTgt.bpy!=null)b.y+=(MP.bossTgt.bpy-b.y)*k3;
+    boss.yaw=MP.bossTgt.byaw;
     var dby=MP.bossTgt.byaw-boss.g.rotation.y;
     while(dby>Math.PI)dby-=Math.PI*2;while(dby<-Math.PI)dby+=Math.PI*2;
     boss.g.rotation.y+=dby*k3;
@@ -7924,7 +7967,7 @@ window.__mpAnimateHero=function(MP,rp,dt,now){
   var armLT=rp.paper?2.55:(rp.rl?.15:.95);
   u.armL.rotation.z+=(armLT-u.armL.rotation.z)*Math.min(1,dt*10);
   u.armL.rotation.x+=(((rp.paper?-.25:-1.05))-u.armL.rotation.x)*Math.min(1,dt*10);
-  u.paper.visible=true;
+  u.paper.visible=!!rp.paper; /* 非举纸时不显示白纸，双手持枪 */
   /* 右臂握把，开镜抬枪 */
   u.armR.rotation.x+=(((rp.ads?-1.25:-.95))-u.armR.rotation.x)*Math.min(1,dt*10);
   if(u.rifle){u.rifle.position.y+=(((rp.ads?1.52:1.38))-u.rifle.position.y)*Math.min(1,dt*10);
