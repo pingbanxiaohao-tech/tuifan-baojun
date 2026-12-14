@@ -94,7 +94,7 @@ input,select,textarea{font-size:16px}
 @media (hover:hover) and (pointer:fine){#touch{display:none!important}}
 @media (max-height:430px){#bossplate{width:50vw}#minimap{width:92px;height:92px;top:calc(78px + var(--sat))}#joy{bottom:calc(98px + var(--sab))}#btn-roll{bottom:calc(176px + var(--sab))}#btn-jump{bottom:calc(142px + var(--sab))}#btn-weapon{bottom:calc(150px + var(--sab))}.tbtn{width:58px;height:58px}#btn-fire{width:78px;height:78px}.screen{gap:8px;padding:10px}.screen h1{font-size:42px}.btn{padding:10px 26px;min-height:44px}}
 </style>
-<script type="importmap">{"imports":{"three":"./vendor/three.module.js?v=20261214-2348","three/addons/":"./vendor/addons/"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js?v=20261215-0310","three/addons/":"./vendor/addons/"}}</script>
 </head>
 <body>
 <div id="app"></div>
@@ -150,6 +150,9 @@ var b=document.getElementById('bootbar');if(b)b.style.width=__bootP+'%';},450);<
     <button class="btn small cut" data-diff="2">困难</button>
   </div>
   <button class="btn primary cut" id="btn-to-intro">第一关 · 腊味将军</button>
+  <button class="btn primary cut" id="btn-stage2">第二关 · 咖啡博士</button>
+  <button class="btn primary cut" id="btn-stage3">第三关 · 蛤蟆王</button>
+  <button class="btn primary cut" id="btn-stage4">第四关 · 雪域猛虎</button>
   <button class="btn small cut hidden" id="btn-continue">继续</button>
   <button class="btn small cut" id="btn-diff-back">返回</button>
 </div>
@@ -246,6 +249,7 @@ var b=document.getElementById('bootbar');if(b)b.style.width=__bootP+'%';},450);<
 
 <div id="result" class="screen hidden">
   <h2 id="result-title"></h2><div class="muted" id="result-text"></div>
+  <button class="btn primary cut hidden" id="btn-next">进入第二关 · 咖啡博士</button>
   <button class="btn primary cut" id="btn-again">再玩一次</button>
   <button class="btn cut" id="btn-shop-result">商店 / 强化</button>
   <button class="btn small cut" id="btn-result-menu">返回标题</button>
@@ -265,6 +269,6 @@ var b=document.getElementById('bootbar');if(b)b.style.width=__bootP+'%';},450);<
   <button class="btn small cut hidden" id="loadretry">加载失败，点击重试 · Retry</button>
 </div>
 
-<script type="module" src="./src/main.js?v=20261214-2348"></script>
+<script type="module" src="./src/main.js?v=20261215-0310"></script>
 </body>
 </html>
