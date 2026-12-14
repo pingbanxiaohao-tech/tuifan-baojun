@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="推翻暴君"><meta name="theme-color" content="#14100c"><link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAABlklEQVR42u3bsQ2DMBRAQUAUFBQUzELJAt4iK8AYyQpswQKUzEORMgtQRCBQ7NxNYNlP30hA3jZ1BnsKW4A4EAfiQByIA3EgDsSBOBAHiANxIA7EgTgQB+JAHIgDcYA4EAfHlb+8uPnV/8MZhGExOXCtIA7EgQfSGHSPOY1NX6dgcuBaQRyIA8SBOBAH4kAciANxIA7EgTgQhy1AHIgDcSAOxIE4EAfiQByIA8SBOBAH4kAciANxIA7EgThAHIgDcSAOxIE4EAfiQByIA8SBOBAH4kAciANxIA7EgTgQB4gDcSAOxIE4EAfiQByIA3GAOBAH4kAciANxIA7EgTgQB4gDcSAOxIE4EAfiQByIA3EgDhAH4kAciANxIA7EgTgQB+IAcfCFMqK1rlNwYCYH4kAciIPU5G1T2wVMDsSBOBAH4kAciANxIA7EAeJAHJx04Zdgz8orvZuM783kwLWCOBAH4kAciAPEgTgQB+JAHIgDcRAb/8piciAOxIE4EAfiQByIA3EgDhAH4kAciANxIA7EgThI1gdwYAyxuthkFAAAAABJRU5ErkJggg==">
 <script>
 /* 加载进度: 按真实初始化里程碑推进(脚本/引擎/核心/场景层/首帧), 非假进度 */
 (function(){
@@ -738,7 +738,7 @@ const cover=[];
 const lights=[];
 const envFill=new THREE.PointLight(0xffffff,.45,190);envFill.position.set(0,18,0);scene.add(envFill);lights.push(envFill);
 {const sp=[];for(let i=0;i<300;i++)sp.push((Math.random()-.5)*300,40+Math.random()*40,(Math.random()-.5)*300);const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:.6,fog:false})))}
-const TP={a:1,f:.14,q:0},TPS=[[.35,.16,0],[.3,.18,.5],[.8,.1,0],[2.4,.07,0],[1.1,.12,0],[2.6,.09,0],[.5,.08,0]],vents=[];let vt=3;
+const TP={a:1,f:.14,q:0},TPS=[[.35,.16,0],[.3,.18,0],[.8,.1,0],[2.4,.07,0],[1.1,.12,0],[2.6,.09,0],[.5,.08,0]],vents=[];let vt=3;
 function H(x,z){const v=TP.a*(Math.sin(x*TP.f+1)*Math.sin(z*TP.f*1.3)+.5*Math.sin((x+z)*TP.f*.6+1));return TP.q?Math.round(v/TP.q)*TP.q:v}
 function terrain(){const p=floor.geometry.attributes.position;for(let k=0;k<p.count;k++)p.setZ(k,H(p.getX(k),-p.getY(k)));p.needsUpdate=true;floor.geometry.computeVertexNormals()}
 function zoneAt(x,z,tt,dmg){const m=new THREE.Mesh(new THREE.CircleGeometry(2.2,24),new THREE.MeshBasicMaterial({color:0xcccccc,transparent:true,opacity:.45}));m.rotation.x=-Math.PI/2;m.position.set(x,H(x,z)+.15,z);scene.add(m);zones.push({m,t:tt||1.3,r:2.2,dmg:dmg})}
@@ -1157,7 +1157,7 @@ function playerBlockedAt(x,z){
  for(const c of cover){
   if(!c||!c.parent)continue;
   const b=playerObstacleBounds(c);if(!b)continue;
-  if(P.y-1.6>=b.top-.35)continue; /* 已跳到障碍顶部 */
+  if(P.y-1.6>=b.top-.58)continue; /* 已跳到障碍顶部 */
   if(b.round){const rdx=x-b.x,rdz=z-b.z;if(rdx*rdx+rdz*rdz<(b.round+r)*(b.round+r))return true;continue}
   const qx=Math.max(b.x-b.hx,Math.min(b.x+b.hx,x));
   const qz=Math.max(b.z-b.hz,Math.min(b.z+b.hz,z));
@@ -1176,7 +1176,7 @@ function resolvePlayerPenetration(){
   for(const c of cover){
    if(!c||!c.parent)continue;
    const b=playerObstacleBounds(c);if(!b)continue;
-   if(P.y-1.6>=b.top-.35)continue;
+   if(P.y-1.6>=b.top-.58)continue;
    if(b.round){const rdx=P.x-b.x,rdz=P.z-b.z,rd=Math.hypot(rdx,rdz);if(rd<b.round+r){const ux=rd>1e-6?rdx/rd:1,uz=rd>1e-6?rdz/rd:0;P.x=b.x+ux*(b.round+r+.012);P.z=b.z+uz*(b.round+r+.012);changed=true}continue}
    const minX=b.x-b.hx,maxX=b.x+b.hx,minZ=b.z-b.hz,maxZ=b.z+b.hz;
    const qx=Math.max(minX,Math.min(maxX,P.x)),qz=Math.max(minZ,Math.min(maxZ,P.z));
@@ -1207,6 +1207,12 @@ function movePlayerWithSlide(dx,dz){
   let movedX=false,movedZ=false;
   if(Math.abs(sx)>1e-8&&!playerBlockedAt(ox+sx,oz)){P.x=ox+sx;movedX=true}
   if(Math.abs(sz)>1e-8&&!playerBlockedAt(P.x,oz+sz)){P.z=oz+sz;movedZ=true}
+  if(!movedX&&!movedZ&&(Math.abs(sx)>1e-8||Math.abs(sz)>1e-8)){
+   for(const ang of [.6,-.6,1.05,-1.05]){
+    const ca=Math.cos(ang),sa=Math.sin(ang),tx=sx*ca-sz*sa,tz=sx*sa+sz*ca;
+    if(!playerBlockedAt(ox+tx,oz+tz)){P.x=ox+tx;P.z=oz+tz;movedX=movedZ=true;break}
+   }
+  }
   if(!movedX&&Math.abs(sx)>1e-8)P.vx=0;
   if(!movedZ&&Math.abs(sz)>1e-8)P.vz=0;
  }
@@ -1517,7 +1523,7 @@ function loop(now){
   const accel=1-Math.exp(-dt*16);P.vx=(P.vx||0)+(kx-(P.vx||0))*accel;P.vz=(P.vz||0)+(kz-(P.vz||0))*accel;
   movePlayerWithSlide(P.vx,P.vz);
   const actualMove=Math.hypot(P.vx||0,P.vz||0);P.walkBlend+=(Math.min(1,actualMove/Math.max(.001,moveSpeed*dt))-(P.walkBlend||0))*Math.min(1,dt*9);P.walkTime=(P.walkTime||0)+dt*(keys.sprint?12:8)*P.walkBlend;
-  const G0=1.6+Math.max(H(P.x,P.z),window.__standHeight?window.__standHeight(P.x,P.z,P.y-1.6):-99);if(keys.jump&&P.y<=G0+.05)P.vy=7;P.vy-=20*dt;P.y=Math.max(G0,P.y+P.vy*dt);if(P.y==G0&&P.vy<0)P.vy=0;
+  const G0=1.6+Math.max(H(P.x,P.z),window.__standHeight?window.__standHeight(P.x,P.z,P.y-1.6):-99);if(keys.jump&&P.y<=G0+.08)P.vy=7;P.vy-=20*dt;{const _ny=P.y+P.vy*dt;if(_ny<=G0){if(P.y<G0&&G0-P.y<=.68)P.y=Math.min(G0,P.y+Math.max(dt*3.2,(G0-P.y)*Math.min(1,dt*13)));else P.y=G0;if(P.vy<0)P.vy=0}else if(P.vy<=0&&P.y-G0<=.5)P.y=Math.max(G0,P.y-dt*7);else P.y=_ny}
   cd-=dt;if(P.boost>0)P.boost-=dt;P.dash=(P.dash||0)-dt;tick(dt);bossAI(dt);updateBuildingDamage(dt);P.hm=(P.hm||0)-dt;P.dc=(P.dc||0)-dt;if(P.rc>0){const d=Math.min(P.rc,dt*.2);P.pitch-=d;P.rc-=d}if(U.rg&&P.hp<PLAYER_MAX_HP&&P.hp>0){P.hp=Math.min(PLAYER_MAX_HP,P.hp+dt*.2);upd()}
   scene.fog.far=stage==3?40+30*Math.abs(Math.sin(t*.15)):stage==2?55+25*Math.abs(Math.sin(t*.1)):stage==5?80+15*Math.abs(Math.sin(t*.12)):100; /* 第6关热浪雾 */allyUpd(dt);
   {const v=boss.g.position.clone();v.y+=3;const q=v.clone().project(cam),out=q.z>1||Math.abs(q.x)>1||Math.abs(q.y)>1,ar=$('arr');ar.style.display=out?'block':'none';if(out){let x=q.x,y=q.y;if(q.z>1){x=-x;y=-y}const m=Math.max(Math.abs(x),Math.abs(y))||1;x/=m;y/=m;ar.style.left=((x*.45+.5)*innerWidth)+'px';ar.style.top=((-y*.42+.5)*innerHeight)+'px';ar.style.transform='translate(-50%,-50%) rotate('+Math.atan2(-y,x)+'rad)'}}S.ct-=dt;if(S.ct<=0)S.cb=0;if(stage==1&&vents.length){vt-=dt;if(vt<=0){vt=3.5;const v=vents[Math.floor(Math.random()*vents.length)];zoneAt(v[0],v[1])}}{const scTxt='分数 '+S.sc+(S.cb>2?'  连击 x'+S.cb:'');if(loop._sc!==scTxt){loop._sc=scTxt;$('sc').textContent=scTxt}}if(rl>0){rl-=dt;if(rl<=0){rl=0;const need=Math.max(0,W[wi].mag-ammo[wi]),load=Math.min(need,reserveAmmo[wi]||0);ammo[wi]+=load;reserveAmmo[wi]-=load;hudA()}}
@@ -2397,7 +2403,7 @@ start(0);requestAnimationFrame(loop);
   if(baseBlocked(x,z))return true;
   const r=PLAYER_RADIUS;
   for(const b of solidBoxes){
-   if(P.y-1.6>=b.top-.35)continue; /* 已站上低障碍顶部 */
+   if(P.y-1.6>=b.top-.58)continue; /* 已站上低障碍顶部 */
    if(b.r){const dx=x-b.cx,dz=z-b.cz;if(dx*dx+dz*dz<(b.r+r)*(b.r+r))return true;continue}
    const qx=Math.max(b.minX,Math.min(b.maxX,x)),qz=Math.max(b.minZ,Math.min(b.maxZ,z));
    const dx=x-qx,dz=z-qz;if(dx*dx+dz*dz<r*r)return true;
@@ -2410,7 +2416,7 @@ start(0);requestAnimationFrame(loop);
   for(let pass=0;pass<3;pass++){
    let moved=false;
    for(const b of solidBoxes){
-    if(P.y-1.6>=b.top-.35)continue;
+    if(P.y-1.6>=b.top-.58)continue;
     if(b.r){const dx=P.x-b.cx,dz=P.z-b.cz,d=Math.hypot(dx,dz);
       if(d<b.r+PLAYER_RADIUS){const ux=d>1e-6?dx/d:1,uz=d>1e-6?dz/d:0;
         P.x=b.cx+ux*(b.r+PLAYER_RADIUS+.025);P.z=b.cz+uz*(b.r+PLAYER_RADIUS+.025);moved=true}continue}
@@ -4333,7 +4339,7 @@ start(0);requestAnimationFrame(loop);
   if(priorBlocked(x,z))return true;
   const r=PLAYER_RADIUS,feet=P.y-1.6;
   for(const b of solids){
-   if(b.standOnly||feet>=b.top-.35)continue;
+   if(b.standOnly||feet>=b.top-.58)continue;
    if(x<b.minX-r||x>b.maxX+r||z<b.minZ-r||z>b.maxZ+r)continue;
    const sd=solidDist(b,x,z);
    if(sd.inside||sd.dist<r)return true;
@@ -4347,7 +4353,7 @@ start(0);requestAnimationFrame(loop);
   for(let pass=0;pass<4;pass++){
    let changed=false;
    for(const b of solids){
-    if(b.standOnly||feet>=b.top-.35)continue;
+    if(b.standOnly||feet>=b.top-.58)continue;
     if(P.x<b.minX-r||P.x>b.maxX+r||P.z<b.minZ-r||P.z>b.maxZ+r)continue;
     const sd=solidDist(b,P.x,P.z);
     if(!sd.inside&&sd.dist>=r)continue;
@@ -4378,7 +4384,7 @@ start(0);requestAnimationFrame(loop);
  window.__standHeight=function(x,z,feet){
   let best=-99;
   for(const b of solids){
-   if(b.top>feet+.85)continue;
+   if(b.top>feet+.62)continue;
    if(x<b.minX-.08||x>b.maxX+.08||z<b.minZ-.08||z>b.maxZ+.08)continue;
    const sd=solidDist(b,x,z);
    if(sd.inside||sd.dist<=.08)best=Math.max(best,b.top);
@@ -4386,7 +4392,7 @@ start(0);requestAnimationFrame(loop);
   for(const c of cover){
    if(!c||!c.parent)continue;
    const b=playerObstacleBounds(c);
-   if(!b||b.top>feet+.85)continue;
+   if(!b||b.top>feet+.62)continue;
    if(b.round){if(Math.hypot(x-b.x,z-b.z)<=b.round+.08)best=Math.max(best,b.top);continue}
    if(Math.abs(x-b.x)<=b.hx+.08&&Math.abs(z-b.z)<=b.hz+.08)
     best=Math.max(best,b.top);
@@ -7869,29 +7875,45 @@ function b64u(buf){var s='';new Uint8Array(buf).forEach(function(b){s+=String.fr
 function unb64u(str){str=str.replace(/-/g,'+').replace(/_/g,'/');
   while(str.length%4)str+='=';var s=atob(str),a=new Uint8Array(s.length);
   for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}
+function mpLang(){try{return localStorage.getItem('tyrant_lang')==='en'}catch(e){return false}}
+function mpT(zh,en){return mpLang()?en:zh}
 async function encodeSDP(desc){
+  /* iOS兼容: 统一明文TY1码。压缩码TY1Z需解码端iOS16.4+的DecompressionStream,
+     老iOS解不开; 明文码长一点但复制粘贴不受影响, 安卓/iOS/PC互通。 */
   var json=JSON.stringify({t:desc.type,s:desc.sdp});
-  if(window.CompressionStream){
-    try{var cs=new CompressionStream('deflate-raw');
-      var buf=await new Response(new Blob([json]).stream().pipeThrough(cs)).arrayBuffer();
-      return 'TY1Z.'+b64u(buf)}catch(e){}
-  }
   return 'TY1.'+b64u(new TextEncoder().encode(json));
 }
 async function decodeSDP(code){
-  code=(code||'').trim().replace(/\s+/g,'');
-  var m=code.match(/^TY1(Z)?\.(.+)$/);if(!m)throw new Error('邀请码格式不对');
-  var bytes=unb64u(m[2]);
-  if(m[1]){var ds=new DecompressionStream('deflate-raw');
-    var txt=await new Response(new Blob([bytes]).stream().pipeThrough(ds)).text();
-    var o=JSON.parse(txt);return{type:o.t,sdp:o.s}}
-  var o2=JSON.parse(new TextDecoder().decode(bytes));return{type:o2.t,sdp:o2.s};
+  /* 容忍微信等App在码前后加的文字/换行: 从整段文本里提取码本体 */
+  var found=String(code||'').match(/TY1Z?\.[A-Za-z0-9_\-]+/);
+  if(!found)throw new Error(mpT('没找到邀请码，请确认复制完整','No invite code found, copy the full code'));
+  var m=found[0].match(/^TY1(Z)?\.(.+)$/);
+  var bytes;
+  try{bytes=unb64u(m[2])}catch(e){throw new Error(mpT('邀请码不完整，重新复制','Code incomplete, copy it again'))}
+  if(m[1]){ /* 旧版压缩码: 能解则解, 老iOS解不了给明确提示 */
+    if(!window.DecompressionStream)throw new Error(mpT('这是旧版压缩码，本机系统太旧解不开：请队友更新游戏后重新生成邀请码','Old compressed code: ask your teammate to update the game and create a new code'));
+    try{var ds=new DecompressionStream('deflate-raw');
+      var txt=await new Response(new Blob([bytes]).stream().pipeThrough(ds)).text();
+      var o=JSON.parse(txt);return{type:o.t,sdp:o.s}}
+    catch(e){throw new Error(mpT('邀请码解不开，请队友重新生成','Cannot read this code, ask your teammate to create a new one'))}
+  }
+  try{var o2=JSON.parse(new TextDecoder().decode(bytes));return{type:o2.t,sdp:o2.s}}
+  catch(e){throw new Error(mpT('邀请码不完整，重新复制','Code incomplete, copy it again'))}
 }
 function waitIce(pc){return new Promise(function(res){
-  if(pc.iceGatheringState==='complete')return res();
-  var to=setTimeout(res,4000);
+  /* iOS/慢网络: 等公网候选(srflx)出现再生成码, 否则异地连不上;
+     完整收集或srflx后1秒或7秒超时三者先到为准, 不无限等。 */
+  var done=false,srflx=false;
+  function fin(){if(done)return;done=true;clearTimeout(to);clearTimeout(grace);
+    MP._noSrflx=!srflx&&!/typ srflx/.test((pc.localDescription&&pc.localDescription.sdp)||'');res()}
+  var to=setTimeout(fin,7000),grace=null;
+  if(pc.iceGatheringState==='complete')return fin();
+  pc.onicecandidate=function(ev){
+    if(ev.candidate&&/typ srflx/.test(ev.candidate.candidate||'')){srflx=true;
+      if(!grace)grace=setTimeout(fin,1000)}
+    if(!ev.candidate)fin()};
   pc.onicegatheringstatechange=function(){
-    if(pc.iceGatheringState==='complete'){clearTimeout(to);res()}}})}
+    if(pc.iceGatheringState==='complete')fin()}})}
 function send(o){var ch=((o.t==='pos'||o.t==='snap')&&MP.dcState&&MP.dcState.readyState==='open')?MP.dcState:MP.dc;
   if(ch&&ch.readyState==='open'){try{ch.send(JSON.stringify(o))}catch(e){}}} /* 状态走不可靠通道不堵开火事件 */
 /* ---------- UI ---------- */
@@ -7899,7 +7921,7 @@ var css=document.createElement('style');css.textContent=
 '#mp-btn{margin-top:12px;padding:12px 44px;font-size:18px;font-weight:900;letter-spacing:.25em;'+
 'background:linear-gradient(145deg,#3a2c10,#1a1206);color:#ffda7a;border:1px solid #c99d4a;'+
 'clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);cursor:pointer}'+
-'#mp{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;'+
+'#mp{position:fixed;inset:0;height:100dvh;z-index:70;display:none;align-items:center;justify-content:center;'+
 'background:radial-gradient(ellipse at 50% 30%,#2a1410,#0a0705 70%);color:#f5ead2;'+
 'font-family:system-ui,"PingFang SC",sans-serif;padding:10px;box-sizing:border-box}'+
 '#mp .panel{width:min(680px,97vw);max-height:96vh;overflow:auto;border:1px solid #c99d4a;'+
@@ -7911,7 +7933,7 @@ var css=document.createElement('style');css.textContent=
 '#mp .sub{color:#c8a86a;font-size:12px;letter-spacing:.2em;margin-bottom:8px}'+
 '#mp p{color:#e8dcc0;font-size:13.5px;line-height:1.65;text-align:left;margin:8px 0}'+
 '#mp p b{color:#ffcc33}'+
-'#mp textarea{width:100%;height:64px;background:#120c07;color:#ffe9b0;border:1px dashed #c99d4a;'+
+'#mp textarea{width:100%;height:64px;font-size:16px;background:#120c07;color:#ffe9b0;border:1px dashed #c99d4a;'+
 'font:600 13px/1.5 ui-monospace,monospace;padding:8px;box-sizing:border-box;word-break:break-all}'+
 '#mp textarea:focus{outline:1px solid #ffcc33}'+
 '#mp button{border:1px solid #c99d4a;background:linear-gradient(145deg,#7a1f1f,#4a1212);'+
@@ -7964,12 +7986,25 @@ if(step1){var b=document.createElement('button');b.id='mp-btn';b.textContent='�
   step1.appendChild(document.createElement('br'));step1.appendChild(b)}
 $('mp-close').onclick=function(){panel.style.display='none';
   if(!MP.connected)teardown()};
-$('mp-copy').onclick=function(){var t=$('mp-out');t.select();
-  if(navigator.clipboard)navigator.clipboard.writeText(t.value).catch(function(){});
-  try{document.execCommand('copy')}catch(e){}setSt('已复制，发给队友吧')};
+$('mp-copy').onclick=function(){var t=$('mp-out');
+  if(!t.value){setSt(mpT('还没有生成码','No code yet'));return}
+  t.focus();t.select();try{t.setSelectionRange(0,t.value.length)}catch(e){}
+  var ok=false;try{ok=document.execCommand('copy')}catch(e){}
+  if(ok){setSt(mpT('已复制，发给队友吧','Copied, send it to your teammate'));return}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(t.value).then(function(){
+      setSt(mpT('已复制，发给队友吧','Copied, send it to your teammate'))}).catch(function(){
+      t.focus();t.select();try{t.setSelectionRange(0,t.value.length)}catch(e){}
+      setSt(mpT('已选中上面的码，长按选「复制」','Code selected, long-press and tap Copy'))});
+  }else setSt(mpT('已选中上面的码，长按选「复制」','Code selected, long-press and tap Copy'))};
 function newPC(){
   teardown();
-  var pc=new RTCPeerConnection({iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun2.l.google.com:19302','stun:stun.cloudflare.com:3478']}]}); /* 公共STUN打洞，邀请码交换后跨网络直连，无游戏服务器 */
+  if(!window.RTCPeerConnection)throw new Error(mpT('当前浏览器不支持联机：请用 Safari 打开本页再试（不要在微信里打开）','This browser cannot do co-op: open this page in Safari'));
+  var pc=new RTCPeerConnection({iceServers:[
+    {urls:'stun:stun.miwifi.com:3478'},{urls:'stun:stun.qq.com:3478'},
+    {urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:stun.l.google.com:19302'},
+    {urls:'stun:stun1.l.google.com:19302'}],
+    bundlePolicy:'max-bundle',rtcpMuxPolicy:'require'}); /* 公共STUN打洞(含国内可达), 无游戏服务器 */
   MP.pc=pc;
   pc.onconnectionstatechange=function(){
     if(pc.connectionState==='failed'){
@@ -7980,14 +8015,19 @@ function newPC(){
       clearTimeout(MP._discT);MP._discT=setTimeout(function(){
         if(MP.pc===pc&&pc.connectionState!=='connected'){
           hint2('联机已断开，回到单机');teardown();setSt('已断开（单机）')}},4000)}
-    else if(pc.connectionState==='connected'){clearTimeout(MP._discT);
+    else if(pc.connectionState==='connected'){clearTimeout(MP._discT);clearTimeout(MP._connT);
       if(MP.connected)setSt('已连接 ✓ '+(MP.role==='host'?'你是房主':'你是队员'))}};
+  pc.oniceconnectionstatechange=function(){ /* iOS双监听互证, 以DataChannel onopen为准 */
+    if(pc.iceConnectionState==='failed'&&!MP.connected){
+      setSt(mpT('连接失败：换个网络（如手机流量）或两人连同一WiFi重试','Connection failed: try mobile data or the same Wi-Fi'));teardown()}
+    else if(pc.iceConnectionState==='disconnected'&&MP.connected)
+      setSt(mpT('连接不稳，等待恢复…（别切后台）','Connection unstable, recovering...'))};
   return pc;
 }
 function wireDC(dc,isState){
   if(isState){MP.dcState=dc;dc.onmessage=function(ev){try{onMsg(JSON.parse(ev.data))}catch(e){}};return}
   MP.dc=dc;
-  dc.onopen=function(){MP.connected=true;setSt('已连接 ✓ '+(MP.role==='host'?'你是房主':'你是队员'));
+  dc.onopen=function(){MP.connected=true;clearTimeout(MP._connT);setSt('已连接 ✓ '+(MP.role==='host'?'你是房主':'你是队员'));
     hint2('联机已连接！'+(MP.role==='host'?'点「开始联机战斗」':'等房主开始'));
     if(MP.role==='host')$('mp-start').style.display='inline-block';
     ensureRemoteModel()};
@@ -8011,19 +8051,24 @@ function teardown(){
   clearGhosts();
 }
 $('mp-host').onclick=async function(){
+  try{
   MP.role='host';var pc=newPC();MP.role='host';
   wireDC(pc.createDataChannel('game')); /* 可靠有序通道：开火/救援等关键事件不丢包 */
-  wireDC(pc.createDataChannel('state',{ordered:false,maxRetransmits:0}),true); /* 位置/快照不可靠通道：丢旧帧不堵新帧 */
-  setSt('正在生成邀请码…');
+  try{wireDC(pc.createDataChannel('state',{ordered:false,maxRetransmits:0}),true)}
+  catch(e){try{wireDC(pc.createDataChannel('state'),true)}catch(e2){}} /* iOS老版本不可靠通道兜底 */
+  setSt(mpT('正在生成邀请码…（保持本页在前台）','Creating invite code... (keep this page open)'));
   await pc.setLocalDescription(await pc.createOffer());
   await waitIce(pc);
   $('mp-flow').style.display='block';
   $('mp-step1').textContent='① 把邀请码发给队友：';
   $('mp-out').value=await encodeSDP(pc.localDescription);
   $('mp-step2').textContent='② 队友把应答码发回来后，粘贴到这里点确认：';
-  setSt('等队友应答码…');
+  setSt(MP._noSrflx?mpT('等队友应答码…（未获取公网地址：异地可能连不上，建议换手机流量重新建房，或两人连同一WiFi）','Waiting for answer code... (no public address found: try mobile data or same Wi-Fi)')
+                   :mpT('等队友应答码…','Waiting for answer code...'));
+  }catch(e){setSt(mpT('建房失败：','Failed: ')+(e.message||e))}
 };
 $('mp-join').onclick=function(){
+  try{
   MP.role='guest';var pc=newPC();MP.role='guest';
   pc.ondatachannel=function(ev){wireDC(ev.channel,ev.channel.label==='state')};
   $('mp-flow').style.display='block';
@@ -8031,18 +8076,22 @@ $('mp-join').onclick=function(){
   $('mp-out').value='';
   $('mp-step2').textContent='② 粘贴房主邀请码：';
   setSt('等粘贴邀请码');
+  }catch(e){setSt(mpT('加入失败：','Failed: ')+(e.message||e))}
 };
 $('mp-confirm').onclick=async function(){
   try{
     var desc=await decodeSDP($('mp-in').value);
     if(MP.role==='host'){
-      await MP.pc.setRemoteDescription(desc);setSt('连接中…');
+      await MP.pc.setRemoteDescription(desc);setSt(mpT('连接中…（保持本页在前台，别切后台）','Connecting... (keep this page in front)'));
+      clearTimeout(MP._connT);MP._connT=setTimeout(function(){
+        if(!MP.connected)setSt(mpT('还没连上：可能是严格NAT。换手机流量或两人连同一WiFi，重新建房再试','Still not connected: try mobile data or same Wi-Fi, then recreate the room'))},20000);
     }else if(MP.role==='guest'){
       await MP.pc.setRemoteDescription(desc);
       await MP.pc.setLocalDescription(await MP.pc.createAnswer());
       await waitIce(MP.pc);
       $('mp-out').value=await encodeSDP(MP.pc.localDescription);
-      setSt('应答码已生成，复制发回给房主');
+      setSt(MP._noSrflx?mpT('应答码已生成，复制发回给房主（未获取公网地址：异地可能连不上，建议换手机流量重新加入，或连同一WiFi）','Answer code ready (no public address: try mobile data or same Wi-Fi)')
+                       :mpT('应答码已生成，复制发回给房主','Answer code ready, send it back to the host'));
     }else setSt('先选创建或加入房间');
   }catch(e){setSt('出错：'+(e.message||e)+'，检查码是否完整')}
 };
@@ -9499,4 +9548,90 @@ requestAnimationFrame(tick);
 })();
 if(window.__loadFinish)__loadFinish();
 else document.body.classList.add('ui-ready');
-</script></body></html>
+</script>
+<style>
+/* ===== iOS Safari 适配层（2026-12-14）：动态工具栏/安全区/矮横屏HUD不重叠 ===== */
+html,body{height:100%;height:100dvh}
+body{position:fixed;inset:0;width:100%;overscroll-behavior:none;-webkit-text-size-adjust:100%;touch-action:none}
+#hud{height:100dvh}
+#ios-fs-tip{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);
+ z-index:90;display:none;max-width:min(560px,92vw);background:rgba(16,11,7,.95);color:#f5ead2;
+ border:1px solid #c99d4a;border-radius:10px;padding:12px 16px;font-size:14px;line-height:1.6;
+ box-shadow:0 8px 30px rgba(0,0,0,.5);text-align:left}
+#ios-fs-tip b{color:#ffcc33}
+#ios-fs-tip button{margin-top:8px;border:1px solid #c99d4a;background:#7a1f1f;color:#ffe9b0;
+ padding:8px 22px;font-weight:900;border-radius:6px;cursor:pointer}
+@media (pointer:coarse) and (max-height:500px){
+ #boss{top:max(4px,env(safe-area-inset-top));width:min(460px,50vw)!important}
+ #boss b{font-size:14px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #boss .bar{height:12px}
+ #boss-line{top:44px;font-size:12px;max-width:56vw}
+ #intro{top:21%;font-size:clamp(19px,4.2vw,32px);padding:0 16vw}
+ #tut{bottom:20%;font-size:13px;padding:7px 12px;max-width:min(560px,60vw)}
+ #tut small{font-size:11px}
+ #hint{bottom:11%;left:24vw;right:24vw;font-size:12px;padding:6px 10px}
+ #touch-help{bottom:max(6px,env(safe-area-inset-bottom));font-size:11px;max-width:64vw;
+   white-space:normal;text-align:center;line-height:1.4}
+ #sc{font-size:12px;padding:4px 10px}
+ #tactical-map{transform:scale(.82);transform-origin:top left}
+ #bf{right:max(18px,env(safe-area-inset-right));bottom:max(54px,env(safe-area-inset-bottom));width:84px;height:84px}
+ #bj{right:calc(max(18px,env(safe-area-inset-right)) + 98px);bottom:max(46px,env(safe-area-inset-bottom));width:54px;height:54px}
+ #br{right:max(18px,env(safe-area-inset-right));bottom:150px;width:54px;height:54px}
+ #bw{right:calc(max(18px,env(safe-area-inset-right)) + 64px);bottom:150px;width:54px;height:54px}
+ #ammo{font-size:20px!important}
+ #msg{height:100dvh;box-sizing:border-box}
+}
+</style>
+<script>
+/* iOS: visualViewport驱动画布尺寸(工具栏收起/展开自适应) + 全屏引导 */
+(function(){
+ 'use strict';
+ var ua=navigator.userAgent||'';
+ var isIOS=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ var standalone=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)
+   ||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
+ function langEn(){try{return localStorage.getItem('tyrant_lang')==='en'}catch(e){return false}}
+ function fit(){
+   var vv=window.visualViewport;
+   var w=Math.round(vv?vv.width:innerWidth),h=Math.round(vv?vv.height:innerHeight);
+   if(window.renderer&&window.cam&&w>0&&h>0){
+     try{renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}catch(e){}
+   }
+   document.documentElement.style.setProperty('--app-h',h+'px');
+ }
+ var fitT=null;
+ function fitSoon(){clearTimeout(fitT);fitT=setTimeout(fit,60)}
+ addEventListener('resize',fitSoon);
+ addEventListener('orientationchange',function(){setTimeout(fit,250);setTimeout(fit,600)});
+ if(window.visualViewport){visualViewport.addEventListener('resize',fitSoon);
+   visualViewport.addEventListener('scroll',fitSoon)}
+ setTimeout(fit,300);setTimeout(fit,1200);
+ /* 全屏引导: 仅iOS Safari未全屏时, 关闭后不再自动弹 */
+ var tip=null;
+ function showTip(force){
+   if(!isIOS||standalone)return;
+   if(!force){try{if(localStorage.getItem('tyrant_ios_fs_tip'))return}catch(e){}}
+   if(!tip){
+     tip=document.createElement('div');tip.id='ios-fs-tip';
+     document.body.appendChild(tip);
+   }
+   tip.innerHTML=langEn()
+     ?'<b>Fullscreen on iPhone:</b> tap Share (□↑) → <b>Add to Home Screen</b>, then open the game from the home-screen icon — no Safari toolbar.<br><button id="ios-fs-ok">Got it</button>'
+     :'<b>iPhone 全屏玩法：</b>点 Safari 的<b>分享</b>按钮（□↑）→<b>添加到主屏幕</b>，再从桌面图标打开游戏，就没有 Safari 工具栏了。<br><button id="ios-fs-ok">知道了</button>';
+   tip.style.display='block';
+   document.getElementById('ios-fs-ok').onclick=function(){
+     tip.style.display='none';
+     try{localStorage.setItem('tyrant_ios_fs_tip','1')}catch(e){}};
+ }
+ if(isIOS&&!standalone)setTimeout(function(){showTip(false)},2500);
+ /* 全屏按钮: iOS点了给引导而不是没反应; 安卓走原全屏逻辑不回退 */
+ var fs=document.getElementById('fs');
+ if(fs&&isIOS&&!standalone){
+   fs.addEventListener('pointerup',function(e){
+     e.preventDefault();e.stopPropagation();showTip(true);
+   },true);
+ }
+ window.__iosFit={fit:fit,isIOS:isIOS,standalone:standalone,showTip:showTip};
+})();
+</script>
+</body></html>
