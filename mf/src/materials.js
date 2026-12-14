@@ -1,6 +1,7 @@
 // Shared PBR materials. All textures are original procedural work
 // (tools/make_textures.py) shipped as separate files under assets/textures/.
 import * as THREE from 'three';
+import { TEX_DATA } from './textures-data.js?v=20261214-2348'; // 内联贴图：线上 mf/ 无 assets 目录，必须走 data URL，否则贴图404全黑
 
 const loader = new THREE.TextureLoader();
 const cache = new Map();
@@ -8,7 +9,7 @@ const cache = new Map();
 export function tex(name, rx = 1, ry = 1, srgb = true) {
   const key = `${name}|${rx}|${ry}|${srgb}`;
   if (cache.has(key)) return cache.get(key);
-  const t = loader.load(`./assets/textures/${name}.jpg`);
+  const t = loader.load(TEX_DATA[name] || `./assets/textures/${name}.jpg`);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(rx, ry);
   t.anisotropy = 16; // capped by GPU; kills far shimmer
@@ -24,7 +25,7 @@ export function pbr(name, { rx = 1, ry = 1, color = 0xffffff, roughness = 1,
   const rough = tex(name + '_rough', rx, ry, false);
   return new THREE.MeshStandardMaterial({
     map, roughnessMap: rough, bumpMap: rough, bumpScale: bump,
-    color, roughness, metalness, envMapIntensity: env,
+    color, roughness, metalness, envMapIntensity: env * 0.55,
   });
 }
 
@@ -80,7 +81,7 @@ export const MAT = {
   weakCore: new THREE.MeshStandardMaterial({ color: 0xffb03a, emissive: 0xff7a12,
             emissiveIntensity: 3.2, roughness: 0.3 }),
   lampBulb: new THREE.MeshStandardMaterial({ color: 0xffe2b8, emissive: 0xffb45e, emissiveIntensity: 1.6 }), // 白天灯泡不刺眼
-  puddle: new THREE.MeshStandardMaterial({ color: 0x5a6a76, metalness: 0.2, roughness: 0.12, envMapIntensity: 0.9 }), // 水洼反光收敛
+  puddle: new THREE.MeshStandardMaterial({ color: 0x6a7a86, metalness: 0.0, roughness: 0.35, envMapIntensity: 0.35 }), // 水洼反光收敛
   sandbag:new THREE.MeshStandardMaterial({ color: 0x77694e, roughness: 0.96, envMapIntensity: 0.22 }),
   // monster Boss detail materials (cracks / scars / fangs / glowing eyes)
   crackDark: new THREE.MeshStandardMaterial({ color: 0x2a140e, roughness: 0.92, envMapIntensity: 0.15 }),

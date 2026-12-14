@@ -9,12 +9,12 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { buildBoss } from './models/boss.js';
-import { buildScene1 } from './models/scene1.js';
-import { buildWeapon } from './models/weapons.js';
-import { buildMinion } from './models/minion.js';
-import { buildPlayer, buildFirstPersonBody } from './models/player.js';
-import { tex } from './materials.js';
+import { buildBoss } from './models/boss.js?v=20261214-2348';
+import { buildScene1 } from './models/scene1.js?v=20261214-2348';
+import { buildWeapon } from './models/weapons.js?v=20261214-2348';
+import { buildMinion } from './models/minion.js?v=20261214-2348';
+import { buildPlayer, buildFirstPersonBody } from './models/player.js?v=20261214-2348';
+import { tex } from './materials.js?v=20261214-2348';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -143,9 +143,10 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xc7d6e2, 55, 205); // 白天雾色（无夜晚）
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.42; // 环境反射降一档，地面/金属不刺眼
+scene.environmentIntensity = 0.22; // 环境反射大幅降低（用户反馈反光严重）
+scene.background = new THREE.Color(0xbfd9e8); // 白天亮度下限：贴图异常时也不黑天
 const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 18),
-  new THREE.MeshBasicMaterial({ map: tex('sky'), side: THREE.BackSide, fog:false }));
+  new THREE.MeshBasicMaterial({ map: tex('sky'), side: THREE.BackSide, fog:false, color:0xf4f9ff }));
 sky.rotation.y = Math.PI; scene.add(sky);
 const sun = new THREE.DirectionalLight(0xfff1da, 3.0); // 白天阳光（非黄昏橙）
 sun.position.set(-40, 55, 25); sun.castShadow = true;
@@ -154,7 +155,7 @@ Object.assign(sun.shadow.camera, { left:-38, right:38, top:38, bottom:-38, far:1
 sun.shadow.radius = 4; // softer PCFSoft edges
 sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; scene.add(sun, sun.target);
 const rim = new THREE.DirectionalLight(0x9fc4e8, 0.85); rim.position.set(30, 20, -45); scene.add(rim);
-scene.add(new THREE.HemisphereLight(0xcfe4f5, 0x8a7a62, 0.72)); // 白天天光补亮阴影面
+scene.add(new THREE.HemisphereLight(0xd8ecf8, 0x9a8a72, 0.95)); // 白天天光补亮阴影面
 const camera = new THREE.PerspectiveCamera(72, 1, 0.05, 600);
 // 圆形柔边粒子贴图：所有 Points 都用它，杜绝方形小方块粒子
 const softDotTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64;
@@ -171,7 +172,7 @@ function makeComposer(samples) {
     { samples, type: THREE.HalfFloatType });
   composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(1,1), 0.20, 0.45, 0.90)); // 泛光减半、阈值提高，只留弱点/火光
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(1,1), 0.13, 0.4, 0.93)); // 泛光减半、阈值提高，只留弱点/火光
   composer.addPass(new OutputPass());
   composerSamples = samples;
 }
@@ -215,8 +216,12 @@ document.addEventListener('dblclick', e => e.preventDefault(), { passive: false 
 // ---------------- weather (第一关：阴云/微雨/雾/风吹烟尘，主题适配) ----------------
 // 规则：后续每关按主题做专属天气（雪原飘雪、焦土热浪沙尘等），粒子池化、
 // 2 个 draw call，设置可开关。每局随机一种全程不变。全部白天（用户要求去掉夜晚），暴雨也保持白天亮度可视。
-const WEATHER_TYPES = ['sunny', 'overcast', 'drizzle', 'storm', 'fog', 'dust']; // 晴/阴/小雨/暴雨/大雾/刮风烟尘：每局随机一种全程不变，默认开
-const weather = { type: WEATHER_TYPES[Math.floor(Math.random() * WEATHER_TYPES.length)],
+const WEATHER_TYPES = ['sunny', 'overcast', 'drizzle', 'storm', 'fog', 'dust']; // 晴/阴/小雨/暴雨/大雾/刮风烟尘
+const WEATHER_WEIGHTS = [40, 20, 12, 10, 8, 10]; // 晴天权重最高，雨天合计22%，不存档固定
+function pickWeather() { let r = Math.random() * 100;
+  for (let i = 0; i < WEATHER_TYPES.length; i++) { r -= WEATHER_WEIGHTS[i]; if (r < 0) return WEATHER_TYPES[i]; }
+  return 'sunny'; }
+const weather = { type: WEATHER_TYPES.includes(params.get('weather')) ? params.get('weather') : pickWeather(),
   intensity: 0.65, target: 1, timer: 50 + Math.random() * 30, phase2Done: false };
 function setWeather(type) { if (WEATHER_TYPES.includes(type)) weather.type = type; }
 // 暴雨闪电：照亮场景双闪 + 雷声延迟（距离感）
@@ -253,8 +258,8 @@ const splashPts = makeWeatherPoints(300, 0xd6e6f2, 0.34, 0.7);
 { const a = splashPts.geometry.attributes.position.array;
   for (let i = 0; i < a.length; i += 3) a[i+1] = 0.06; }
 const wetSheen = new THREE.Mesh(new THREE.PlaneGeometry(150, 150),
-  new THREE.MeshStandardMaterial({ color:0x35302a, roughness:0.15, metalness:0.35,
-    transparent:true, opacity:0, depthWrite:false, envMapIntensity:0.7 })); // 湿地反光收敛不刺眼
+  new THREE.MeshStandardMaterial({ color:0x4a443c, roughness:0.45, metalness:0.0,
+    transparent:true, opacity:0, depthWrite:false, envMapIntensity:0.25 })); // 湿地反光收敛不刺眼
 wetSheen.rotation.x = -Math.PI/2; wetSheen.position.y = 0.045;
 wetSheen.receiveShadow = true; scene.add(wetSheen);
 let weatherAudio = null; // {rainGain, windGain} 在 ensureAudio 里建
@@ -270,9 +275,9 @@ function updateWeather(dt) {
   scene.fog.color.lerp(new THREE.Color(on ? fogCfg[2] : 0xc7d6e2), Math.min(1, dt * .6));
   sun.intensity += ((!on ? 3.0 : ty === 'sunny' ? 3.6 : ty === 'storm' ? 2.35 : ty === 'overcast' ? 2.7 : ty === 'drizzle' ? 2.55 : 2.85) - sun.intensity) // 暴雨白天亮度
     * Math.min(1, dt * .6);
-  scene.environmentIntensity += (((ty === 'sunny' && on) ? 0.30 : 0.42)
+  scene.environmentIntensity += (((ty === 'sunny' && on) ? 0.16 : 0.22)
     - scene.environmentIntensity) * Math.min(1, dt * .6); // 晴天阴影更明显
-  if (on && ty === 'storm') { lightningT -= dt;
+  if (on && ty === 'storm' && G.state === 'fight') { lightningT -= dt;
     if (lightningT <= 0) { lightningT = 4 + Math.random() * 8; strikeLightning(); } }
   if (flashT > 0) { flashT -= dt;
     const f = Math.max(0, flashT / 0.55);
@@ -301,16 +306,20 @@ function updateWeather(dt) {
     for (let i = 0; i < a.length; i += 3) if (Math.random() < dt * 2.2) {
       a[i] = cx + (Math.random()-.5) * 56; a[i+1] = 0.06; a[i+2] = cz + (Math.random()-.5) * 56; }
     splashPts.geometry.attributes.position.needsUpdate = true; }
-  wetSheen.material.opacity += ((((ty === 'drizzle' || ty === 'storm') && on) ? 0.035 * k : 0)
+  wetSheen.material.opacity += ((((ty === 'drizzle' || ty === 'storm') && on) ? 0.012 * k : 0)
     - wetSheen.material.opacity) * Math.min(1, dt * .8);
   wetSheen.position.x = cx; wetSheen.position.z = cz;
   drift(dustPts, -0.7, 7.5, 2.4, ty === 'dust' || ty === 'overcast');
   if (weatherAudio && AC) {
     const amb = (typeof SET === 'undefined' ? 0.35 : (SET.ambVol ?? 0.35));
-    const rainT = (on && (ty === 'drizzle' || ty === 'storm')) ? (ty === 'storm' ? 0.20 : 0.10) * k * volume * amb : 0; // 雨声调小
-    const windT = on ? (ty === 'storm' ? 0.16 : ty === 'dust' ? 0.13 : ty === 'overcast' ? 0.05 : 0.03) * k * volume * amb : 0;
-    weatherAudio.rainGain.gain.setTargetAtTime(rainT, AC.currentTime, 0.8);
-    weatherAudio.windGain.gain.setTargetAtTime(windT, AC.currentTime, 0.8);
+    const inFight = G.state === 'fight';
+    const rainT = (inFight && on && (ty === 'drizzle' || ty === 'storm')) ? (ty === 'storm' ? 0.20 : 0.10) * k * volume * amb : 0; // 雨声调小
+    const windT = (inFight && on) ? (ty === 'storm' ? 0.16 : ty === 'dust' ? 0.13 : ty === 'overcast' ? 0.05 : 0.03) * k * volume * amb : 0;
+    if (!inFight) { // 菜单/选难度/介绍：环境音立即归零，绝不下雨声
+      for (const gn of [weatherAudio.rainGain.gain, weatherAudio.windGain.gain]) {
+        gn.cancelScheduledValues(AC.currentTime); gn.setValueAtTime(0, AC.currentTime); } }
+    else { weatherAudio.rainGain.gain.setTargetAtTime(rainT, AC.currentTime, 0.8);
+      weatherAudio.windGain.gain.setTargetAtTime(windT, AC.currentTime, 0.8); }
   }
 }
 
@@ -551,8 +560,10 @@ function wallHitSound(mat, dist) {
 function bossRoar(kind = 'entrance') {
   audioLog.push({ kind:'roar-' + kind, t: performance.now() });
   ensureAudio();
-  const base = { entrance:[118,58,1.6,.55], phase2:[142,72,1.3,.52],
-                 weak:[176,104,.6,.34], death:[104,40,2.3,.58] }[kind] || [118,58,1.1,.5];
+  if (AC && AC.state === 'suspended') { AC.resume().catch(()=>{});
+    setTimeout(() => { if (AC && AC.state === 'running') bossRoar(kind); }, 350); } // 解锁后补吼，不丢声
+  const base = { entrance:[118,58,1.6,.8], phase2:[142,72,1.3,.75],
+                 weak:[176,104,.6,.5], death:[104,40,2.3,.85] }[kind] || [118,58,1.1,.7];
   toneLayer(base[0], base[1], base[2], 'sawtooth', base[3], 0, .35);
   toneLayer(base[0] * 2, base[1] * 2, base[2] * 0.9, 'sawtooth', base[3] * 0.5, 0, .3); // 二次谐波
   toneLayer(base[0] * 3, base[1] * 2.6, base[2] * 0.7, 'square', base[3] * 0.28);       // 三次谐波
@@ -560,6 +571,12 @@ function bossRoar(kind = 'entrance') {
   noiseLayer({ dur:base[2] * 0.85, type:'bandpass', freq:760, freqEnd:300, q:.9,
     vol:base[3] * 1.1, echo:.35 }); // 喉音共振峰，手机喇叭可听
   noiseLayer({ dur:base[2] * 0.7, type:'lowpass', freq:520, freqEnd:180, vol:base[3] * 0.8, echo:.25 });
+  // 手机喇叭可听频段：中频咆哮共振峰 900-1500Hz + 嘶吼气声（低频在手机上听不见）
+  toneLayer(base[0] * 7, base[1] * 9, base[2] * 0.75, 'sawtooth', base[3] * 0.42, 0, .3);
+  noiseLayer({ dur:base[2] * 0.8, type:'bandpass', freq:1250, freqEnd:650, q:1.0,
+    vol:base[3] * 0.9, echo:.3 });
+  noiseLayer({ dur:base[2] * 0.6, type:'bandpass', freq:2400, freqEnd:1300, q:1.4,
+    vol:base[3] * 0.45, echo:.25 });
 }
 function materialAt(x, z) {
   if (Math.abs(z-14) < 1.3 || Math.abs(z+18) < 1.3) return 'metal';   // 铁轨
@@ -626,6 +643,7 @@ async function setLoad(frac, label) { const pct = Math.round(frac*100);
   if (label) $('loadstage').textContent = label; await nextFrame(); }
 
 async function buildStage() {
+  if (!params.has('weather')) weather.type = pickWeather(); // 每局真随机一种，全程不变
   show('loading'); await setLoad(0.06, t('building'));
   // clear previous
   for (const o of [stage?.group, boss?.group, ...minions.map(m=>m.model.group),
@@ -724,6 +742,10 @@ async function buildStage() {
   for (const c of stage.ammoCrates) { c.visible = true; c.userData.cool = 0; }
   G.pos.set(0, 1.72, 50); G.yaw = 0; G.pitch = 0; G.hp = 300; G.armor = save.armor ?? 100;
   G.stamina = 100; G.combo = 0; G.reloadT = 0; G.ads = false;
+  // 开局弹药按旧版：弹匣满（步枪30）、备弹至少初始值（步枪180），存档残弹不带进新局；
+  // 商店买超的备弹保留不削。
+  G.mag = WEAPONS.map((w,i) => Math.max(G.mag[i] || 0, magCap(i)));
+  G.reserve = WEAPONS.map((w,i) => Math.max(G.reserve[i] || 0, INIT_RESERVE[i]));
   G.snapshot = { mag:[...G.mag], reserve:[...G.reserve] };
   switchWeapon(G.weapon, true);
   await setLoad(0.92, t('ready'));
@@ -1891,7 +1913,7 @@ window.__game = { G, get bossState(){return bossState}, get stage(){return stage
   gunSound, bossStepSound, skillImpactSound, bossSkill, switchWeapon, toggleAds, minionScreech, muzzleFlash, get weaponModels(){return weaponModels}, ensureAudio, get audioState(){return AC?.state},
   get holeTotal(){return holeTotal}, get holeCount(){return bulletHoles.count},
   get projectiles(){return projectiles}, get zones(){return zones}, get SET(){return SET},
-  get player(){return player}, setThird(v){thirdPerson=v}, weather, setWeather, updateWeather, strikeLightning, applyQuality, autoQualityStep, pauseGame, resumeGame, persist, loadSaveData, parseSave, get quality(){return quality}, get saveRecovered(){return saveRecovered}, wallHitSound, isIndoor, hurtPlayer };
+  get player(){return player}, setThird(v){thirdPerson=v}, weather, setWeather, pickWeather, updateWeather, strikeLightning, get ambientGain(){return weatherAudio ? {rain:weatherAudio.rainGain.gain.value, wind:weatherAudio.windGain.gain.value} : null}, applyQuality, autoQualityStep, pauseGame, resumeGame, persist, loadSaveData, parseSave, get quality(){return quality}, get saveRecovered(){return saveRecovered}, wallHitSound, isIndoor, hurtPlayer };
 if (SHOT === 'loading') { show('loading'); setLoad(0.63, t('building')); }
 else if (['fight','boss','fx','ads','hands','feet','third','lookdown'].includes(SHOT)) {
   buildStage().then(() => {
