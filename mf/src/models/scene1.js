@@ -67,15 +67,13 @@ export function buildExplosiveBarrel(x, z) {
   };
   const g = barrel(_exMats.red, x, z);
   g.add(cyl(0.352, 0.352, 0.20, _exMats.band, 0, 0.45, 0, 20));
-  const diamond = mesh(new THREE.OctahedronGeometry(0.16), _exMats.marker, 0, 1.32, 0);
-  diamond.castShadow = false; diamond.name = 'explosiveMarker'; g.add(diamond);
   const ring = mesh(new THREE.RingGeometry(0.85, 1.05, 40), _exMats.ring.clone(), 0, 0.03, 0);
   ring.rotation.x = -Math.PI / 2; ring.castShadow = false; ring.receiveShadow = false; g.add(ring);
   const pillar = mesh(new THREE.CylinderGeometry(0.32, 0.55, 7, 18, 1, true),
     _exMats.pillar, 0, 3.5, 0);
   pillar.castShadow = false; pillar.receiveShadow = false; pillar.name = 'explosivePillar';
   g.add(pillar);
-  g.userData = { explosive: true, marker: diamond, ring, radius: 10, damage: 400, hp: 30 };
+  g.userData = { explosive: true, marker: null, ring, radius: 10, damage: 400, hp: 30 };
   return g;
 }
 
@@ -146,6 +144,43 @@ export function buildScene1() {
     rock: new THREE.MeshStandardMaterial({ color: 0x7d7468, roughness: 0.95, envMapIntensity: 0.25 }),
   };
   const flat = m => { m.castShadow = false; return m; };
+
+
+  // ---------- 文革时期大字标语（场景美术，中英模式均保留中文）----------
+  // 红底白字横幅 / 白墙红字刷字，做旧：褪色、污渍、雨痕。贴建筑墙面，
+  // 不进战斗区、不遮挡视线。
+  function slogan(text, x, y, z, w, ry, style) {
+    const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 192;
+    const c = cv.getContext('2d');
+    const red = style === 'banner';
+    c.fillStyle = red ? '#a81e12' : '#ddd3bd'; c.fillRect(0, 0, 1024, 192);
+    // aged: stains, streaks, fading patches (deterministic)
+    let seed = text.length * 7919 + Math.round(x * 13 + z * 7);
+    const rnd2 = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    for (let i = 0; i < 260; i++) {
+      c.fillStyle = `rgba(${red ? '60,18,10' : '120,104,80'},${0.05 + rnd2() * 0.13})`;
+      c.fillRect(rnd2() * 1024, rnd2() * 192, 8 + rnd2() * 90, 3 + rnd2() * 22);
+    }
+    for (let i = 0; i < 26; i++) { // rain streaks
+      c.fillStyle = `rgba(40,30,22,${0.05 + rnd2() * 0.10})`;
+      const sx = rnd2() * 1024; c.fillRect(sx, 0, 2 + rnd2() * 5, 60 + rnd2() * 132);
+    }
+    if (red) { c.strokeStyle = 'rgba(255,230,190,.75)'; c.lineWidth = 5;
+      c.strokeRect(12, 12, 1000, 168); }
+    c.fillStyle = red ? '#f6ecd8' : '#b02318';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    const chars = [...text.replace(/ /g, '')];
+    const fs = Math.min(150, 940 / Math.max(chars.length, 1) * 1.45);
+    c.font = `900 ${fs}px "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif`;
+    const step = 940 / chars.length;
+    chars.forEach((ch, i) => c.fillText(ch, 42 + step * (i + 0.5), 100 + (rnd2() - 0.5) * 5));
+    const texS = new THREE.CanvasTexture(cv);
+    texS.colorSpace = THREE.SRGBColorSpace; texS.anisotropy = 8;
+    const m = mesh(new THREE.PlaneGeometry(w, w * 192 / 1024),
+      new THREE.MeshStandardMaterial({ map: texS, roughness: 0.92 }), x, y, z);
+    m.rotation.y = ry; m.castShadow = false; m.receiveShadow = true;
+    st.add(m); return m;
+  }
 
   // ---------- ground: 176x176 yard + outer apron (no void beyond walls)
   const ground = flat(mesh(new THREE.PlaneGeometry(176, 176), M.ground, 0, 0, 0));
@@ -263,6 +298,19 @@ export function buildScene1() {
   building(36, -30, 14, 10, 5.5, -Math.PI / 2, M.brick, 'gable');      // N-E shed
   building(-30, 68, 16, 10, 5, Math.PI, M.brick, 'gable');             // S sheds
   building(30, 68, 16, 10, 5, Math.PI, M.brick, 'vault');
+  // 大字标语：主 hall 双横幅 + 周围建筑墙面刷字（朝向院内）
+  slogan('打倒暴君', -13.5, 9.85, -57.8, 17, 0, 'banner');
+  slogan('人民万岁', 13.5, 9.85, -57.8, 17, 0, 'banner');
+  slogan('革命无罪造反有理', -50, 6.6, -45.85, 20, 0, 'wall');
+  slogan('打倒一切牛鬼蛇神', 50, 6.6, -45.85, 20, 0, 'banner');
+  slogan('抓革命促生产', -54.85, 7.0, -4, 22, Math.PI / 2, 'wall');
+  slogan('为人民服务', 54.85, 6.6, 10, 18, -Math.PI / 2, 'banner');
+  slogan('自力更生艰苦奋斗', -47.85, 5.6, 40, 18, Math.PI / 2, 'wall');
+  slogan('星星之火可以燎原', 47.85, 5.6, 40, 18, -Math.PI / 2, 'wall');
+  slogan('打倒腊味将军', -28.85, 3.9, 24, 11, Math.PI / 2, 'banner');
+  slogan('人民万岁', 30.85, 3.9, -2, 11, -Math.PI / 2, 'wall');
+  slogan('革命到底', -28.85, 4.2, -30, 11, Math.PI / 2, 'wall');
+  slogan('打倒暴君', 30.85, 4.2, -30, 11, -Math.PI / 2, 'banner');
 
   // silos, water towers, free-standing chimneys
   function silo(x, z, r, h) {

@@ -64,7 +64,11 @@ function buildShotgun() {
   g.add(rbox(0.014, 0.055, 0.16, 0.006, dm, 0.052, 0.025, 0.05));        // ejection port
   g.add(rbox(0.07, 0.02, 0.14, 0.008, dm, 0, -0.082, -0.02));            // loading port
   rail(g, dm, 0.088, 0.16, 5);
-  g.add(sphere(0.014, MAT.brass, 0, 0.125, -0.80, 12, 10));              // bead sight
+  // iron sights (机瞄): rear ghost ring + front bead post, sight line y=0.132
+  g.add(rbox(0.009, 0.05, 0.012, 0.003, dm, -0.024, 0.112, 0.14));   // rear notch L
+  g.add(rbox(0.009, 0.05, 0.012, 0.003, dm, 0.024, 0.112, 0.14));    // rear notch R
+  g.add(rbox(0.008, 0.055, 0.010, 0.003, dm, 0, 0.102, -0.80));          // front post
+  g.add(sphere(0.011, MAT.brass, 0, 0.132, -0.80, 12, 10));              // front bead
 
   g.add(zcyl(0.034, 0.034, 0.62, dm, 0, 0.045, -0.52, 24));              // fat barrel
   g.add(zcyl(0.041, 0.041, 0.09, gm, 0, 0.045, -0.845, 24));             // muzzle ring

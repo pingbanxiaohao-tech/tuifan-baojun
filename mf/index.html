@@ -63,11 +63,11 @@ html,body{margin:0;height:100%;height:100dvh;overflow:hidden;touch-action:none;o
 .dmgnum{position:absolute;font-weight:900;color:#ffe9b0;text-shadow:0 2px 4px #000;transform:translate(-50%,-50%)}
 #hurtflash{position:fixed;inset:0;z-index:11;pointer-events:none;background:radial-gradient(ellipse,transparent 45%,rgba(200,30,15,.55));opacity:0}
 #scope{position:fixed;inset:0;z-index:13;pointer-events:none;display:none;
- background:radial-gradient(circle at 50% 50%,rgba(140,190,215,.06) 0 22vmin,rgba(90,140,175,.10) 25vmin,rgba(0,0,0,.97) 26vmin)}
+ background:radial-gradient(circle at 50% 50%,rgba(140,190,215,.05) 0 37vmin,rgba(90,140,175,.08) 39vmin,rgba(0,0,0,.97) 40.5vmin)}
 #scope:before,#scope:after{content:"";position:absolute;background:rgba(10,10,10,.9)}
-#scope:before{left:50%;top:calc(50% - 34vmin);width:2px;height:68vmin;transform:translateX(-50%)}
-#scope:after{top:50%;left:calc(50% - 34vmin);height:2px;width:68vmin;transform:translateY(-50%)}
-#scope .ring{position:absolute;left:50%;top:50%;width:68vmin;height:68vmin;transform:translate(-50%,-50%);
+#scope:before{left:50%;top:calc(50% - 40vmin);width:1.5px;height:80vmin;transform:translateX(-50%)}
+#scope:after{top:50%;left:calc(50% - 40vmin);height:1.5px;width:80vmin;transform:translateY(-50%)}
+#scope .ring{position:absolute;left:50%;top:50%;width:80vmin;height:80vmin;transform:translate(-50%,-50%);
  border:3px solid rgba(20,20,20,.95);border-radius:50%}
 #scope .dot{position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;
  background:#c22;transform:translate(-50%,-50%)}
@@ -192,7 +192,8 @@ var b=document.getElementById('bootbar');if(b)b.style.width=__bootP+'%';},450);<
     <div class="row"><button class="btn small cut" id="set-dmgnum">伤害数字：开</button>
       <button class="btn small cut" id="set-fps">帧率显示：关</button></div>
     <div class="row"><button class="btn small cut" id="set-lowhp">低血倾斜：开</button>
-      <button class="btn small cut" id="set-colorblind">色盲模式：关</button></div>
+      <button class="btn small cut" id="set-colorblind">色盲模式：关</button>
+      <button class="btn small cut" id="set-weather">天气系统：开</button></div>
     <div class="row"><span>语言 / Language</span>
       <div class="langseg" id="langseg-set"><button data-lang="zh">中文</button><button data-lang="en">English</button></div></div>
   </div>

@@ -1,7 +1,6 @@
 // Shared PBR materials. All textures are original procedural work
 // (tools/make_textures.py) shipped as separate files under assets/textures/.
 import * as THREE from 'three';
-import { TEX_DATA } from './textures-data.js';
 
 const loader = new THREE.TextureLoader();
 const cache = new Map();
@@ -9,7 +8,7 @@ const cache = new Map();
 export function tex(name, rx = 1, ry = 1, srgb = true) {
   const key = `${name}|${rx}|${ry}|${srgb}`;
   if (cache.has(key)) return cache.get(key);
-  const t = loader.load(TEX_DATA[name] || `./assets/textures/${name}.jpg`);
+  const t = loader.load(`./assets/textures/${name}.jpg`);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(rx, ry);
   t.anisotropy = 16; // capped by GPU; kills far shimmer
@@ -77,7 +76,7 @@ export const MAT = {
             transparent: true, opacity: 0.12, depthWrite: false,
             emissive: 0x2a7a9a, emissiveIntensity: 0.12, envMapIntensity: 1.6 }),
   redDot: new THREE.MeshStandardMaterial({ color: 0xff2010, emissive: 0xff1806,
-            emissiveIntensity: 4.5, roughness: 0.3 }),
+            emissiveIntensity: 2.0, roughness: 0.3 }),
   weakCore: new THREE.MeshStandardMaterial({ color: 0xffb03a, emissive: 0xff7a12,
             emissiveIntensity: 3.2, roughness: 0.3 }),
   lampBulb: new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xffb45e, emissiveIntensity: 4.2 }),
