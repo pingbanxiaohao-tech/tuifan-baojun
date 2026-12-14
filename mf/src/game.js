@@ -100,11 +100,36 @@ const INIT_RESERVE = [180,120,80,160,80], RESERVE_MAX = [180,180,120,240,120],
 const DIFF = { hp:[.7,1,1.3], sp:[.8,1,1.2], dm:[.7,1,1.3] };
 const BOSS_HP = 7680, BOSS_SCALE = 2.05; // Boss 模型高5.82(拉高收窄) x2.05 ≈ 11.9m
 let save = { ammo: WEAPONS.map(w=>w.mag), reserve:[...INIT_RESERVE], armor:100, score:0, bossKills:0, runT:0 };
-try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
-  if (s && Array.isArray(s.ammo) && s.ammo.length === 5) save = { ...save, ...s }; } catch {}
-function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify({
-  ammo:[...G.mag], reserve:[...G.reserve], frag:2, smoke:1, armor:Math.round(G.armor),
-  score:G.gold, bossKills:G.bossKills, unlockedStage:Math.max(save.unlockedStage||1, G.stage), upg:save.upg||null, ach:save.ach||[], cycle:save.cycle||0, runT:Math.round(G.runT), mag:WEAPONS.map(w=>w.mag) })); } catch {} }
+let saveRecovered = false;
+const saveChecksum = s => { let h = 5381; for (let i = 0; i < s.length; i++)
+  h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36); };
+function validSave(s) { return s && Array.isArray(s.ammo) && s.ammo.length === 5
+  && Array.isArray(s.reserve) && s.reserve.length === 5
+  && s.ammo.every(v => Number.isFinite(v)) && s.reserve.every(v => Number.isFinite(v))
+  && Number.isFinite(s.score ?? 0); }
+function parseSave(raw) { try { const s = JSON.parse(raw || 'null');
+    if (!validSave(s)) return null;
+    if (s._sum) { const { _sum, ...rest } = s;
+      if (saveChecksum(JSON.stringify(rest)) !== _sum) return null; }
+    return s; } catch { return null; } }
+function loadSaveData() { // 存档损坏保护：主存档校验失败自动从备份恢复
+  let s = parseSave(localStorage.getItem(SAVE_KEY));
+  if (!s) { s = parseSave(localStorage.getItem(SAVE_KEY + '_bak'));
+    if (s) { saveRecovered = true;
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch {} } }
+  if (s) save = { ...save, ...s };
+  return !!s; }
+loadSaveData();
+function persist() { try {
+  const data = { ammo:[...G.mag], reserve:[...G.reserve], frag:2, smoke:1,
+    armor:Math.round(G.armor), score:G.gold, bossKills:G.bossKills,
+    unlockedStage:Math.max(save.unlockedStage||1, G.stage), upg:save.upg||null,
+    ach:save.ach||[], cycle:save.cycle||0, runT:Math.round(G.runT),
+    mag:WEAPONS.map(w=>w.mag), stage:G.stage, diff:G.diff, weapon:G.weapon };
+  const prev = localStorage.getItem(SAVE_KEY);
+  if (prev && parseSave(prev)) localStorage.setItem(SAVE_KEY + '_bak', prev); // 备份上一份好存档
+  data._sum = saveChecksum(JSON.stringify(data));
+  localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch {} }
 function updateBest() { $('best-label').textContent = `${t('best')} ${save.score|0}`; }
 
 // ---------------- renderer / scene ----------------
@@ -112,6 +137,7 @@ const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.09;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false; // 阴影按画质隔帧更新，减少实时阴影开销
 $('app').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xc99a78, 52, 185);
@@ -143,12 +169,23 @@ function makeComposer(samples) {
   composer.addPass(new OutputPass());
   composerSamples = samples;
 }
-const QUALITY = { high:{dpr:1.85,shadow:2048,bloom:true,samples:4},
-                  medium:{dpr:1.4,shadow:1024,bloom:true,samples:2},
-                  low:{dpr:1.0,shadow:512,bloom:false,samples:0} };
+const QUALITY = { high:{dpr:1.85,shadow:2048,bloom:true,samples:4,particles:1,shadowEvery:1},
+                  medium:{dpr:1.4,shadow:1024,bloom:true,samples:2,particles:0.65,shadowEvery:2},
+                  low:{dpr:1.0,shadow:512,bloom:false,samples:0,particles:0.4,shadowEvery:3} };
+const QTIERS = ['low', 'medium', 'high'];
+let qualityCeil = null, autoLowStreak = 0, autoHighStreak = 0;
+function autoQualityStep(fpsNow) { // 自适应：帧率低自动降分辨率/粒子/阴影，恢复后升回用户上限
+  if (typeof SET !== 'undefined' && SET.autoQ === false) return quality;
+  const idx = QTIERS.indexOf(quality), ceil = QTIERS.indexOf(qualityCeil || quality);
+  if (fpsNow < 42 && idx > 0) { autoHighStreak = 0;
+    if (++autoLowStreak >= 2) { autoLowStreak = 0; applyQuality(QTIERS[idx-1], true); } }
+  else if (fpsNow > 57 && idx < ceil) { autoLowStreak = 0;
+    if (++autoHighStreak >= 4) { autoHighStreak = 0; applyQuality(QTIERS[idx+1], true); } }
+  else { autoLowStreak = 0; autoHighStreak = 0; }
+  return quality; }
 let quality = params.get('q') || localStorage.getItem('tyrant_mf_quality') || 'high';
 if (!QUALITY[quality]) quality = 'high';
-function applyQuality(q) { quality = q; localStorage.setItem('tyrant_mf_quality', q);
+function applyQuality(q, auto=false) { quality = q; if (!auto) { qualityCeil = q; localStorage.setItem('tyrant_mf_quality', q); }
   const cfg = QUALITY[q], dpr = Math.min(devicePixelRatio || 1, cfg.dpr);
   if (cfg.samples !== composerSamples) makeComposer(cfg.samples);
   renderer.setPixelRatio(dpr); composer.setPixelRatio(dpr);
@@ -265,8 +302,10 @@ function updateWeather(dt) {
 // 每把枪按现实听感分层：瞬态爆裂(crack) + 枪身轰鸣(body) + 低频冲击(sub)
 // + 机械动作(click) + 环境回声(echo)。Boss 脚步=低频震地+地面摩擦+碎石；
 // 技能释放无声，只有落地冲击(boom+碎石+余震)。
-let AC = null, volume = 0.8, masterBus = null, echoSend = null, noiseBuf = null;
+let AC = null, volume = 0.8, masterBus = null, echoSend = null, echoWet = null, noiseBuf = null;
 const audioLog = []; // probe: {kind, t}
+const _logPush = audioLog.push.bind(audioLog);
+audioLog.push = (...a) => { const r = _logPush(...a); if (audioLog.length > 400) audioLog.splice(0, audioLog.length - 400); return r; };
 function ensureAudio() {
   if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch {} }
   if (AC && AC.state === 'suspended') AC.resume().catch(()=>{});
@@ -285,7 +324,7 @@ function ensureAudio() {
     const damp = AC.createBiquadFilter(); damp.type = 'lowpass'; damp.frequency.value = 1600;
     echoSend = AC.createGain(); echoSend.gain.value = 1;
     echoSend.connect(delay); delay.connect(damp).connect(fb).connect(delay);
-    const wet = AC.createGain(); wet.gain.value = 0.5;
+    const wet = AC.createGain(); wet.gain.value = 0.5; echoWet = wet;
     delay.connect(wet).connect(masterBus);
     const n = AC.sampleRate * 2; noiseBuf = AC.createBuffer(1, n, AC.sampleRate);
     const d = noiseBuf.getChannelData(0); let last = 0;
@@ -353,8 +392,14 @@ function noiseBurst(dur, freq, vol, kind) {
   noiseLayer({ dur, type:'lowpass', freq, freqEnd:Math.max(freq * 0.4, 60), vol });
 }
 // ---- 五把枪各自的现实特色 ----
+function isIndoor() { // 靠近大建筑/屠宰场内侧=室内混响，空旷院子=室外开阔
+  if (G.pos.z < -50 && Math.abs(G.pos.x) < 30) return true;
+  return !!(stage?.colliders?.some(c => Math.max(c.hw||0, c.hd||0) > 6
+    && Math.abs(G.pos.x - c.x) < (c.hw||0) + 7 && Math.abs(G.pos.z - c.z) < (c.hd||0) + 7)); }
 function gunSound(w) {
-  audioLog.push({ kind:'gun-' + w, t: performance.now() });
+  const indoor = isIndoor();
+  audioLog.push({ kind:'gun-' + w + (indoor ? '-indoor' : '-outdoor'), t: performance.now() });
+  if (echoWet && AC) echoWet.gain.setTargetAtTime(indoor ? 1.15 : 0.32, AC.currentTime, 0.05);
   ensureAudio(); if (!AC || volume <= 0) return;
   if (w === 0) { // 步枪：清脆连发——高频爆裂+中频枪身+短促低频+枪机咔哒
     noiseLayer({ dur:.055, type:'highpass', freq:2200, vol:.42, echo:.12 });
@@ -652,6 +697,7 @@ async function buildStage() {
 // ---------------- combat helpers ----------------
 function dmgNum(worldPos, text, color='#ffe9b0', size=17) { if (typeof SET !== 'undefined' && !SET.dmgnum) return;
   const v = worldPos.clone().project(camera); if (v.z > 1) return;
+  if ($('dmgnums').childElementCount > 40) return;
   const el = document.createElement('div'); el.className = 'dmgnum'; el.textContent = text;
   el.style.left = (v.x*.5+.5)*innerWidth + 'px'; el.style.top = (-v.y*.5+.5)*innerHeight + 'px';
   el.style.color = color; el.style.fontSize = size + 'px'; $('dmgnums').appendChild(el);
@@ -683,7 +729,7 @@ function explosionFx(pos, scale = 1) {
   flashLight.position.copy(pos).y += 1.2; flashLight.intensity = 170 * scale;
   burst(pos, 0x554a42, Math.round(26 * scale), 5); // smoke/debris
 }
-function burst(pos, color, n=16, speed=7) {
+function burst(pos, color, n=16, speed=7) { n = Math.max(2, Math.round(n * (QUALITY[quality]?.particles ?? 1)));
   const geo = new THREE.BufferGeometry(), pts = new Float32Array(n*3), vel = [];
   for (let i=0;i<n;i++){ pts.set([pos.x,pos.y,pos.z], i*3);
     vel.push(new THREE.Vector3((Math.random()-.5)*2, Math.random()*1.4, (Math.random()-.5)*2)
@@ -1266,8 +1312,10 @@ addEventListener('fullscreenchange', () => setTimeout(resize, 60));
 addEventListener('orientationchange', () => setTimeout(resize, 120));
 
 // ---------------- menus ----------------
-function pauseGame() { if (G.state !== 'fight') return; G.state = 'pause'; show('pause'); }
-function resumeGame() { if (G.state !== 'pause') return; G.state = 'fight'; show(null); }
+function pauseGame() { if (G.state !== 'fight') return; G.state = 'pause'; show('pause'); persist();
+  if (AC && AC.state === 'running') AC.suspend().catch(()=>{}); } // 暂停挂起音效+自动存档
+function resumeGame() { if (G.state !== 'pause') return; G.state = 'fight'; show(null);
+  ensureAudio(); if (AC && AC.state === 'suspended') AC.resume().catch(()=>{}); } // 恢复音效上下文
 $('btn-start').addEventListener('click', () => { show('diff');
   $('btn-continue').classList.toggle('hidden', !(save.bossKills > 0)); });
 $('btn-coop').addEventListener('click', () => { $('menu-note').textContent = t('coopNote'); });
@@ -1420,7 +1468,7 @@ function frame() {
     p.vel.forEach((v, k) => { v.y -= 9*dt; arr[k*3]+=v.x*dt; arr[k*3+1]+=v.y*dt; arr[k*3+2]+=v.z*dt; });
     p.mesh.geometry.attributes.position.needsUpdate = true;
     p.mesh.material.opacity = clamp(p.life/0.8, 0, 1);
-    if (p.life <= 0) { scene.remove(p.mesh); particles.splice(i,1); } }
+    if (p.life <= 0) { scene.remove(p.mesh); p.mesh.geometry.dispose(); p.mesh.material.dispose(); particles.splice(i,1); } }
   // fx: fireballs / shockwaves / pillars expand + fade; flash lights decay
   for (let i=fx.length-1;i>=0;i--) { const f = fx[i]; f.life -= dt;
     const k = 1 - Math.max(f.life, 0) / f.max;
@@ -1503,20 +1551,22 @@ function frame() {
     if (sm.position.y > 36) sm.position.y = 17; });
   // sun shadow follows player
   sun.position.set(G.pos.x-40, 55, G.pos.z+25); sun.target.position.copy(G.pos);
+  renderer.shadowMap.needsUpdate = (frames % (QUALITY[quality].shadowEvery || 1)) === 0;
   renderer.info.autoReset = false; renderer.info.reset();
   if (QUALITY[quality].bloom) composer.render(); else renderer.render(scene, camera);
   frames++; const now = performance.now();
   if (now - fpsT > 500) { fps = Math.round(frames*1000/(now-fpsT)); frames = 0; fpsT = now;
     const info = renderer.info.render;
     $('stats').textContent = `${quality} · ${fps} FPS\ncalls ${info.calls}\ntris ${(info.triangles/1000).toFixed(0)}k`;
-    window.__stats = { quality, fps, calls:info.calls, triangles:info.triangles }; }
+    window.__stats = { quality, fps, calls:info.calls, triangles:info.triangles };
+    if (G.state === 'fight') autoQualityStep(fps); }
   if (SHOT && ++shotFrames === 14) window.__ready = true;
 }
 
 // ---------------- settings (六页) / shop / codex ----------------
 let SET = { sens:1, fov:72, vol:0.8, gyro:false, gyroSens:1, invX:false, invY:false,
   aimAssist:1, crosshair:0, music:true, sfx:true, vibrate:true, dmgnum:true,
-  fps:false, lowhp:true, colorblind:false, weather:true };
+  fps:false, lowhp:true, colorblind:false, weather:true, autoQ:true };
 try { SET = { ...SET, ...JSON.parse(localStorage.getItem('tyrant_mf_settings') || '{}') }; } catch {}
 sens = SET.sens; volume = SET.vol;
 function saveSet() { localStorage.setItem('tyrant_mf_settings', JSON.stringify(SET)); }
@@ -1541,6 +1591,7 @@ function applySettings() {
   $('set-lowhp').textContent = (lang==='zh'?'低血倾斜：':'Low-HP Tilt: ') + onoff(SET.lowhp);
   $('set-colorblind').textContent = (lang==='zh'?'色盲模式：':'Colorblind: ') + onoff(SET.colorblind);
   const wEl = $('set-weather'); if (wEl) wEl.textContent = (lang==='zh'?'天气系统：':'Weather: ') + onoff(SET.weather !== false);
+  const aqEl = $('set-autoq'); if (aqEl) aqEl.textContent = (lang==='zh'?'自适应画质：':'Auto Quality: ') + onoff(SET.autoQ !== false);
   document.querySelectorAll('[data-setpage]').forEach(b => {
     const names = lang === 'zh' ? ['操作','陀螺仪','键位布局','画面','声音','系统存档']
                                 : ['Controls','Gyro','Keys/Layout','Graphics','Audio','System/Save'];
@@ -1562,7 +1613,7 @@ toggleSet('set-gyro','gyro', async () => { if (SET.gyro &&
 toggleSet('set-gyro-invx','invX'); toggleSet('set-gyro-invy','invY');
 toggleSet('set-music','music'); toggleSet('set-sfx','sfx');
 toggleSet('set-vibrate','vibrate'); toggleSet('set-dmgnum','dmgnum');
-toggleSet('set-fps','fps'); toggleSet('set-weather','weather'); toggleSet('set-lowhp','lowhp'); toggleSet('set-colorblind','colorblind');
+toggleSet('set-fps','fps'); toggleSet('set-weather','weather'); toggleSet('set-autoq','autoQ'); toggleSet('set-lowhp','lowhp'); toggleSet('set-colorblind','colorblind');
 $('set-aimassist').addEventListener('click', () => { SET.aimAssist = (SET.aimAssist+1)%3; applySettings(); });
 $('set-crosshair').addEventListener('click', () => { SET.crosshair = 1-SET.crosshair; applySettings(); });
 $('fov').addEventListener('input', e => { SET.fov = +e.target.value; $('fov-val').textContent = SET.fov; saveSet(); });
@@ -1577,7 +1628,10 @@ function gyroDelta(cur, prev, dtMs) { const d = gyroWrap((cur - prev) * Math.PI 
   const max = Math.max(0.05, Math.min(0.35, dtMs / 1000 * 4.2));
   return Math.max(-max, Math.min(max, d)); }
 function gyroReset() { gyroPrevAlpha = null; gyroPrevGamma = null; gyroLastT = 0; }
-addEventListener('visibilitychange', () => { if (document.hidden) gyroReset(); });
+addEventListener('visibilitychange', () => { if (document.hidden) { gyroReset(); persist();
+  if (G.state === 'fight') pauseGame(); } }); // 切后台自动暂停+存档
+addEventListener('pagehide', () => persist()); // 退出保存当前状态
+setInterval(() => { if (G.state === 'fight') persist(); }, 20000); // 自动保存进度
 addEventListener('orientationchange', gyroReset);
 addEventListener('deviceorientation', e => { if (!SET.gyro || e.alpha === null) return;
   const now = performance.now();
@@ -1667,9 +1721,18 @@ $('btn-save-export').addEventListener('click', () => {
 $('btn-save-import').addEventListener('click', () => $('save-file').click());
 $('save-file').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return;
   try { const data = JSON.parse(await f.text());
+    if (!validSave(data)) throw new Error('invalid save');
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
     $('save-note').textContent = lang==='zh' ? '存档导入成功，刷新生效' : 'Save imported, reload to apply';
   } catch { $('save-note').textContent = lang==='zh' ? '导入失败' : 'Import failed'; } });
+$('btn-save-manual')?.addEventListener('click', () => { persist();
+  $('save-note').textContent = lang==='zh' ? '已手动存档（关卡/金币/武器/强化）' : 'Saved (stage/gold/weapons/upgrades)'; });
+$('btn-save-load')?.addEventListener('click', () => { const ok = loadSaveData();
+  if (ok) { G.mag = [...save.ammo]; G.reserve = [...save.reserve]; G.gold = save.score|0;
+    G.bossKills = save.bossKills|0; G.armor = save.armor ?? 100; updateHUD(); updateBest(); }
+  $('save-note').textContent = ok
+    ? (lang==='zh' ? (saveRecovered ? '主存档损坏，已从备份恢复' : '已读取存档') : 'Save loaded')
+    : (lang==='zh' ? '无可用存档' : 'No save found'); });
 // keybind UI: click action then press key
 const KB_LABELS = { forward:'前进',back:'后退',left:'左移',right:'右移',reload:'换弹',
   aim:'瞄准',roll:'翻滚',jump:'跳',third:'第三人称' };
@@ -1738,7 +1801,7 @@ window.__game = { G, get bossState(){return bossState}, get stage(){return stage
   gunSound, bossStepSound, skillImpactSound, bossSkill, switchWeapon, toggleAds, minionScreech, muzzleFlash, get weaponModels(){return weaponModels}, ensureAudio, get audioState(){return AC?.state},
   get holeTotal(){return holeTotal}, get holeCount(){return bulletHoles.count},
   get projectiles(){return projectiles}, get zones(){return zones}, get SET(){return SET},
-  get player(){return player}, setThird(v){thirdPerson=v}, weather, setWeather, updateWeather, strikeLightning };
+  get player(){return player}, setThird(v){thirdPerson=v}, weather, setWeather, updateWeather, strikeLightning, applyQuality, autoQualityStep, pauseGame, resumeGame, persist, loadSaveData, parseSave, get quality(){return quality}, get saveRecovered(){return saveRecovered}, wallHitSound, isIndoor };
 if (SHOT === 'loading') { show('loading'); setLoad(0.63, t('building')); }
 else if (['fight','boss','fx','ads','hands','feet','third','lookdown'].includes(SHOT)) {
   buildStage().then(() => {
