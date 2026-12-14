@@ -156,6 +156,12 @@ sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; scene.add(sun, sun.targ
 const rim = new THREE.DirectionalLight(0x9fc4e8, 0.85); rim.position.set(30, 20, -45); scene.add(rim);
 scene.add(new THREE.HemisphereLight(0xcfe4f5, 0x8a7a62, 0.72)); // 白天天光补亮阴影面
 const camera = new THREE.PerspectiveCamera(72, 1, 0.05, 600);
+// 圆形柔边粒子贴图：所有 Points 都用它，杜绝方形小方块粒子
+const softDotTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d'); const g = x.createRadialGradient(32,32,0,32,32,32);
+  g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(0.4,'rgba(255,255,255,0.7)');
+  g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0,0,64,64);
+  const t = new THREE.CanvasTexture(c); t.generateMipmaps = false; return t; })();
 // MSAA: renderer antialias only covers the default framebuffer; the bloom
 // composer needs a multisampled render target or edges alias badly (锯齿).
 let composer = null, composerSamples = -1;
@@ -215,9 +221,10 @@ function strikeLightning() {
   const delay = 0.4 + Math.random() * 1.3; // 雷声延迟到达
   setTimeout(() => { audioLog.push({ kind:'thunder', t: performance.now() });
     ensureAudio();
-    noiseLayer({ dur:.18, type:'highpass', freq:1600, vol:.5 * volume, echo:.4 }); // 炸雷脆响
-    noiseLayer({ dur:2.2, type:'lowpass', freq:320, freqEnd:45, vol:.85 * volume, echo:.6 }); // 滚雷
-    toneLayer(72, 30, 1.8, 'sine', .5 * volume, 0, .4);
+    const amb = (typeof SET === 'undefined' ? 0.35 : (SET.ambVol ?? 0.35));
+    noiseLayer({ dur:.18, type:'highpass', freq:1600, vol:.5 * volume * amb, echo:.4 }); // 炸雷脆响（环境声量）
+    noiseLayer({ dur:2.2, type:'lowpass', freq:520, freqEnd:90, vol:.85 * volume * amb, echo:.6 }); // 滚雷
+    toneLayer(72, 30, 1.8, 'sine', .5 * volume * amb, 0, .4);
   }, delay * 1000);
 }
 function makeWeatherPoints(n, color, size, opacity) {
@@ -226,8 +233,8 @@ function makeWeatherPoints(n, color, size, opacity) {
   for (let i = 0; i < n; i++) { pos[i*3] = (Math.random()-.5) * 90;
     pos[i*3+1] = Math.random() * 32; pos[i*3+2] = (Math.random()-.5) * 90; }
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const mat = new THREE.PointsMaterial({ color, size, transparent: true, opacity: 0,
-    depthWrite: false, sizeAttenuation: true });
+  const mat = new THREE.PointsMaterial({ color, size, map: softDotTex, transparent: true, opacity: 0,
+    depthWrite: false, sizeAttenuation: true, alphaTest: 0.01 });
   const pts = new THREE.Points(geo, mat); pts.frustumCulled = false;
   pts.userData.baseOpacity = opacity; scene.add(pts); return pts;
 }
@@ -291,8 +298,9 @@ function updateWeather(dt) {
   wetSheen.position.x = cx; wetSheen.position.z = cz;
   drift(dustPts, -0.7, 7.5, 2.4, ty === 'dust' || ty === 'overcast');
   if (weatherAudio && AC) {
-    const rainT = (on && (ty === 'drizzle' || ty === 'storm')) ? (ty === 'storm' ? 0.30 : 0.16) * k * volume : 0;
-    const windT = on ? (ty === 'storm' ? 0.24 : ty === 'dust' ? 0.20 : ty === 'overcast' ? 0.07 : 0.04) * k * volume : 0;
+    const amb = (typeof SET === 'undefined' ? 0.35 : (SET.ambVol ?? 0.35));
+    const rainT = (on && (ty === 'drizzle' || ty === 'storm')) ? (ty === 'storm' ? 0.20 : 0.10) * k * volume * amb : 0; // 雨声调小
+    const windT = on ? (ty === 'storm' ? 0.16 : ty === 'dust' ? 0.13 : ty === 'overcast' ? 0.05 : 0.03) * k * volume * amb : 0;
     weatherAudio.rainGain.gain.setTargetAtTime(rainT, AC.currentTime, 0.8);
     weatherAudio.windGain.gain.setTargetAtTime(windT, AC.currentTime, 0.8);
   }
@@ -317,11 +325,15 @@ function ensureAudio() {
     comp.threshold.value = -14; comp.knee.value = 18; comp.ratio.value = 8;
     comp.attack.value = 0.002; comp.release.value = 0.18;
     masterBus = AC.createGain(); masterBus.gain.value = 1.15;
-    masterBus.connect(comp).connect(AC.destination);
+    const presence = AC.createBiquadFilter(); presence.type = 'highshelf'; // 调亮音色去闷
+    presence.frequency.value = 3200; presence.gain.value = 7;
+    const bite = AC.createBiquadFilter(); bite.type = 'peaking';
+    bite.frequency.value = 2400; bite.Q.value = 0.8; bite.gain.value = 3.5;
+    masterBus.connect(bite).connect(presence).connect(comp).connect(AC.destination);
     // 简易山谷/厂房回声：延迟反馈 + 低通衰减
     const delay = AC.createDelay(1); delay.delayTime.value = 0.13;
     const fb = AC.createGain(); fb.gain.value = 0.34;
-    const damp = AC.createBiquadFilter(); damp.type = 'lowpass'; damp.frequency.value = 1600;
+    const damp = AC.createBiquadFilter(); damp.type = 'lowpass'; damp.frequency.value = 3400; // 回声不闷
     echoSend = AC.createGain(); echoSend.gain.value = 1;
     echoSend.connect(delay); delay.connect(damp).connect(fb).connect(delay);
     const wet = AC.createGain(); wet.gain.value = 0.5; echoWet = wet;
@@ -329,7 +341,7 @@ function ensureAudio() {
     const n = AC.sampleRate * 2; noiseBuf = AC.createBuffer(1, n, AC.sampleRate);
     const d = noiseBuf.getChannelData(0); let last = 0;
     for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1;
-      last = last * 0.72 + w * 0.28; d[i] = w * 0.72 + last * 0.55; } // 粉噪倾向，更像真实爆响
+      last = last * 0.55 + w * 0.45; d[i] = w * 0.92 + last * 0.35; } // 更白的噪声，高频瞬态清脆不闷
     // 天气环境音：雨声(高通噪声)+风声(低通噪声+LFO)，增益随天气
     const mkLoop = (type, freq, q) => { const s = AC.createBufferSource();
       s.buffer = noiseBuf; s.loop = true;
@@ -402,21 +414,22 @@ function gunSound(w) {
   if (echoWet && AC) echoWet.gain.setTargetAtTime(indoor ? 1.15 : 0.32, AC.currentTime, 0.05);
   ensureAudio(); if (!AC || volume <= 0) return;
   if (w === 0) { // 步枪：清脆连发——高频爆裂+中频枪身+短促低频+枪机咔哒
-    noiseLayer({ dur:.055, type:'highpass', freq:2200, vol:.42, echo:.12 });
+    noiseLayer({ dur:.05, type:'highpass', freq:2600, vol:.62, echo:.12 }); // 清脆爆响瞬态
+    noiseLayer({ dur:.09, type:'bandpass', freq:2900, freqEnd:1400, q:.7, vol:.4, echo:.15 });
     noiseLayer({ dur:.13, type:'bandpass', freq:1100, freqEnd:500, q:.8, vol:.5, echo:.18 });
     toneLayer(165, 58, .09, 'sine', .34);
     noiseLayer({ dur:.03, type:'highpass', freq:3600, vol:.12, delay:.045 }); // 枪机
   } else if (w === 1) { // 霰弹：轰鸣——宽频大爆响+长低频滚鸣+泵动上膛
-    noiseLayer({ dur:.09, type:'highpass', freq:1400, vol:.5, echo:.25 });
-    noiseLayer({ dur:.5, type:'lowpass', freq:950, freqEnd:140, vol:.85, echo:.4 });
+    noiseLayer({ dur:.08, type:'highpass', freq:1800, vol:.7, echo:.25 });
+    noiseLayer({ dur:.45, type:'lowpass', freq:2100, freqEnd:320, vol:.85, echo:.4 });
     toneLayer(105, 34, .42, 'sine', .6, 0, .25);
     noiseLayer({ dur:.05, type:'bandpass', freq:1800, q:2, vol:.16, delay:.34 }); // 泵动后拉
     noiseLayer({ dur:.05, type:'bandpass', freq:2400, q:2, vol:.18, delay:.52 }); // 泵动前推
   } else if (w === 2) { // 狙击：低沉爆响+长回声——大口径闷雷+山谷回响+拉栓
-    noiseLayer({ dur:.07, type:'highpass', freq:1800, vol:.55, echo:.35 });
-    noiseLayer({ dur:.85, type:'lowpass', freq:720, freqEnd:70, vol:.95, echo:.65 });
+    noiseLayer({ dur:.06, type:'highpass', freq:2400, vol:.75, echo:.35 }); // 大口径脆裂
+    noiseLayer({ dur:.8, type:'lowpass', freq:1700, freqEnd:180, vol:.95, echo:.65 });
     toneLayer(88, 26, .7, 'sine', .7, 0, .4);
-    noiseLayer({ dur:.5, type:'lowpass', freq:420, freqEnd:90, vol:.3, delay:.22, echo:.5 }); // 回声滚鸣
+    noiseLayer({ dur:.5, type:'lowpass', freq:950, freqEnd:220, vol:.3, delay:.22, echo:.5 }); // 回声滚鸣
     noiseLayer({ dur:.04, type:'highpass', freq:3200, vol:.14, delay:.55 }); // 拉栓
     noiseLayer({ dur:.04, type:'bandpass', freq:2000, q:2.5, vol:.16, delay:.78 }); // 推栓上膛
   } else if (w === 3) { // 激光：电流——高频啸叫下滑+电弧噼啪+能量嗡鸣
@@ -437,8 +450,8 @@ function gunSound(w) {
 function boomSound(vol = 1) {
   audioLog.push({ kind:'boom', t: performance.now() });
   ensureAudio();
-  noiseLayer({ dur:.1, type:'highpass', freq:900, vol:.45 * vol, echo:.3 });
-  noiseLayer({ dur:.9, type:'lowpass', freq:620, freqEnd:55, vol:.9 * vol, echo:.55 });
+  noiseLayer({ dur:.09, type:'highpass', freq:1600, vol:.6 * vol, echo:.3 });
+  noiseLayer({ dur:.85, type:'lowpass', freq:1500, freqEnd:160, vol:.9 * vol, echo:.55 });
   toneLayer(82, 24, .8, 'sine', .65 * vol, 0, .35);
   for (let i = 0; i < 4; i++)
     noiseLayer({ dur:.06, type:'bandpass', freq:1600 + Math.random() * 2200, q:2,
@@ -450,13 +463,14 @@ function skillImpactSound(x, z, scale = 1, kind = 'slam') {
   ensureAudio();
   const dist = Math.hypot(G.pos.x - x, G.pos.z - z);
   const vol = clamp(1.15 - dist / 65, 0.12, 1) * scale;
-  noiseLayer({ dur:.65, type:'lowpass', freq:480, freqEnd:60, vol:.85 * vol, echo:.45 });
+  noiseLayer({ dur:.07, type:'highpass', freq:2200, vol:.55 * vol, echo:.3 }); // 落地脆裂瞬态
+  noiseLayer({ dur:.6, type:'lowpass', freq:1250, freqEnd:170, vol:.85 * vol, echo:.45 });
   toneLayer(64, 26, .6, 'sine', .62 * vol, 0, .3);
-  noiseLayer({ dur:.18, type:'bandpass', freq:900, freqEnd:300, q:.9, vol:.3 * vol }); // 地面开裂
+  noiseLayer({ dur:.18, type:'bandpass', freq:1700, freqEnd:600, q:.9, vol:.38 * vol }); // 地面开裂
   for (let i = 0; i < 5; i++)
     noiseLayer({ dur:.05, type:'bandpass', freq:1200 + Math.random() * 2400, q:2.2,
       vol:.09 * vol, delay:.1 + Math.random() * .5, pan:Math.random() * 1.4 - .7 }); // 碎石
-  noiseLayer({ dur:.7, type:'lowpass', freq:150, freqEnd:50, vol:.28 * vol, delay:.08 }); // 余震
+  noiseLayer({ dur:.7, type:'lowpass', freq:420, freqEnd:120, vol:.28 * vol, delay:.08 }); // 余震
   // 每招落地专属声（释放无声，砸到才响）：砸地/腊肠油爆/环裂/召唤落地
   if (kind === 'sausage') { // 油脂爆燃：滋滋油爆+火球呼啸
     noiseLayer({ dur:.55, type:'bandpass', freq:2600, freqEnd:900, q:.7, vol:.5 * vol, echo:.3 });
@@ -469,11 +483,11 @@ function skillImpactSound(x, z, scale = 1, kind = 'slam') {
       pan:Math.sin(i * 1.05) * .8 });
     toneLayer(180, 60, .5, 'triangle', .3 * vol);
   } else if (kind === 'summon') { // 小弟砸落：肉体闷响+嘶叫
-    noiseLayer({ dur:.35, type:'lowpass', freq:380, freqEnd:110, vol:.6 * vol });
+    noiseLayer({ dur:.32, type:'lowpass', freq:900, freqEnd:260, vol:.6 * vol });
     minionScreech('summon', dist);
   } else { // slam 砸地：巨响+金属震鸣
     toneLayer(420, 140, .55, 'triangle', .22 * vol, 0, .35);
-    noiseLayer({ dur:.3, type:'bandpass', freq:300, freqEnd:120, q:.8, vol:.55 * vol });
+    noiseLayer({ dur:.28, type:'bandpass', freq:750, freqEnd:300, q:.8, vol:.55 * vol });
   }
 }
 // 小兵专属嘶吼：尖细嘶叫（高频滑音+气声），手机喇叭可听
@@ -631,22 +645,42 @@ async function buildStage() {
     fpBody = buildFirstPersonBody(); scene.add(fpBody.group); }
   scene.add(camera);
   if (!window.__skyDone) { window.__skyDone = true;
-    const cloudMat = new THREE.MeshBasicMaterial({ color:0xffffff, transparent:true, opacity:0.5, fog:false });
-    for (let i=0;i<14;i++) { const c = new THREE.Mesh(new THREE.SphereGeometry(9+Math.random()*13,12,8), cloudMat);
-      c.scale.y = 0.32; const a = i/14*Math.PI*2;
-      c.position.set(Math.cos(a)*190, 62+Math.random()*26, Math.sin(a)*190); scene.add(c); }
-    const sunGlow = new THREE.Mesh(new THREE.CircleGeometry(26,32),
-      new THREE.MeshBasicMaterial({ color:0xfff3d0, transparent:true, opacity:0.32, fog:false }));
-    sunGlow.position.set(-150, 105, -190); sunGlow.lookAt(0,10,0); scene.add(sunGlow);
+    // 云层：柔边精灵簇（多团叠加、大小/透明度/高度分层），不要白色椭圆片
+    const cloudTex = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+      const x = c.getContext('2d');
+      for (let i = 0; i < 26; i++) { const cx = 30 + Math.random() * 196, cy = 44 + Math.random() * 42,
+          r = 16 + Math.random() * 30, g = x.createRadialGradient(cx, cy, 0, cx, cy, r);
+        g.addColorStop(0, 'rgba(255,255,255,0.55)'); g.addColorStop(0.6, 'rgba(248,250,252,0.28)');
+        g.addColorStop(1, 'rgba(248,250,252,0)'); x.fillStyle = g;
+        x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+    for (let i = 0; i < 22; i++) { const layer = i % 3; // 三层：近大远小、高低错落
+      const m = new THREE.SpriteMaterial({ map: cloudTex, transparent: true, fog: false,
+        opacity: [0.85, 0.65, 0.45][layer], depthWrite: false,
+        color: [0xffffff, 0xf2f6fa, 0xe4edf4][layer] });
+      const sp = new THREE.Sprite(m); const a = Math.random() * Math.PI * 2;
+      const dist = [150, 195, 240][layer] + Math.random() * 25;
+      sp.position.set(Math.cos(a) * dist, [52, 72, 95][layer] + Math.random() * 16, Math.sin(a) * dist);
+      const w = [95, 130, 170][layer] * (0.75 + Math.random() * 0.6);
+      sp.scale.set(w, w * 0.34, 1); scene.add(sp); }
+    // 太阳：亮核 + 柔和光晕精灵
+    const sunHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDotTex, color: 0xfff0c0,
+      transparent: true, opacity: 0.55, fog: false, depthWrite: false,
+      blending: THREE.AdditiveBlending }));
+    sunHalo.position.set(-150, 108, -195); sunHalo.scale.set(120, 120, 1); scene.add(sunHalo);
+    const sunCore = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDotTex, color: 0xfffbe8,
+      transparent: true, opacity: 0.95, fog: false, depthWrite: false,
+      blending: THREE.AdditiveBlending }));
+    sunCore.position.copy(sunHalo.position); sunCore.scale.set(34, 34, 1); scene.add(sunCore);
     window.__birds = [];
     const birdMat = new THREE.MeshBasicMaterial({ color:0x2a2018, fog:false });
     for (let i=0;i<9;i++) { const b = new THREE.Mesh(new THREE.ConeGeometry(0.5,1.6,5), birdMat);
       b.rotation.z = Math.PI/2; scene.add(b); window.__birds.push(b); }
     // chimney smoke columns
-    const smokeMat = new THREE.MeshBasicMaterial({ color:0x8a7a6e, transparent:true, opacity:0.28 });
+    const smokeMat = new THREE.SpriteMaterial({ map: softDotTex, color:0x9a8d80, transparent:true, opacity:0.22, depthWrite:false });
     window.__smoke = [];
     for (const [sx,sz] of [[-52,-46],[48,-58],[-64,22],[60,30]])
-      for (let i=0;i<5;i++) { const sm = new THREE.Mesh(new THREE.SphereGeometry(1.6+i*0.9,10,8), smokeMat);
+      for (let i=0;i<5;i++) { const sm = new THREE.Sprite(smokeMat); sm.scale.set(3.2+i*1.8, 3.2+i*1.8, 1);
         sm.position.set(sx+i*0.7, 17+i*3.4, sz); scene.add(sm); window.__smoke.push(sm); }
   }
   if (!window.__midDone) { window.__midDone = true;
@@ -735,8 +769,8 @@ function burst(pos, color, n=16, speed=7) { n = Math.max(2, Math.round(n * (QUAL
     vel.push(new THREE.Vector3((Math.random()-.5)*2, Math.random()*1.4, (Math.random()-.5)*2)
       .normalize().multiplyScalar(speed*(0.4+Math.random()))); }
   geo.setAttribute('position', new THREE.BufferAttribute(pts, 3));
-  const m = new THREE.Points(geo, new THREE.PointsMaterial({ color, size:0.24, transparent:true,
-    blending: THREE.AdditiveBlending, depthWrite:false }));
+  const m = new THREE.Points(geo, new THREE.PointsMaterial({ color, size:0.24, map:softDotTex, transparent:true,
+    blending: THREE.AdditiveBlending, depthWrite:false, alphaTest:0.01 })); // 圆点火花/烟，无小方块
   scene.add(m); particles.push({ mesh:m, vel, life:0.8 });
 }
 let breathT = 0, heartT = 0;
@@ -985,14 +1019,14 @@ const muzzleFlash = (() => {
   const x = c.getContext('2d');
   const g = x.createRadialGradient(128,128,4,128,128,126);
   g.addColorStop(0,'rgba(255,255,240,1)'); g.addColorStop(0.25,'rgba(255,214,130,0.85)');
-  g.addColorStop(0.45,'rgba(255,140,50,0.28)'); g.addColorStop(0.72,'rgba(255,110,30,0)'); g.addColorStop(1,'rgba(255,110,30,0)');
+  g.addColorStop(0.38,'rgba(255,140,50,0.22)'); g.addColorStop(0.62,'rgba(255,110,30,0)'); g.addColorStop(1,'rgba(255,110,30,0)');
   x.fillStyle = g; x.fillRect(0,0,256,256);
   x.globalCompositeOperation = 'lighter';
   for (let i=0;i<6;i++){ const a=i/6*Math.PI*2+0.3; // 星芒尖刺
     x.save(); x.translate(128,128); x.rotate(a);
-    const lg=x.createLinearGradient(0,0,126,0);
+    const lg=x.createLinearGradient(0,0,104,0);
     lg.addColorStop(0,'rgba(255,240,200,0.95)'); lg.addColorStop(1,'rgba(255,140,50,0)');
-    x.fillStyle=lg; x.beginPath(); x.moveTo(0,-9); x.lineTo(126,0); x.lineTo(0,9); x.fill(); x.restore(); }
+    x.fillStyle=lg; x.beginPath(); x.moveTo(0,-7); x.quadraticCurveTo(52,-5,104,0); x.quadraticCurveTo(52,5,0,7); x.fill(); x.restore(); } // 火焰尖瓣，非方形面片
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
   const grp = new THREE.Group(); const mats = [];
@@ -1001,10 +1035,19 @@ const muzzleFlash = (() => {
       blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide });
     const plane = new THREE.Mesh(new THREE.PlaneGeometry(0.48,0.48), m);
     plane.rotation.z = rz; grp.add(plane); mats.push(m); }
-  const coreMat = new THREE.MeshBasicMaterial({ color:0xfff2cc, transparent:true, opacity:0,
-    blending:THREE.AdditiveBlending, depthWrite:false });
-  const core = new THREE.Mesh(new THREE.ConeGeometry(0.075,0.5,10), coreMat);
-  core.rotation.x = -Math.PI/2; core.position.z = -0.18; grp.add(core); mats.push(coreMat);
+  const flameCone = (r, len, color, z, op=0.85) => {
+    const m = new THREE.MeshBasicMaterial({ color, transparent:true, opacity:0,
+      blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide });
+    m.userData.op = op;
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(r, len, 14, 1, true), m);
+    cone.rotation.x = -Math.PI/2; cone.position.z = z; grp.add(cone); mats.push(m); return cone; };
+  flameCone(0.16, 0.72, 0xff7a22, -0.30, 0.55);   // 外层橙焰锥
+  flameCone(0.105, 0.58, 0xffb84d, -0.24, 0.75);  // 中层黄焰
+  flameCone(0.055, 0.42, 0xfff2cc, -0.16, 0.95);  // 白热焰芯
+  for (const a of [0.6, 2.2, 3.8, 5.4]) { // 侧向火舌
+    const t = flameCone(0.045, 0.34, 0xff9a3c, -0.14, 0.6);
+    t.position.x = Math.cos(a) * 0.07; t.position.y = Math.sin(a) * 0.07;
+    t.rotation.z = Math.cos(a) * 0.5; t.rotation.y = -Math.sin(a) * 0.5; }
   grp.userData.mats = mats; grp.visible = false; return grp;
 })();
 let muzzleT = 0;
@@ -1025,7 +1068,7 @@ function fire() {
   gunSound(G.weapon); // 五把枪各自现实特色分层音效
   // muzzle flash (color per weapon) + light kick
   const mfColors = [0xffd98a, 0xffb45e, 0xffe6a8, 0x7ae0ff, 0xa8e6ff];
-  for (const m of muzzleFlash.userData.mats) { m.color.set(mfColors[G.weapon]); m.opacity = 0.8; }
+  for (const m of muzzleFlash.userData.mats) { if (!m.map) m.color.set(mfColors[G.weapon]); m.opacity = 0.8 * (m.userData.op ?? 1); }
   { const wm = weaponModels[G.weapon];
     const mz = wm?.userData.muzzle || new THREE.Vector3(0, 0.02, -0.95);
     // 枪口世界位置（相机空间）：模型位置 + 枪口局部坐标×模型缩放，不在屏幕中间
@@ -1494,7 +1537,7 @@ function frame() {
       f.mesh.material.dispose(); fx.splice(i,1); } }
   flashLight.intensity *= Math.exp(-dt * 14);
   if (muzzleT > 0) { muzzleT -= dt;
-    for (const m of muzzleFlash.userData.mats) m.opacity = Math.max(0, muzzleT / 0.085) * 0.8;
+    for (const m of muzzleFlash.userData.mats) m.opacity = Math.max(0, muzzleT / 0.085) * 0.8 * (m.userData.op ?? 1);
     if (muzzleT <= 0) muzzleFlash.visible = false; }
   muzzleLight.intensity *= Math.exp(-dt * 42);
   // camera + weapon
@@ -1601,7 +1644,7 @@ function frame() {
 }
 
 // ---------------- settings (六页) / shop / codex ----------------
-let SET = { sens:1, fov:72, vol:0.8, gyro:false, gyroSens:1, invX:false, invY:false,
+let SET = { sens:1, fov:72, vol:0.8, ambVol:0.35, gyro:false, gyroSens:1, invX:false, invY:false,
   aimAssist:1, crosshair:0, music:true, sfx:true, vibrate:true, dmgnum:true,
   fps:false, lowhp:true, colorblind:false, weather:true, autoQ:true };
 try { SET = { ...SET, ...JSON.parse(localStorage.getItem('tyrant_mf_settings') || '{}') }; } catch {}
@@ -1609,10 +1652,11 @@ sens = SET.sens; volume = SET.vol;
 function saveSet() { localStorage.setItem('tyrant_mf_settings', JSON.stringify(SET)); }
 function applySettings() {
   sens = SET.sens; volume = SET.sfx ? SET.vol : 0;
-  $('sens').value = SET.sens; $('fov').value = SET.fov; $('vol').value = SET.vol;
+  $('sens').value = SET.sens; $('fov').value = SET.fov; $('vol').value = SET.vol; $('amb-vol').value = SET.ambVol ?? 0.35;
+  $('set-amb-label').textContent = lang==='zh' ? '环境声（雨/风/雷）' : 'Ambience (rain/wind/thunder)';
   $('gyro-sens').value = SET.gyroSens;
   for (const [id, v] of [['sens-val', SET.sens], ['gyro-sens-val', SET.gyroSens],
-                         ['fov-val', SET.fov], ['vol-val', SET.vol]]) {
+                         ['fov-val', SET.fov], ['vol-val', SET.vol], ['amb-vol-val', SET.ambVol ?? 0.35]]) {
     const el = $(id); if (el) el.textContent = (+v).toFixed(id === 'fov-val' ? 0 : 2) + (id.endsWith('sens-val') ? 'x' : ''); }
   const onoff = v => lang==='zh' ? (v?'开':'关') : (v?'On':'Off');
   $('set-gyro').textContent = (lang==='zh'?'陀螺仪：':'Gyro: ') + onoff(SET.gyro);
@@ -1657,6 +1701,7 @@ $('fov').addEventListener('input', e => { SET.fov = +e.target.value; $('fov-val'
 $('gyro-sens').addEventListener('input', e => { SET.gyroSens = +e.target.value; $('gyro-sens-val').textContent = SET.gyroSens.toFixed(2) + 'x'; saveSet(); });
 $('sens').addEventListener('input', e => { SET.sens = +e.target.value; sens = SET.sens; $('sens-val').textContent = SET.sens.toFixed(2) + 'x'; saveSet(); });
 $('vol').addEventListener('input', e => { SET.vol = +e.target.value; volume = SET.sfx ? SET.vol : 0; $('vol-val').textContent = SET.vol.toFixed(2); saveSet(); });
+$('amb-vol').addEventListener('input', e => { SET.ambVol = +e.target.value; $('amb-vol-val').textContent = SET.ambVol.toFixed(2); saveSet(); }); // 环境声独立滑杆，保存生效
 // 陀螺仪：沿用旧版真机验证算法——横屏原始轴增量，alpha=左右转头，gamma=上下俯仰，
 // 两轴独立叠加（触摸拖动可同时用）；增量按事件间隔钳制防尖峰，停顿>120ms丢弃防瞬移。
 let gyroPrevAlpha = null, gyroPrevGamma = null, gyroLastT = 0;
