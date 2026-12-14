@@ -189,7 +189,8 @@ function autoQualityStep(fpsNow) { // 自适应：帧率低自动降分辨率/�
     if (++autoHighStreak >= 4) { autoHighStreak = 0; applyQuality(QTIERS[idx+1], true); } }
   else { autoLowStreak = 0; autoHighStreak = 0; }
   return quality; }
-let quality = params.get('q') || localStorage.getItem('tyrant_mf_quality') || 'high';
+const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let quality = params.get('q') || localStorage.getItem('tyrant_mf_quality') || (IS_IOS ? 'medium' : 'high'); // iOS 默认中画质保帧率，自适应可升降
 if (!QUALITY[quality]) quality = 'high';
 function applyQuality(q, auto=false) { quality = q; if (!auto) { qualityCeil = q; localStorage.setItem('tyrant_mf_quality', q); }
   const cfg = QUALITY[q], dpr = Math.min(devicePixelRatio || 1, cfg.dpr);
@@ -202,6 +203,13 @@ function applyQuality(q, auto=false) { quality = q; if (!auto) { qualityCeil = q
 function resize() { camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); }
 addEventListener('resize', resize);
+addEventListener('orientationchange', () => setTimeout(resize, 120));
+if (window.visualViewport) { // iOS Safari 工具栏伸缩时画布跟随动态高度
+  visualViewport.addEventListener('resize', resize);
+  visualViewport.addEventListener('scroll', resize); }
+// iOS 防双击缩放/捏合手势干扰多点触控
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
 
 
 // ---------------- weather (第一关：阴云/微雨/雾/风吹烟尘，主题适配) ----------------
