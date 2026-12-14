@@ -466,6 +466,24 @@ const upgLvl = (w,l) => (save.upg?.[w]?.[l]) || 0;
 const magCap = w => Math.round(WEAPONS[w].mag * (1 + 0.25 * upgLvl(w,2)));
 const dmgMul = w => 1 + 0.08 * upgLvl(w,0);
 const cdMul = w => Math.pow(0.94, upgLvl(w,1));
+// tracer pool
+const tracers = [];
+for (let i=0;i<20;i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,1,6),
+  new THREE.MeshBasicMaterial({ color:0xffd27a, transparent:true, opacity:0,
+    blending:THREE.AdditiveBlending, depthWrite:false }));
+  m.visible = false; scene.add(m); tracers.push({ mesh:m, life:0 }); }
+let tracerIdx = 0;
+function spawnTracer() {
+  const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
+  const from = G.pos.clone().add(new THREE.Vector3(0,-0.08,0)).addScaledVector(dir, 1.2);
+  const to = from.clone().addScaledVector(dir, 42);
+  const tr = tracers[tracerIdx++ % tracers.length];
+  tr.mesh.position.copy(from).add(to).multiplyScalar(0.5);
+  tr.mesh.scale.set(1, from.distanceTo(to), 1);
+  tr.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), dir);
+  tr.mesh.material.color.set([0xffd27a,0xffa04a,0xffe9a8,0x7ae0ff,0xa8e6ff][G.weapon]);
+  tr.mesh.material.opacity = 0.75; tr.life = 0.09; tr.mesh.visible = true;
+}
 // ejected shells pool (per-weapon size/color; laser/freeze = energy shards)
 const shells = [];
 for (let i=0;i<28;i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.011,0.011,0.045,8),
@@ -510,7 +528,7 @@ const muzzleLight = new THREE.PointLight(0xffc06a, 0, 18, 1.9);
 const muzzleFlash = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.42, 10),
   new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0,
     blending: THREE.AdditiveBlending, depthWrite: false }));
-muzzleFlash.rotation.x = -Math.PI / 2; muzzleFlash.visible = false;
+muzzleFlash.visible = false;
 let muzzleT = 0;
 function fire() {
   const w = WEAPONS[G.weapon];
@@ -528,11 +546,14 @@ function fire() {
   beep([900,500,300,1400,1100][G.weapon], 120, G.weapon===2?0.3:0.12, 'square', 0.13);
   // muzzle flash (color per weapon) + light kick
   const mfColors = [0xffd98a, 0xffb45e, 0xffe6a8, 0x7ae0ff, 0xa8e6ff];
-  muzzleFlash.material.color.set(mfColors[G.weapon]);
+  muzzleFlash.userData.mat.color.set(mfColors[G.weapon]);
   muzzleFlash.position.set(G.ads ? 0 : 0.33, G.ads ? -0.16 : -0.27, -1.28);
   muzzleFlash.rotation.z = Math.random() * Math.PI;
-  muzzleFlash.scale.setScalar(G.weapon === 2 ? 1.7 : G.weapon === 1 ? 1.35 : 1);
-  muzzleFlash.visible = true; muzzleFlash.material.opacity = 0.95; muzzleT = 0.045;
+  muzzleFlash.scale.setScalar((G.weapon === 2 ? 2.0 : G.weapon === 1 ? 1.6 : 1.25) * (G.ads ? 0.55 : 1));
+  muzzleFlash.visible = true; muzzleFlash.userData.mat.opacity = 0.95; muzzleT = 0.075;
+  // 枪口烟 + 曳光
+  burst(G.pos.clone().add(new THREE.Vector3(0,-0.1,-0.5)), 0xb8a898, 3, 1.6);
+  spawnTracer();
   muzzleLight.color.set(mfColors[G.weapon]); muzzleLight.intensity = 26;
   muzzleLight.position.copy(muzzleFlash.position);
   const spread = (G.ads ? w.adsSpr : w.spr) * (1 + G.bloom) * (moveSpeed > 3 ? 1.35 : 1); G.bloom = Math.min(G.bloom + 0.22, 1.1); const dmg = w.dmg * dmgMul(G.weapon);
@@ -896,6 +917,9 @@ function frame() {
     drawMinimap();
     if ((frames & 15) === 0) updateHUD();
   }
+  for (const tr of tracers) if (tr.life > 0) { tr.life -= dt;
+    tr.mesh.material.opacity = Math.max(0, tr.life/0.09) * 0.75;
+    if (tr.life <= 0) tr.mesh.visible = false; }
   for (const sh of shells) if (sh.life > 0) { sh.life -= dt;
     sh.vel.y -= 9.8*dt; sh.mesh.position.addScaledVector(sh.vel, dt);
     if (sh.mesh.position.y < 0.03) { sh.mesh.position.y = 0.03; sh.vel.y *= -0.35; sh.vel.x *= 0.6; sh.vel.z *= 0.6; }
