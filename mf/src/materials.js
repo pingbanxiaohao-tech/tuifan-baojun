@@ -74,7 +74,7 @@ export const MAT = {
   blade:  new THREE.MeshStandardMaterial({ color: 0xd8dee2, metalness: 1, roughness: 0.16, envMapIntensity: 1.5 }),
   glassDark: new THREE.MeshStandardMaterial({ color: 0x1c242c, metalness: 0.4, roughness: 0.12, envMapIntensity: 1.4 }),
   lens:   new THREE.MeshStandardMaterial({ color: 0x274b5e, metalness: 0.2, roughness: 0.05,
-            emissive: 0x1d5f7a, emissiveIntensity: 0.55, envMapIntensity: 1.6 }),
+            emissive: 0x1d5f7a, emissiveIntensity: 0.125, envMapIntensity: 1.6 }),
   weakCore: new THREE.MeshStandardMaterial({ color: 0xffb03a, emissive: 0xff7a12,
             emissiveIntensity: 3.2, roughness: 0.3 }),
   lampBulb: new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xffb45e, emissiveIntensity: 4.2 }),
