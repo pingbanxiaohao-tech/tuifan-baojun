@@ -739,13 +739,29 @@ function burst(pos, color, n=16, speed=7) { n = Math.max(2, Math.round(n * (QUAL
     blending: THREE.AdditiveBlending, depthWrite:false }));
   scene.add(m); particles.push({ mesh:m, vel, life:0.8 });
 }
-function hurtPlayer(dmg) {
+let breathT = 0, heartT = 0;
+function breathSound(urgent) { // 呼吸急促/喘息：带通噪声吸气
+  audioLog.push({ kind: urgent ? 'breath-urgent' : 'breath', t: performance.now() });
+  noiseLayer({ dur: urgent ? .34 : .5, type:'bandpass', freq: urgent ? 950 : 700,
+    freqEnd: urgent ? 520 : 420, vol: (urgent ? .20 : .10) * volume, q: 1.1 }); }
+function heartbeatSound() { audioLog.push({ kind:'heartbeat', t: performance.now() });
+  toneLayer(64, 40, .16, 'sine', .55 * volume); toneLayer(58, 38, .13, 'sine', .4 * volume, .18); }
+function hurtPlayer(dmg, fromX, fromZ) {
   if (G.rollT > 0.13 || G.state !== 'fight') return; // 翻滚前0.32s无敌
   dmg *= DIFF.dm[G.diff];
   const absorbed = Math.min(G.armor, dmg * 0.6); G.armor -= absorbed; G.hp -= dmg - absorbed;
-  G.shake = Math.min(0.5, G.shake + 0.18); G.hurtT = 0.4; // 受伤踉跄动画
+  G.shake = Math.min(0.5, G.shake + 0.18); G.hurtT = 0.55; // 受伤踉跄+红晕模糊
   if (typeof SET !== 'undefined' && SET.vibrate) navigator.vibrate?.(40);
-  $('hurtflash').style.opacity = 0.9; setTimeout(() => $('hurtflash').style.opacity = 0, 130);
+  if (fromX !== undefined) { // 受击方向提示：弧形指示指向攻击来源（相对视角）
+    const ang = Math.atan2(fromX - G.pos.x, fromZ - G.pos.z);
+    let rel = ang - (G.yaw + Math.PI); while (rel > Math.PI) rel -= 2*Math.PI;
+    while (rel < -Math.PI) rel += 2*Math.PI;
+    const el = $('hitdir'); el.style.transform =
+      `translate(-50%,-50%) rotate(${(-rel * 180/Math.PI).toFixed(1)}deg)`;
+    el.style.opacity = 0.95; clearTimeout(el._t);
+    el._t = setTimeout(() => el.style.opacity = 0, 750);
+    audioLog.push({ kind:'hit-direction', t: performance.now() }); }
+  breathSound(G.hp < 90);
   beep(160, 70, 0.18, 'sawtooth', 0.14); updateHUD();
   if (G.hp <= 0) endStage(false);
 }
@@ -1196,7 +1212,7 @@ function updateBoss(dt) {
     phase2:bossState.phase2, weakExposed:bossState.weakT > 0 });
   // melee touch
   if (dist < 5.2 && bossState.entranceT <= 0) { bossState.meleeCD = (bossState.meleeCD||0) - dt;
-    if (bossState.meleeCD <= 0) { bossState.meleeCD = 1.4; bossRoar('weak'); hurtPlayer(24); } }
+    if (bossState.meleeCD <= 0) { bossState.meleeCD = 1.4; bossRoar('weak'); hurtPlayer(24, bossState.pos.x, bossState.pos.z); } }
 }
 function collide(pos, radius, largeOnly=false) {
   pos.x = clamp(pos.x, -83.5, 83.5); pos.z = clamp(pos.z, -83.5, 83.5);
@@ -1420,7 +1436,7 @@ function frame() {
         mn.stepAcc = (mn.stepAcc || 0) + mn.speed * dt;
         if (mn.stepAcc > 2.2) { mn.stepAcc = 0; minionStepSound(d); } }
       else { mn.atkCD -= dt; if (mn.atkCD <= 0) { mn.atkCD = 1.2;
-        minionScreech('attack', d); hurtPlayer(17.6); } }
+        minionScreech('attack', d); hurtPlayer(17.6, gp.x, gp.z); } }
       mn.model.update(G.time, { speed: d > 2.6 ? 3.46 : 0, attacking: d <= 2.6 }); }
     minions = minions.filter(mn => !mn.gone);
     // zones (red circles)
@@ -1430,7 +1446,7 @@ function frame() {
         burst(new THREE.Vector3(z.x, 0.5, z.z), 0xff5522, 34, 10);
         explosionFx(new THREE.Vector3(z.x, 0.7, z.z), Math.max(0.8, z.r / 6));
         skillImpactSound(z.x, z.z, Math.max(0.8, z.r / 7), z.kind); // 技能落地专属声
-        if (Math.hypot(G.pos.x-z.x, G.pos.z-z.z) < z.r && G.pos.y < 3) hurtPlayer(z.dmg); } }
+        if (Math.hypot(G.pos.x-z.x, G.pos.z-z.z) < z.r && G.pos.y < 3) hurtPlayer(z.dmg, z.x, z.z); } }
     // projectiles
     for (let i=projectiles.length-1;i>=0;i--) { const p = projectiles[i];
       if (p.sausage) { // 腊肠链抛物线：旋转翻滚+火焰拖尾，落点与红圈同步爆炸
@@ -1444,7 +1460,7 @@ function frame() {
           scene.remove(p.mesh); projectiles.splice(i,1); } // 爆炸声/伤害由同步红圈结算
         continue; }
       p.mesh.position.add(p.vel.clone().multiplyScalar(dt)); p.life -= dt;
-      if (p.mesh.position.distanceTo(G.pos) < 1.1) { hurtPlayer(p.dmg); p.life = 0;
+      if (p.mesh.position.distanceTo(G.pos) < 1.1) { hurtPlayer(p.dmg, p.mesh.position.x, p.mesh.position.z); p.life = 0;
         skillImpactSound(p.mesh.position.x, p.mesh.position.z, 0.45, 'sausage'); }
       else if (p.life <= 0) { // 技能弹砸到远处才响，释放时无声
         burst(p.mesh.position.clone(), 0xff7722, 10, 5);
@@ -1485,6 +1501,17 @@ function frame() {
   G.shake *= Math.exp(-dt*7);
   camera.position.copy(G.pos).add(new THREE.Vector3(
     (Math.random()-.5)*G.shake*0.12, (Math.random()-.5)*G.shake*0.1, 0));
+  { // 受伤红晕+视野模糊+低血脉动/心跳/喘息
+    const low = G.state === 'fight' && G.hp < 90;
+    const pulse = low ? 0.34 + Math.sin(G.time * 5.2) * 0.16 : 0;
+    $('hurtflash').style.opacity = Math.max(clamp(G.hurtT / 0.55, 0, 1) * 0.9, pulse).toFixed(3);
+    const blur = G.hurtT > 0.08 ? 1.4 : low ? 0.7 : 0;
+    const filt = blur ? `blur(${blur}px) saturate(1.15)` : '';
+    if (renderer.domElement.style.filter !== filt) renderer.domElement.style.filter = filt;
+    if (G.state === 'fight' && (low || G.hurtT > 0)) {
+      breathT -= dt; if (breathT <= 0) { breathT = low ? 0.85 : 1.3; breathSound(low); }
+      if (low) { heartT -= dt; if (heartT <= 0) { heartT = 0.82; heartbeatSound(); } } }
+  }
   G.bloom *= Math.exp(-dt * 5); $('crosshair').style.transform = `translate(-50%,-50%) scale(${1 + G.bloom * 0.9 + (G.ads ? -0.25 : 0)})`;
   G.recoilPitch *= Math.exp(-dt * 6.2); G.recoilYaw *= Math.exp(-dt * 6.2); // 回正稍慢，上跳看得见
   G.recoilGun *= Math.exp(-dt * 10);
@@ -1493,9 +1520,17 @@ function frame() {
   camera.updateProjectionMatrix();
   const wm = weaponModels[G.weapon];
   if (wm) { const adsPos = new THREE.Vector3(0, WEAPONS[G.weapon].adsY, WEAPONS[G.weapon].adsZ || -0.48), hipPos = new THREE.Vector3(0.38, -0.35, -0.55);
-    const sprinting = (keys.ShiftLeft || keys.ShiftRight) && !G.ads && G.state === 'fight';
+    const sprinting = ((keys.ShiftLeft || keys.ShiftRight) || (typeof joyVec !== 'undefined' && Math.hypot(joyVec.x, joyVec.y) > 0.92))
+      && !G.ads && G.state === 'fight' && G.reloadT <= 0;
+    // 武器惯性：转视角时枪身轻微延迟跟随（弹簧）
+    const dYaw = G.yaw - (wm.userData.lastYaw ?? G.yaw), dPitch = G.pitch - (wm.userData.lastPitch ?? G.pitch);
+    wm.userData.lastYaw = G.yaw; wm.userData.lastPitch = G.pitch;
+    wm.userData.lagX = ((wm.userData.lagX || 0) + clamp(dYaw, -.3, .3) * 0.55) * Math.exp(-dt * 9);
+    wm.userData.lagY = ((wm.userData.lagY || 0) + clamp(dPitch, -.3, .3) * 0.45) * Math.exp(-dt * 9);
     const target = (G.ads ? adsPos : hipPos).clone();
-    if (sprinting) { target.x += 0.05; target.y -= 0.045; } // gun drops across body
+    if (sprinting) { target.x += 0.06; target.y -= 0.085; } // 冲刺枪械自然下垂
+    target.x += clamp(wm.userData.lagX || 0, -0.09, 0.09);
+    target.y += clamp(wm.userData.lagY || 0, -0.07, 0.07);
     target.z += G.recoilGun * 0.22; target.y += G.recoilGun * 0.06;
     wm.position.lerp(target, Math.min(1, dt*18));
     wm.position.y += Math.sin(G.time*(sprinting ? 11 : 1.7))*(sprinting ? 0.012 : 0.003);
@@ -1505,8 +1540,10 @@ function frame() {
     // Roll/sprint tilt the whole gun+hands together (hands are children).
     const rl = G.reloadT > 0 ? 1 - G.reloadT / WEAPONS[G.weapon].rl : 0;
     const rlDip = G.reloadT > 0 ? Math.sin(Math.min(rl, 1) * Math.PI) : 0;
-    wm.rotation.set(rlDip * 0.38 + G.recoilGun * 0.38, rlDip * -0.18,
-      (sprinting ? -0.42 : 0)); // 翻滚枪身不倾斜
+    wm.rotation.set(rlDip * 0.38 + G.recoilGun * 0.38 + (sprinting ? 0.34 : 0)
+        + clamp(wm.userData.lagY || 0, -0.2, 0.2),
+      rlDip * -0.18 + clamp(wm.userData.lagX || 0, -0.25, 0.25),
+      (sprinting ? -0.42 : 0)); // 翻滚枪身不倾斜，冲刺下垂
     const rp = wm.userData.reloadProp;
     if (rp) { rp.visible = G.reloadT > 0;
       if (G.reloadT > 0) { const ph = rl; // 拔旧匣->手持新匣->装上拍紧
@@ -1801,7 +1838,7 @@ window.__game = { G, get bossState(){return bossState}, get stage(){return stage
   gunSound, bossStepSound, skillImpactSound, bossSkill, switchWeapon, toggleAds, minionScreech, muzzleFlash, get weaponModels(){return weaponModels}, ensureAudio, get audioState(){return AC?.state},
   get holeTotal(){return holeTotal}, get holeCount(){return bulletHoles.count},
   get projectiles(){return projectiles}, get zones(){return zones}, get SET(){return SET},
-  get player(){return player}, setThird(v){thirdPerson=v}, weather, setWeather, updateWeather, strikeLightning, applyQuality, autoQualityStep, pauseGame, resumeGame, persist, loadSaveData, parseSave, get quality(){return quality}, get saveRecovered(){return saveRecovered}, wallHitSound, isIndoor };
+  get player(){return player}, setThird(v){thirdPerson=v}, weather, setWeather, updateWeather, strikeLightning, applyQuality, autoQualityStep, pauseGame, resumeGame, persist, loadSaveData, parseSave, get quality(){return quality}, get saveRecovered(){return saveRecovered}, wallHitSound, isIndoor, hurtPlayer };
 if (SHOT === 'loading') { show('loading'); setLoad(0.63, t('building')); }
 else if (['fight','boss','fx','ads','hands','feet','third','lookdown'].includes(SHOT)) {
   buildStage().then(() => {

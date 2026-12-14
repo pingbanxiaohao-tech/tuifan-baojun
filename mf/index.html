@@ -61,7 +61,11 @@ html,body{margin:0;height:100%;height:100dvh;overflow:hidden;touch-action:none;o
 #banner{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-size:clamp(20px,4.5vw,34px);font-weight:900;letter-spacing:.2em;color:#ffd978;text-shadow:0 3px 0 var(--red2),0 5px 16px #000;opacity:0;transition:opacity .3s;text-align:center;white-space:nowrap}
 #dmgnums{position:absolute;inset:0;overflow:hidden}
 .dmgnum{position:absolute;font-weight:900;color:#ffe9b0;text-shadow:0 2px 4px #000;transform:translate(-50%,-50%)}
-#hurtflash{position:fixed;inset:0;z-index:11;pointer-events:none;background:radial-gradient(ellipse,transparent 45%,rgba(200,30,15,.55));opacity:0}
+#hurtflash{position:fixed;inset:0;z-index:11;pointer-events:none;background:radial-gradient(ellipse,transparent 42%,rgba(200,30,15,.62));opacity:0;transition:opacity .12s}
+#hitdir{position:fixed;left:50%;top:50%;width:190px;height:190px;z-index:12;pointer-events:none;opacity:0;transition:opacity .25s;
+ background:conic-gradient(from -32deg at 50% 50%,transparent 0deg,rgba(255,60,35,.85) 32deg,transparent 64deg);
+ -webkit-mask:radial-gradient(circle,transparent 58%,#000 60%,#000 74%,transparent 76%);
+ mask:radial-gradient(circle,transparent 58%,#000 60%,#000 74%,transparent 76%)}
 #scope{position:fixed;inset:0;z-index:13;pointer-events:none;display:none;
  background:radial-gradient(circle at 50% 50%,rgba(140,190,215,.05) 0 37vmin,rgba(90,140,175,.08) 39vmin,rgba(0,0,0,.97) 40.5vmin)}
 #scope:before,#scope:after{content:"";position:absolute;background:rgba(10,10,10,.9)}
@@ -97,7 +101,7 @@ html,body{margin:0;height:100%;height:100dvh;overflow:hidden;touch-action:none;o
 </div>
 <script>var __bootP=12;window.__bootTimer=setInterval(function(){__bootP=Math.min(__bootP+7,88);
 var b=document.getElementById('bootbar');if(b)b.style.width=__bootP+'%';},450);</script>
-<div id="hurtflash"></div>
+<div id="hurtflash"></div><div id="hitdir"></div>
 
 <div id="hud" class="hidden">
   <div id="crosshair"></div><div id="hitmark"></div><div id="dmgnums"></div>
