@@ -258,9 +258,12 @@ export function buildPlayer() {
 export function buildFirstPersonBody() {
   const root = group(0, 0, 0);
   const waist = group(0, 0, 0); root.add(waist);
-  waist.add(ell(sphere(0.155, MAT.pants, 0, 0.97, 0.045), 1.08, 0.72, 0.82));
+  // flat belt + hip block only (no round torso ball blocking look-down view)
+  waist.add(rbox(0.30, 0.13, 0.19, 0.045, MAT.pants, 0, 0.94, 0.06));
+  waist.add(rbox(0.32, 0.055, 0.21, 0.02, MAT.glove, 0, 1.015, 0.06)); // belt
+  waist.add(rbox(0.07, 0.045, 0.02, 0.008, MAT.brass, 0, 1.015, -0.05)); // buckle
   for (const s of [-1, 1])
-    waist.add(rbox(0.085, 0.11, 0.055, 0.018, MAT.sleeve, 0.17 * s, 1.0, 0.05));
+    waist.add(rbox(0.075, 0.10, 0.05, 0.016, MAT.sleeve, 0.165 * s, 0.97, 0.07));
   const legL = leg(-1), legR = leg(1);
   root.add(legL.hip, legR.hip);
   root.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } });

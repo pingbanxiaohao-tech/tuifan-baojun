@@ -569,7 +569,7 @@ export function buildBoss() {
     deadAmt = lerpAmt(deadAmt, state.dead ? 1 : 0, 1.7);
     const dead = ease(deadAmt), alive = 1 - dead;
 
-    walkPhase += dt * speed * 1.55 * alive;
+    walkPhase += dt * speed * 0.92 * alive; // 步频匹配移速防滑步
     breathPhase += dt * (1.6 + phase2Amt * 1.0) * alive;
     const br = Math.sin(breathPhase);
     const walkAmp = clamp(speed / 2.6, 0, 1) * alive;
@@ -578,15 +578,15 @@ export function buildBoss() {
 
     // breathing belly / torso bob & hunch (phase2 hunches lower, faster)
     P.belly.scale.set(0.98 + br * 0.013 * alive, 1 + br * 0.009 * alive, 0.90 + br * 0.015 * alive);
-    torso.position.y = br * 0.03 * alive + Math.abs(Math.cos(walkPhase)) * 0.07 * walkAmp;
+    torso.position.y = br * 0.03 * alive + Math.abs(Math.cos(walkPhase)) * 0.13 * walkAmp;
     torso.rotation.x = 0.05 + phase2Amt * 0.10 - chopV * 0.10 + Math.max(-chopV, 0) * 0.30;
-    torso.rotation.z = sw * 0.055 * walkAmp + br * 0.008 * alive;
+    torso.rotation.z = sw * 0.085 * walkAmp + br * 0.008 * alive;
     body.position.y = -0.08 * dead;
     body.rotation.x = -1.32 * dead; // falls backward, belly up
 
     // legs: walk swing (idle = planted stance)
-    P.hipL.rotation.set(sw * 0.40 * walkAmp, 0, BASE.hipL - dead * 0.22);
-    P.hipR.rotation.set(sw2 * 0.40 * walkAmp, 0, BASE.hipR + dead * 0.26);
+    P.hipL.rotation.set(sw * 0.52 * walkAmp, 0, BASE.hipL - dead * 0.22);
+    P.hipR.rotation.set(sw2 * 0.52 * walkAmp, 0, BASE.hipR + dead * 0.26);
     // ankles roll heel-strike -> flat -> toe-off; toes flex as the heel
     // lifts. sw>0 = that leg trailing (toe-off, heel up), sw<0 = reaching
     // forward (heel strike, toes up). Idle/dead = flat planted foot.
@@ -600,11 +600,11 @@ export function buildBoss() {
 
     // arms: idle sway + walk counter-swing; right arm chops, left claws up
     P.shoulderL.rotation.set(
-      BASE.shL.x + Math.sin(breathPhase + 0.6) * 0.07 * alive + sw2 * 0.34 * walkAmp
+      BASE.shL.x + Math.sin(breathPhase + 0.6) * 0.07 * alive + sw2 * 0.48 * walkAmp
         - 0.75 * attackAmt * alive,
       0, BASE.shL.z + phase2Amt * 0.10 + dead * 0.55);
     P.shoulderR.rotation.set(
-      BASE.shR.x + Math.sin(breathPhase) * 0.06 * alive + sw * 0.22 * walkAmp * (1 - attackAmt)
+      BASE.shR.x + Math.sin(breathPhase) * 0.06 * alive + sw * 0.40 * walkAmp * (1 - attackAmt)
         - 1.85 * chopV,
       0, BASE.shR.z - phase2Amt * 0.10 - dead * 0.60 - Math.max(chopV, 0) * 0.25);
     P.elbowL.rotation.x = BASE.elL - 0.45 * attackAmt * alive + sw2 * 0.12 * walkAmp;

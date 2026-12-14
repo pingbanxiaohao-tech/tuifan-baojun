@@ -59,18 +59,19 @@ export function buildRifle() {
   const pad = rbox(0.075, 0.17, 0.045, 0.02, MAT.glove, 0, -0.03, 0.625);
   pad.rotation.x = 0.06; g.add(pad);
 
-  // optic: tube, turrets, lens
-  const optic = group(0, 0.165, 0.02); g.add(optic);
-  const tube = cyl(0.037, 0.037, 0.24, gm, 0, 0, 0, 24); tube.rotation.x = Math.PI / 2; optic.add(tube);
-  const bellF = cyl(0.048, 0.039, 0.07, gm, 0, 0, -0.135, 24); bellF.rotation.x = Math.PI / 2; optic.add(bellF);
-  const bellR = cyl(0.039, 0.046, 0.06, gm, 0, 0, 0.135, 24); bellR.rotation.x = Math.PI / 2; optic.add(bellR);
-  const lens = cyl(0.042, 0.042, 0.006, MAT.lens, 0, 0, -0.168, 24); lens.rotation.x = Math.PI / 2; optic.add(lens);
-  optic.add(cyl(0.026, 0.026, 0.045, dm, 0, 0.055, 0.01, 18));            // elevation turret
-  const wind = cyl(0.026, 0.026, 0.045, dm, 0.055, 0, 0.01, 18); wind.rotation.z = Math.PI / 2; optic.add(wind);
-  for (const z of [-0.07, 0.09]) {
-    const ringM = torus(0.040, 0.009, dm, 0, 0, z); optic.add(ringM);
-    optic.add(rbox(0.04, 0.055, 0.035, 0.01, dm, 0, -0.055, z));
-  }
+  // small red-dot sight (no scope tube): open frame + clear glass + red dot
+  const optic = group(0, 0.155, -0.02); g.add(optic);
+  optic.add(rbox(0.052, 0.022, 0.085, 0.008, dm, 0, -0.042, 0));        // mount base
+  optic.add(rbox(0.034, 0.028, 0.04, 0.008, dm, 0, -0.022, 0));         // riser
+  for (const sx of [-1, 1])
+    optic.add(rbox(0.009, 0.062, 0.055, 0.004, gm, 0.030 * sx, 0.012, 0)); // side posts
+  optic.add(rbox(0.069, 0.009, 0.055, 0.004, gm, 0, 0.046, 0));         // top bar
+  optic.add(rbox(0.069, 0.009, 0.055, 0.004, gm, 0, -0.006, 0));        // bottom bar
+  const glass = rbox(0.052, 0.044, 0.003, 0.002, MAT.lens, 0, 0.020, -0.012);
+  optic.add(glass);                                                      // clear lens
+  optic.add(sphere(0.0045, MAT.redDot, 0, 0.020, -0.010, 12, 10));       // red dot center
+  const dial = cyl(0.013, 0.013, 0.016, dm, 0.040, 0.020, 0.01, 14);
+  dial.rotation.z = Math.PI / 2; optic.add(dial);                       // brightness dial
 
   addHands(g, { supZ:-0.44, supCY:0.005, supR:0.052 });
 
