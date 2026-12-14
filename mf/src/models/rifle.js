@@ -64,12 +64,12 @@ export function buildRifle() {
   optic.add(rbox(0.052, 0.022, 0.085, 0.008, dm, 0, -0.042, 0));        // mount base
   optic.add(rbox(0.034, 0.028, 0.04, 0.008, dm, 0, -0.022, 0));         // riser
   for (const sx of [-1, 1])
-    optic.add(rbox(0.009, 0.062, 0.055, 0.004, gm, 0.030 * sx, 0.012, 0)); // side posts
+    optic.add(rbox(0.007, 0.062, 0.055, 0.003, gm, 0.030 * sx, 0.012, 0)); // side posts
   optic.add(rbox(0.069, 0.009, 0.055, 0.004, gm, 0, 0.046, 0));         // top bar
   optic.add(rbox(0.069, 0.009, 0.055, 0.004, gm, 0, -0.006, 0));        // bottom bar
   const glass = cyl(0.024, 0.024, 0.003, MAT.lens, 0, 0.020, -0.012, 28); glass.rotation.x = Math.PI/2;
   optic.add(glass);                                                      // clear lens
-  optic.add(sphere(0.0045, MAT.redDot, 0, 0.020, -0.010, 12, 10));       // red dot center
+  optic.add(sphere(0.0068, MAT.redDot, 0, 0.020, -0.010, 12, 10));       // red dot center
   const dial = cyl(0.013, 0.013, 0.016, dm, 0.040, 0.020, 0.01, 14);
   dial.rotation.z = Math.PI / 2; optic.add(dial);                       // brightness dial
 

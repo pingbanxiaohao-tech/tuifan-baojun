@@ -71,14 +71,9 @@ html,body{margin:0;height:100%;height:100dvh;overflow:hidden;touch-action:none;o
  border:3px solid rgba(20,20,20,.95);border-radius:50%}
 #scope .dot{position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;
  background:#c22;transform:translate(-50%,-50%)}
-#weaponbar{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:5px}
-#weaponbar span{background:rgba(20,14,8,.62);border:1px solid rgba(227,179,78,.45);
- padding:3px 8px;font-size:11.5px;color:#e8d3a2;white-space:nowrap}
-#weaponbar span.on{background:rgba(179,39,26,.85);color:#fff}
-#weaponbar span.lock{opacity:.55}
 #stats{position:absolute;right:12px;top:104px;font-size:11.5px;color:#ffe9b0;background:rgba(12,9,6,.55);padding:5px 8px;white-space:pre;line-height:1.5}
 /* touch */
-#touch{position:fixed;inset:0;z-index:12;pointer-events:none;touch-action:none}
+#touch{position:fixed;inset:0;z-index:14; /* 高于倍镜遮罩(z13)，开镜时瞄准/开火可见可点 */pointer-events:none;touch-action:none}
 .tbtn{position:absolute;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;border:1px solid rgba(227,179,78,.65);background:rgba(20,14,8,.55);color:var(--paper);
  border-radius:50%;width:64px;height:64px;font-size:13px;display:flex;align-items:center;justify-content:center;text-align:center}
 .tbtn.on{background:rgba(179,39,26,.8);color:#fff}
@@ -112,7 +107,7 @@ var b=document.getElementById('bootbar');if(b)b.style.width=__bootP+'%';},450);<
   <div id="vitals"><span id="hp-text">生命 300</span><div class="vbar cut"><i id="hpfill"></i></div>
     <div class="vbar cut"><i id="armfill"></i></div><div class="vbar cut"><i id="stamfill"></i></div></div>
   <div id="ammo"><b id="ammo-num">30 / 180</b><span id="weapon-name">步枪</span></div>
-  <div id="banner"></div><div id="weaponbar"></div><div id="stats"></div>
+  <div id="banner"></div><div id="stats"></div>
 </div>
 
 <div id="scope"><div class="ring"></div><div class="dot"></div></div>
@@ -122,7 +117,6 @@ var b=document.getElementById('bootbar');if(b)b.style.width=__bootP+'%';},450);<
   <div class="tbtn" id="btn-fire">开火</div><div class="tbtn" id="btn-aim">瞄准</div>
   <div class="tbtn" id="btn-roll">翻滚</div><div class="tbtn" id="btn-jump">跳</div>
   <div class="tbtn" id="btn-reload">换弹</div><div class="tbtn" id="btn-weapon">换枪</div>
-  <div class="tbtn" id="btn-paper" style="left:170px;bottom:96px;width:56px;height:56px">白纸</div>
   <div class="tbtn" id="btn-pause">II</div>
 </div>
 
@@ -161,42 +155,53 @@ var b=document.getElementById('bootbar');if(b)b.style.width=__bootP+'%';},450);<
 
 <div id="pause" class="screen hidden" style="justify-content:flex-start;overflow:auto">
   <h2 id="pause-title">暂停 · 设置</h2>
-  <div class="row" id="set-tabs">
+  <div class="row" id="set-tabs" style="flex-wrap:wrap">
     <button class="btn small cut on" data-setpage="0">操作</button>
-    <button class="btn small cut" data-setpage="1">画面声音</button>
-    <button class="btn small cut" data-setpage="2">系统存档</button>
+    <button class="btn small cut" data-setpage="1">陀螺仪</button>
+    <button class="btn small cut" data-setpage="2">键位布局</button>
+    <button class="btn small cut" data-setpage="3">画面</button>
+    <button class="btn small cut" data-setpage="4">声音</button>
+    <button class="btn small cut" data-setpage="5">系统存档</button>
   </div>
   <div class="setpage" data-page="0">
-    <div class="row"><span>瞄准灵敏度</span><input type="range" id="sens" min="0.4" max="2.5" step="0.05" value="1"></div>
-    <div class="row"><span>视野 FOV</span><input type="range" id="fov" min="60" max="100" step="1" value="72"></div>
-    <div class="row"><button class="btn small cut" id="set-gyro">陀螺仪：关</button>
-      <button class="btn small cut" id="set-gyro-invx">陀螺仪左右：正常</button>
-      <button class="btn small cut" id="set-gyro-invy">陀螺仪上下：正常</button></div>
-    <div class="row"><span>陀螺仪灵敏度</span><input type="range" id="gyro-sens" min="0.4" max="2.5" step="0.05" value="1"></div>
+    <div class="row"><span>触摸灵敏度</span><input type="range" id="sens" min="0.3" max="3" step="0.05" value="1"><span id="sens-val">1.00x</span></div>
     <div class="row"><button class="btn small cut" id="set-aimassist">辅助瞄准：中</button>
-      <button class="btn small cut" id="set-crosshair">准星：圆</button></div>
-    <div class="row"><button class="btn small cut" id="set-layout">按钮布局：拖动调整</button>
-      <button class="btn small cut" id="set-layout-reset">恢复默认布局</button>
-      <span>按钮大小</span><input type="range" id="btn-scale" min="0.75" max="1.35" step="0.05" value="1"></div>
-    <div class="row" id="keybind-row"></div>
-    <div class="muted" id="gyro-note"></div>
-    <div class="muted">键位：WASD 移动 · 拖动视角 · Q 瞄准 · R 换弹 · E 翻滚 · 空格跳 · F 举白纸 · V 第三人称 · 1-5 切枪 · Esc 暂停。触屏：左摇杆移动（推满冲刺），右侧拖动瞄准。</div>
+      <button class="btn small cut" id="set-crosshair">准星：圆</button>
+      <button class="btn small cut" id="set-vibrate">震动：开</button></div>
+    <div class="muted">触屏：左摇杆移动（推满冲刺），右侧拖动瞄准，瞄准点按切换开镜。</div>
   </div>
   <div class="setpage hidden" data-page="1">
+    <div class="row"><button class="btn small cut" id="set-gyro">陀螺仪：关</button></div>
+    <div class="row"><span>陀螺仪灵敏度</span><input type="range" id="gyro-sens" min="0.3" max="3" step="0.05" value="1"><span id="gyro-sens-val">1.00x</span></div>
+    <div class="row"><button class="btn small cut" id="set-gyro-invx">陀螺仪左右：正常</button>
+      <button class="btn small cut" id="set-gyro-invy">陀螺仪上下：正常</button></div>
+    <div class="muted" id="gyro-note"></div>
+    <div class="muted">横屏转动手机瞄准，可与触摸拖动同时用；方向不对就切换左右/上下反转。</div>
+  </div>
+  <div class="setpage hidden" data-page="2">
+    <div class="row"><button class="btn small cut" id="set-layout">按钮布局：拖动调整</button>
+      <button class="btn small cut" id="set-layout-reset">恢复默认布局</button></div>
+    <div class="row"><span>按钮大小</span><input type="range" id="btn-scale" min="0.75" max="1.35" step="0.05" value="1"></div>
+    <div class="row" id="keybind-row" style="flex-wrap:wrap"></div>
+    <div class="muted">键位：WASD 移动 · 拖动视角 · Q 瞄准 · R 换弹 · E 翻滚 · 空格跳 · V 第三人称 · 1-5 切枪 · Esc 暂停。点键位按钮后按任意键改绑。</div>
+  </div>
+  <div class="setpage hidden" data-page="3">
     <div class="row"><span id="set-quality-label">画质</span>
       <button class="btn small cut" data-q="low">低</button><button class="btn small cut" data-q="medium">中</button><button class="btn small cut" data-q="high">高</button></div>
-    <div class="row"><span id="set-vol-label">音量</span><input type="range" id="vol" min="0" max="1.5" step="0.05" value="0.8"></div>
-    <div class="row"><button class="btn small cut" id="set-music">音乐：开</button>
-      <button class="btn small cut" id="set-sfx">音效：开</button>
-      <button class="btn small cut" id="set-vibrate">震动：开</button></div>
+    <div class="row"><span>视野 FOV</span><input type="range" id="fov" min="60" max="100" step="1" value="72"><span id="fov-val">72</span></div>
     <div class="row"><button class="btn small cut" id="set-dmgnum">伤害数字：开</button>
-      <button class="btn small cut" id="set-fps">帧率显示：关</button>
-      <button class="btn small cut" id="set-lowhp">低血倾斜：开</button>
+      <button class="btn small cut" id="set-fps">帧率显示：关</button></div>
+    <div class="row"><button class="btn small cut" id="set-lowhp">低血倾斜：开</button>
       <button class="btn small cut" id="set-colorblind">色盲模式：关</button></div>
     <div class="row"><span>语言 / Language</span>
       <div class="langseg" id="langseg-set"><button data-lang="zh">中文</button><button data-lang="en">English</button></div></div>
   </div>
-  <div class="setpage hidden" data-page="2">
+  <div class="setpage hidden" data-page="4">
+    <div class="row"><span id="set-vol-label">音量</span><input type="range" id="vol" min="0" max="1.5" step="0.05" value="0.8"><span id="vol-val">0.80</span></div>
+    <div class="row"><button class="btn small cut" id="set-music">音乐：开</button>
+      <button class="btn small cut" id="set-sfx">音效：开</button></div>
+  </div>
+  <div class="setpage hidden" data-page="5">
     <div class="row"><button class="btn small cut" id="btn-shop-pause">商店 / 强化</button>
       <button class="btn small cut" id="btn-codex-pause">图鉴 / 成就</button></div>
     <div class="row"><button class="btn small cut" id="btn-save-export">导出存档</button>

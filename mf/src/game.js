@@ -13,7 +13,7 @@ import { buildBoss } from './models/boss.js';
 import { buildScene1 } from './models/scene1.js';
 import { buildWeapon } from './models/weapons.js';
 import { buildMinion } from './models/minion.js';
-import { buildPlayer, buildFirstPersonBody, buildFirstPersonPaper } from './models/player.js';
+import { buildPlayer, buildFirstPersonBody } from './models/player.js';
 import { tex } from './materials.js';
 
 const $ = id => document.getElementById(id);
@@ -66,8 +66,8 @@ function applyLang() {
   document.querySelector('[data-diff="2"]').textContent = t('hard');
   $('intro-title').textContent = t('stage1'); $('intro-text').textContent = t('intro');
   $('tutorial-text').textContent = lang==='zh'
-    ? '教程：左摇杆移动（推满冲刺）· 右侧拖动瞄准 · 瞄准点按切换 · 翻滚无敌帧躲红圈 · 打发光弱点×4 · 油桶可打爆 · 子弹箱补弹 · 举白纸逼 Boss 露弱点'
-    : 'Tutorial: left stick move (push full to sprint) · drag right side to aim · tap Aim to toggle ADS · roll through red circles · hit the glowing weak point x4 · shoot barrels · ammo crates refill · raise the White Paper to force the weak point open';
+    ? '教程：左摇杆移动（推满冲刺）· 右侧拖动瞄准 · 瞄准点按切换 · 翻滚无敌帧躲红圈 · 打发光弱点×4 · 油桶可打爆 · 子弹箱补弹'
+    : 'Tutorial: left stick move (push full to sprint) · drag right side to aim · tap Aim to toggle ADS · roll through red circles · hit the glowing weak point x4 · shoot barrels · ammo crates refill';
   $('btn-fight').textContent = t('fight'); $('btn-intro-back').textContent = t('back');
   $('pause-title').textContent = t('pause'); $('set-quality-label').textContent = t('quality');
   $('set-vol-label').textContent = t('vol');
@@ -89,11 +89,11 @@ document.querySelectorAll('#langseg-menu button,#langseg-set button').forEach(b 
 // ---------------- save (legacy keys) ----------------
 const SAVE_KEY = 'tyrant_fps_combat_v3';
 const WEAPONS = [ // 单文件版口径: cd/dmg/mag(补给层)/pel/spr/adsSpr/rl
-  { cd:.144, dmg:13, mag:30, pel:1, spr:.035, adsSpr:.004, rl:1.4, recoil:.013, auto:true, unlock:1, adsY:-0.151 },
-  { cd:1.1,  dmg:9,  mag:8,  pel:8, spr:.09,  adsSpr:.05,  rl:1.8, recoil:.058, auto:false, unlock:1, adsY:-0.108 },
-  { cd:1.6,  dmg:70, mag:5,  pel:1, spr:.065, adsSpr:0,    rl:2.0, recoil:.09, auto:false, unlock:1, adsY:-0.151 },
-  { cd:.22,  dmg:18, mag:40, pel:1, spr:.028, adsSpr:.003, rl:1.6, recoil:.006, auto:true, unlock:4, adsY:-0.151 },
-  { cd:.3,   dmg:11, mag:30, pel:1, spr:.038, adsSpr:.006, rl:1.5, recoil:.009, auto:true, unlock:5, adsY:-0.120 },
+  { cd:.144, dmg:13, mag:30, pel:1, spr:.035, adsSpr:.004, rl:1.4, recoil:.023, auto:true, unlock:1, adsY:-0.235 },
+  { cd:1.1,  dmg:9,  mag:8,  pel:8, spr:.09,  adsSpr:.05,  rl:1.8, recoil:.098, auto:false, unlock:1, adsY:-0.174 },
+  { cd:1.6,  dmg:70, mag:5,  pel:1, spr:.065, adsSpr:0,    rl:2.0, recoil:.145, auto:false, unlock:1, adsY:-0.235 },
+  { cd:.22,  dmg:18, mag:40, pel:1, spr:.028, adsSpr:.003, rl:1.6, recoil:.013, auto:true, unlock:4, adsY:-0.235 },
+  { cd:.3,   dmg:11, mag:30, pel:1, spr:.038, adsSpr:.006, rl:1.5, recoil:.017, auto:true, unlock:5, adsY:-0.174 },
 ];
 const INIT_RESERVE = [180,120,80,160,80], RESERVE_MAX = [180,180,120,240,120],
       AMMO_PICKUP = [15,12,10,20,10];
@@ -160,42 +160,181 @@ function resize() { camera.aspect = innerWidth/innerHeight; camera.updateProject
   renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); }
 addEventListener('resize', resize);
 
-// ---------------- audio (synth, no files) ----------------
-let AC = null, volume = 0.8;
-function beep(f0, f1, dur, type='square', vol=0.12) {
-  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } }
-  if (AC.state === 'suspended') AC.resume();
-  const o = AC.createOscillator(), g = AC.createGain(), now = AC.currentTime;
-  o.type = type; o.frequency.setValueAtTime(f0, now);
-  o.frequency.exponentialRampToValueAtTime(Math.max(f1, 1), now + dur);
-  g.gain.setValueAtTime(vol * volume, now); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
-  o.connect(g).connect(AC.destination); o.start(now); o.stop(now + dur);
-}
-function boomSound() { beep(120, 32, 0.7, 'sawtooth', 0.3); beep(60, 24, 0.9, 'triangle', 0.32); }
+// ---------------- audio (layered synth, no files) ----------------
+// 每把枪按现实听感分层：瞬态爆裂(crack) + 枪身轰鸣(body) + 低频冲击(sub)
+// + 机械动作(click) + 环境回声(echo)。Boss 脚步=低频震地+地面摩擦+碎石；
+// 技能释放无声，只有落地冲击(boom+碎石+余震)。
+let AC = null, volume = 0.8, masterBus = null, echoSend = null, noiseBuf = null;
 const audioLog = []; // probe: {kind, t}
-function ensureAudio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch {} }
-  if (AC && AC.state === 'suspended') AC.resume(); }
+function ensureAudio() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch {} }
+  if (AC && AC.state === 'suspended') AC.resume();
+  if (AC && !masterBus) {
+    const comp = AC.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.knee.value = 18; comp.ratio.value = 8;
+    comp.attack.value = 0.002; comp.release.value = 0.18;
+    masterBus = AC.createGain(); masterBus.gain.value = 0.9;
+    masterBus.connect(comp).connect(AC.destination);
+    // 简易山谷/厂房回声：延迟反馈 + 低通衰减
+    const delay = AC.createDelay(1); delay.delayTime.value = 0.13;
+    const fb = AC.createGain(); fb.gain.value = 0.34;
+    const damp = AC.createBiquadFilter(); damp.type = 'lowpass'; damp.frequency.value = 1600;
+    echoSend = AC.createGain(); echoSend.gain.value = 1;
+    echoSend.connect(delay); delay.connect(damp).connect(fb).connect(delay);
+    const wet = AC.createGain(); wet.gain.value = 0.5;
+    delay.connect(wet).connect(masterBus);
+    const n = AC.sampleRate * 2; noiseBuf = AC.createBuffer(1, n, AC.sampleRate);
+    const d = noiseBuf.getChannelData(0); let last = 0;
+    for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1;
+      last = last * 0.72 + w * 0.28; d[i] = w * 0.72 + last * 0.55; } // 粉噪倾向，更像真实爆响
+  }
+}
 addEventListener('pointerdown', ensureAudio, { passive:true });
 addEventListener('keydown', ensureAudio);
+// 一层噪声：filterType/freq/Q + 指数衰减包络 + 可选延迟/回声发送/声像
+function noiseLayer({ dur=0.2, type='lowpass', freq=1000, freqEnd=null, q=0.7,
+                      vol=0.3, delay=0, echo=0, pan=0, attack=0.002 }) {
+  if (!AC || volume <= 0) return;
+  const now = AC.currentTime + delay;
+  const src = AC.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+  src.playbackRate.value = 0.9 + Math.random() * 0.2;
+  const f = AC.createBiquadFilter(); f.type = type; f.Q.value = q;
+  f.frequency.setValueAtTime(freq, now);
+  if (freqEnd) f.frequency.exponentialRampToValueAtTime(Math.max(freqEnd, 20), now + dur);
+  const g = AC.createGain();
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.exponentialRampToValueAtTime(Math.max(vol * volume, 0.0002), now + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  let out = g;
+  if (AC.createStereoPanner && pan) { const p = AC.createStereoPanner(); p.pan.value = pan;
+    g.connect(p); out = p; }
+  src.connect(f).connect(g); out.connect(masterBus);
+  if (echo > 0 && echoSend) { const eg = AC.createGain(); eg.gain.value = echo;
+    out.connect(eg).connect(echoSend); }
+  src.start(now, Math.random() * 1.5); src.stop(now + dur + 0.05);
+}
+function toneLayer(f0, f1, dur, type='sine', vol=0.2, delay=0, echo=0) {
+  if (!AC || volume <= 0) return;
+  const now = AC.currentTime + delay;
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, now);
+  o.frequency.exponentialRampToValueAtTime(Math.max(f1, 1), now + dur);
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.exponentialRampToValueAtTime(Math.max(vol * volume, 0.0002), now + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  o.connect(g); g.connect(masterBus);
+  if (echo > 0 && echoSend) { const eg = AC.createGain(); eg.gain.value = echo;
+    g.connect(eg).connect(echoSend); }
+  o.start(now); o.stop(now + dur + 0.05);
+}
+function beep(f0, f1, dur, type='square', vol=0.12) {
+  ensureAudio(); toneLayer(f0, f1, dur, type, vol);
+}
 function noiseBurst(dur, freq, vol, kind) {
   audioLog.push({ kind, t: performance.now() });
-  if (!AC || volume <= 0) return;
-  const n = Math.max(1, AC.sampleRate * dur), buf = AC.createBuffer(1, n, AC.sampleRate);
-  const d = buf.getChannelData(0);
-  for (let i=0;i<n;i++) d[i] = (Math.random()*2-1) * (1 - i/n);
-  const src = AC.createBufferSource(); src.buffer = buf;
-  const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq;
-  const g = AC.createGain(); g.gain.value = vol * volume;
-  src.connect(f).connect(g).connect(AC.destination); src.start();
+  ensureAudio();
+  noiseLayer({ dur, type:'lowpass', freq, freqEnd:Math.max(freq * 0.4, 60), vol });
+}
+// ---- 五把枪各自的现实特色 ----
+function gunSound(w) {
+  audioLog.push({ kind:'gun-' + w, t: performance.now() });
+  ensureAudio(); if (!AC || volume <= 0) return;
+  if (w === 0) { // 步枪：清脆连发——高频爆裂+中频枪身+短促低频+枪机咔哒
+    noiseLayer({ dur:.055, type:'highpass', freq:2200, vol:.42, echo:.12 });
+    noiseLayer({ dur:.13, type:'bandpass', freq:1100, freqEnd:500, q:.8, vol:.5, echo:.18 });
+    toneLayer(165, 58, .09, 'sine', .34);
+    noiseLayer({ dur:.03, type:'highpass', freq:3600, vol:.12, delay:.045 }); // 枪机
+  } else if (w === 1) { // 霰弹：轰鸣——宽频大爆响+长低频滚鸣+泵动上膛
+    noiseLayer({ dur:.09, type:'highpass', freq:1400, vol:.5, echo:.25 });
+    noiseLayer({ dur:.5, type:'lowpass', freq:950, freqEnd:140, vol:.85, echo:.4 });
+    toneLayer(105, 34, .42, 'sine', .6, 0, .25);
+    noiseLayer({ dur:.05, type:'bandpass', freq:1800, q:2, vol:.16, delay:.34 }); // 泵动后拉
+    noiseLayer({ dur:.05, type:'bandpass', freq:2400, q:2, vol:.18, delay:.52 }); // 泵动前推
+  } else if (w === 2) { // 狙击：低沉爆响+长回声——大口径闷雷+山谷回响+拉栓
+    noiseLayer({ dur:.07, type:'highpass', freq:1800, vol:.55, echo:.35 });
+    noiseLayer({ dur:.85, type:'lowpass', freq:720, freqEnd:70, vol:.95, echo:.65 });
+    toneLayer(88, 26, .7, 'sine', .7, 0, .4);
+    noiseLayer({ dur:.5, type:'lowpass', freq:420, freqEnd:90, vol:.3, delay:.22, echo:.5 }); // 回声滚鸣
+    noiseLayer({ dur:.04, type:'highpass', freq:3200, vol:.14, delay:.55 }); // 拉栓
+    noiseLayer({ dur:.04, type:'bandpass', freq:2000, q:2.5, vol:.16, delay:.78 }); // 推栓上膛
+  } else if (w === 3) { // 激光：电流——高频啸叫下滑+电弧噼啪+能量嗡鸣
+    toneLayer(2100, 320, .2, 'sawtooth', .16, 0, .15);
+    toneLayer(3150, 640, .16, 'square', .07);
+    noiseLayer({ dur:.14, type:'bandpass', freq:3400, freqEnd:1200, q:3, vol:.2 });
+    toneLayer(140, 90, .18, 'sine', .12);
+  } else { // 冷冻：冰晶——清脆冰裂+高频闪烁+寒气嘶声
+    noiseLayer({ dur:.3, type:'highpass', freq:4200, vol:.16, echo:.2 });
+    for (let i = 0; i < 5; i++)
+      toneLayer(2600 + Math.random() * 2600, 1800 + Math.random() * 1600, .16,
+        'sine', .07, i * 0.035 + Math.random() * 0.02, .25); // 冰晶叮铃
+    toneLayer(1250, 520, .28, 'triangle', .12);
+    noiseLayer({ dur:.35, type:'bandpass', freq:5200, freqEnd:2400, q:1.2, vol:.1, delay:.03 });
+  }
+}
+// 爆炸（油桶）：冲击波低频+火球轰鸣+碎片飞溅
+function boomSound(vol = 1) {
+  audioLog.push({ kind:'boom', t: performance.now() });
+  ensureAudio();
+  noiseLayer({ dur:.1, type:'highpass', freq:900, vol:.45 * vol, echo:.3 });
+  noiseLayer({ dur:.9, type:'lowpass', freq:620, freqEnd:55, vol:.9 * vol, echo:.55 });
+  toneLayer(82, 24, .8, 'sine', .65 * vol, 0, .35);
+  for (let i = 0; i < 4; i++)
+    noiseLayer({ dur:.06, type:'bandpass', freq:1600 + Math.random() * 2200, q:2,
+      vol:.1 * vol, delay:.12 + Math.random() * .4, pan:Math.random() * 1.2 - .6 }); // 碎片
+}
+// Boss 技能落地冲击（释放无声，砸到才响）：砸地闷响+地面开裂+碎石滚落+余震
+function skillImpactSound(x, z, scale = 1) {
+  audioLog.push({ kind:'skill-impact', t: performance.now() });
+  ensureAudio();
+  const dist = Math.hypot(G.pos.x - x, G.pos.z - z);
+  const vol = clamp(1.15 - dist / 65, 0.12, 1) * scale;
+  noiseLayer({ dur:.65, type:'lowpass', freq:480, freqEnd:60, vol:.85 * vol, echo:.45 });
+  toneLayer(64, 26, .6, 'sine', .62 * vol, 0, .3);
+  noiseLayer({ dur:.18, type:'bandpass', freq:900, freqEnd:300, q:.9, vol:.3 * vol }); // 地面开裂
+  for (let i = 0; i < 5; i++)
+    noiseLayer({ dur:.05, type:'bandpass', freq:1200 + Math.random() * 2400, q:2.2,
+      vol:.09 * vol, delay:.1 + Math.random() * .5, pan:Math.random() * 1.4 - .7 }); // 碎石
+  noiseLayer({ dur:.7, type:'lowpass', freq:150, freqEnd:50, vol:.28 * vol, delay:.08 }); // 余震
+}
+// Boss 沉重脚步：震地低频+鞋底摩擦+碎石碾压，距离衰减
+function bossStepSound(dist) {
+  audioLog.push({ kind:'boss-step', t: performance.now() });
+  ensureAudio();
+  const vol = clamp(0.95 - dist / 62, 0.05, 0.9);
+  toneLayer(56, 29, .34, 'sine', .55 * vol);                        // 震地
+  noiseLayer({ dur:.3, type:'lowpass', freq:240, freqEnd:80, vol:.6 * vol }); // 地面闷响
+  noiseLayer({ dur:.16, type:'bandpass', freq:650, freqEnd:280, q:.8,
+    vol:.2 * vol, delay:.04 });                                     // 鞋底摩擦
+  noiseLayer({ dur:.1, type:'bandpass', freq:1900, q:1.4,
+    vol:.07 * vol, delay:.09, pan:Math.random() * .8 - .4 });       // 碎石碾压
+}
+// 子弹打墙/地面：材质不同痕迹声（金属跳弹/混凝土碎屑/泥土闷响）
+function wallHitSound(mat, dist) {
+  audioLog.push({ kind:'wall-hit-' + mat, t: performance.now() });
+  ensureAudio();
+  const vol = clamp(0.5 - dist / 90, 0.03, 0.42);
+  if (mat === 'metal') {
+    toneLayer(3200 + Math.random() * 1400, 1900, .14, 'triangle', vol * .8, 0, .3); // 跳弹尖啸
+    noiseLayer({ dur:.05, type:'highpass', freq:3000, vol:vol * .7 });
+  } else if (mat === 'wood') {
+    noiseLayer({ dur:.09, type:'bandpass', freq:750, freqEnd:320, q:1.1, vol });
+  } else if (mat === 'mud') {
+    noiseLayer({ dur:.11, type:'lowpass', freq:420, freqEnd:140, vol:vol * .9 });
+  } else { // concrete / brick
+    noiseLayer({ dur:.07, type:'bandpass', freq:2100, freqEnd:700, q:.8, vol });
+    noiseLayer({ dur:.16, type:'highpass', freq:2600, vol:vol * .35, delay:.03 }); // 碎屑洒落
+  }
 }
 // Boss 专属吼声：腊味将军油锅怒吼（低频锯齿+噪声咆哮）
 function bossRoar(kind = 'entrance') {
-  audioLog.push({ kind:'roar-'+kind, t: performance.now() });
+  audioLog.push({ kind:'roar-' + kind, t: performance.now() });
+  ensureAudio();
   const base = { entrance:[72,38,1.5,.34], phase2:[88,44,1.2,.32],
                  weak:[110,66,.55,.2], death:[64,26,2.2,.36] }[kind] || [72,38,1,.3];
-  beep(base[0], base[1], base[2], 'sawtooth', base[3]);
-  beep(base[0]*1.5, base[1]*1.4, base[2]*0.8, 'square', base[3]*0.45);
-  noiseBurst(base[2]*0.7, 520, base[3]*0.8, 'roar-noise');
+  toneLayer(base[0], base[1], base[2], 'sawtooth', base[3], 0, .3);
+  toneLayer(base[0] * 1.5, base[1] * 1.4, base[2] * 0.8, 'square', base[3] * 0.45);
+  toneLayer(base[0] * 0.5, base[1] * 0.6, base[2], 'sine', base[3] * 0.9); // 胸腔共鸣
+  noiseLayer({ dur:base[2] * 0.7, type:'lowpass', freq:520, freqEnd:180, vol:base[3] * 0.8, echo:.25 });
 }
 function materialAt(x, z) {
   if (Math.abs(z-14) < 1.3 || Math.abs(z+18) < 1.3) return 'metal';   // 铁轨
@@ -204,9 +343,14 @@ function materialAt(x, z) {
   return 'mud';                                                          // 泥土地面
 }
 function footstep(mat, vol = 0.1) {
+  audioLog.push({ kind:'step-' + mat, t: performance.now() });
+  ensureAudio();
   const cfg = { concrete:[900,.07], mud:[260,.11], metal:[2400,.09],
                 water:[1400,.12], wood:[600,.08] }[mat] || [700,.08];
-  noiseBurst(cfg[1], cfg[0], vol, 'step-'+mat);
+  noiseLayer({ dur:cfg[1], type: mat === 'metal' ? 'bandpass' : 'lowpass',
+    freq:cfg[0], freqEnd:cfg[0] * 0.5, q: mat === 'metal' ? 2.2 : 0.7, vol });
+  if (mat === 'metal') toneLayer(1900, 1200, .07, 'triangle', vol * .35); // 铁轨铿声
+  if (mat === 'mud') noiseLayer({ dur:.09, type:'lowpass', freq:180, vol:vol * .7, delay:.02 }); // 泥泞
 }
 let stepAcc = 0, bossStepAcc = 0, wasAirborne = false;
 
@@ -214,11 +358,11 @@ let stepAcc = 0, bossStepAcc = 0, wasAirborne = false;
 const G = { state:'menu', stage:1, diff:1, hp:300, armor:100, stamina:100, gold:save.score|0,
   bossKills:save.bossKills|0, runT:save.runT||0, combo:0, comboT:0, weapon:0,
   mag:[...save.ammo], reserve:[...save.reserve], reloadT:0, fireCD:0, ads:false,
-  yaw:0, pitch:0, bloom:0, recoilPitch:0, recoilYaw:0, recoilGun:0, nextShotAt:0, pos:new THREE.Vector3(0, 1.72, 50), vy:0, rollT:0, rollCD:0, shake:0,
+  yaw:0, pitch:0, bloom:0, recoilPitch:0, recoilYaw:0, recoilGun:0, nextShotAt:0, hurtT:0, pos:new THREE.Vector3(0, 1.72, 50), vy:0, rollT:0, rollCD:0, shake:0,
   snapshot:null, time:0 };
 let drops = [];
-let stage = null, boss = null, bossState = null, player = null, fpBody = null, fpPaper = null, thirdPerson = false,
-    paperUp = false, paperT = 0, paperCD = 0, moveSpeed = 0, minions = [], zones = [], projectiles = [],
+let stage = null, boss = null, bossState = null, player = null, fpBody = null, thirdPerson = false,
+    moveSpeed = 0, minions = [], zones = [], projectiles = [],
     particles = [], weaponModels = [], sens = 1;
 const raycaster = new THREE.Raycaster();
 
@@ -239,11 +383,6 @@ function updateHUD() {
   $('stamfill').style.width = clamp(G.stamina, 0, 100) + '%';
   $('ammo-num').textContent = `${G.mag[G.weapon]} / ${G.reserve[G.weapon]}`;
   $('weapon-name').textContent = t('weapons')[G.weapon] + (G.reloadT > 0 ? ' …' : '');
-  const wb = $('weaponbar');
-  if (wb) wb.innerHTML = WEAPONS.map((w,i) => {
-    const locked = G.stage < w.unlock;
-    return `<span class="${i===G.weapon?'on':''} ${locked?'lock':''}">${locked?'🔒':''}${t('weapons')[i]}${locked?' · '+(lang==='zh'?'第'+w.unlock+'关':'Stage '+w.unlock):''}</span>`;
-  }).join('');
   if (bossState) $('bossfill').style.width =
     clamp(bossState.hp / bossState.max * 100, 0, 100) + '%';
 }
@@ -268,6 +407,7 @@ async function buildStage() {
                    ...zones.map(z=>z.mesh), ...projectiles.map(p=>p.mesh)])
     if (o) scene.remove(o);
   minions = []; zones = []; projectiles = []; particles = [];
+  resetBulletHoles();
   await setLoad(0.3, t('loadingTex'));
   stage = buildScene1(); scene.add(stage.group);
   await setLoad(0.55, t('building'));
@@ -279,14 +419,13 @@ async function buildStage() {
     entranceT:2.4, halfSummoned:false };
   await setLoad(0.75, t('building'));
   if (!weaponModels.length) { weaponModels = WEAPONS.map((_, i) => {
-      const w = buildWeapon(i); w.position.set(0.33, -0.33, -0.66); w.scale.setScalar(0.86);
+      const w = buildWeapon(i); w.position.set(0.38, -0.35, -0.55); w.scale.setScalar(1.34); // 占屏更大（参考视频校准）
       w.visible = false; camera.add(w); return w; });
     camera.add(muzzleFlash, muzzleLight);
     weaponModels.forEach((wm,i) => { const rp = makeReloadProp(i);
       rp.visible = false; wm.add(rp); wm.userData.reloadProp = rp; }); }
   if (!player) { player = buildPlayer(); scene.add(player.group);
-    fpBody = buildFirstPersonBody(); scene.add(fpBody.group);
-    fpPaper = buildFirstPersonPaper(); camera.add(fpPaper); }
+    fpBody = buildFirstPersonBody(); scene.add(fpBody.group); }
   scene.add(camera);
   if (!window.__skyDone) { window.__skyDone = true;
     const cloudMat = new THREE.MeshBasicMaterial({ color:0xf6e8dc, transparent:true, opacity:0.55, fog:false });
@@ -314,7 +453,7 @@ async function buildStage() {
     const fatMat = new THREE.MeshStandardMaterial({ color:0xe8d8b8, roughness:0.5 });
     const crateMat = new THREE.MeshStandardMaterial({ color:0x8a6a42, roughness:0.85 });
     const lampMat = new THREE.MeshStandardMaterial({ color:0xffc873, emissive:0xff9a3c, emissiveIntensity:1.6 });
-    const spots = [[-11,34],[11,26],[-12,12],[12,2],[-11,-10],[11,-20],[-13,-30],[13,-34],[0,18],[-16,44],[16,44]];
+    const spots = [[-11,34],[11,26],[-12,12],[12,2],[-11,-10],[11,-20],[-13,-30],[13,-34],[-6,18],[-16,44],[16,44]]; // 中路留空，出生点能直射Boss
     for (const [x,z] of spots) {
       const rack = new THREE.Group();
       for (const dx of [-1.6,1.6]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.11,3.4,8), rackMat);
@@ -400,7 +539,7 @@ function hurtPlayer(dmg) {
   if (G.rollT > 0.13 || G.state !== 'fight') return; // 翻滚前0.32s无敌
   dmg *= DIFF.dm[G.diff];
   const absorbed = Math.min(G.armor, dmg * 0.6); G.armor -= absorbed; G.hp -= dmg - absorbed;
-  G.shake = Math.min(0.5, G.shake + 0.18);
+  G.shake = Math.min(0.5, G.shake + 0.18); G.hurtT = 0.4; // 受伤踉跄动画
   if (typeof SET !== 'undefined' && SET.vibrate) navigator.vibrate?.(40);
   $('hurtflash').style.opacity = 0.9; setTimeout(() => $('hurtflash').style.opacity = 0, 130);
   beep(160, 70, 0.18, 'sawtooth', 0.14); updateHUD();
@@ -408,8 +547,8 @@ function hurtPlayer(dmg) {
 }
 function addCombo() { G.combo++; G.comboT = G.combo >= 25 ? 2.5 : 2.0; // 25连熟手窗口2.5s
   if ([10,25,50,100].includes(G.combo))
-    banner(lang==='zh' ? {10:'10连 · 疾风 移速+10%',25:'25连 · 熟手 换弹+25%',50:'50连 · 破绽 弱点×5',100:'100连 · 白纸之怒'}[G.combo]
-                       : {10:'10 Combo · Gale +10% speed',25:'25 Combo · Adept +25% reload',50:'50 Combo · Weak x5',100:'100 Combo · White-Paper Wrath'}[G.combo], 1600); }
+    banner(lang==='zh' ? {10:'10连 · 疾风 移速+10%',25:'25连 · 熟手 换弹+25%',50:'50连 · 破绽 弱点×5',100:'100连 · 革命之怒'}[G.combo]
+                       : {10:'10 Combo · Gale +10% speed',25:'25 Combo · Adept +25% reload',50:'50 Combo · Weak x5',100:'100 Combo · Revolutionary Wrath'}[G.combo], 1600); }
 function damageBoss(dmg, pos, kind) {
   if (!bossState || bossState.dead) return;
   bossState.hp -= dmg; bossState.hitFlash = 0.12; addCombo();
@@ -513,22 +652,133 @@ function makeReloadProp(i) {
   m.position.set(0, -0.20, -0.08); m.rotation.x = i===0 ? 0.28 : 0.08;
   return m;
 }
+// ---------------- bullet holes (instanced decal pool, 1 draw call) ----------------
+const HOLE_MAX = 160;
+const holeTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128;
+  const x = c.getContext('2d'); x.clearRect(0, 0, 128, 128);
+  const g = x.createRadialGradient(64, 64, 2, 64, 64, 62);
+  g.addColorStop(0, 'rgba(8,6,5,0.98)'); g.addColorStop(0.22, 'rgba(18,14,11,0.95)');
+  g.addColorStop(0.45, 'rgba(70,58,46,0.55)'); g.addColorStop(0.75, 'rgba(120,104,84,0.22)');
+  g.addColorStop(1, 'rgba(120,104,84,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  x.strokeStyle = 'rgba(30,24,18,0.65)'; x.lineWidth = 2; // 裂纹
+  for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + (i % 3) * 0.35;
+    const r0 = 13, r1 = 34 + (i * 17) % 26;
+    x.beginPath(); x.moveTo(64 + Math.cos(a) * r0, 64 + Math.sin(a) * r0);
+    x.lineTo(64 + Math.cos(a + 0.16) * r1, 64 + Math.sin(a + 0.16) * r1); x.stroke(); }
+  x.fillStyle = 'rgba(0,0,0,0.98)'; x.beginPath(); x.arc(64, 64, 11, 0, 7); x.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const bulletHoles = new THREE.InstancedMesh(
+  new THREE.PlaneGeometry(1, 1),
+  new THREE.MeshBasicMaterial({ map: holeTex, transparent: true, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+  HOLE_MAX);
+bulletHoles.count = 0; bulletHoles.frustumCulled = false; bulletHoles.renderOrder = 2;
+scene.add(bulletHoles);
+let holeIdx = 0, holeTotal = 0, lastWallSnd = 0;
+const _hm = new THREE.Matrix4(), _hq = new THREE.Quaternion(), _hz = new THREE.Vector3(0, 0, 1),
+      _hs = new THREE.Vector3(), _hc = new THREE.Color();
+function spawnBulletHole(point, normal, mat) {
+  const size = [0.17, 0.13, 0.24, 0.30, 0.22][G.weapon] * (0.85 + Math.random() * 0.4);
+  _hq.setFromUnitVectors(_hz, normal);
+  _hq.multiply(new THREE.Quaternion().setFromAxisAngle(_hz, Math.random() * Math.PI * 2));
+  _hm.compose(point.clone().addScaledVector(normal, 0.025), _hq, _hs.set(size, size, 1));
+  bulletHoles.setMatrixAt(holeIdx, _hm);
+  // 材质痕迹：混凝土灰黑/泥土棕/金属深灰/木头浅棕；激光焦痕偏橙、冷冻泛白蓝
+  _hc.set(G.weapon === 3 ? 0xff9a55 : G.weapon === 4 ? 0xcfe6ff :
+    { concrete:0x9a8d7c, mud:0x8a6a4a, metal:0x777777, wood:0xb08a5e }[mat] || 0x9a8d7c);
+  bulletHoles.setColorAt(holeIdx, _hc);
+  holeIdx = (holeIdx + 1) % HOLE_MAX; holeTotal++;
+  bulletHoles.count = Math.min(holeTotal, HOLE_MAX);
+  bulletHoles.instanceMatrix.needsUpdate = true;
+  if (bulletHoles.instanceColor) bulletHoles.instanceColor.needsUpdate = true;
+}
+function resetBulletHoles() { holeIdx = 0; holeTotal = 0; bulletHoles.count = 0; }
+// 环境命中：地面 + 碰撞体(墙/掩体/建筑) + 边界墙，解析求交不做网格射线检测
+function envHit(origin, dir) {
+  let best = null;
+  const consider = (d, normal, mat) => { if (d > 0.5 && d < 220 && (!best || d < best.d))
+    best = { d, point: origin.clone().addScaledVector(dir, d), normal, mat }; };
+  if (dir.y < -0.0001) { const d = -origin.y / dir.y; // 地面
+    if (d > 0) { const px = origin.x + dir.x * d, pz = origin.z + dir.z * d;
+      if (Math.abs(px) < 88 && Math.abs(pz) < 88)
+        consider(d, new THREE.Vector3(0, 1, 0), materialAt(px, pz)); } }
+  if (stage?.colliders) for (const c of stage.colliders) {
+    const big = Math.max(c.hw || 0, c.hd || 0, c.r || 0);
+    const h = big > 10 ? 12 : big > 2.4 ? 5.0 : big > 1.4 ? 3.4 : 1.35; // 贴合视觉高度，避免隐形高墙挡弹
+    if (c.r) { // 圆柱掩体
+      const r = Math.max(c.r - 0.12, 0.15), ox = origin.x - c.x, oz = origin.z - c.z;
+      const b = ox * dir.x + oz * dir.z, cc = ox * ox + oz * oz - r * r;
+      const disc = b * b - cc; if (disc < 0) continue;
+      const d = -b - Math.sqrt(disc); if (d <= 0.5) continue;
+      const y = origin.y + dir.y * d; if (y < 0 || y > h) continue;
+      const px = origin.x + dir.x * d, pz = origin.z + dir.z * d;
+      consider(d, new THREE.Vector3((px - c.x) / r, 0, (pz - c.z) / r).normalize(), 'concrete');
+    } else { // 盒体墙/掩体（略收缩贴合视觉面）
+      const hw = Math.max(c.hw - 0.14, 0.1), hd = Math.max(c.hd - 0.14, 0.1);
+      let tmin = 0, tmax = 220, axis = -1, sign = 0, ok = true;
+      const slabs = [[origin.x, dir.x, c.x - hw, c.x + hw], [origin.z, dir.z, c.z - hd, c.z + hd]];
+      for (let a = 0; a < 2; a++) { const [o, dd, lo, hi] = slabs[a];
+        if (Math.abs(dd) < 1e-6) { if (o < lo || o > hi) { ok = false; break; } continue; }
+        let t1 = (lo - o) / dd, t2 = (hi - o) / dd; const sg = dd > 0 ? -1 : 1;
+        if (t1 > t2) [t1, t2] = [t2, t1];
+        if (t1 > tmin) { tmin = t1; axis = a; sign = sg; }
+        tmax = Math.min(tmax, t2); if (tmin > tmax) { ok = false; break; } }
+      if (!ok || axis < 0 || tmin <= 0.5) continue;
+      const y = origin.y + dir.y * tmin; if (y < 0 || y > h) continue;
+      consider(tmin, axis === 0 ? new THREE.Vector3(sign, 0, 0) : new THREE.Vector3(0, 0, sign),
+        hw < 1 && hd < 1 ? 'wood' : 'concrete');
+    }
+  }
+  // 边界墙
+  for (const [axis, val] of [['x', 84], ['x', -84], ['z', 84], ['z', -84]]) {
+    const dd = dir[axis]; if (Math.abs(dd) < 1e-6) continue;
+    const d = (val - origin[axis]) / dd; if (d <= 0.5) continue;
+    const y = origin.y + dir.y * d; if (y < 0 || y > 18) continue;
+    const n = new THREE.Vector3(); n[axis] = val > 0 ? -1 : 1;
+    consider(d, n, 'concrete');
+  }
+  return best;
+}
 // ---------------- weapons ----------------
 function switchWeapon(i, force) {
   if (!force && G.stage < WEAPONS[i].unlock) { // 激光第4关/冷冻第5关解锁
     banner(t('locked')(t('weapons')[i], WEAPONS[i].unlock), 1400); return; }
   if (i === G.weapon && !force) return; G.weapon = i; G.reloadT = 0; G.ads = false;
-  $('btn-aim').classList.remove('on');
+  $('btn-aim').classList.remove('on'); $('scope').style.display = 'none';
   weaponModels.forEach((w, k) => w.visible = k === i); updateHUD(); beep(500, 300, 0.07, 'square', 0.05);
 }
 function startReload() { const w = WEAPONS[G.weapon];
   if (G.reloadT > 0 || G.mag[G.weapon] >= magCap(G.weapon) || G.reserve[G.weapon] <= 0) return;
   G.reloadT = w.rl * (G.combo >= 25 ? 0.8 : 1) * Math.pow(0.88, upgLvl(G.weapon,3)); beep(320, 180, 0.12, 'square', 0.07); updateHUD(); }
 const muzzleLight = new THREE.PointLight(0xffc06a, 0, 18, 1.9);
-const muzzleFlash = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.42, 10),
-  new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0,
-    blending: THREE.AdditiveBlending, depthWrite: false }));
-muzzleFlash.visible = false;
+const muzzleFlash = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const x = c.getContext('2d');
+  const g = x.createRadialGradient(128,128,4,128,128,126);
+  g.addColorStop(0,'rgba(255,255,240,1)'); g.addColorStop(0.25,'rgba(255,214,130,0.85)');
+  g.addColorStop(0.45,'rgba(255,140,50,0.28)'); g.addColorStop(0.72,'rgba(255,110,30,0)'); g.addColorStop(1,'rgba(255,110,30,0)');
+  x.fillStyle = g; x.fillRect(0,0,256,256);
+  x.globalCompositeOperation = 'lighter';
+  for (let i=0;i<6;i++){ const a=i/6*Math.PI*2+0.3; // 星芒尖刺
+    x.save(); x.translate(128,128); x.rotate(a);
+    const lg=x.createLinearGradient(0,0,126,0);
+    lg.addColorStop(0,'rgba(255,240,200,0.95)'); lg.addColorStop(1,'rgba(255,140,50,0)');
+    x.fillStyle=lg; x.beginPath(); x.moveTo(0,-9); x.lineTo(126,0); x.lineTo(0,9); x.fill(); x.restore(); }
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
+  const grp = new THREE.Group(); const mats = [];
+  for (const rz of [0, Math.PI/2]) { // 交叉星芒面
+    const m = new THREE.MeshBasicMaterial({ map:tex, transparent:true, opacity:0,
+      blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide });
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(0.48,0.48), m);
+    plane.rotation.z = rz; grp.add(plane); mats.push(m); }
+  const coreMat = new THREE.MeshBasicMaterial({ color:0xfff2cc, transparent:true, opacity:0,
+    blending:THREE.AdditiveBlending, depthWrite:false });
+  const core = new THREE.Mesh(new THREE.ConeGeometry(0.075,0.5,10), coreMat);
+  core.rotation.x = -Math.PI/2; core.position.z = -0.18; grp.add(core); mats.push(coreMat);
+  grp.userData.mats = mats; grp.visible = false; return grp;
+})();
 let muzzleT = 0;
 function fire() {
   const w = WEAPONS[G.weapon];
@@ -538,19 +788,21 @@ function fire() {
   if (G.mag[G.weapon] <= 0) { banner(t('noAmmo'), 1200); startReload();
     G.nextShotAt = nowMs + 300; G.fireCD = 0.3; return; }
   ejectShell(); G.nextShotAt = nowMs + w.cd * cdMul(G.weapon) * 1000; G.fireCD = w.cd * cdMul(G.weapon);
-  // 后坐力：视角上跳+微横偏，ADS 减弱，连发累积后在主循环回正
-  const rk = w.recoil * (G.ads ? 0.55 : 1);
-  G.recoilPitch = Math.min(G.recoilPitch + rk, 0.16);
-  G.recoilYaw += (Math.random() - 0.5) * rk * 0.7;
-  G.recoilGun = Math.min(G.recoilGun + rk * 6, 0.55); G.mag[G.weapon]--; G.shake = Math.min(0.4, G.shake + (G.weapon===2?0.16:0.05));
-  beep([900,500,300,1400,1100][G.weapon], 120, G.weapon===2?0.3:0.12, 'square', 0.13);
+  // 后坐力：视角上跳+微横偏；ADS 只减弱不归零（红点明显跳动），连发累积后回正
+  const adsMul = [0.82, 0.78, 0.82, 0.72, 0.76][G.weapon];
+  const rk = w.recoil * (G.ads ? adsMul : 1);
+  G.recoilPitch = Math.min(G.recoilPitch + rk, 0.30);
+  G.recoilYaw += (Math.random() - 0.5) * rk * 0.65;
+  G.recoilGun = Math.min(G.recoilGun + rk * 7, 0.85); G.mag[G.weapon]--; G.shake = Math.min(0.4, G.shake + (G.weapon===2?0.16:0.05));
+  gunSound(G.weapon); // 五把枪各自现实特色分层音效
   // muzzle flash (color per weapon) + light kick
   const mfColors = [0xffd98a, 0xffb45e, 0xffe6a8, 0x7ae0ff, 0xa8e6ff];
-  muzzleFlash.userData.mat.color.set(mfColors[G.weapon]);
-  muzzleFlash.position.set(G.ads ? 0 : 0.33, G.ads ? -0.16 : -0.27, -1.28);
+  for (const m of muzzleFlash.userData.mats) { m.color.set(mfColors[G.weapon]); m.opacity = 0.8; }
+  muzzleFlash.position.set(G.ads ? 0 : 0.42, G.ads ? -0.22 : -0.30, -1.55);
   muzzleFlash.rotation.z = Math.random() * Math.PI;
-  muzzleFlash.scale.setScalar((G.weapon === 2 ? 2.0 : G.weapon === 1 ? 1.6 : 1.25) * (G.ads ? 0.55 : 1));
-  muzzleFlash.visible = true; muzzleFlash.userData.mat.opacity = 0.95; muzzleT = 0.075;
+  muzzleFlash.scale.setScalar((G.weapon === 2 ? 2.3 : G.weapon === 1 ? 1.9 : G.weapon >= 3 ? 1.1 : 1.45)
+    * (G.ads ? 0.6 : 1) * (0.85 + Math.random() * 0.35));
+  muzzleFlash.visible = true; muzzleT = 0.085;
   // 枪口烟 + 曳光
   burst(G.pos.clone().add(new THREE.Vector3(0,-0.1,-0.5)), 0xb8a898, 3, 1.6);
   spawnTracer();
@@ -566,17 +818,17 @@ function fire() {
     const testSphere = (c, r, fn) => { const hit = raycaster.ray.intersectSphere(
       new THREE.Sphere(c, r), new THREE.Vector3());
       if (hit) { const d = hit.distanceTo(G.pos); if (!best || d < best.d) best = { d, hit, fn }; } };
-    if (bossState && !bossState.dead) {
+    if (bossState && !bossState.dead) { // 出场动画期间也可造成伤害，无入场无敌
       const bp = bossState.pos, fwd = new THREE.Vector3(Math.sin(bossState.yaw), 0, Math.cos(bossState.yaw));
       // weak core (only while exposed) — belly navel, front
       if (bossState.weakT > 0) { const wc = bp.clone().add(fwd.clone().multiplyScalar(2.15))
           .add(new THREE.Vector3(0, 6.15, 0));
-        testSphere(wc, 1.15, hit => damageBoss(dmg * (G.combo>=50?5:4), hit, 'weak')); }
-      testSphere(bp.clone().add(new THREE.Vector3(0,10.2,0)).add(fwd.clone().multiplyScalar(0.35)), 1.45,
+        testSphere(wc, 1.3, hit => damageBoss(dmg * (G.combo>=50?5:4), hit, 'weak')); }
+      testSphere(bp.clone().add(new THREE.Vector3(0,10.2,0)).add(fwd.clone().multiplyScalar(0.35)), 1.65,
         hit => damageBoss(dmg*2, hit, 'head'));
-      testSphere(bp.clone().add(new THREE.Vector3(0,5.9,0)), 2.95,
+      testSphere(bp.clone().add(new THREE.Vector3(0,5.9,0)), 3.35,
         hit => damageBoss(dmg, hit, 'body'));
-      testSphere(bp.clone().add(new THREE.Vector3(0,2.0,0)), 2.05,
+      testSphere(bp.clone().add(new THREE.Vector3(0,2.2,0)), 2.45,
         hit => damageBoss(dmg*0.7, hit, 'leg'));
     }
     for (const m of minions) if (!m.dead)
@@ -586,7 +838,14 @@ function fire() {
       testSphere(b.position.clone().add(new THREE.Vector3(0,0.7,0)), 0.85, hit => {
         b.userData.hp -= dmg; burst(hit, 0xffcf3d, 6, 4);
         if (b.userData.hp <= 0) explodeBarrel(b); });
-    if (best) best.fn(best.hit);
+    const env = envHit(G.pos, dir); // 墙/地面/掩体挡弹并留弹孔
+    if (env && (!best || env.d < best.d)) {
+      spawnBulletHole(env.point, env.normal, env.mat);
+      burst(env.point, G.weapon===3?0x7ae0ff:G.weapon===4?0xa8e6ff:
+        env.mat==='mud'?0x8a6a42:env.mat==='metal'?0xffd27a:0xcbb894, 5, 3.2); // 碎屑/火花
+      const nowS = performance.now();
+      if (nowS - lastWallSnd > 70) { lastWallSnd = nowS; wallHitSound(env.mat, env.d); }
+    } else if (best) best.fn(best.hit);
     else { const end = G.pos.clone().add(dir.multiplyScalar(90)); burst(end, 0xccbbaa, 2, 1.5); }
   }
   if (G.mag[G.weapon] === 0) startReload();
@@ -603,18 +862,55 @@ function spawnZone(x, z, r, dmg, delay=1.1) {
   ring.rotation.x = -Math.PI/2; ring.position.set(x, 0.07, z); scene.add(ring);
   zones.push({ mesh, ring, x, z, r, dmg, t:delay });
 }
+// 腊味将军专属远程：甩出燃烧的腊肠链（麻绳串联+肉钩），抛物线飞向落点，
+// 红圈预警，落地油脂爆炸。每关 Boss 远程攻击必须专属主题化，不用通用球体散射。
+const _sausageMats = {
+  meat: new THREE.MeshStandardMaterial({ color:0x6e2418, roughness:0.32, envMapIntensity:1.1 }),
+  fat: new THREE.MeshStandardMaterial({ color:0xe4cfa4, roughness:0.5 }),
+  twine: new THREE.MeshStandardMaterial({ color:0x9a7a4e, roughness:0.9 }),
+  hook: new THREE.MeshStandardMaterial({ color:0x8a8f96, metalness:0.9, roughness:0.3 }),
+  flame: new THREE.MeshBasicMaterial({ color:0xff8a2a, transparent:true, opacity:0.85,
+    blending:THREE.AdditiveBlending, depthWrite:false }),
+};
+function makeSausageChain() {
+  const grp = new THREE.Group();
+  for (let i = 0; i < 3; i++) {
+    const link = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.62, 6, 12), _sausageMats.meat);
+    link.position.set(0, i * 0.78 - 0.78, 0); link.rotation.z = (i - 1) * 0.35;
+    link.castShadow = true; grp.add(link);
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.045, 8, 18), _sausageMats.fat);
+    band.position.copy(link.position); band.rotation.x = Math.PI / 2; grp.add(band);
+    if (i < 2) { const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.3, 6),
+      _sausageMats.twine); rope.position.set(0, i * 0.78 - 0.39, 0); grp.add(rope); }
+  }
+  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.055, 8, 20, Math.PI * 1.45),
+    _sausageMats.hook);
+  hook.position.y = 1.35; hook.rotation.z = Math.PI * 0.75; grp.add(hook);
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.5, 12), _sausageMats.flame);
+  flame.position.y = -1.35; flame.rotation.x = Math.PI; grp.add(flame); // 油脂火焰拖尾
+  grp.scale.setScalar(1.35);
+  return grp;
+}
 function bossSkill() {
   const bp = bossState.pos, kind = Math.floor(Math.random()*4);
   bossState.attackT = 0.9;
   if (kind === 0) { // ring slam around boss
     spawnZone(bp.x, bp.z, 14, 26); // 放技能无声，落地才响
-  } else if (kind === 1) { // radial projectiles
-    for (let i=0;i<14;i++){ const a = i/14*Math.PI*2 + G.time;
-      const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10),
-        new THREE.MeshStandardMaterial({ color:0xff7722, emissive:0xff4400, emissiveIntensity:2.2 }));
-      mesh.position.copy(bp).add(new THREE.Vector3(0, 4.5, 0)); scene.add(mesh);
-      projectiles.push({ mesh, vel:new THREE.Vector3(Math.sin(a)*16, 0, Math.cos(a)*16), dmg:18, life:4 }); }
-    // 放技能无声
+  } else if (kind === 1) { // 专属远程：腊肠链扇形投掷（以 Boss 朝向为中心，不锁玩家）
+    const offsets = [-0.95, -0.48, 0, 0.48, 0.95], dists = [17, 23, 28, 23, 17];
+    for (let i = 0; i < 5; i++) {
+      const a = bossState.yaw + offsets[i], d = dists[i];
+      const tx = clamp(bp.x + Math.sin(a) * d, -80, 80);
+      const tz = clamp(bp.z + Math.cos(a) * d, -80, 80);
+      const dur = 1.15 + d * 0.022; // 飞行时间=红圈预警时间
+      spawnZone(tx, tz, 5.2, 24, dur); // 落点红圈预警，落地爆炸伤害由红圈结算
+      const mesh = makeSausageChain();
+      const from = bp.clone().add(new THREE.Vector3(Math.sin(a) * 2.2, 7.6, Math.cos(a) * 2.2));
+      mesh.position.copy(from); scene.add(mesh);
+      projectiles.push({ mesh, from, to:new THREE.Vector3(tx, 0.4, tz),
+        t:0, dur, dmg:0, life:dur, spin:6 + i * 1.7, sausage:true });
+    }
+    // 放技能无声，落地才响
   } else if (kind === 2) { // far ring zones around boss (self-centered)
     for (let i=0;i<6;i++){ const a = i/6*Math.PI*2 + G.time*0.7;
       spawnZone(bp.x + Math.sin(a)*20, bp.z + Math.cos(a)*20, 6, 24); }
@@ -643,7 +939,7 @@ function updateBoss(dt) {
     boss.group.position.y = k < 0.5 ? Math.sin(k/0.5 * Math.PI/2) * 6.5 * (1-k*1.4) : 0;
     if (prev > 1.2 && bossState.entranceT <= 1.2) { // 砸地瞬间
       boss.group.position.y = 0; G.shake = Math.max(G.shake, 0.55);
-      noiseBurst(0.5, 180, 0.4, 'boss-land'); beep(55, 28, 0.7, 'sine', 0.36);
+      skillImpactSound(bp.x, bp.z, 1.3); // 出场砸地冲击
       burst(bp.clone().add(new THREE.Vector3(0,0.4,0)), 0x9a7a5a, 46, 9); }
     bossState.attackT = Math.max(bossState.attackT, 0.4); // 展臂咆哮姿态
   }
@@ -659,8 +955,7 @@ function updateBoss(dt) {
       bp.x += tx * sp * dt * 0.9; bp.z += tz * sp * dt * 0.9; collide(bp, 2.6, true); }
     bossStepAcc += stepLen;
     if (bossStepAcc > 3.4) { bossStepAcc = 0; // 沉重脚步，距离衰减
-      const vol = clamp(0.34 * (1 - dist/70), 0.02, 0.34);
-      noiseBurst(0.22, 150, vol, 'boss-step'); beep(48, 30, 0.25, 'sine', vol*0.8);
+      bossStepSound(dist); // 沉重脚步：震地+摩擦+碎石
       if (dist < 26) G.shake = Math.max(G.shake, 0.10 * (1 - dist/26)); } }
   // weak point cycle: cd 22s (16 phase2), exposed 3.5s, initial 10s
   if (bossState.weakT > 0) bossState.weakT -= dt;
@@ -705,15 +1000,14 @@ function endStage(win) {
 // ---------------- input ----------------
 const keys = {}; let firing = false, joyVec = { x:0, y:0 },
   KEYBINDS = { forward:'KeyW', back:'KeyS', left:'KeyA', right:'KeyD', reload:'KeyR',
-    aim:'KeyQ', roll:'KeyE', jump:'Space', paper:'KeyF', third:'KeyV' };
-try { KEYBINDS = { ...KEYBINDS, ...JSON.parse(localStorage.getItem('tyrant_mf_keybinds')||'{}') }; } catch {} joyVec = { x:0, y:0 };
+    aim:'KeyQ', roll:'KeyE', jump:'Space', third:'KeyV' };
+try { KEYBINDS = { ...KEYBINDS, ...JSON.parse(localStorage.getItem('tyrant_mf_keybinds')||'{}') }; delete KEYBINDS.paper; } catch {} joyVec = { x:0, y:0 };
 addEventListener('keydown', e => { keys[e.code] = true;
   if (G.state === 'fight') {
     if (e.code.startsWith('Digit')) { const i = +e.code.slice(5)-1; if (i>=0 && i<5) switchWeapon(i); }
     if (e.code === KEYBINDS.reload) startReload();
     if (e.code === KEYBINDS.aim) toggleAds();
     if (e.code === KEYBINDS.third) thirdPerson = !thirdPerson;
-    if (e.code === KEYBINDS.paper) raisePaper();
     if (e.code === KEYBINDS.roll || e.code === 'ShiftLeft' && e.repeat === false && keys._shiftTap) doRoll();
     if (e.code === KEYBINDS.jump) { jump(); e.preventDefault(); }
     if (e.code === 'Escape' || e.code === 'KeyP') pauseGame();
@@ -731,11 +1025,13 @@ addEventListener('pointerup', e => { if (e.pointerType === 'mouse') firing = fal
 addEventListener('pointermove', e => { if (!dragLook || dragLook.id !== e.pointerId || G.state !== 'fight') return;
   // touch look only on right half; mouse drag anywhere
   if (e.pointerType !== 'mouse' && e.clientX < innerWidth*0.4) return;
-  G.yaw -= (e.clientX - dragLook.x) * 0.0032 * sens;
-  G.pitch = clamp(G.pitch - (e.clientY - dragLook.y) * 0.0032 * sens, -1.02, 1.15);
+  const ts = (typeof SET !== 'undefined' ? SET.sens : sens); // 触摸灵敏度滑杆实时生效
+  G.yaw -= (e.clientX - dragLook.x) * 0.0032 * ts;
+  G.pitch = clamp(G.pitch - (e.clientY - dragLook.y) * 0.0032 * ts, -1.02, 1.15);
   dragLook.x = e.clientX; dragLook.y = e.clientY; });
 addEventListener('contextmenu', e => e.preventDefault());
-function toggleAds() { G.ads = !G.ads; $('btn-aim').classList.toggle('on', G.ads); }
+function toggleAds() { G.ads = !G.ads; $('btn-aim').classList.toggle('on', G.ads);
+  $('scope').style.display = (G.ads && G.weapon === 2) ? 'block' : 'none'; }
 function jump() { if (G.pos.y <= 1.73) G.vy = 5.2; }
 function doRoll() { if (G.rollCD > 0 || G.stamina < 25 || G.state !== 'fight') return;
   G.stamina -= 25; G.rollT = 0.45; G.rollCD = 1.6; beep(220, 90, 0.25, 'triangle', 0.08); }
@@ -756,10 +1052,12 @@ const bindBtn = (id, down, up) => { const el = $(id);
   el.addEventListener('pointerdown', e => { e.preventDefault();
     try { el.setPointerCapture(e.pointerId); } catch {}
     el.classList.add('on'); down(); });
-  const end = e => { e.preventDefault(); el.classList.remove('on'); up?.(); };
+  const end = e => { e.preventDefault(); el.classList.remove('on'); up?.();
+    if (id === 'btn-aim') el.classList.toggle('on', G.ads); }; // 瞄准高亮跟随ADS状态
   el.addEventListener('pointerup', end);
   el.addEventListener('pointercancel', end);
-  el.addEventListener('lostpointercapture', () => { el.classList.remove('on'); up?.(); }); };
+  el.addEventListener('lostpointercapture', () => { el.classList.remove('on'); up?.();
+    if (id === 'btn-aim') el.classList.toggle('on', G.ads); }); };
 bindBtn('btn-fire', () => firing = true, () => firing = false);
 bindBtn('btn-aim', () => toggleAds());
 bindBtn('btn-roll', () => doRoll());
@@ -788,11 +1086,6 @@ $('btn-fs-guide-ok').addEventListener('click', () => $('fs-guide').classList.add
 addEventListener('fullscreenchange', () => setTimeout(resize, 60));
 addEventListener('orientationchange', () => setTimeout(resize, 120));
 
-function raisePaper() { if (G.state !== 'fight' || paperCD > 0 || paperUp) return;
-  paperUp = true; paperT = 2; paperCD = 45; firing = false;
-  if (bossState && !bossState.dead) { bossState.weakT = 3.5; bossRoar('weak'); }
-  banner(lang==='zh'?'你举起了白纸——什么都没写':'You raised the White Paper — nothing written', 1600); }
-bindBtn('btn-paper', () => raisePaper());
 // ---------------- menus ----------------
 function pauseGame() { if (G.state !== 'fight') return; G.state = 'pause'; show('pause'); }
 function resumeGame() { if (G.state !== 'pause') return; G.state = 'fight'; show(null); }
@@ -817,8 +1110,6 @@ $('btn-again').addEventListener('click', () => buildStage());
 $('btn-result-menu').addEventListener('click', () => { G.state='menu'; show('menu'); });
 document.querySelectorAll('[data-q]').forEach(b =>
   b.addEventListener('click', () => applyQuality(b.dataset.q)));
-$('sens').addEventListener('input', e => sens = +e.target.value);
-$('vol').addEventListener('input', e => volume = +e.target.value);
 
 // ---------------- minimap ----------------
 const mm = $('minimap').getContext('2d');
@@ -842,15 +1133,14 @@ function frame() {
   requestAnimationFrame(frame);
   const dt = Math.min(clock.getDelta(), 0.05); G.time += dt;
   if (G.state === 'fight') {
-    G.runT += dt; G.fireCD -= dt; G.rollCD -= dt; paperCD -= dt;
-    if (paperUp) { paperT -= dt; if (paperT <= 0) paperUp = false; }
+    G.runT += dt; G.fireCD -= dt; G.rollCD -= dt; G.hurtT = Math.max(0, G.hurtT - dt);
     G.stamina = clamp(G.stamina + dt*16, 0, 100);
     if (G.comboT > 0) { G.comboT -= dt; if (G.comboT <= 0) { G.combo = 0; updateHUD(); } }
     if (G.reloadT > 0) { G.reloadT -= dt;
       if (G.reloadT <= 0) { const w = WEAPONS[G.weapon];
         const take = Math.min(magCap(G.weapon) - G.mag[G.weapon], G.reserve[G.weapon]);
         G.mag[G.weapon] += take; G.reserve[G.weapon] -= take; updateHUD(); } }
-    if (firing && !paperUp) { fire(); if (!WEAPONS[G.weapon].auto) firing = false; } // 霰弹/狙击半自动，松开再按
+    if (firing) { fire(); if (!WEAPONS[G.weapon].auto) firing = false; } // 霰弹/狙击半自动，松开再按
     // move
     const sprint = keys.ShiftLeft || keys.ShiftRight || Math.hypot(joyVec.x, joyVec.y) > 0.92; // 摇杆推满=冲刺
     let f = (keys[KEYBINDS.forward]?1:0) - (keys[KEYBINDS.back]?1:0) - joyVec.y;
@@ -907,12 +1197,27 @@ function frame() {
       z.mesh.material.opacity = 0.3 + 0.25*Math.abs(Math.sin(G.time*12));
       if (z.t <= 0) { scene.remove(z.mesh, z.ring); zones.splice(i,1);
         burst(new THREE.Vector3(z.x, 0.5, z.z), 0xff5522, 34, 10);
-        explosionFx(new THREE.Vector3(z.x, 0.7, z.z), Math.max(0.8, z.r / 6)); boomSound();
+        explosionFx(new THREE.Vector3(z.x, 0.7, z.z), Math.max(0.8, z.r / 6));
+        skillImpactSound(z.x, z.z, Math.max(0.8, z.r / 7)); // 技能落地才响
         if (Math.hypot(G.pos.x-z.x, G.pos.z-z.z) < z.r && G.pos.y < 3) hurtPlayer(z.dmg); } }
     // projectiles
     for (let i=projectiles.length-1;i>=0;i--) { const p = projectiles[i];
+      if (p.sausage) { // 腊肠链抛物线：旋转翻滚+火焰拖尾，落点与红圈同步爆炸
+        p.t += dt; const k = Math.min(p.t / p.dur, 1);
+        p.mesh.position.lerpVectors(p.from, p.to, k);
+        p.mesh.position.y += Math.sin(k * Math.PI) * 9.5; // 抛物线弧高
+        p.mesh.rotation.x += p.spin * dt; p.mesh.rotation.z += p.spin * 0.6 * dt;
+        if (Math.random() < dt * 22) burst(p.mesh.position.clone(), 0xff8a2a, 2, 1.2);
+        if (k >= 1) { burst(p.to.clone().add(new THREE.Vector3(0,0.5,0)), 0x8a3a1e, 22, 8);
+          burst(p.to.clone().add(new THREE.Vector3(0,0.5,0)), 0xffa03a, 18, 10);
+          scene.remove(p.mesh); projectiles.splice(i,1); } // 爆炸声/伤害由同步红圈结算
+        continue; }
       p.mesh.position.add(p.vel.clone().multiplyScalar(dt)); p.life -= dt;
-      if (p.mesh.position.distanceTo(G.pos) < 1.1) { hurtPlayer(p.dmg); p.life = 0; }
+      if (p.mesh.position.distanceTo(G.pos) < 1.1) { hurtPlayer(p.dmg); p.life = 0;
+        skillImpactSound(p.mesh.position.x, p.mesh.position.z, 0.45); }
+      else if (p.life <= 0) { // 技能弹砸到远处才响，释放时无声
+        burst(p.mesh.position.clone(), 0xff7722, 10, 5);
+        skillImpactSound(p.mesh.position.x, p.mesh.position.z, 0.3); }
       if (p.life <= 0) { scene.remove(p.mesh); projectiles.splice(i,1); } }
     drawMinimap();
     if ((frames & 15) === 0) updateHUD();
@@ -940,25 +1245,26 @@ function frame() {
     if (f.life <= 0) { scene.remove(f.mesh); f.mesh.geometry.dispose();
       f.mesh.material.dispose(); fx.splice(i,1); } }
   flashLight.intensity *= Math.exp(-dt * 14);
-  if (muzzleT > 0) { muzzleT -= dt; if (muzzleT <= 0) muzzleFlash.visible = false; }
+  if (muzzleT > 0) { muzzleT -= dt;
+    for (const m of muzzleFlash.userData.mats) m.opacity = Math.max(0, muzzleT / 0.085) * 0.8;
+    if (muzzleT <= 0) muzzleFlash.visible = false; }
   muzzleLight.intensity *= Math.exp(-dt * 42);
-  for (const p of projectiles) p.mesh.scale.setScalar(1 + Math.sin(G.time * 22) * 0.22);
   // camera + weapon
   G.shake *= Math.exp(-dt*7);
   camera.position.copy(G.pos).add(new THREE.Vector3(
     (Math.random()-.5)*G.shake*0.12, (Math.random()-.5)*G.shake*0.1, 0));
   G.bloom *= Math.exp(-dt * 5); $('crosshair').style.transform = `translate(-50%,-50%) scale(${1 + G.bloom * 0.9 + (G.ads ? -0.25 : 0)})`;
-  G.recoilPitch *= Math.exp(-dt * 7.5); G.recoilYaw *= Math.exp(-dt * 7.5);
+  G.recoilPitch *= Math.exp(-dt * 6.2); G.recoilYaw *= Math.exp(-dt * 6.2); // 回正稍慢，上跳看得见
   G.recoilGun *= Math.exp(-dt * 10);
-  camera.rotation.set(G.pitch + G.recoilPitch, G.yaw + G.recoilYaw, (typeof SET !== 'undefined' && SET.lowhp && G.hp < 75 && G.state==='fight' ? 0.045 : 0) + (G.rollT > 0 ? Math.sin((0.45-G.rollT)/0.45*Math.PI)*0.5 : 0), 'YXZ');
+  camera.rotation.set(G.pitch + G.recoilPitch, G.yaw + G.recoilYaw, (typeof SET !== 'undefined' && SET.lowhp && G.hp < 75 && G.state==='fight' ? 0.045 : 0), 'YXZ'); // 翻滚视角保持水平不倾斜
   camera.fov += ((G.ads ? (G.weapon===2 ? 20 : 55) : (SET?.fov || 72)) - camera.fov) // 狙击约4倍镜 * Math.min(1, dt*10);
   camera.updateProjectionMatrix();
   const wm = weaponModels[G.weapon];
-  if (wm) { const adsPos = new THREE.Vector3(0, WEAPONS[G.weapon].adsY, -0.58), hipPos = new THREE.Vector3(0.33, -0.33, -0.66);
+  if (wm) { const adsPos = new THREE.Vector3(0, WEAPONS[G.weapon].adsY, -0.48), hipPos = new THREE.Vector3(0.38, -0.35, -0.55);
     const sprinting = (keys.ShiftLeft || keys.ShiftRight) && !G.ads && G.state === 'fight';
     const target = (G.ads ? adsPos : hipPos).clone();
     if (sprinting) { target.x += 0.05; target.y -= 0.045; } // gun drops across body
-    target.z += G.recoilGun * 0.16; target.y += G.recoilGun * 0.035;
+    target.z += G.recoilGun * 0.22; target.y += G.recoilGun * 0.06;
     wm.position.lerp(target, Math.min(1, dt*18));
     wm.position.y += Math.sin(G.time*(sprinting ? 11 : 1.7))*(sprinting ? 0.012 : 0.003);
     wm.position.x += sprinting ? Math.sin(G.time*5.5)*0.008 : 0;
@@ -967,8 +1273,8 @@ function frame() {
     // Roll/sprint tilt the whole gun+hands together (hands are children).
     const rl = G.reloadT > 0 ? 1 - G.reloadT / WEAPONS[G.weapon].rl : 0;
     const rlDip = G.reloadT > 0 ? Math.sin(Math.min(rl, 1) * Math.PI) : 0;
-    wm.rotation.set(rlDip * 0.38 + G.recoilGun * 0.22, rlDip * -0.18,
-      (sprinting ? -0.42 : 0) + (G.rollT > 0 ? Math.sin((0.45-G.rollT)/0.45*Math.PI)*0.35 : 0));
+    wm.rotation.set(rlDip * 0.38 + G.recoilGun * 0.38, rlDip * -0.18,
+      (sprinting ? -0.42 : 0)); // 翻滚枪身不倾斜
     const rp = wm.userData.reloadProp;
     if (rp) { rp.visible = G.reloadT > 0;
       if (G.reloadT > 0) { const ph = rl; // 拔旧匣->手持新匣->装上拍紧
@@ -982,11 +1288,13 @@ function frame() {
       sup.rotation.x = rlDip * 0.55; } }
   // protagonist model: full body in third person, legs/torso looking down
   if (player) {
-    const pState = { speed: moveSpeed, ads: G.ads, paper: paperUp, weapon: G.weapon,
+    const pState = { speed: moveSpeed, ads: G.ads, paper: false, weapon: G.weapon,
+      sprint: moveSpeed > 6, hurt: clamp(G.hurtT / 0.4, 0, 1),
+      dead: G.state === 'result' && G.hp <= 0,
       reloading: G.reloadT > 0 ? 1 - G.reloadT / WEAPONS[G.weapon].rl : 0,
       roll: G.rollT > 0, airborne: G.pos.y > 1.74 };
     player.group.position.set(G.pos.x, G.pos.y - 1.72, G.pos.z);
-    player.group.rotation.y = G.yaw + ((SHOT === 'third' || SHOT === 'paper') ? 2.75 : 0);
+    player.group.rotation.y = G.yaw + (SHOT === 'third' ? 2.75 : 0);
     player.group.rotation.x = G.rollT > 0 ? Math.sin((0.45-G.rollT)/0.45*Math.PI) * -1.9 : 0;
     player.group.visible = thirdPerson;
     player.update(G.time, pState);
@@ -994,9 +1302,8 @@ function frame() {
     fpBody.group.rotation.y = G.yaw;
     fpBody.group.visible = !thirdPerson && G.state === 'fight';
     fpBody.update(G.time, pState);
-    if (wm) wm.visible = !thirdPerson && !paperUp && SHOT !== 'feet';
-    if (fpPaper) fpPaper.visible = paperUp && !thirdPerson && G.state === 'fight';
-    if (thirdPerson) { const cd = (SHOT === 'third' || SHOT === 'paper') ? 2.7 : 4.4;
+    if (wm) wm.visible = !thirdPerson && SHOT !== 'feet';
+    if (thirdPerson) { const cd = SHOT === 'third' ? 2.7 : 4.4;
       camera.position.add(new THREE.Vector3(
         Math.sin(G.yaw) * cd, cd * 0.28, Math.cos(G.yaw) * cd)); }
   }
@@ -1022,7 +1329,7 @@ function frame() {
   if (SHOT && ++shotFrames === 14) window.__ready = true;
 }
 
-// ---------------- settings (三页) / shop / codex ----------------
+// ---------------- settings (六页) / shop / codex ----------------
 let SET = { sens:1, fov:72, vol:0.8, gyro:false, gyroSens:1, invX:false, invY:false,
   aimAssist:1, crosshair:0, music:true, sfx:true, vibrate:true, dmgnum:true,
   fps:false, lowhp:true, colorblind:false };
@@ -1033,6 +1340,9 @@ function applySettings() {
   sens = SET.sens; volume = SET.sfx ? SET.vol : 0;
   $('sens').value = SET.sens; $('fov').value = SET.fov; $('vol').value = SET.vol;
   $('gyro-sens').value = SET.gyroSens;
+  for (const [id, v] of [['sens-val', SET.sens], ['gyro-sens-val', SET.gyroSens],
+                         ['fov-val', SET.fov], ['vol-val', SET.vol]]) {
+    const el = $(id); if (el) el.textContent = (+v).toFixed(id === 'fov-val' ? 0 : 2) + (id.endsWith('sens-val') ? 'x' : ''); }
   const onoff = v => lang==='zh' ? (v?'开':'关') : (v?'On':'Off');
   $('set-gyro').textContent = (lang==='zh'?'陀螺仪：':'Gyro: ') + onoff(SET.gyro);
   $('set-gyro-invx').textContent = (lang==='zh'?'陀螺仪左右：':'Gyro L/R: ') + (SET.invX?(lang==='zh'?'反转':'Inv'):(lang==='zh'?'正常':'Normal'));
@@ -1046,6 +1356,10 @@ function applySettings() {
   $('set-fps').textContent = (lang==='zh'?'帧率显示：':'FPS: ') + onoff(SET.fps);
   $('set-lowhp').textContent = (lang==='zh'?'低血倾斜：':'Low-HP Tilt: ') + onoff(SET.lowhp);
   $('set-colorblind').textContent = (lang==='zh'?'色盲模式：':'Colorblind: ') + onoff(SET.colorblind);
+  document.querySelectorAll('[data-setpage]').forEach(b => {
+    const names = lang === 'zh' ? ['操作','陀螺仪','键位布局','画面','声音','系统存档']
+                                : ['Controls','Gyro','Keys/Layout','Graphics','Audio','System/Save'];
+    b.textContent = names[+b.dataset.setpage] || b.textContent; });
   $('stats').style.display = SET.fps ? '' : 'none';
   $('crosshair').style.borderRadius = SET.crosshair ? '0' : '50%';
   document.body.style.filter = SET.colorblind ? 'saturate(0.55) hue-rotate(28deg)' : '';
@@ -1066,17 +1380,36 @@ toggleSet('set-vibrate','vibrate'); toggleSet('set-dmgnum','dmgnum');
 toggleSet('set-fps','fps'); toggleSet('set-lowhp','lowhp'); toggleSet('set-colorblind','colorblind');
 $('set-aimassist').addEventListener('click', () => { SET.aimAssist = (SET.aimAssist+1)%3; applySettings(); });
 $('set-crosshair').addEventListener('click', () => { SET.crosshair = 1-SET.crosshair; applySettings(); });
-$('fov').addEventListener('input', e => { SET.fov = +e.target.value; saveSet(); });
-$('gyro-sens').addEventListener('input', e => { SET.gyroSens = +e.target.value; saveSet(); });
-$('sens').addEventListener('input', e => { SET.sens = +e.target.value; sens = SET.sens; saveSet(); });
-$('vol').addEventListener('input', e => { SET.vol = +e.target.value; volume = SET.sfx ? SET.vol : 0; saveSet(); });
-let lastGyro = null;
-addEventListener('deviceorientation', e => { if (!SET.gyro || G.state !== 'fight' || e.alpha === null) return;
-  if (lastGyro) { let dy = e.alpha - lastGyro.a, dp = e.beta - lastGyro.b;
-    if (dy > 180) dy -= 360; if (dy < -180) dy += 360;
-    G.yaw += dy * 0.006 * SET.gyroSens * (SET.invX ? -1 : 1);
-    G.pitch = clamp(G.pitch + dp * 0.006 * SET.gyroSens * (SET.invY ? -1 : 1), -1.02, 1.15); }
-  lastGyro = { a:e.alpha, b:e.beta }; });
+$('fov').addEventListener('input', e => { SET.fov = +e.target.value; $('fov-val').textContent = SET.fov; saveSet(); });
+$('gyro-sens').addEventListener('input', e => { SET.gyroSens = +e.target.value; $('gyro-sens-val').textContent = SET.gyroSens.toFixed(2) + 'x'; saveSet(); });
+$('sens').addEventListener('input', e => { SET.sens = +e.target.value; sens = SET.sens; $('sens-val').textContent = SET.sens.toFixed(2) + 'x'; saveSet(); });
+$('vol').addEventListener('input', e => { SET.vol = +e.target.value; volume = SET.sfx ? SET.vol : 0; $('vol-val').textContent = SET.vol.toFixed(2); saveSet(); });
+// 陀螺仪：沿用旧版真机验证算法——横屏原始轴增量，alpha=左右转头，gamma=上下俯仰，
+// 两轴独立叠加（触摸拖动可同时用）；增量按事件间隔钳制防尖峰，停顿>120ms丢弃防瞬移。
+let gyroPrevAlpha = null, gyroPrevGamma = null, gyroLastT = 0;
+const gyroWrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
+function gyroDelta(cur, prev, dtMs) { const d = gyroWrap((cur - prev) * Math.PI / 180);
+  const max = Math.max(0.05, Math.min(0.35, dtMs / 1000 * 4.2));
+  return Math.max(-max, Math.min(max, d)); }
+function gyroReset() { gyroPrevAlpha = null; gyroPrevGamma = null; gyroLastT = 0; }
+addEventListener('visibilitychange', () => { if (document.hidden) gyroReset(); });
+addEventListener('orientationchange', gyroReset);
+addEventListener('deviceorientation', e => { if (!SET.gyro || e.alpha === null) return;
+  const now = performance.now();
+  if (gyroPrevAlpha === null || G.state !== 'fight' || now - gyroLastT > 120) {
+    gyroPrevAlpha = e.alpha; gyroPrevGamma = e.gamma || 0; gyroLastT = now; return; }
+  const dtMs = now - gyroLastT; gyroLastT = now;
+  const orient = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+  const landscapeFlip = (orient === 270 || orient === -90) ? -1 : 1;
+  const dAlpha = gyroDelta(e.alpha, gyroPrevAlpha, dtMs);
+  const dGamma = gyroDelta(e.gamma || 0, gyroPrevGamma, dtMs);
+  gyroPrevAlpha = e.alpha; gyroPrevGamma = e.gamma || 0;
+  let dy = dAlpha * SET.gyroSens;                       // 陀螺仪灵敏度滑杆实时生效
+  let dp = -dGamma * SET.gyroSens * landscapeFlip;
+  if (SET.invX) dy = -dy;
+  if (SET.invY) dp = -dp;
+  G.yaw += dy;
+  G.pitch = clamp(G.pitch + dp, -1.02, 1.15); });
 // shop
 const SHOP = [ // 旧版价格 150-225
   { name:['步枪弹药','Rifle Ammo'], price:150, fn:()=>G.reserve[0]+=60 },
@@ -1128,7 +1461,7 @@ function renderCodex() {
   $('codex-text').innerHTML = (lang==='zh'
     ? `腊味将军（已解锁）：烟熏腊肉成精的军阀，弱点在肚脐发光核心，暴露时×4。<br>
        其余六位暴君随关卡迁移逐个解锁：咖啡博士 / 沼泽蛤蟆王 / 雪域猛虎 / 蜂蜜暴君 / 太阳肥猪独裁者 / 钢铁沙皇。<br>
-       白纸革命者：主角，举起纯白无字的纸逼 Boss 露出弱点。<br><br>成就：<br>`
+       白纸革命者：主角，红围巾、白袖标。打发光弱点×4 推翻暴君。<br><br>成就：<br>`
     : `General Cured-Meat (unlocked): weak point is the glowing navel core, x4 while exposed.<br>
        Six more tyrants unlock as stages migrate.<br><br>Achievements:<br>`)
     + ACH.map(a => `${a[3]() ? '✅' : '⬜'} ${lang==='zh' ? a[1] : a[2]}`).join('<br>');
@@ -1139,8 +1472,8 @@ $('btn-codex-pause').addEventListener('click', () => { codexReturn='pause'; rend
 $('btn-codex-back').addEventListener('click', () => show(codexReturn));
 $('btn-char-menu').addEventListener('click', () => {
   $('menu-note').textContent = lang==='zh'
-    ? '白纸革命者：红围巾、白袖标、背包白纸卷。战斗中按 V 看第三人称全身，F 举白纸。'
-    : 'The White-Paper Revolutionary: red scarf, white armband, paper roll. Press V in battle for third person, F to raise the paper.'; });
+    ? '白纸革命者：红围巾、白袖标、背包。战斗中按 V 看第三人称全身。'
+    : 'The White-Paper Revolutionary: red scarf, white armband, backpack. Press V in battle for third person.'; });
 // save export/import
 $('btn-save-export').addEventListener('click', () => {
   persist(); const blob = new Blob([localStorage.getItem(SAVE_KEY) || '{}'], { type:'application/json' });
@@ -1154,7 +1487,7 @@ $('save-file').addEventListener('change', async e => { const f = e.target.files[
   } catch { $('save-note').textContent = lang==='zh' ? '导入失败' : 'Import failed'; } });
 // keybind UI: click action then press key
 const KB_LABELS = { forward:'前进',back:'后退',left:'左移',right:'右移',reload:'换弹',
-  aim:'瞄准',roll:'翻滚',jump:'跳',paper:'白纸',third:'第三人称' };
+  aim:'瞄准',roll:'翻滚',jump:'跳',third:'第三人称' };
 let kbWaiting = null;
 function renderKeybinds() { const row = $('keybind-row'); row.innerHTML = '';
   for (const [act, code] of Object.entries(KEYBINDS)) { const b = document.createElement('button');
@@ -1167,7 +1500,7 @@ addEventListener('keydown', e => { if (!kbWaiting) return;
 renderKeybinds();
 // touch layout: drag buttons in edit mode, save positions + scale
 let layoutEdit = false;
-const LAYOUT_IDS = ['joy','btn-fire','btn-aim','btn-roll','btn-jump','btn-reload','btn-weapon','btn-paper','btn-pause'];
+const LAYOUT_IDS = ['joy','btn-fire','btn-aim','btn-roll','btn-jump','btn-reload','btn-weapon','btn-pause'];
 function applyLayout() { try { const lay = JSON.parse(localStorage.getItem('tyrant_mf_layout')||'{}');
   for (const [id,pos] of Object.entries(lay)) { const el = $(id); if (!el) continue;
     el.style.left = pos.x+'px'; el.style.top = pos.y+'px'; el.style.right='auto'; el.style.bottom='auto'; }
@@ -1216,9 +1549,13 @@ clearInterval(window.__bootTimer); $('bootbar').style.width='100%';
 setTimeout(() => $('boot').remove(), 180); // 模块加载完才撤遮罩，按钮此时已绑定
 if (!params.has('stats')) $('stats').style.display='none';
 window.__game = { G, get bossState(){return bossState}, get stage(){return stage},
-  get minions(){return minions}, get joyVec(){return joyVec}, get firing(){return firing}, WEAPONS, audioLog, materialAt, bossRoar, buildStage, fire, explodeBarrel, damageBoss, summonMinions, scene, camera };
+  get minions(){return minions}, get joyVec(){return joyVec}, get firing(){return firing}, WEAPONS, audioLog, materialAt, bossRoar, buildStage, fire, explodeBarrel, damageBoss, summonMinions, scene, camera,
+  gunSound, bossStepSound, skillImpactSound, bossSkill, switchWeapon, toggleAds,
+  get holeTotal(){return holeTotal}, get holeCount(){return bulletHoles.count},
+  get projectiles(){return projectiles}, get zones(){return zones}, get SET(){return SET},
+  get player(){return player}, setThird(v){thirdPerson=v} };
 if (SHOT === 'loading') { show('loading'); setLoad(0.63, t('building')); }
-else if (['fight','boss','fx','ads','hands','feet','third','paper','lookdown'].includes(SHOT)) {
+else if (['fight','boss','fx','ads','hands','feet','third','lookdown'].includes(SHOT)) {
   buildStage().then(() => {
     const wIdx = parseInt(params.get('w') || '0', 10);
     if (wIdx >= 0 && wIdx < 5) switchWeapon(wIdx, true);
@@ -1226,8 +1563,8 @@ else if (['fight','boss','fx','ads','hands','feet','third','paper','lookdown'].i
     if (SHOT === 'ads') { G.pos.set(0, 1.72, 20); G.ads = true;
       weaponModels[G.weapon].position.set(0, WEAPONS[G.weapon].adsY, -0.58); }
     if (SHOT === 'hands') { G.pos.set(0, 1.72, 26); G.pitch = -0.06; }
-    if (SHOT === 'third' || SHOT === 'paper') { G.pos.set(-3, 1.72, 18); G.yaw = 0.38; G.pitch = -0.05;
-      thirdPerson = true; paperUp = SHOT === 'paper'; }
+    if (SHOT === 'third') { G.pos.set(-3, 1.72, 18); G.yaw = 0.38; G.pitch = -0.05;
+      thirdPerson = true; }
     if (SHOT === 'lookdown') { G.pos.set(0, 1.72, 26); G.pitch = -0.95; }
     if (SHOT === 'feet') { G.pos.set(3.1, 0.95, -30.2); G.yaw = 0.34; G.pitch = -0.14;
       weaponModels.forEach(w => w.visible = false);

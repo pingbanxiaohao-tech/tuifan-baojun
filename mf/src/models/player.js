@@ -45,6 +45,8 @@ function leg(s, pantsMat = MAT.pants) {
   const hip = group(0.105 * s, 0.94, 0);
   seg(hip, V(0, 0.02, 0), V(0.01 * s, -0.42, -0.01), 0.082, pantsMat, 0.068);   // thigh
   joint(hip, V(0.01 * s, -0.44, -0.015), 0.066, pantsMat, 0.95, 0.9, 1);       // knee
+  hip.add(ell(sphere(0.055, MAT.glovePad, 0.01 * s, -0.44, -0.075), 0.95, 1.05, 0.55)); // knee pad
+  hip.add(rbox(0.09, 0.11, 0.03, 0.012, pantsMat, 0.085 * s, -0.20, -0.055));   // thigh pocket
   const knee = group(0.01 * s, -0.44, -0.01); hip.add(knee);
   seg(knee, V(0, 0, 0), V(0, -0.36, 0.015), 0.058, pantsMat, 0.045);           // shin
   joint(knee, V(0, -0.10, 0.045), 0.055, pantsMat, 0.9, 1.25, 0.9);            // calf
@@ -105,15 +107,26 @@ export function buildPlayer() {
     torso.add(sphere(0.016, MAT.brass, 0.155 * s, 1.18, -0.135, 10, 8));
   }
   torso.add(ell(sphere(0.20, MAT.sleeve, 0, 1.28, 0.115), 1.05, 1.18, 0.55));   // jacket back
+  for (let i = 0; i < 4; i++) torso.add(sphere(0.011, MAT.glove, 0, 1.40 - i * 0.085, -0.168, 8, 6)); // shirt buttons
+  for (const s of [-1, 1]) {
+    torso.add(rbox(0.085, 0.09, 0.025, 0.01, MAT.sleeve, 0.145 * s, 1.16, -0.145)); // jacket pocket
+    const zip = capsule(0.006, 0.30, MAT.darkMetal, 0.085 * s, 1.28, -0.155);
+    zip.rotation.z = 0.10 * s; torso.add(zip);                                      // zipper
+  }
   // red scarf: neck wrap + tail down the chest
   const scarf = torus(0.095, 0.038, MAT.scarfRed, 0, 1.505, -0.01);
   scarf.rotation.x = Math.PI / 2 - 0.18; torso.add(scarf);
   const tail = ell(capsule(0.045, 0.20, MAT.scarfRed, 0.055, 1.33, -0.155), 1, 1, 0.42);
-  tail.rotation.z = 0.10; torso.add(tail);
+  tail.rotation.z = 0.10; torso.add(tail); P.scarfTail = tail;
+  for (let i = 0; i < 4; i++) { const fr = capsule(0.005, 0.05, MAT.scarfRed, 0.03 + i * 0.018, 1.17, -0.155);
+    fr.rotation.z = 0.15 - i * 0.08; torso.add(fr); } // scarf fringe
   joint(torso, V(0.02, 1.47, -0.13), 0.042, MAT.scarfRed, 1.1, 0.85, 0.8);      // knot
 
   // backpack + blank white-paper roll (signature) + paper sheets
-  const pack = rbox(0.30, 0.42, 0.17, 0.055, MAT.sleeve, 0, 1.27, 0.225); torso.add(pack);
+  const pack = rbox(0.30, 0.42, 0.17, 0.055, MAT.sleeve, 0, 1.27, 0.225); torso.add(pack); P.pack = pack;
+  const bedroll = cyl(0.055, 0.055, 0.34, MAT.glovePad, 0, 1.53, 0.24, 14);
+  bedroll.rotation.z = Math.PI / 2; torso.add(bedroll);
+  for (const s of [-1, 1]) torso.add(rbox(0.045, 0.035, 0.02, 0.006, MAT.brass, 0.13 * s, 1.30, -0.145)); // strap buckles
   torso.add(rbox(0.24, 0.16, 0.045, 0.02, MAT.glovePad, 0, 1.40, 0.325));       // flap
   torso.add(rbox(0.20, 0.18, 0.05, 0.02, MAT.glovePad, 0, 1.14, 0.32));         // pocket
   for (const s of [-1, 1]) {                                                    // shoulder straps
@@ -136,7 +149,8 @@ export function buildPlayer() {
   for (const s of [-1, 1]) {
     joint(head, V(0.062 * s, -0.028, -0.072), 0.034, MAT.skin, 0.9, 0.85, 0.8); // cheek
     head.add(ell(sphere(0.032, MAT.skin, 0.098 * s, -0.01, 0.005), 0.38, 0.75, 0.55)); // ear
-    head.add(sphere(0.0135, MAT.eyeDark, 0.037 * s, 0.012, -0.096, 12, 10));    // eye
+    head.add(ell(sphere(0.016, MAT.eyeWhite, 0.037 * s, 0.012, -0.092), 1, 0.82, 0.55)); // eye white
+    head.add(sphere(0.0085, MAT.eyeDark, 0.037 * s, 0.012, -0.104, 10, 8));    // iris
     const brow = capsule(0.0075, 0.032, MAT.hair, 0.038 * s, 0.040, -0.098);
     brow.rotation.z = Math.PI / 2 + 0.28 * s; head.add(brow);                   // determined brow
   }
@@ -151,6 +165,9 @@ export function buildPlayer() {
   fringe.rotation.x = -0.35; head.add(fringe);
   for (const s of [-1, 1])
     head.add(ell(sphere(0.045, MAT.hair, 0.092 * s, 0.015, -0.03), 0.4, 1.15, 0.7));
+  for (let i = 0; i < 5; i++) { const strand = capsule(0.009, 0.075, MAT.hair,
+      -0.05 + i * 0.026, 0.105 - (i % 2) * 0.012, -0.055);
+    strand.rotation.set(-0.55, 0, 0.5 - i * 0.22); head.add(strand); } // hair strands
 
   // arms: shoulder -> elbow -> hand, posed two-handed on the weapon.
   // Gun sits at (0.10,1.38,-0.30) scaled 0.58; grip points derived from
@@ -177,6 +194,7 @@ export function buildPlayer() {
       sh.add(band);
     }
     const el = group(elLocal.x, elLocal.y, elLocal.z); sh.add(el);
+    el.add(ell(sphere(0.048, MAT.glovePad, 0, 0, 0.035), 0.95, 1, 0.6)); // elbow pad
     const handLocal = handP.clone().sub(elbowP);
     seg(el, V(0, 0, 0), handLocal.clone().multiplyScalar(0.55), 0.046, MAT.sleeve, 0.040);
     seg(el, handLocal.clone().multiplyScalar(0.5), handLocal, 0.040, MAT.glove, 0.034); // gauntlet
@@ -204,47 +222,74 @@ export function buildPlayer() {
     mergeByMaterial(j);
 
   // ---------- animation ----------
-  let lastT = null, walkPhase = 0, paperAmt = 0, reloadAmt = 0;
+  let lastT = null, walkPhase = 0, paperAmt = 0, reloadAmt = 0, deadAmt = 0, hurtAmt = 0;
   const clamp = THREE.MathUtils.clamp;
-  // state: { speed, ads, reloading(0..1 progress or bool), roll, airborne, paper, weapon }
+  // state: { speed, sprint, ads, reloading, roll, airborne, hurt, dead, weapon }
   function update(t, state = {}) {
     const dt = lastT === null || t < lastT ? 0.016 : clamp(t - lastT, 0, 0.05);
     lastT = t;
     const speed = Math.max(0, state.speed || 0);
-    const walkAmp = clamp(speed / 5.5, 0, 1);
-    walkPhase += dt * (2.2 + speed * 1.35) * (speed > 0.1 ? 1 : 0);
+    const sprint = state.sprint && speed > 5.8 ? 1 : 0;
+    const walkAmp = clamp(speed / 5.5, 0, 1.25);
+    walkPhase += dt * (2.0 + speed * 1.45) * (speed > 0.1 ? 1 : 0);
     const sw = Math.sin(walkPhase), sw2 = Math.sin(walkPhase + Math.PI);
     const air = state.airborne ? 1 : 0, roll = state.roll ? 1 : 0;
     paperAmt += ((state.paper ? 1 : 0) - paperAmt) * Math.min(1, dt * 7);
+    deadAmt += ((state.dead ? 1 : 0) - deadAmt) * Math.min(1, dt * 3.2);
+    hurtAmt += ((state.hurt || 0) - hurtAmt) * Math.min(1, dt * 14);
     const rl = typeof state.reloading === 'number' ? Math.sin(clamp(state.reloading, 0, 1) * Math.PI)
       : (state.reloading ? 0.7 : 0);
     reloadAmt += (rl - reloadAmt) * Math.min(1, dt * 10);
     const pa = paperAmt * paperAmt * (3 - 2 * paperAmt);
+    const breathe = Math.sin(t * 1.9) * 0.008 * (1 - walkAmp);
 
-    // legs: run cycle with knee bend + ankle roll; tuck in air/roll
-    for (const [hip, knee, ankle, sww] of [[P.hipL, P.kneeL, P.ankleL, sw], [P.hipR, P.kneeR, P.ankleR, sw2]]) {
-      hip.rotation.x = sww * 0.62 * walkAmp * (1 - air) - air * 0.55 - roll * 0.9;
-      knee.rotation.x = -((Math.max(-sww, 0) * 0.85 + 0.08) * walkAmp * (1 - air) + air * 0.95 + roll * 1.25);
-      ankle.rotation.x = (0.30 * sww) * walkAmp * (1 - air) - air * 0.35;
+    // legs: run cycle — hip swing, knee bends most in swing-through,
+    // ankle heel-strike -> toe-off roll; jump split-tuck; roll full tuck
+    for (const [hip, knee, ankle, sww, ph] of [[P.hipL, P.kneeL, P.ankleL, sw, walkPhase],
+                                                [P.hipR, P.kneeR, P.ankleR, sw2, walkPhase + Math.PI]]) {
+      const swingBend = Math.pow(Math.max(Math.cos(ph), 0), 1.5); // leg swinging forward
+      hip.rotation.x = sww * 0.68 * walkAmp * (1 - air) - air * (ph === walkPhase ? 0.75 : 0.25)
+        - roll * 1.05 + deadAmt * 0.12;
+      knee.rotation.x = -((swingBend * 1.05 + Math.max(-sww, 0) * 0.25 + 0.06) * walkAmp * (1 - air)
+        + air * 1.05 + roll * 1.45) * (1 - deadAmt * 0.7);
+      ankle.rotation.x = (0.38 * Math.cos(ph) - 0.12) * walkAmp * (1 - air) - air * 0.4 - roll * 0.5;
     }
-    body.position.y = Math.abs(Math.cos(walkPhase)) * 0.045 * walkAmp - roll * 0.35;
-    torso.rotation.x = -0.10 * walkAmp - (state.ads ? 0.06 : 0) + pa * 0.08;
-    torso.rotation.z = sw * 0.045 * walkAmp;
-    torso.rotation.y = sw * 0.06 * walkAmp * (1 - pa);
-    head.rotation.x = 0.04 + pa * 0.22;               // looks up at the paper
-    // arms: gun pose -> paper pose; support arm dips on reload
-    P.shoulderR.rotation.set(pa * 0.82, 0, pa * 0.30);
-    P.shoulderL.rotation.set(pa * 0.82 - reloadAmt * 0.30, 0, -pa * 0.30 + reloadAmt * 0.2);
-    P.elbowR.rotation.x = -pa * 0.25;
-    P.elbowL.rotation.x = -pa * 0.25 + reloadAmt * 0.55;
+    // body: double-frequency bob, sprint lean, hurt stagger, death fall
+    body.position.y = Math.abs(Math.cos(walkPhase)) * 0.055 * walkAmp + breathe
+      - roll * 0.38 - deadAmt * 0.55;
+    body.rotation.x = -deadAmt * 1.42;                    // fall backward
+    body.rotation.z = deadAmt * 0.18 + hurtAmt * 0.10;
+    torso.rotation.x = -0.08 * walkAmp - sprint * 0.20 - (state.ads ? 0.07 : 0)
+      + pa * 0.08 + hurtAmt * 0.22 - air * 0.10;
+    torso.rotation.z = sw * 0.055 * walkAmp + hurtAmt * 0.16;
+    torso.rotation.y = sw * 0.085 * walkAmp * (1 - pa) + hurtAmt * 0.28;
+    head.rotation.x = 0.04 + pa * 0.22 + sprint * 0.10 + hurtAmt * 0.30
+      + Math.sin(walkPhase * 2) * 0.02 * walkAmp;         // head bob
+    head.rotation.y = -sw * 0.05 * walkAmp;               // counter-rotate vs torso
+    if (P.scarfTail) { P.scarfTail.rotation.x = -0.15 - speed * 0.055
+      + Math.sin(t * 7 + walkPhase) * 0.08 * walkAmp; }  // scarf streams when running
+    if (P.pack) P.pack.position.y = 1.27 + Math.abs(Math.cos(walkPhase - 0.6)) * 0.02 * walkAmp;
+    // arms hold gun: counter-swing with legs, sprint pump, ADS square-up,
+    // reload support-hand dip, hurt/death drop
+    const armSwing = sw * 0.16 * walkAmp * (1 - (state.ads ? 0.75 : 0));
+    P.shoulderR.rotation.set(pa * 0.82 - armSwing - sprint * 0.18 + hurtAmt * 0.35 + deadAmt * 0.9,
+      0, pa * 0.30 + deadAmt * 0.5);
+    P.shoulderL.rotation.set(pa * 0.82 + armSwing - sprint * 0.18 - reloadAmt * 0.30
+      + hurtAmt * 0.25 + deadAmt * 0.9, 0, -pa * 0.30 + reloadAmt * 0.2 - deadAmt * 0.5);
+    P.elbowR.rotation.x = -pa * 0.25 - sprint * 0.25 + deadAmt * 0.4;
+    P.elbowL.rotation.x = -pa * 0.25 + reloadAmt * 0.55 - sprint * 0.2 + deadAmt * 0.4;
     paper.visible = pa > 0.04;
     paper.position.y = 1.52 + pa * 0.10;
     paper.rotation.x = 0.12 * pa;
     const wi = state.weapon ?? 0;
     guns.forEach((g, i) => g.visible = i === wi && pa < 0.5);
     for (const g of guns) {
-      g.position.copy(gunPos); g.position.y += (state.ads ? 0.035 : 0) - reloadAmt * 0.05;
-      g.rotation.x = reloadAmt * 0.35;
+      g.position.copy(gunPos);
+      g.position.x += (state.ads ? -0.055 : 0) + Math.sin(walkPhase) * 0.012 * walkAmp;
+      g.position.y += (state.ads ? 0.045 : 0) - reloadAmt * 0.05 - deadAmt * 0.25
+        + Math.abs(Math.cos(walkPhase)) * 0.018 * walkAmp + breathe;
+      g.rotation.x = reloadAmt * 0.35 - sprint * 0.22 + hurtAmt * 0.3;
+      g.rotation.z = sw * 0.03 * walkAmp;
     }
   }
   update(0);
