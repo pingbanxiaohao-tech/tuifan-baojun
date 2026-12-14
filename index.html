@@ -1887,7 +1887,7 @@ function bossAI(dt){const sprinting=!!(keys.sprint);const fovT=ads?[58,62,24,58,
   if(ph.hit){if(ph.hit.c){if(!b.hf&&melee(ph.hit)){b.hf=1;fxHit(ph.hit)}}else if(!b.hf&&b.pt2>=ph.t*(ph.ht==null?.5:ph.ht)){b.hf=1;melee(ph.hit);fxHit(ph.hit);if(ph.fx)bossSkillFx(ph.fx)}}
   if(b.pt2>=ph.t){if(ph.hit)hideMk();b.pi++;b.pe=0;if(b.pi>=at.ph.length){hideMk();b.exd=0;const nx=at.nx&&Math.random()<.45?ATK[stage].find(a=>a.n==at.nx):null;if(nx){b.at=nx;b.pi=0}else{b.at=null;b.cd=(1.6+Math.random()*1.0)/b.sp*(b.phase2?.8:1)*(window.__ngSkillMul||1); /* 全面加强B: 二阶段技能冷却-20%, 新周目词缀 */b.last=at.n;b.tgt=.2}}}}
  else{b.cd=(b.cd||0)-dt;let c=ATK[stage].filter(a=>a.w>0&&!(b.pb&&a.dis)&&!(stage===2&&a.ph.some(ph=>ph.lp)&&(b.frogJumpCD||0)>0)&&dist>=a.rg[0]&&dist<=a.rg[1]&&a.n!==b.last);if(!c.length)c=ATK[stage].filter(a=>a.w>0&&!(b.pb&&a.dis)&&!(stage===2&&a.ph.some(ph=>ph.lp)&&(b.frogJumpCD||0)>0)&&dist>=a.rg[0]&&dist<=a.rg[1]);
-  if(b.cd<=0&&c.length){let s=0;c.forEach(a=>s+=a.w);let r=Math.random()*s,pk=c[0];for(const a of c){r-=a.w;if(r<=0){pk=a;break}}b.at=pk;b.pi=0;b.pe=0;if(pk.cn)hintMsg('⚠ '+pk.cn+'！离开 Boss 周围的红圈')}
+  if(b.cd<=0&&c.length){let s=0;c.forEach(a=>s+=a.w);let r=Math.random()*s,pk=c[0];for(const a of c){r-=a.w;if(r<=0){pk=a;break}}b.at=pk;b.pi=0;b.pe=0 /* 用户要求去掉Boss技能名提示, 只保留地面红圈预警 */}
   else if(dist>Math.max(b.rad+1.5,3)){const s=WS[stage]*.8*b.sp*(b.phase2?1.15:1)*dt, /* 全面加强B: 二阶段移速+15% */mx=dx/dist*s,mz=dz/dist*s,bossBlocked=(x,z)=>cover.some(cv=>cv.userData&&cv.userData.building&&coverHit(x,z,cv,b.rad*.68));if(!bossBlocked(bp.x+mx,bp.z+mz)){bp.x+=mx;bp.z+=mz}else if(!bossBlocked(bp.x+mx,bp.z)){bp.x+=mx}else if(!bossBlocked(bp.x,bp.z+mz)){bp.z+=mz}wk=WS[stage]*b.sp*(b.phase2?1.15:1)*1.4}}
  if(!b.at&&!b.fr&&!(b.ent>0)){b.k=10;const s=Math.sin(b.wp=(b.wp||0)+dt*wk*.9);pose=wk>0?{lR:[s*.7,0,0],lL:[-s*.7,0,0],aR:[-s*.5,0,0],aL:[s*.5,0,0]}:{tr:[Math.sin(t*2)*.04,0,0],aR:[.1,0,.1],aL:[.1,0,-.1]}}
  const PM={tr:R.torso,hd:R.head,aR:R.armR,aL:R.armL,lR:R.legR,lL:R.legL,tl:R.tail},kk=Math.min(1,dt*(b.k||10));
@@ -6923,7 +6923,7 @@ start(0);requestAnimationFrame(loop);
     const pick=Math.random()<.72?avail[0]:avail[Math.floor(Math.random()*avail.length)];
     S.skill=pick;S.mode='windup';S.t=pick.wind*(ph===3?.85:1);S.hitDone=false;
     S.dirX=dx/dist;S.dirZ=dz/dist;
-    hintMsg('⚠ '+pick.cn+'！'+(pick.id==='charge'?'看红圈方向横移躲开！':pick.id==='fist'?'立刻拉开距离！':'离开红圈范围！'));
+    /* 用户要求去掉Boss技能名提示, 只保留红圈/蓄力预警 */
     snd(160,70,.5,'sawtooth',.1);
     if(pick.id==='wrath')showMk({k:'ring',r:13});
     if(pick.id==='fist')showMk({k:'ring',r:7.5});
@@ -8145,8 +8145,7 @@ function onMsg(m){
       var wantW=Math.max(0,Math.min(100,boss.hp/Math.max(1,boss.max)*100));
       var barEl=$('bhp'),curW=barEl?parseFloat(barEl.style.width):NaN;
       if(hpCh||!(Math.abs(curW-wantW)<.01))upd();
-      if(m.atn&&m.atn!==MP._atn){MP._atn=m.atn;
-        if(m.atcn)try{hintMsg('⚠ '+m.atcn+'！')}catch(e){}}
+      if(m.atn&&m.atn!==MP._atn){MP._atn=m.atn} /* 客机同样不显示Boss技能名提示 */
       if(!m.atn)MP._atn='';
       var mkKey=m.mk?m.mk.join(','):'';
       if(mkKey!==MP._mkKey){MP._mkKey=mkKey;
