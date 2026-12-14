@@ -1,4 +1,4 @@
-// Stage 1 full map (176x176): abandoned slaughterhouse yard at dusk.
+// Stage 1 full map (176x176): abandoned slaughterhouse yard in daytime (no night).
 // Player spawn z=50, boss spawn z=-38, slaughterhouse hall on the north
 // edge (facade z=-58). Static geometry is merged by material; ammo crates
 // and explosive barrels stay as separate groups so gameplay can hide /
@@ -477,7 +477,7 @@ export function buildScene1() {
     l.add(flat(sphere(0.12, M.bulb, 1.02, 4.46, 0, 12, 9)));
     colliders.push({ x, z, r: 0.35 });
     if (real) {
-      const pl = new THREE.PointLight(0xffb45e, 55, 28, 1.9);
+      const pl = new THREE.PointLight(0xffd9a8, 14, 24, 1.9) // 白天路灯只作点缀，不刺眼;
       pl.position.set(x + Math.cos(ry) * 1.02, 4.4, z - Math.sin(ry) * 1.02);
       root.add(pl); lampLights.push(pl);
     }

@@ -134,27 +134,27 @@ function updateBest() { $('best-label').textContent = `${t('best')} ${save.score
 
 // ---------------- renderer / scene ----------------
 const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.09;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; // 白天：曝光收一点，反光不刺眼
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false; // 阴影按画质隔帧更新，减少实时阴影开销
 $('app').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xc99a78, 52, 185);
+scene.fog = new THREE.Fog(0xc7d6e2, 55, 205); // 白天雾色（无夜晚）
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.58;
+scene.environmentIntensity = 0.42; // 环境反射降一档，地面/金属不刺眼
 const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 18),
   new THREE.MeshBasicMaterial({ map: tex('sky'), side: THREE.BackSide, fog:false }));
 sky.rotation.y = Math.PI; scene.add(sky);
-const sun = new THREE.DirectionalLight(0xffbe82, 3.25);
+const sun = new THREE.DirectionalLight(0xfff1da, 3.0); // 白天阳光（非黄昏橙）
 sun.position.set(-40, 55, 25); sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left:-38, right:38, top:38, bottom:-38, far:160 });
 sun.shadow.radius = 4; // softer PCFSoft edges
 sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; scene.add(sun, sun.target);
-const rim = new THREE.DirectionalLight(0x86b4e0, 1.25); rim.position.set(30, 20, -45); scene.add(rim);
-scene.add(new THREE.HemisphereLight(0xa8bed4, 0x5f4630, 0.48));
+const rim = new THREE.DirectionalLight(0x9fc4e8, 0.85); rim.position.set(30, 20, -45); scene.add(rim);
+scene.add(new THREE.HemisphereLight(0xcfe4f5, 0x8a7a62, 0.72)); // 白天天光补亮阴影面
 const camera = new THREE.PerspectiveCamera(72, 1, 0.05, 600);
 // MSAA: renderer antialias only covers the default framebuffer; the bloom
 // composer needs a multisampled render target or edges alias badly (锯齿).
@@ -165,7 +165,7 @@ function makeComposer(samples) {
     { samples, type: THREE.HalfFloatType });
   composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(1,1), 0.40, 0.5, 0.82));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(1,1), 0.20, 0.45, 0.90)); // 泛光减半、阈值提高，只留弱点/火光
   composer.addPass(new OutputPass());
   composerSamples = samples;
 }
@@ -200,7 +200,7 @@ addEventListener('resize', resize);
 
 // ---------------- weather (第一关：阴云/微雨/雾/风吹烟尘，主题适配) ----------------
 // 规则：后续每关按主题做专属天气（雪原飘雪、焦土热浪沙尘等），粒子池化、
-// 2 个 draw call，设置可开关。天气随机轮换，Boss 半血后转微雨/浓雾加压迫感。
+// 2 个 draw call，设置可开关。每局随机一种全程不变。全部白天（用户要求去掉夜晚），暴雨也保持白天亮度可视。
 const WEATHER_TYPES = ['sunny', 'overcast', 'drizzle', 'storm', 'fog', 'dust']; // 晴/阴/小雨/暴雨/大雾/刮风烟尘：每局随机一种全程不变，默认开
 const weather = { type: WEATHER_TYPES[Math.floor(Math.random() * WEATHER_TYPES.length)],
   intensity: 0.65, target: 1, timer: 50 + Math.random() * 30, phase2Done: false };
@@ -239,7 +239,7 @@ const splashPts = makeWeatherPoints(300, 0xd6e6f2, 0.34, 0.7);
   for (let i = 0; i < a.length; i += 3) a[i+1] = 0.06; }
 const wetSheen = new THREE.Mesh(new THREE.PlaneGeometry(150, 150),
   new THREE.MeshStandardMaterial({ color:0x35302a, roughness:0.15, metalness:0.35,
-    transparent:true, opacity:0, depthWrite:false, envMapIntensity:1.6 }));
+    transparent:true, opacity:0, depthWrite:false, envMapIntensity:0.7 })); // 湿地反光收敛不刺眼
 wetSheen.rotation.x = -Math.PI/2; wetSheen.position.y = 0.045;
 wetSheen.receiveShadow = true; scene.add(wetSheen);
 let weatherAudio = null; // {rainGain, windGain} 在 ensureAudio 里建
@@ -248,14 +248,14 @@ function updateWeather(dt) {
   // 一次一种天气：进入时随机抽取，全程不变（不按时轮换）
   weather.intensity += ((on ? weather.target : 0) - weather.intensity) * Math.min(1, dt * 1.4);
   const k = weather.intensity, ty = weather.type;
-  const fogCfg = { sunny:[60,215,0xd8b490], overcast:[46,170,0xbfa58c], drizzle:[34,128,0x9aa4a8], storm:[26,105,0x7e8894],
-                   fog:[16,78,0xb8b0a2], dust:[30,120,0xc49a68] }[ty];
+  const fogCfg = { sunny:[62,225,0xcfe0ec], overcast:[50,185,0xc3ccd2], drizzle:[38,145,0xb4c2c9], storm:[30,125,0xa9b8c2],
+                   fog:[18,88,0xc9cfc9], dust:[34,135,0xd8bd92] }[ty]; // 全部白天雾色，暴雨不压黑
   scene.fog.near += ((on ? fogCfg[0] : 52) - scene.fog.near) * Math.min(1, dt * .6);
   scene.fog.far += ((on ? fogCfg[1] : 185) - scene.fog.far) * Math.min(1, dt * .6);
-  scene.fog.color.lerp(new THREE.Color(on ? fogCfg[2] : 0xc99a78), Math.min(1, dt * .6));
-  sun.intensity += ((!on ? 3.25 : ty === 'sunny' ? 4.1 : ty === 'storm' ? 1.5 : (ty === 'overcast' || (ty === 'drizzle' || ty === 'storm')) ? 2.1 : 2.7) - sun.intensity)
+  scene.fog.color.lerp(new THREE.Color(on ? fogCfg[2] : 0xc7d6e2), Math.min(1, dt * .6));
+  sun.intensity += ((!on ? 3.0 : ty === 'sunny' ? 3.6 : ty === 'storm' ? 2.35 : ty === 'overcast' ? 2.7 : ty === 'drizzle' ? 2.55 : 2.85) - sun.intensity) // 暴雨白天亮度
     * Math.min(1, dt * .6);
-  scene.environmentIntensity += (((ty === 'sunny' && on) ? 0.34 : ty === 'storm' && on ? 0.4 : 0.58)
+  scene.environmentIntensity += (((ty === 'sunny' && on) ? 0.30 : 0.42)
     - scene.environmentIntensity) * Math.min(1, dt * .6); // 晴天阴影更明显
   if (on && ty === 'storm') { lightningT -= dt;
     if (lightningT <= 0) { lightningT = 4 + Math.random() * 8; strikeLightning(); } }
@@ -286,7 +286,7 @@ function updateWeather(dt) {
     for (let i = 0; i < a.length; i += 3) if (Math.random() < dt * 2.2) {
       a[i] = cx + (Math.random()-.5) * 56; a[i+1] = 0.06; a[i+2] = cz + (Math.random()-.5) * 56; }
     splashPts.geometry.attributes.position.needsUpdate = true; }
-  wetSheen.material.opacity += ((((ty === 'drizzle' || ty === 'storm') && on) ? 0.07 * k : 0)
+  wetSheen.material.opacity += ((((ty === 'drizzle' || ty === 'storm') && on) ? 0.035 * k : 0)
     - wetSheen.material.opacity) * Math.min(1, dt * .8);
   wetSheen.position.x = cx; wetSheen.position.z = cz;
   drift(dustPts, -0.7, 7.5, 2.4, ty === 'dust' || ty === 'overcast');
@@ -631,12 +631,12 @@ async function buildStage() {
     fpBody = buildFirstPersonBody(); scene.add(fpBody.group); }
   scene.add(camera);
   if (!window.__skyDone) { window.__skyDone = true;
-    const cloudMat = new THREE.MeshBasicMaterial({ color:0xf6e8dc, transparent:true, opacity:0.55, fog:false });
+    const cloudMat = new THREE.MeshBasicMaterial({ color:0xffffff, transparent:true, opacity:0.5, fog:false });
     for (let i=0;i<14;i++) { const c = new THREE.Mesh(new THREE.SphereGeometry(9+Math.random()*13,12,8), cloudMat);
       c.scale.y = 0.32; const a = i/14*Math.PI*2;
       c.position.set(Math.cos(a)*190, 62+Math.random()*26, Math.sin(a)*190); scene.add(c); }
     const sunGlow = new THREE.Mesh(new THREE.CircleGeometry(26,32),
-      new THREE.MeshBasicMaterial({ color:0xffd9a0, transparent:true, opacity:0.5, fog:false }));
+      new THREE.MeshBasicMaterial({ color:0xfff3d0, transparent:true, opacity:0.32, fog:false }));
     sunGlow.position.set(-150, 105, -190); sunGlow.lookAt(0,10,0); scene.add(sunGlow);
     window.__birds = [];
     const birdMat = new THREE.MeshBasicMaterial({ color:0x2a2018, fog:false });
@@ -655,7 +655,7 @@ async function buildStage() {
     const meatMat = new THREE.MeshStandardMaterial({ color:0x7a2e22, roughness:0.35 });
     const fatMat = new THREE.MeshStandardMaterial({ color:0xe8d8b8, roughness:0.5 });
     const crateMat = new THREE.MeshStandardMaterial({ color:0x8a6a42, roughness:0.85 });
-    const lampMat = new THREE.MeshStandardMaterial({ color:0xffc873, emissive:0xff9a3c, emissiveIntensity:1.6 });
+    const lampMat = new THREE.MeshStandardMaterial({ color:0xffc873, emissive:0xff9a3c, emissiveIntensity:0.7 });
     const spots = [[-11,34],[11,26],[-12,12],[12,2],[-11,-10],[11,-20],[-13,-30],[13,-34],[-6,18],[-16,44],[16,44]]; // 中路留空，出生点能直射Boss
     for (const [x,z] of spots) {
       const rack = new THREE.Group();

@@ -79,8 +79,8 @@ export const MAT = {
             emissiveIntensity: 2.0, roughness: 0.3 }),
   weakCore: new THREE.MeshStandardMaterial({ color: 0xffb03a, emissive: 0xff7a12,
             emissiveIntensity: 3.2, roughness: 0.3 }),
-  lampBulb: new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xffb45e, emissiveIntensity: 4.2 }),
-  puddle: new THREE.MeshStandardMaterial({ color: 0x39424e, metalness: 0.35, roughness: 0.03, envMapIntensity: 2.4 }),
+  lampBulb: new THREE.MeshStandardMaterial({ color: 0xffe2b8, emissive: 0xffb45e, emissiveIntensity: 1.6 }), // 白天灯泡不刺眼
+  puddle: new THREE.MeshStandardMaterial({ color: 0x5a6a76, metalness: 0.2, roughness: 0.12, envMapIntensity: 0.9 }), // 水洼反光收敛
   sandbag:new THREE.MeshStandardMaterial({ color: 0x77694e, roughness: 0.96, envMapIntensity: 0.22 }),
   // monster Boss detail materials (cracks / scars / fangs / glowing eyes)
   crackDark: new THREE.MeshStandardMaterial({ color: 0x2a140e, roughness: 0.92, envMapIntensity: 0.15 }),
