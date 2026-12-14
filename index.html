@@ -3209,7 +3209,7 @@ start(0);requestAnimationFrame(loop);
     const ring=new THREE.Mesh(new THREE.CircleGeometry(sk[1]==='ring'?sk[2]:11,32),
      new THREE.MeshBasicMaterial({color:0xff2222,transparent:true,opacity:.3,side:THREE.DoubleSide}));
     ring.rotation.x=-Math.PI/2;ring.position.set(p.x,H(p.x,p.z)+.2,p.z);scene.add(ring);
-    hintMsg('⚠ '+NAMES[stage]+'：'+sk[0]+'！离开它周围的红圈');
+    /* 小弟技能名播报字幕已去掉(用户要求), 红圈预警保留 */
     pending.push({o,sk,ring,t:.8});
    }
   }
