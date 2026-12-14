@@ -1,0 +1,80 @@
+// First-person rifle: rounded receiver/handguard, cylindrical barrel,
+// extruded curved magazine, tube optic, gloved hands. Points down -Z.
+import * as THREE from 'three';
+import { MAT } from '../materials.js';
+import { sphere, capsule, cyl, torus, rbox, ell, group, mergeByMaterial } from './helpers.js';
+import { addHands } from './hands.js';
+
+export function buildRifle() {
+  const gm = MAT.gunmetal, dm = MAT.darkMetal;
+  const g = group(0, 0, 0);
+
+  // receiver + top rail
+  g.add(rbox(0.085, 0.13, 0.52, 0.028, gm, 0, 0, 0.02));
+  g.add(rbox(0.055, 0.035, 0.62, 0.012, dm, 0, 0.082, -0.04));
+  for (let i = 0; i < 9; i++)
+    g.add(rbox(0.062, 0.018, 0.028, 0.006, gm, 0, 0.104, 0.20 - i * 0.062));
+  // ejection port + charging handle + selector
+  g.add(rbox(0.012, 0.045, 0.13, 0.005, dm, 0.047, 0.02, 0.06));
+  const ch = cyl(0.016, 0.016, 0.07, dm, 0, 0.045, 0.315, 14); ch.rotation.x = Math.PI / 2; g.add(ch);
+  const sel = cyl(0.02, 0.02, 0.03, dm, 0.055, -0.03, 0.16, 14); sel.rotation.z = Math.PI / 2; g.add(sel);
+
+  // handguard: rounded tube with vent holes (dark insets) + side rails
+  const hg = cyl(0.052, 0.052, 0.40, gm, 0, 0.005, -0.42, 24); hg.rotation.x = Math.PI / 2; g.add(hg);
+  for (let i = 0; i < 6; i++) for (const s of [-1, 1]) {
+    const vent = sphere(0.013, MAT.eyeDark, 0.050 * s, 0.005, -0.28 - i * 0.055, 10, 8);
+    vent.scale.x = 0.4; g.add(vent);
+  }
+  // barrel + gas block + muzzle brake
+  const barrel = cyl(0.020, 0.020, 0.30, dm, 0, 0.012, -0.74, 18); barrel.rotation.x = Math.PI / 2; g.add(barrel);
+  g.add(rbox(0.05, 0.075, 0.06, 0.012, gm, 0, 0.035, -0.60));
+  const muzzle = cyl(0.030, 0.030, 0.11, gm, 0, 0.012, -0.92, 18); muzzle.rotation.x = Math.PI / 2; g.add(muzzle);
+  for (let i = 0; i < 3; i++) {
+    const ring = torus(0.031, 0.006, MAT.eyeDark, 0, 0.012, -0.885 - i * 0.035);
+    g.add(ring);
+  }
+
+  // curved magazine: extruded banana profile with bevel
+  const magShape = new THREE.Shape();
+  magShape.moveTo(-0.035, 0); magShape.quadraticCurveTo(-0.045, -0.16, -0.10, -0.27);
+  magShape.lineTo(-0.035, -0.30); magShape.quadraticCurveTo(0.015, -0.17, 0.035, -0.02);
+  magShape.closePath();
+  const magGeo = new THREE.ExtrudeGeometry(magShape,
+    { depth: 0.045, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 3, curveSegments: 16 });
+  const mag = new THREE.Mesh(magGeo, gm);
+  mag.rotation.y = Math.PI / 2; mag.position.set(0.030, -0.055, -0.10);
+  mag.castShadow = true; g.add(mag);
+  g.add(rbox(0.075, 0.09, 0.11, 0.02, gm, 0, -0.085, -0.10)); // mag well
+
+  // pistol grip + trigger guard
+  const grip = rbox(0.055, 0.17, 0.075, 0.024, MAT.glove, 0, -0.145, 0.155);
+  grip.rotation.x = 0.42; g.add(grip);
+  const guard = torus(0.045, 0.008, dm, 0, -0.095, 0.045, Math.PI);
+  guard.rotation.set(0, Math.PI / 2, Math.PI); g.add(guard);
+
+  // stock: tapered rounded body + rubber butt pad + cheek rest
+  const stock = rbox(0.07, 0.13, 0.34, 0.032, gm, 0, -0.015, 0.44);
+  stock.rotation.x = 0.06; g.add(stock);
+  g.add(ell(sphere(0.075, MAT.glove, 0, 0.035, 0.40), 0.55, 0.62, 2.1));
+  const pad = rbox(0.075, 0.17, 0.045, 0.02, MAT.glove, 0, -0.03, 0.625);
+  pad.rotation.x = 0.06; g.add(pad);
+
+  // optic: tube, turrets, lens
+  const optic = group(0, 0.165, 0.02); g.add(optic);
+  const tube = cyl(0.037, 0.037, 0.24, gm, 0, 0, 0, 24); tube.rotation.x = Math.PI / 2; optic.add(tube);
+  const bellF = cyl(0.048, 0.039, 0.07, gm, 0, 0, -0.135, 24); bellF.rotation.x = Math.PI / 2; optic.add(bellF);
+  const bellR = cyl(0.039, 0.046, 0.06, gm, 0, 0, 0.135, 24); bellR.rotation.x = Math.PI / 2; optic.add(bellR);
+  const lens = cyl(0.042, 0.042, 0.006, MAT.lens, 0, 0, -0.168, 24); lens.rotation.x = Math.PI / 2; optic.add(lens);
+  optic.add(cyl(0.026, 0.026, 0.045, dm, 0, 0.055, 0.01, 18));            // elevation turret
+  const wind = cyl(0.026, 0.026, 0.045, dm, 0.055, 0, 0.01, 18); wind.rotation.z = Math.PI / 2; optic.add(wind);
+  for (const z of [-0.07, 0.09]) {
+    const ringM = torus(0.040, 0.009, dm, 0, 0, z); optic.add(ringM);
+    optic.add(rbox(0.04, 0.055, 0.035, 0.01, dm, 0, -0.055, z));
+  }
+
+  addHands(g, { supZ:-0.44, supCY:0.005, supR:0.052 });
+
+  mergeByMaterial(g);
+  g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+  return g;
+}

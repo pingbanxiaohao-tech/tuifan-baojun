@@ -1,0 +1,306 @@
+// 白纸革命者 (White-Paper Revolutionary) — protagonist full-body model.
+// Used for third-person view and, later, the co-op teammate view.
+// Faces -Z (camera forward), feet at y=0, height ~1.80. White shirt,
+// olive jacket, red scarf, white armband, backpack with a roll of blank
+// white paper — the character's signature. Arms hold the current weapon
+// two-handed (same grip points as the first-person hands); update()
+// drives run / jump / roll-tuck / reload / raise-paper poses.
+// Also exports buildFirstPersonBody(): torso+legs seen looking down.
+import * as THREE from 'three';
+import { MAT } from '../materials.js';
+import { sphere, capsule, cyl, torus, rbox, ell, group, mergeByMaterial } from './helpers.js';
+import { buildWeapon } from './weapons.js';
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+function seg(parent, a, b, r, mat, rEnd = null) {
+  const dir = V(0, 0, 0).subVectors(b, a);
+  const m = capsule(r, Math.max(dir.length() - r * 0.5, 0.004), mat, 0, 0, 0);
+  m.position.copy(a).add(b).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(V(0, 1, 0), dir.normalize());
+  if (rEnd !== null) m.scale.set(rEnd / r, 1, rEnd / r);
+  parent.add(m); return m;
+}
+const joint = (parent, p, r, mat, sx = 1, sy = 1, sz = 1) =>
+  parent.add(ell(sphere(r, mat, p.x, p.y, p.z, 18, 14), sx, sy, sz));
+
+// boot with toe box, sole, heel, laces; toe points -Z, sole bottom at y=0
+// relative to the ankle group origin (ankle height 0.11).
+function boot(ankle) {
+  const instep = ell(sphere(0.075, MAT.bootLeather, 0, -0.045, -0.055), 0.92, 0.62, 1.7);
+  instep.rotation.x = -0.22; ankle.add(instep);
+  ankle.add(ell(sphere(0.068, MAT.bootLeather, 0, -0.062, -0.175), 0.98, 0.58, 1.25)); // toe box
+  ankle.add(ell(sphere(0.062, MAT.bootLeather, 0, -0.035, 0.045), 0.95, 0.9, 0.85));   // heel cup
+  const shaft = cyl(0.068, 0.062, 0.13, MAT.bootLeather, 0, 0.035, 0.01, 18);
+  shaft.scale.set(0.92, 1, 1.05); ankle.add(shaft);
+  ankle.add(rbox(0.125, 0.030, 0.30, 0.012, MAT.bootSole, 0, -0.095, -0.055));         // sole
+  ankle.add(rbox(0.115, 0.045, 0.085, 0.014, MAT.bootSole, 0, -0.088, 0.045));         // heel
+  for (let i = 0; i < 3; i++) {                                                        // laces
+    const lace = capsule(0.007, 0.075, MAT.hemp, 0, -0.005 - i * 0.020, -0.045 - i * 0.038);
+    lace.rotation.set(-0.45, 0, Math.PI / 2 + (i % 2 ? 0.35 : -0.35)); ankle.add(lace);
+  }
+}
+
+// one leg: hip -> knee -> ankle(boot). Returns joints for animation.
+function leg(s, pantsMat = MAT.pants) {
+  const hip = group(0.105 * s, 0.94, 0);
+  seg(hip, V(0, 0.02, 0), V(0.01 * s, -0.42, -0.01), 0.082, pantsMat, 0.068);   // thigh
+  joint(hip, V(0.01 * s, -0.44, -0.015), 0.066, pantsMat, 0.95, 0.9, 1);       // knee
+  const knee = group(0.01 * s, -0.44, -0.01); hip.add(knee);
+  seg(knee, V(0, 0, 0), V(0, -0.36, 0.015), 0.058, pantsMat, 0.045);           // shin
+  joint(knee, V(0, -0.10, 0.045), 0.055, pantsMat, 0.9, 1.25, 0.9);            // calf
+  const cuff = torus(0.052, 0.016, MAT.sleeve, 0, -0.335, 0.013);
+  cuff.rotation.x = Math.PI / 2; knee.add(cuff);                                // trouser cuff
+  const ankle = group(0, -0.39, 0.015); knee.add(ankle); boot(ankle);
+  return { hip, knee, ankle };
+}
+
+// gloved hand gripping at point p, fingers curled around an axis along Z
+// (fore-end) or stacked on a grip; simple segmented fingers, third-person
+// scale. wrapR = radius of what is being gripped.
+function gripHand(parent, p, wrapR, aroundZ = true) {
+  const g = group(p.x, p.y, p.z); parent.add(g);
+  joint(g, V(0, -wrapR - 0.012, 0.01), 0.042, MAT.glove, 0.95, 0.8, 1.25);     // palm
+  for (let i = 0; i < 4; i++) {
+    const off = -0.036 + i * 0.024, pts = [];
+    for (let k = 0; k <= 3; k++) {
+      const a = THREE.MathUtils.degToRad(215 + k * 58);
+      const c = Math.cos(a) * (wrapR + 0.014), s2 = Math.sin(a) * (wrapR + 0.014);
+      pts.push(aroundZ ? V(c, s2, off) : V(off, c, s2));
+    }
+    for (let k = 0; k < 3; k++) seg(g, pts[k], pts[k + 1], 0.0125 - k * 0.0015, MAT.glove);
+    joint(g, pts[3], 0.009, MAT.glovePad);
+  }
+  seg(g, V(-wrapR - 0.02, -0.01, 0.045), V(-0.01, wrapR + 0.016, 0.01), 0.0135, MAT.glove); // thumb
+  return g;
+}
+
+export function buildPlayer() {
+  const root = group(0, 0, 0);
+  const body = group(0, 0, 0); root.add(body);
+  const P = { root, body };
+
+  // legs
+  const legL = leg(-1), legR = leg(1);
+  body.add(legL.hip, legR.hip);
+  Object.assign(P, { hipL: legL.hip, kneeL: legL.knee, ankleL: legL.ankle,
+                     hipR: legR.hip, kneeR: legR.knee, ankleR: legR.ankle });
+
+  // pelvis + belt + pouches
+  const torso = group(0, 0, 0); body.add(torso); P.torso = torso;
+  torso.add(ell(sphere(0.165, MAT.pants, 0, 0.99, 0), 1.12, 0.78, 0.88));
+  const belt = torus(0.168, 0.030, MAT.leather, 0, 1.06, 0);
+  belt.rotation.x = Math.PI / 2; belt.scale.set(1.08, 0.88, 1); torso.add(belt);
+  torso.add(rbox(0.07, 0.05, 0.02, 0.008, MAT.brass, 0, 1.06, -0.155));
+  for (const s of [-1, 1])
+    torso.add(rbox(0.085, 0.11, 0.055, 0.018, MAT.sleeve, 0.17 * s, 1.0, 0.05));
+
+  // chest: white shirt under an open olive jacket
+  const chest = ell(sphere(0.21, MAT.shirtWhite, 0, 1.27, 0), 1.02, 1.18, 0.80);
+  torso.add(chest);
+  for (const s of [-1, 1]) {
+    const panel = ell(sphere(0.20, MAT.sleeve, 0.135 * s, 1.26, 0.045), 0.72, 1.22, 0.82);
+    panel.rotation.z = -0.10 * s; torso.add(panel);
+    const lapel = ell(sphere(0.11, MAT.sleeve, 0.105 * s, 1.42, -0.115), 0.55, 1.05, 0.42);
+    lapel.rotation.set(-0.2, -0.3 * s, 0.35 * s); torso.add(lapel);
+    torso.add(sphere(0.016, MAT.brass, 0.155 * s, 1.18, -0.135, 10, 8));
+  }
+  torso.add(ell(sphere(0.20, MAT.sleeve, 0, 1.28, 0.115), 1.05, 1.18, 0.55));   // jacket back
+  // red scarf: neck wrap + tail down the chest
+  const scarf = torus(0.095, 0.038, MAT.scarfRed, 0, 1.505, -0.01);
+  scarf.rotation.x = Math.PI / 2 - 0.18; torso.add(scarf);
+  const tail = ell(capsule(0.045, 0.20, MAT.scarfRed, 0.055, 1.33, -0.155), 1, 1, 0.42);
+  tail.rotation.z = 0.10; torso.add(tail);
+  joint(torso, V(0.02, 1.47, -0.13), 0.042, MAT.scarfRed, 1.1, 0.85, 0.8);      // knot
+
+  // backpack + blank white-paper roll (signature) + paper sheets
+  const pack = rbox(0.30, 0.42, 0.17, 0.055, MAT.sleeve, 0, 1.27, 0.225); torso.add(pack);
+  torso.add(rbox(0.24, 0.16, 0.045, 0.02, MAT.glovePad, 0, 1.40, 0.325));       // flap
+  torso.add(rbox(0.20, 0.18, 0.05, 0.02, MAT.glovePad, 0, 1.14, 0.32));         // pocket
+  for (const s of [-1, 1]) {                                                    // shoulder straps
+    const strap = torus(0.16, 0.024, MAT.glovePad, 0.13 * s, 1.38, 0.02);
+    strap.rotation.y = Math.PI / 2; strap.scale.set(1, 1.25, 1); torso.add(strap);
+  }
+  const roll = cyl(0.042, 0.042, 0.58, MAT.paperWhite, 0.10, 1.38, 0.36, 18);
+  roll.rotation.z = 0.5; roll.rotation.x = 0.12; torso.add(roll);
+  const rollBand = torus(0.044, 0.012, MAT.scarfRed, 0.10, 1.38, 0.36);
+  rollBand.rotation.set(0.12, 0, 0.5 + Math.PI / 2); torso.add(rollBand);
+  const sheet = rbox(0.20, 0.28, 0.006, 0.003, MAT.paperWhite, -0.09, 1.52, 0.30);
+  sheet.rotation.set(-0.25, 0.15, 0.18); torso.add(sheet);
+
+  // head: face, hair, ears — young revolutionary, determined look
+  const neck = group(0, 1.50, 0); torso.add(neck); P.neck = neck;
+  neck.add(capsule(0.048, 0.07, MAT.skin, 0, 0.03, 0));
+  const head = group(0, 0.155, -0.005); neck.add(head); P.head = head;
+  head.add(ell(sphere(0.105, MAT.skin, 0, 0, 0), 0.92, 1.08, 0.98));            // skull/face
+  head.add(ell(sphere(0.075, MAT.skin, 0, -0.075, -0.028), 0.88, 0.78, 0.9));   // jaw/chin
+  for (const s of [-1, 1]) {
+    joint(head, V(0.062 * s, -0.028, -0.072), 0.034, MAT.skin, 0.9, 0.85, 0.8); // cheek
+    head.add(ell(sphere(0.032, MAT.skin, 0.098 * s, -0.01, 0.005), 0.38, 0.75, 0.55)); // ear
+    head.add(sphere(0.0135, MAT.eyeDark, 0.037 * s, 0.012, -0.096, 12, 10));    // eye
+    const brow = capsule(0.0075, 0.032, MAT.hair, 0.038 * s, 0.040, -0.098);
+    brow.rotation.z = Math.PI / 2 + 0.28 * s; head.add(brow);                   // determined brow
+  }
+  const nose = ell(sphere(0.020, MAT.skin, 0, -0.022, -0.105), 0.8, 1.15, 0.9);
+  head.add(nose);
+  const mouth = capsule(0.006, 0.030, MAT.bloodStain, 0, -0.072, -0.092);
+  mouth.rotation.z = Math.PI / 2; head.add(mouth);
+  // swept black hair: cap + fringe + sideburns
+  const hairCap = ell(sphere(0.112, MAT.hair, 0, 0.038, 0.018), 0.96, 0.92, 1.0);
+  head.add(hairCap);
+  const fringe = ell(sphere(0.095, MAT.hair, 0.012, 0.082, -0.055), 1.02, 0.52, 0.72);
+  fringe.rotation.x = -0.35; head.add(fringe);
+  for (const s of [-1, 1])
+    head.add(ell(sphere(0.045, MAT.hair, 0.092 * s, 0.015, -0.03), 0.4, 1.15, 0.7));
+
+  // arms: shoulder -> elbow -> hand, posed two-handed on the weapon.
+  // Gun sits at (0.10,1.38,-0.30) scaled 0.58; grip points derived from
+  // the first-person weapon layout so both views agree.
+  const gunPos = V(0.10, 1.375, -0.30), gunScale = 0.58;
+  const guns = [];
+  for (let i = 0; i < 5; i++) {
+    const w = buildWeapon(i);
+    if (w.userData.hands) { w.userData.hands.sup.visible = false; w.userData.hands.fire.visible = false; }
+    w.scale.setScalar(gunScale); w.position.copy(gunPos); w.rotation.y = 0.04;
+    w.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
+    torso.add(w); guns.push(w);
+  }
+  P.guns = guns;
+  const arm = (s, elbowP, handP, wrapR, aroundZ) => {
+    const sh = group(0.235 * s, 1.445, -0.01); torso.add(sh);
+    joint(sh, V(0.02 * s, 0.01, 0), 0.078, MAT.sleeve, 1, 0.95, 1);             // shoulder pad
+    const elLocal = elbowP.clone().sub(sh.position);
+    seg(sh, V(0, 0, 0), elLocal, 0.058, MAT.sleeve, 0.048);                     // upper arm
+    if (s < 0) {                                                                // white armband (left)
+      const band = torus(0.062, 0.020, MAT.paperWhite, 0, 0, 0);
+      band.position.copy(elLocal).multiplyScalar(0.38);
+      band.quaternion.setFromUnitVectors(V(0, 0, 1), elLocal.clone().normalize());
+      sh.add(band);
+    }
+    const el = group(elLocal.x, elLocal.y, elLocal.z); sh.add(el);
+    const handLocal = handP.clone().sub(elbowP);
+    seg(el, V(0, 0, 0), handLocal.clone().multiplyScalar(0.55), 0.046, MAT.sleeve, 0.040);
+    seg(el, handLocal.clone().multiplyScalar(0.5), handLocal, 0.040, MAT.glove, 0.034); // gauntlet
+    gripHand(el, handLocal, wrapR, aroundZ);
+    return { sh, el };
+  };
+  // right hand on pistol grip, left hand under fore-end
+  const armR = arm(1, V(0.36, 1.13, -0.04), V(0.115, 1.285, -0.205), 0.030, false);
+  const armL = arm(-1, V(-0.28, 1.15, -0.30), V(0.065, 1.335, -0.545), 0.034, true);
+  P.shoulderR = armR.sh; P.elbowR = armR.el; P.shoulderL = armL.sh; P.elbowL = armL.el;
+
+  // blank white paper held up with both hands (raise-paper pose)
+  const paper = group(0, 1.52, -0.60); torso.add(paper); P.paper = paper;
+  paper.add(rbox(0.58, 0.76, 0.008, 0.004, MAT.paperWhite, 0, 0.10, 0));
+  for (const s of [-1, 1]) gripHand(paper, V(0.27 * s, -0.24, 0.015), 0.012, false);
+  paper.visible = false;
+
+  root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  // merge static torso/head parts; joints + guns + paper stay animatable
+  const joints = [legL.hip, legR.hip, legL.knee, legR.knee, legL.ankle, legR.ankle,
+    armL.sh, armR.sh, armL.el, armR.el, neck, head, paper, ...guns];
+  for (const j of joints) j.userData.noMerge = true;
+  mergeByMaterial(torso);
+  for (const j of [legL.hip, legR.hip, legL.knee, legR.knee, armL.sh, armR.sh, neck, head])
+    mergeByMaterial(j);
+
+  // ---------- animation ----------
+  let lastT = null, walkPhase = 0, paperAmt = 0, reloadAmt = 0;
+  const clamp = THREE.MathUtils.clamp;
+  // state: { speed, ads, reloading(0..1 progress or bool), roll, airborne, paper, weapon }
+  function update(t, state = {}) {
+    const dt = lastT === null || t < lastT ? 0.016 : clamp(t - lastT, 0, 0.05);
+    lastT = t;
+    const speed = Math.max(0, state.speed || 0);
+    const walkAmp = clamp(speed / 5.5, 0, 1);
+    walkPhase += dt * (2.2 + speed * 1.35) * (speed > 0.1 ? 1 : 0);
+    const sw = Math.sin(walkPhase), sw2 = Math.sin(walkPhase + Math.PI);
+    const air = state.airborne ? 1 : 0, roll = state.roll ? 1 : 0;
+    paperAmt += ((state.paper ? 1 : 0) - paperAmt) * Math.min(1, dt * 7);
+    const rl = typeof state.reloading === 'number' ? Math.sin(clamp(state.reloading, 0, 1) * Math.PI)
+      : (state.reloading ? 0.7 : 0);
+    reloadAmt += (rl - reloadAmt) * Math.min(1, dt * 10);
+    const pa = paperAmt * paperAmt * (3 - 2 * paperAmt);
+
+    // legs: run cycle with knee bend + ankle roll; tuck in air/roll
+    for (const [hip, knee, ankle, sww] of [[P.hipL, P.kneeL, P.ankleL, sw], [P.hipR, P.kneeR, P.ankleR, sw2]]) {
+      hip.rotation.x = sww * 0.62 * walkAmp * (1 - air) - air * 0.55 - roll * 0.9;
+      knee.rotation.x = -((Math.max(-sww, 0) * 0.85 + 0.08) * walkAmp * (1 - air) + air * 0.95 + roll * 1.25);
+      ankle.rotation.x = (0.30 * sww) * walkAmp * (1 - air) - air * 0.35;
+    }
+    body.position.y = Math.abs(Math.cos(walkPhase)) * 0.045 * walkAmp - roll * 0.35;
+    torso.rotation.x = -0.10 * walkAmp - (state.ads ? 0.06 : 0) + pa * 0.08;
+    torso.rotation.z = sw * 0.045 * walkAmp;
+    torso.rotation.y = sw * 0.06 * walkAmp * (1 - pa);
+    head.rotation.x = 0.04 + pa * 0.22;               // looks up at the paper
+    // arms: gun pose -> paper pose; support arm dips on reload
+    P.shoulderR.rotation.set(pa * 0.82, 0, pa * 0.30);
+    P.shoulderL.rotation.set(pa * 0.82 - reloadAmt * 0.30, 0, -pa * 0.30 + reloadAmt * 0.2);
+    P.elbowR.rotation.x = -pa * 0.25;
+    P.elbowL.rotation.x = -pa * 0.25 + reloadAmt * 0.55;
+    paper.visible = pa > 0.04;
+    paper.position.y = 1.52 + pa * 0.10;
+    paper.rotation.x = 0.12 * pa;
+    const wi = state.weapon ?? 0;
+    guns.forEach((g, i) => g.visible = i === wi && pa < 0.5);
+    for (const g of guns) {
+      g.position.copy(gunPos); g.position.y += (state.ads ? 0.035 : 0) - reloadAmt * 0.05;
+      g.rotation.x = reloadAmt * 0.35;
+    }
+  }
+  update(0);
+  return { group: root, parts: P, update, height: 1.80 };
+}
+
+// First-person body: waist, belt pouches, legs and boots seen when
+// looking down. Scene-attached at the player position (yaw only), so it
+// stays planted while the camera pitches. Torso is cut at the waist so
+// it never blocks the view or the weapon.
+export function buildFirstPersonBody() {
+  const root = group(0, 0, 0);
+  const waist = group(0, 0, 0); root.add(waist);
+  waist.add(ell(sphere(0.155, MAT.pants, 0, 0.97, 0.045), 1.08, 0.72, 0.82));
+  for (const s of [-1, 1])
+    waist.add(rbox(0.085, 0.11, 0.055, 0.018, MAT.sleeve, 0.17 * s, 1.0, 0.05));
+  const legL = leg(-1), legR = leg(1);
+  root.add(legL.hip, legR.hip);
+  root.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } });
+  const joints = [legL.hip, legR.hip, legL.knee, legR.knee, legL.ankle, legR.ankle];
+  for (const j of joints) j.userData.noMerge = true;
+  mergeByMaterial(waist);
+  for (const j of [legL.hip, legR.hip, legL.knee, legR.knee]) mergeByMaterial(j);
+  let lastT = null, walkPhase = 0;
+  function update(t, state = {}) {
+    const dt = lastT === null || t < lastT ? 0.016 : Math.min(Math.max(t - lastT, 0), 0.05);
+    lastT = t;
+    const speed = Math.max(0, state.speed || 0);
+    const walkAmp = Math.min(speed / 5.5, 1);
+    walkPhase += dt * (2.2 + speed * 1.35) * (speed > 0.1 ? 1 : 0);
+    const sw = Math.sin(walkPhase), sw2 = Math.sin(walkPhase + Math.PI);
+    const air = state.airborne ? 1 : 0, roll = state.roll ? 1 : 0;
+    for (const [lg, sww] of [[legL, sw], [legR, sw2]]) {
+      lg.hip.rotation.x = sww * 0.62 * walkAmp * (1 - air) - air * 0.55 - roll * 0.9;
+      lg.knee.rotation.x = -((Math.max(-sww, 0) * 0.85 + 0.08) * walkAmp * (1 - air) + air * 0.95 + roll * 1.25);
+      lg.ankle.rotation.x = (0.30 * sww) * walkAmp * (1 - air) - air * 0.35;
+    }
+    root.position.y = Math.abs(Math.cos(walkPhase)) * 0.045 * walkAmp - roll * 0.35;
+  }
+  update(0);
+  return { group: root, update };
+}
+
+// First-person raised blank paper: sheet + both gloved hands on its lower
+// corners, attached to the camera. Pure blank white, no text (user rule).
+export function buildFirstPersonPaper() {
+  const g = group(0, -0.28, -0.62);
+  const sheet = rbox(0.52, 0.68, 0.006, 0.004, MAT.paperWhite, 0, 0.16, 0);
+  sheet.rotation.x = 0.10; g.add(sheet);
+  for (const s of [-1, 1]) {
+    gripHand(g, V(0.24 * s, -0.16, 0.02), 0.012, false);
+    seg(g, V(0.26 * s, -0.20, 0.06), V(0.44 * s, -0.55, 0.42), 0.042, MAT.glove, 0.052);
+    seg(g, V(0.36 * s, -0.40, 0.28), V(0.52 * s, -0.68, 0.60), 0.054, MAT.sleeve, 0.068);
+  }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+  mergeByMaterial(g);
+  g.visible = false;
+  return g;
+}
