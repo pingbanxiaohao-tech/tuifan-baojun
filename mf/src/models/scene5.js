@@ -14,9 +14,9 @@
 // Deterministic (seeded scatter).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr, wetSurface } from '../materials.js?v=20261215-1930';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1930';
-import { buildAmmoCrate } from './scene1.js?v=20261215-1930';
+import { MAT, pbr, wetSurface } from '../materials.js?v=20261215-1945';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1945';
+import { buildAmmoCrate } from './scene1.js?v=20261215-1945';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.85 || Math.max(w, h, d) > 7) ? 1 : 2, r), mat, x, y, z);
@@ -142,7 +142,7 @@ export function buildScene5() {
     new THREE.MeshStandardMaterial({ color: col, roughness: 0.85, envMapIntensity: 0.18 }));
   const flat = m => { m.castShadow = false; return m; };
   const box = (x, z, hw, hd, h = 6) => colliders.push({ x, z, hw, hd, h });
-  const circ = (x, z, r, h = 4) => colliders.push({ x, z, r, h });
+  const circ = (x, z, r, h = 4, extra) => colliders.push({ x, z, r, h, ...extra });
   function segColliders(x, z, ry, len, r, h = 1.6) {
     const n = Math.max(2, Math.round(len / (r * 1.7)));
     for (let i = 0; i < n; i++) {
@@ -622,13 +622,13 @@ export function buildScene5() {
       const [x1, z1] = pts[i], [x2, z2] = pts[i + 1];
       const len = Math.hypot(x2 - x1, z2 - z1), ang = Math.atan2(z2 - z1, x2 - x1);
       const g = group((x1 + x2) / 2, 0, (z1 + z2) / 2); g.rotation.y = -ang; st.add(g);
-      g.add(rbox(len + 1.5, 0.85, 7.4, 0.1, M.concDark, 0, 9.2, 0));       // deck
-      g.add(rbox(len + 1.5, 0.3, 6.6, 0.06, M.asphalt, 0, 9.75, 0));       // road surface
+      g.add(rbox(len + 1.5, 0.85, 7.4, 0.1, M.concDark, 0, 13.2, 0));      // deck 抬到 Boss 头顶之上(净空>12m)不穿模
+      g.add(rbox(len + 1.5, 0.3, 6.6, 0.06, M.asphalt, 0, 13.75, 0));      // road surface
       for (const s of [-1, 1]) {
-        g.add(rbox(len + 1.5, 0.95, 0.4, 0.08, M.conc, 0, 10.35, 3.45 * s)); // barriers
+        g.add(rbox(len + 1.5, 0.95, 0.4, 0.08, M.conc, 0, 14.35, 3.45 * s)); // barriers
         for (let dI = 0; dI < Math.floor(len / 4.5); dI++)
           g.add(flat(rbox(1.8, 0.04, 0.3, 0.01, M.white,
-            -len / 2 + 2.5 + dI * 4.5, 9.92, 0)));
+            -len / 2 + 2.5 + dI * 4.5, 13.92, 0)));
       }
       const pillars = Math.max(1, Math.round(len / 15));
       for (let pI = 0; pI <= pillars; pI++) {
@@ -636,17 +636,17 @@ export function buildScene5() {
         const px = x1 + (x2 - x1) * t, pz = z1 + (z2 - z1) * t;
         for (const s of [-1, 1]) {
           const ox = Math.sin(ang) * 2.5 * s, oz = Math.cos(ang) * 2.5 * s;
-          st.add(cyl(0.85, 1.05, 8.8, M.concDark, px + ox, 4.4, pz + oz, 13));
-          circ(px + ox, pz + oz, 1.2, 9);
+          st.add(cyl(0.85, 1.05, 12.8, M.concDark, px + ox, 6.4, pz + oz, 13));
+          circ(px + ox, pz + oz, 1.2, 13, { boss: true }); // 桥墩进 Boss 碰撞/寻路
         }
-        const beam = rbox(0.9, 0.9, 6.8, 0.08, M.conc, px, 8.45, pz);
+        const beam = rbox(0.9, 0.9, 6.8, 0.08, M.conc, px, 12.45, pz);
         beam.rotation.y = -ang; st.add(beam);
       }
       // hive masses + honey drips under the deck edge
-      hiveMass(g, -len * 0.22, 5.6, 3.2, 1.5, 3.2, 0);
+      hiveMass(g, -len * 0.22, 9.6, 3.2, 1.5, 3.2, 0);
       for (let dI = 0; dI < 4; dI++) {
         const drip = cyl(0.045, 0.09, 1.6 + (dI % 3) * 0.7, M.honey,
-          -len / 2 + (dI + 0.7) * len / 4.4, 8.2, 3.55, 7);
+          -len / 2 + (dI + 0.7) * len / 4.4, 12.2, 3.55, 7);
         drip.castShadow = false; g.add(drip);
       }
     }
@@ -654,13 +654,15 @@ export function buildScene5() {
       const g = group(x, 0, z); g.rotation.y = ry; st.add(g);
       for (let i = 0; i < 4; i++) {
         const chunk = rbox(1.6 - i * 0.25, 0.8, 1.7, 0.08, M.concDark,
-          0.6 + i * 0.35, 9.1 - i * 0.55, -2.6 + i * 1.75);
+          0.6 + i * 0.35, 13.1 - i * 0.55, -2.6 + i * 1.75);
         chunk.rotation.z = -0.35 - i * 0.16; g.add(chunk);
-        const rb = cyl(0.035, 0.035, 2.6, M.rust, 1.3, 8.4 - i * 0.5, -2.6 + i * 1.75, 6);
+        const rb = cyl(0.035, 0.035, 2.6, M.rust, 1.3, 12.4 - i * 0.5, -2.6 + i * 1.75, 6);
         rb.rotation.z = 1.15; rb.castShadow = false; g.add(rb);
       }
-      const hanging = rbox(4.6, 0.7, 6.8, 0.08, M.concDark, 2.8, 6.4, 0);
+      const hanging = rbox(4.6, 0.7, 6.8, 0.08, M.concDark, 2.8, 10.4, 0);
       hanging.rotation.z = -0.62; g.add(hanging);
+      // 悬空断板低端约 9m, Boss 头会撞: bossOnly 碰撞让 Boss 绕行, 玩家/小弟从下面过
+      circ(x + Math.cos(ry) * 2.8, z - Math.sin(ry) * 2.8, 3.6, 11, { bossOnly: true });
     }
   }
   overpass([[64, 66], [50, 40], [43, 16]], [[43, 16, 1.85]]);

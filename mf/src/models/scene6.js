@@ -18,9 +18,9 @@
 // Static geometry merged by material; ammo crates + sun oil tanks separate.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr } from '../materials.js?v=20261215-1930';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1930';
-import { buildAmmoCrate } from './scene1.js?v=20261215-1930';
+import { MAT, pbr } from '../materials.js?v=20261215-1945';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1945';
+import { buildAmmoCrate } from './scene1.js?v=20261215-1945';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.4 || Math.max(w, h, d) > 20) ? 1 : 2, r), mat, x, y, z);
@@ -315,7 +315,7 @@ export function buildScene6() {
       banner.castShadow = false;
       sunEmblem(col, 0, h * 0.74, 1.14, 0.4);
       tops.push([x, h + 1.75, z, th]);
-      colliders.push({ x, z, r: 1.35, h: h + 2 });
+      colliders.push({ x, z, r: 1.35, h: h + 2, boss: true }); // 柱廊柱进 Boss 碰撞/寻路(此前 r1.35 被过滤穿柱)
     }
     for (let i = 0; i < n - 1; i++) { // entablature segments along the arc
       const [x1, y1, z1] = tops[i], [x2, y2, z2] = tops[i + 1];

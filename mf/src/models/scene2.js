@@ -13,9 +13,9 @@
 // pressurized coffee tanks stay separate for gameplay. Deterministic layout.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr } from '../materials.js?v=20261215-1930';
-import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1930';
-import { buildAmmoCrate } from './scene1.js?v=20261215-1930';
+import { MAT, pbr } from '../materials.js?v=20261215-1945';
+import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1945';
+import { buildAmmoCrate } from './scene1.js?v=20261215-1945';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.4 || Math.max(w, h, d) > 20) ? 1 : 2, r), mat, x, y, z);
@@ -145,7 +145,7 @@ export function buildScene2() {
   };
   const flat = m => { m.castShadow = false; return m; };
   const colBox = (x, z, hw, hd, h) => colliders.push({ x, z, hw, hd, h });
-  const colCirc = (x, z, r, h) => colliders.push({ x, z, r, h });
+  const colCirc = (x, z, r, h, extra) => colliders.push({ x, z, r, h, ...extra });
   // circle chain along a rotated object's length (local +z after ry)
   const colChain = (x, z, ry, len, r, h, n = 3) => {
     for (let i = 0; i < n; i++) {
@@ -526,10 +526,11 @@ export function buildScene2() {
       tube(46.2, 13.5 + s * 2.6, 2 + s * 1.4, 47.2, 12 + s * 3.4, 2 + s * 2.2, 0.09, M.darkMetal);
   }
 
-  // ---------- elevated expressway across the east flank (deck y=7.6) ----------
-  // Pillars only collide; the deck is overhead so players/boss pass under.
+  // ---------- elevated expressway across the east flank (deck y=13.2) ----------
+  // 桥面抬到 Boss 头顶之上(净空>12m): Boss/玩家/小弟都能从桥下过不穿模;
+  // 桥墩带 boss 标记进 Boss 碰撞/寻路(此前 r1.15 被 largeOnly 过滤, Boss 直接穿墩)。
   {
-    const deckY = 7.6, zc = 21;
+    const deckY = 13.2, zc = 21;
     const deck = rbox(62, 0.85, 10.5, 0.12, M.conc, 55, deckY, zc); st.add(deck);
     st.add(bbox(62, 0.14, 9.2, M.asphalt2, 55, deckY + 0.5, zc));      // road surface
     for (const s of [-1, 1]) { // guardrails + posts
@@ -542,21 +543,28 @@ export function buildScene2() {
       for (const s of [-1, 1]) {
         st.add(cyl(0.85, 1.05, deckY, M.conc, px, deckY / 2, zc + 3.4 * s, 14));
         st.add(rbox(2.4, 0.7, 2.4, 0.1, M.conc, px, 0.35, zc + 3.4 * s));
-        colCirc(px, zc + 3.4 * s, 1.15, deckY);
+        colCirc(px, zc + 3.4 * s, 1.15, deckY, { boss: true });
       }
       st.add(bbox(1.7, 1.0, 9.6, M.conc, px, deckY - 0.95, zc));
       // nicotine/coffee stain streaks on pillars
       st.add(flat(rbox(0.5, deckY - 1.4, 0.08, 0.02, M.stain, px, deckY / 2, zc + 3.4 - 1.0)));
     }
-    // broken west end: tilted fallen slab + hanging rebar + rubble below
-    const slab = rbox(9, 0.8, 10.5, 0.12, M.conc, 20.5, 4.6, zc);
+    // broken west end: 断板落地成实体(用户:没有实体卡 Boss)。板体降到低端触地,
+    // 板下填瓦砾堆, 碰撞=整块板 footprint(此前只有中线 r1.5 圆链: 两侧可穿、
+    // 且 r<=1.6 被 Boss largeOnly 过滤, Boss 无视整块板)。Boss 寻路绕板南北两端。
+    const slab = rbox(9, 0.8, 10.5, 0.12, M.conc, 20.5, 3.15, zc);
     slab.rotation.z = 0.52; st.add(slab);
-    const slabTop = bbox(9, 0.14, 9.2, M.asphalt2, 20.5, 5.05, zc);
+    const slabTop = bbox(9, 0.14, 9.2, M.asphalt2, 20.5, 3.6, zc);
     slabTop.rotation.z = 0.52; st.add(slabTop);
+    for (let i = 0; i < 16; i++) { // 板下/板边瓦砾, 实体感与碰撞范围一致
+      const s = 0.7 + rnd() * 1.1;
+      const rock = ell(sphere(s, M.rock, 16.8 + rnd() * 7.6, s * 0.32, zc - 4.6 + rnd() * 9.2, 9, 7),
+        1.3, 0.62, 1.0);
+      rock.rotation.y = rnd() * 3; st.add(rock); }
     for (let i = 0; i < 7; i++)
-      tube(24.2, deckY - 0.3, zc - 4.4 + i * 1.45, 23.2 - rnd() * 0.8,
-        deckY - 2.2 - rnd() * 1.4, zc - 4.4 + i * 1.45, 0.045, M.rust, 6);
-    colChain(20.5, zc, Math.PI / 2, 7.5, 1.5, 3.2, 4); // fallen slab blocks ground
+      tube(24.2, deckY - 0.3, zc - 4.4 + i * 1.45, 23.4 - rnd() * 0.8,
+        5.6 - rnd() * 1.2, zc - 4.4 + i * 1.45, 0.045, M.rust, 6);
+    colBox(20.5, zc, 4.6, 5.3, 5.2); // 断板整块 footprint: 玩家/小弟/Boss 都不能穿
     slogan('咖啡街', 40, deckY - 1.9, zc - 5.35, 12, Math.PI, 'sign');
     slogan('打倒咖啡博士', 66, deckY - 1.9, zc + 5.35, 16, 0, 'banner');
   }
