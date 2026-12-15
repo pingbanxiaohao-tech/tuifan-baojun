@@ -14,23 +14,23 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 // Stage modules load on demand (only current stage parsed, not all 7):
 // cuts ~450KB JS parse from first load; idle-preloaded after menu shows.
 const STAGE_MODS = {
-  1: () => Promise.all([import('./models/scene1.js?v=20261215-2312'), import('./models/boss.js?v=20261215-2312'), import('./models/minion.js?v=20261215-2312')]),
-  2: () => Promise.all([import('./models/scene2.js?v=20261215-2312'), import('./models/boss2.js?v=20261215-2312'), import('./models/minion2.js?v=20261215-2312')]),
-  3: () => Promise.all([import('./models/scene3.js?v=20261215-2312'), import('./models/boss3.js?v=20261215-2312'), import('./models/minion3.js?v=20261215-2312')]),
-  4: () => Promise.all([import('./models/scene4.js?v=20261215-2312'), import('./models/boss4.js?v=20261215-2312'), import('./models/minion4.js?v=20261215-2312')]),
-  5: () => Promise.all([import('./models/scene5.js?v=20261215-2312'), import('./models/boss5.js?v=20261215-2312'), import('./models/minion5.js?v=20261215-2312')]),
-  6: () => Promise.all([import('./models/scene6.js?v=20261215-2312'), import('./models/boss6.js?v=20261215-2312'), import('./models/minion6.js?v=20261215-2312')]),
-  7: () => Promise.all([import('./models/scene7.js?v=20261215-2312'), import('./models/boss7.js?v=20261215-2312'), import('./models/minion7.js?v=20261215-2312')]),
+  1: () => Promise.all([import('./models/scene1.js?v=20261216-0055'), import('./models/boss.js?v=20261216-0055'), import('./models/minion.js?v=20261216-0055')]),
+  2: () => Promise.all([import('./models/scene2.js?v=20261216-0055'), import('./models/boss2.js?v=20261216-0055'), import('./models/minion2.js?v=20261216-0055')]),
+  3: () => Promise.all([import('./models/scene3.js?v=20261216-0055'), import('./models/boss3.js?v=20261216-0055'), import('./models/minion3.js?v=20261216-0055')]),
+  4: () => Promise.all([import('./models/scene4.js?v=20261216-0055'), import('./models/boss4.js?v=20261216-0055'), import('./models/minion4.js?v=20261216-0055')]),
+  5: () => Promise.all([import('./models/scene5.js?v=20261216-0055'), import('./models/boss5.js?v=20261216-0055'), import('./models/minion5.js?v=20261216-0055')]),
+  6: () => Promise.all([import('./models/scene6.js?v=20261216-0055'), import('./models/boss6.js?v=20261216-0055'), import('./models/minion6.js?v=20261216-0055')]),
+  7: () => Promise.all([import('./models/scene7.js?v=20261216-0055'), import('./models/boss7.js?v=20261216-0055'), import('./models/minion7.js?v=20261216-0055')]),
 };
 const stageModCache = {};
-let curMinionBuilder = null;
+let curMinionBuilder = null, createBossCurveLayer = null, bossCurve = null;
 async function loadStageMods(n) {
   if (!stageModCache[n]) {
-    const [[sc, bo, mi], mat, wep, pla] = await Promise.all([STAGE_MODS[n](),
-      import('./materials.js?v=20261215-2312'), import('./models/weapons.js?v=20261215-2312'),
-      import('./models/player.js?v=20261215-2312')]);
+    const [[sc, bo, mi], mat, wep, pla, bc] = await Promise.all([STAGE_MODS[n](),
+      import('./materials.js?v=20261216-0055'), import('./models/weapons.js?v=20261216-0055'),
+      import('./models/player.js?v=20261216-0055'), import('./boss-curves.js?v=20261216-0055')]);
     tex = mat.tex; MAT = mat.MAT; buildWeapon = wep.buildWeapon;
-    buildPlayer = pla.buildPlayer; buildFirstPersonBody = pla.buildFirstPersonBody;
+    buildPlayer = pla.buildPlayer; buildFirstPersonBody = pla.buildFirstPersonBody; createBossCurveLayer = bc.createBossCurveLayer;
     if (sky && !sky.material.map) { sky.material.map = tex('sky'); sky.material.needsUpdate = true; }
     stageModCache[n] = {
       scene: sc['buildScene' + n], boss: bo[n === 1 ? 'buildBoss' : 'buildBoss' + n],
@@ -40,12 +40,12 @@ async function loadStageMods(n) {
 }
 let tex, MAT, buildWeapon, buildPlayer, buildFirstPersonBody;
 let fxDetail=null, sceneDetail=null, sceneDetailMod=null; // 3A阶段4/5细节层(动态加载,不拖菜单) // lazy: textures 1.1MB parse deferred past menu
-import { grimify } from './models/helpers.js?v=20261215-2312';
-import { setMaxAnisotropy, charTexInfo, loadPolyhavenTex, setTextureStage, polyhavenTexReady } from './materials.js?v=20261215-2312';
+import { grimify, mergeByMaterial } from './models/helpers.js?v=20261216-0055';
+import { setMaxAnisotropy, charTexInfo, loadPolyhavenTex, setTextureStage, polyhavenTexReady } from './materials.js?v=20261216-0055';
 import { WEAPONS, INIT_RESERVE, RESERVE_MAX, AMMO_PICKUP, AMMO_CRATE_PICKUP,
   UPG_LINES, normalizeUpg, effectiveStats, upgradePrice, falloffMul, shotDamage,
-  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261215-2312';
-import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261215-2312';
+  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261216-0055';
+import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261216-0055';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -231,7 +231,7 @@ function loadSaveData() { // 存档损坏保护：主存档校验失败自动从
   if (s) { save = { ...save, ...s }; save.upg = normalizeUpg(save.upg); } // 旧4线强化迁移5线
   return !!s; }
 loadSaveData();
-function persist() { try {
+function persist() { if (SHOT) return; try { // 探针跳关不污染存档
   const data = { ammo:[...G.mag], reserve:[...G.reserve], frag:2, smoke:1,
     armor:Math.round(G.armor), score:G.gold, bossKills:G.bossKills,
     unlockedStage:Math.max(save.unlockedStage||1, G.stage), upg:normalizeUpg(save.upg),
@@ -248,7 +248,7 @@ function updateBest() { $('best-label').textContent = `${t('best')} ${save.score
 const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.94; // 去卡通: 压曝光增对比, 白天仍可视 // 白天：曝光收一点，反光不刺眼
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; // r187已移除PCFSoft, PCF+radius柔边
 renderer.shadowMap.autoUpdate = false; // 阴影每帧更新（禁止隔帧阴影，真机曾更卡）
 $('app').appendChild(renderer.domElement);
 try { setMaxAnisotropy(renderer.capabilities.getMaxAnisotropy()); } catch {} // 纹理各向异性拉满(平板斜面清晰)
@@ -265,7 +265,7 @@ async function applyPolyhavenEnv() {
   if (key === _envKey && scene.environment) return;
   try {
     if (!_envCache[key]) {
-      const { PH_HDRI } = await import('./ph-env.js?v=20261215-2312');
+      const { PH_HDRI } = await import('./ph-env.js?v=20261216-0055');
       const tex = await new THREE.TextureLoader().loadAsync(PH_HDRI[key]);
       tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace;
       const pmrem = new THREE.PMREMGenerator(renderer);
@@ -284,9 +284,9 @@ sky.rotation.y = Math.PI; scene.add(sky);
 const sun = new THREE.DirectionalLight(0xfff1da, 3.0); // 白天阳光（非黄昏橙）
 sun.position.set(-45, 62, -55); sun.castShadow = true; // 西北高空：出生朝北可见太阳，影子朝东南清晰落地
 sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left:-34, right:34, top:34, bottom:-34, far:190 });
-sun.shadow.radius = 1.6; // 柔和但清晰的投影边缘 // 晴天影子边缘清晰（建筑/Boss投影可读）
-sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; scene.add(sun, sun.target);
+Object.assign(sun.shadow.camera, { left:-34, right:34, top:34, bottom:-34, near:35, far:155 });
+sun.shadow.intensity = 0.74; sun.shadow.radius = 2; // 阴影不死黑: 前景建筑投影区仍可读路(用户问黑影)
+sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.03; scene.add(sun, sun.target);
 const rim = new THREE.DirectionalLight(0x9fc4e8, 1.25); // 强轮廓光勾压迫剪影
 let sunK = 1; // 每关阳光系数(阴暗恶劣但白天)
 let atmSky = 0xf4f9ff, atmBg = 0xbfd9e8, atmHemi = 0xd8ecf8, atmSun = 0xfff1da, weatherSnap = true; // 进关首帧天空/太阳/云直接到位, 不从晴天渐变 // 每关天空基色, updateWeather 按天气压暗/变灰 rim.position.set(30, 20, -45); scene.add(rim);
@@ -434,8 +434,8 @@ function makeComposer(cfg) {
   composerKey = [cfg.samples, cfg.ssao, cfg.grade, cfg.bloomS].join('|');
 }
 // 3A 第一阶段四档画质: 低(直渲保帧) / 中 / 高 / 极高(SSAO+强分级, 默认关需手动选)
-const QUALITY = { ultra:{dpr:2.2,shadow:4096,bloom:true,bloomS:0.24,samples:8,particles:1.15,shadowEvery:1,ssao:true,grade:0.85},
-                  high:{dpr:2.0,shadow:3072,bloom:true,bloomS:0.2,samples:8,particles:1,shadowEvery:1,ssao:false,grade:0.65},
+const QUALITY = { ultra:{dpr:2.2,shadow:4096,bloom:true,bloomS:0.2,samples:8,particles:1.15,shadowEvery:1,ssao:true,grade:0.85},
+                  high:{dpr:2.0,shadow:2048,bloom:true,bloomS:0.16,samples:4,particles:1,shadowEvery:1,ssao:false,grade:0.65},
                   medium:{dpr:1.6,shadow:2048,bloom:true,bloomS:0.16,samples:4,particles:0.75,shadowEvery:1,ssao:false,grade:0.5},
                   low:{dpr:1.15,shadow:1024,bloom:false,bloomS:0,samples:0,particles:0.45,shadowEvery:1,ssao:false,grade:0} };
 const QTIERS = ['low', 'medium', 'high', 'ultra'];
@@ -455,8 +455,10 @@ function effectiveCfg(q) { const base = QUALITY[q], cls = deviceClass();
   const floor = cls === 'tablet' ? {smooth:1.15,balanced:1.5,clear:1.75}[resMode]
               : cls === 'phone' ? {smooth:1.0,balanced:1.15,clear:1.3}[resMode] : 1;
   const cssPx = Math.max(1, innerWidth * innerHeight);
-  let dpr = Math.min(devicePixelRatio || 1, base.dpr, Math.sqrt(budget / cssPx));
-  dpr = Math.max(dpr, Math.min(floor, devicePixelRatio || 1)); // 下限优先于预算: 宁降特效不糊
+  const dprCap = resMode==='clear' ? Math.max(base.dpr, 2.2) : base.dpr; // 清晰档手机也有效(预算仍封顶)
+  let dpr = Math.min(devicePixelRatio || 1, dprCap, Math.sqrt(budget / cssPx));
+  const effFloor = q==='low' ? Math.min(floor,1.15) : floor; // low保帧不被下限反噬
+  dpr = Math.max(dpr, Math.min(effFloor, devicePixelRatio || 1)); // 下限优先于预算: 宁降特效不糊
   const cfg = { ...base, dpr, cls, budget, floor };
   if (cls === 'tablet' && resMode !== 'clear') { // 大屏先砍MSAA/阴影, 保分辨率
     cfg.samples = Math.min(cfg.samples, 4);
@@ -734,9 +736,9 @@ function updateWeather(dt) {
   // 雨天阴沉但战斗清楚(2205太暗用户反馈回调一档): 暴雨太阳光约晴天1/4, 仍无太阳/硬阴影感
   sun.intensity += (((!on ? 3.4 : sunny ? 4.4 : ty === 'storm' ? 1.15 : ty === 'drizzle' ? 1.45 : ty === 'overcast' ? 1.85 : ty === 'fog' ? 1.35 : 2.05) * (sunny || !on ? Math.max(sunK, 1.05) : sunK)) - sun.intensity)
     * lk6;
-  hemi.intensity += (((sunny || !on) ? 1.05 : ty === 'storm' ? 0.78 : ty === 'drizzle' ? 0.84 : ty === 'overcast' ? 0.86 : ty === 'fog' ? 0.82 : 0.88) - hemi.intensity) * lk6;
+  hemi.intensity += (((sunny || !on) ? 1.05 : ty === 'storm' ? 0.9 : ty === 'drizzle' ? 0.92 : ty === 'overcast' ? 0.86 : ty === 'fog' ? 0.82 : 0.88) - hemi.intensity) * lk6;
   rim.intensity += (((sunny || !on) ? 1.25 : ty === 'storm' ? 0.5 : ty === 'drizzle' ? 0.62 : ty === 'overcast' ? 0.75 : ty === 'fog' ? 0.65 : 0.9) - rim.intensity) * lk6;
-  renderer.toneMappingExposure += (((sunny || !on) ? 1.04 : ty === 'storm' ? 0.95 : ty === 'drizzle' ? 0.97 : ty === 'overcast' ? 1.0 : ty === 'fog' ? 0.98 : 1.0) - renderer.toneMappingExposure) * lk6;
+  renderer.toneMappingExposure += (((sunny || !on) ? 1.04 : ty === 'storm' ? 1.0 : ty === 'drizzle' ? 1.0 : ty === 'overcast' ? 1.0 : ty === 'fog' ? 0.98 : 1.0) - renderer.toneMappingExposure) * lk6;
   { // 天空与天气一致: 向天气目标色大幅混合(2115乘系数压暗不够, 暴雨天空仍111 vs 晴127)
     // 暴雨深灰蓝乌云天/小雨中等阴沉/阴天灰/大雾pale灰/沙尘暖黄灰/暴风雪灰蓝/沙尘暴暖褐
     const stg = typeof G !== 'undefined' ? G.stage : 1;
@@ -778,7 +780,7 @@ function updateWeather(dt) {
   if (window.__sunCore) { const vis = !on || sunny ? 1 : ty === 'overcast' ? 0.12 : ty === 'dust' ? 0.3 : 0; // 雨/雾天无太阳
     window.__sunCore.material.opacity += (0.98 * vis - window.__sunCore.material.opacity) * (snap ? 1 : Math.min(1, dt * 2.5));
     window.__sunCore.visible = window.__sunHalo.visible = vis > 0 || window.__sunCore.material.opacity > 0.02; // 雨天太阳彻底隐藏
-    window.__sunHalo.material.opacity += (0.55 * vis - window.__sunHalo.material.opacity) * (snap ? 1 : Math.min(1, dt * 2.5)); }
+    window.__sunHalo.material.opacity += (0.35 * vis - window.__sunHalo.material.opacity) * (snap ? 1 : Math.min(1, dt * 2.5)); }
   if (window.__clouds) { const cloudCol = !on || sunny ? 0xc9ced4 : ty === 'storm' ? 0x3c454f
       : ty === 'drizzle' ? 0x545e68 : ty === 'overcast' ? 0x727c86 : ty === 'fog' ? 0x9ba29e : 0x9c8460;
     const cloudOp = !on || sunny ? 0.38 : ty === 'storm' ? 1.7 : ty === 'drizzle' ? 1.4
@@ -792,7 +794,7 @@ function updateWeather(dt) {
       c.material.opacity += ((Math.min(0.98, c.userData.baseOp * cloudOp)) - c.material.opacity) * (snap ? 1 : lk6);
       c.material.color.lerp(new THREE.Color(cloudCol).multiplyScalar(c.userData.tone ?? 1), snap ? 1 : Math.min(1, dt * 2)); } }
   if (window.__birds) for (const b of window.__birds) b.visible = !on || sunny || ty === 'overcast' || ty === 'dust'; // 雨雾天无鸟
-  scene.environmentIntensity += (((!on || sunny) ? 0.44 : ty === 'storm' ? 0.27 : ty === 'drizzle' ? 0.32 : ty === 'overcast' ? 0.37 : ty === 'fog' ? 0.33 : 0.39)
+  scene.environmentIntensity += (((!on || sunny) ? 0.58 : ty === 'storm' ? 0.4 : ty === 'drizzle' ? 0.44 : ty === 'overcast' ? 0.48 : ty === 'fog' ? 0.44 : 0.5)
     - scene.environmentIntensity) * lk6; // 雨天环境反射同步减弱(2115雨天反而更高)
   if (on && ty === 'storm' && G.stage !== 4 && G.stage !== 6 && G.stage !== 7 && G.state === 'fight') { lightningT -= dt; // 暴风雪/沙尘暴无闪电
     if (lightningT <= 0) { lightningT = 4 + Math.random() * 8; strikeLightning(); } }
@@ -846,6 +848,7 @@ function updateWeather(dt) {
       weatherAudio.patterGain.gain.setTargetAtTime(rainT * 0.32, AC.currentTime, 0.8);
       weatherAudio.windGain.gain.setTargetAtTime(windT, AC.currentTime, 0.8); }
   }
+  sun.shadow.intensity += (((!on||sunny)?0.74:ty==='storm'?0.45:ty==='drizzle'?0.55:0.62)-sun.shadow.intensity)*lk6; // 雨天阴影更淡不死黑
   weatherSnap = false;
 }
 
@@ -938,7 +941,7 @@ function boomSound(vol = 1, pos = null) {
   ensureAudio(); if (!AC) return;
   getAudio().explosion(pos, vol); getAudio().debris(pos);
 }
-function skillImpactSound(x, z, scale = 1, kind = 'slam') { const _sp = { x, y:1.2, z }; getAudio().groundSlam(_sp, scale, kind);
+function skillImpactSound(x, z, scale = 1, kind = 'slam') { const _sp = { x, y:1.2, z }; // 落点单层主体+专属层, 不再叠groundSlam五路压枪声
   audioLog.push({ kind:'skill-impact-' + kind, t: performance.now() });
   ensureAudio();
   const dist = Math.hypot(G.pos.x - x, G.pos.z - z);
@@ -1042,6 +1045,7 @@ function wallHitSound(mat, dist, pos = null) { // 材质命中：混凝土/金�
 }
 // Boss 专属吼声：腊味将军油锅怒吼（低频锯齿+噪声咆哮）
 function bossRoar(kind = 'entrance') { // Boss 专属吼：材质/体型区分，走 Boss 总线+空间
+  if (bossCurve && kind !== 'weak' && kind !== 'death') bossCurve.roar();
   audioLog.push({ kind:'roar-' + kind, t: performance.now() });
   ensureAudio();
   if (AC && AC.state === 'suspended') { AC.resume().catch(()=>{});
@@ -1138,7 +1142,7 @@ renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault
   $('loadretry').classList.remove('hidden'); });
 renderer.domElement.addEventListener('webglcontextrestored', () => {
   ctxLost = false; window.__ctxLost = false;
-  try { makeComposer(QUALITY[quality]); } catch {}
+  try { makeComposer(currentCfg || effectiveCfg(quality)); } catch {} // 平板裁剪不跳回
   if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
   resize();
   $('loadretry').classList.add('hidden');
@@ -1169,7 +1173,9 @@ function clearHurtFx() { // 死亡/重开/切关/继续: 清除受伤红屏/模�
   if (renderer?.domElement) renderer.domElement.style.filter = '';
   const hd = $('hitdir'); if (hd) hd.style.opacity = '0';
 }
-async function buildStage(stageNum) {
+let buildingStage=false;
+async function buildStage(stageNum) { if (buildingStage) return; buildingStage=true; try { return await buildStageInner(stageNum); } finally { buildingStage=false; } }
+async function buildStageInner(stageNum) {
   if (stageNum) G.stage = Math.min(7, Math.max(1, stageNum));
   if (!params.has('weather')) weather.type = pickWeather(G.stage); weatherSnap = true; // 每局真随机一种，全程不变（沼泽暴雨权重略高）
   show('loading'); await setLoad(0.06, t('building'));
@@ -1186,31 +1192,35 @@ async function buildStage(stageNum) {
   resetBulletHoles(); fxDetail?.clear(); fxDetail?.resetBulletHoles();
   await setLoad(0.18, t('loadingTex'));
   const mods = await loadStageMods(G.stage); curMinionBuilder = mods.minion;
-  if (!fxDetail) { const fxm = await import('./fx-detail.js?v=20261215-2312');
+  if (!fxDetail) { const fxm = await import('./fx-detail.js?v=20261216-0055');
     fxDetail = fxm.createFxDetail({ scene, camera, quality, particleScale: (currentCfg||QUALITY[quality]).particles, maxLights: 3 });
     fxDetail.setViewport(innerHeight, renderer.getPixelRatio()); }
   fxDetail.setQuality(quality); fxDetail.setAmbient({ stage:G.stage, weather:weather.type });
-  sceneDetailMod ||= await import('./models/scene-detail.js?v=20261215-2312');
+  sceneDetailMod ||= await import('./models/scene-detail.js?v=20261216-0055');
   // Poly Haven CC0: real-sky HDRI environment (background stays game sky),
   // picked by weather/stage; RoomEnvironment fallback if module fails.
   await applyPolyhavenEnv();
-  await loadPolyhavenTex('20261215-2312'); setTextureStage(G.stage);
+  await loadPolyhavenTex('20261216-0055'); setTextureStage(G.stage);
   await setLoad(0.3, t('building'));
   stage = mods.scene(); await setLoad(0.42, t('building'));
   sceneDetail = sceneDetailMod.enhanceSceneDetail(G.stage, stage.group, stage.colliders, { quality }); // 3A阶段4:立面/地面/残骸/远景/尘烟,不挡路不改碰撞
-  try { const ph = await import('./polyhaven.js?v=20261215-2312');
-    window.__phProps = await ph.addPolyhavenProps(G.stage, stage.group, stage.colliders, '20261215-2312');
+  try { const ph = await import('./polyhaven.js?v=20261216-0055');
+    window.__phProps = await ph.addPolyhavenProps(G.stage, stage.group, stage.colliders, '20261216-0055');
   } catch (e) { console.warn('polyhaven props fail', e); window.__phProps = 0; }
+  try { const mt = await import('./mint.js?v=20261216-0055');
+    window.__mintProps = await mt.addMintProps(G.stage, stage.group, stage.colliders, '20261216-0055');
+  } catch (e) { console.warn('mint props fail', e); window.__mintProps = 0; }
   if (G.stage <= 5) grimify(stage.group, { dark: 0.78, desat: 0.4, noise: 0, seed: 3, maxL: 0.56 });
+  else if (G.stage === 6) grimify(stage.group, { dark: 0.92, desat: 0.18, noise: 0, seed: 6, maxL: 0.78 }); // 烈日城轻度去卡通与他关一致
   else if (G.stage === 7) grimify(stage.group, { dark: 0.9, desat: 0.22, noise: 0, seed: 7, maxL: 0.72 }); // 冰封帝国暗沉但雪面保持白天亮度 // 地图去卡通: 建筑地面暗沉去饱和
   await setLoad(0.5, t('building')); scene.add(stage.group);
   { // 每关天空/阳光/天光配色明显区分（全部白天）：1烟尘暖 2蒸汽 sepia 3沼泽青绿 4冰蓝 5蜂蜜金
     // 去卡通压迫氛围: 阴沉白天/低天光/强轮廓光, 每关色调不同但都恶劣
-    const ATM = { 1:{sky:0xdcccae,bg:0xa89478,sun:0xe8c898,hemi:[0xc4b294,0x4e3c2c],hemiI:0.72,rim:0xd8a868,sunK:0.88},
-      2:{sky:0xb4aa9a,bg:0x746a5c,sun:0xd8bc8e,hemi:[0x9a8c76,0x362c20],hemiI:0.64,rim:0xc8a878,sunK:0.8},
-      3:{sky:0xa2b69a,bg:0x5c7058,sun:0xb8cc9e,hemi:[0x7e9478,0x24341e],hemiI:0.62,rim:0x9ec888,sunK:0.78},
+    const ATM = { 1:{sky:0xdcccae,bg:0xa89478,sun:0xe8c898,hemi:[0xc4b294,0x7a6a52],hemiI:0.72,rim:0xd8a868,sunK:0.88},
+      2:{sky:0xb4aa9a,bg:0x746a5c,sun:0xd8bc8e,hemi:[0x9a8c76,0x5c4e3a],hemiI:0.64,rim:0xc8a878,sunK:0.8},
+      3:{sky:0xa2b69a,bg:0x5c7058,sun:0xb8cc9e,hemi:[0x7e9478,0x46543c],hemiI:0.62,rim:0x9ec888,sunK:0.78},
       4:{sky:0xbccfda,bg:0x7c96a8,sun:0xc8dde8,hemi:[0x94aebc,0x3e4a42],hemiI:0.68,rim:0xa8d4ee,sunK:0.85},
-      5:{sky:0xccb48c,bg:0x947c56,sun:0xe0bc7a,hemi:[0xb09a72,0x40321e],hemiI:0.64,rim:0xe8b868,sunK:0.82},
+      5:{sky:0xccb48c,bg:0x947c56,sun:0xe0bc7a,hemi:[0xb09a72,0x66543a],hemiI:0.64,rim:0xe8b868,sunK:0.82},
       6:{sky:0xecc9a0,bg:0xe0b98e,sun:0xffd9a8,hemi:[0xf2d8b2,0x7a5a42],hemiI:0.95,rim:0x9fc4e8,sunK:1},
       7:{sky:0xc4d6e2,bg:0x8299a8,sun:0xdcecf4,hemi:[0xaec6d4,0x3c3436],hemiI:0.74,rim:0xb8dcf2,sunK:0.92} }[G.stage];
     atmSky = ATM.sky; atmBg = ATM.bg; atmHemi = ATM.hemi[0]; atmSun = ATM.sun; sky.material.color.set(ATM.sky); scene.background.set(ATM.bg);
@@ -1226,6 +1236,7 @@ async function buildStage(stageNum) {
   await setLoad(0.55, t('building'));
   await setLoad(0.6, t('building')); boss = mods.boss(); boss.group.scale.setScalar(BOSS_SCALE);
   boss.group.position.set(0, 0, -38); scene.add(boss.group);
+  bossCurve = createBossCurveLayer ? createBossCurveLayer(G.stage) : null; // Mesh2Motion CC0 曲线层
   const maxHp = Math.round(stageDef().hp * DIFF.hp[G.diff]);
   bossState = { hp:maxHp, max:maxHp, pos:boss.group.position, yaw:0, speed:stageDef().speed*DIFF.sp[G.diff],
     skillCD:3.2, summonCD:30, weakCD:10, weakT:0, phase2:false, dead:false, attackT:0, hitFlash:0,
@@ -1241,6 +1252,10 @@ async function buildStage(stageNum) {
       wm.add(ap); wm.userData.animProps = ap.userData; wm.userData.reloadProp = ap.userData.mag; }); }
   if (!player) { player = buildPlayer(); scene.add(player.group);
     fpBody = buildFirstPersonBody(); scene.add(fpBody.group); }
+  if (!window.__rwInstall) { window.__rwInstall = true;
+    import('./realistic.js?v=20261216-0055').then(m => m.installRealistic(
+      { weaponModels, player, version:'20261216-0055', currentWeapon:G.weapon }))
+      .then(api => { window.__rwApi = api; }).catch(e => console.warn('realistic fail', e)); }
   scene.add(camera);
   if (!window.__skyDone) { window.__skyDone = true;
     // 云层：柔边精灵簇（多团叠加、大小/透明度/高度分层），不要白色椭圆片
@@ -1310,6 +1325,7 @@ async function buildStage(stageNum) {
       crate.castShadow = true; midGroup.add(crate);
       stage.colliders.push({ x:crate.position.x, z:crate.position.z, hw:0.75, hd:0.75 });
     } }
+  if (midGroup) mergeByMaterial(midGroup); // 挂肉架99件按材质合并降draw calls
   // 二至七关场景已独立重建（scene2-7 自带中场），不再叠加共用中场道具层
   // reset props
   for (const b of stage.explosives) { b.visible = true; b.userData.hp = 30;
@@ -1400,7 +1416,7 @@ function breathSound(urgent) { // 呼吸急促/喘息：带通噪声吸气
 function heartbeatSound() { audioLog.push({ kind:'heartbeat', t: performance.now() });
   toneLayer(64, 40, .16, 'sine', .55); toneLayer(58, 38, .13, 'sine', .4, .18); }
 function hurtPlayer(dmg, fromX, fromZ) {
-  if (G.rollT > 0.13 || G.state !== 'fight') return; // 翻滚前0.32s无敌
+  if (G.rollT > 0.13 || G.state !== 'fight' || bossState?.dead) return; // Boss死亡演出中不判负
   dmg *= DIFF.dm[G.diff];
   const absorbed = Math.min(G.armor, dmg * 0.6); G.armor -= absorbed; G.hp -= dmg - absorbed;
   G.shake = Math.min(0.5, G.shake + 0.18); G.hurtT = 0.55; // 受伤踉跄+红晕模糊
@@ -1425,9 +1441,9 @@ function addCombo() { G.combo++; G.comboT = G.combo >= 25 ? 2.5 : 2.0; // 25连�
                        : {10:'10 Combo · Gale +10% speed',25:'25 Combo · Adept +25% reload',50:'50 Combo · Weak x5',100:'100 Combo · Revolutionary Wrath'}[G.combo], 1600); }
 function damageBoss(dmg, pos, kind) {
   if (!bossState || bossState.dead) return;
-  bossState.hp -= dmg; bossState.hitFlash = 0.12;
+  bossState.hp -= dmg; bossState.hitFlash = 0.12; if (G.weapon===4) bossState.freezeT = 1.2; // 冰冻枪减速
   if (performance.now() - (bossState.lastHurtSnd || 0) > 380) { bossState.lastHurtSnd = performance.now();
-    ensureAudio(); getAudio().bossHurt(G.stage, bossPos3()); } bossState.hitReactT = kind === 'weak' ? 0.3 : 0.18; addCombo(); // 受击动作
+    ensureAudio(); getAudio().bossHurt(G.stage, bossPos3()); } bossState.hitReactT = kind === 'weak' ? 0.3 : 0.18; if (bossCurve) bossCurve.hit(); addCombo(); // 受击动作
   burst(pos, kind === 'weak' ? 0xffb03a : 0xff6a3a, kind === 'weak' ? 22 : 10, 8);
   dmgNum(pos, (kind==='weak' ? t('weak')+' ' : kind==='head' ? t('head')+' ' : '') + Math.round(dmg),
     kind==='weak' ? '#ff9933' : kind==='head' ? '#ff6655' : '#ffe9b0', kind==='weak' ? 23 : 17);
@@ -2266,7 +2282,7 @@ function startMelee(dist) {
   bossState.melee = { mv, idx, t:0, wind:mv.wind*(bossState.phase2?0.85:1),
     yaw, x:bp.x, z:bp.z, ...tel, struck:false, fromX:bp.x, fromZ:bp.z };
   bossState.attackT = mv.wind + 0.5;
-  ensureAudio(); getAudio().bossWindup(G.stage, idx, bossPos3()); bossRoar('weak'); // 前摇提示（无技能名字幕）
+  ensureAudio(); getAudio().bossWindup(G.stage, idx, bossPos3()); // 释放静音规则: 前摇不吼, 落点才响
   audioLog.push({ kind:'melee-windup-' + G.stage + '-' + idx, t:performance.now() });
   return true;
 }
@@ -2627,7 +2643,9 @@ function updateBoss(dt) {
   if (!bossState) return;
   const bp = bossState.pos;
   if (bossState.dead) { bossState.deathT -= dt; // 专属结束动画（各关不同）
+    if (bossCurve) bossCurve.restore();
     boss.update(G.time, { dead:true, phase2:bossState.phase2 });
+    if (bossCurve) bossCurve.apply(boss.parts, { dt, dead:true, deathK:1 - Math.max(bossState.deathT,0)/2.8 });
     if (Math.random() < dt*7) burst(bp.clone().add(new THREE.Vector3(0,4,0)),
       G.stage === 7 ? 0xcfe4f2 : G.stage === 6 ? 0xe8b07a : G.stage === 5 ? 0xf2c86a : G.stage === 4 ? 0xd8f0fa : G.stage === 3 ? 0x9ae04a : G.stage === 2 ? 0xe8f0f2 : 0xcccccc, 9, 3.4); // 六关热气/五关蜂蜜/四关雪尘/三关毒液/二关蒸汽/一关冒烟
     if (G.stage === 2 && Math.random() < dt*4)
@@ -2739,7 +2757,7 @@ function updateBoss(dt) {
   }
   else if (bossState.melee) { bossState.meleePhase = updateMelee(dt); } // 近战前摇/打击/收招站桩
   else if ((G.stage === 6 || G.stage === 7) && (bossState.jumping || dist > 4.4)) { // 六关举权杖砸地 / 七关举巨剑重劈（红圈预警+近身冲击+震屏碎地）
-    const sp = bossState.speed * (bossState.phase2 ? 1.15 : 1);
+    const sp = bossState.speed * (bossState.phase2 ? 1.15 : 1) * (bossState.freezeT>0?0.55:1);
     bossState.pounceCD = Math.max(0, (bossState.pounceCD ?? 5) - dt);
     if (bossState.jumping) { // 权杖砸地跃砸：短距前扑，权杖砸裂焦土
       bossState.hopT += dt;
@@ -2797,7 +2815,7 @@ function updateBoss(dt) {
     }
   }
   else if (G.stage === 5 && (bossState.jumping || dist > 4.4)) { // 蜂蜜暴君：真迈步追近 + 周期站立怒吼拍胸后熊掌拍地（红圈预警+近身冲击）
-    const sp = bossState.speed * (bossState.phase2 ? 1.15 : 1);
+    const sp = bossState.speed * (bossState.phase2 ? 1.15 : 1) * (bossState.freezeT>0?0.55:1);
     bossState.pounceCD = Math.max(0, (bossState.pounceCD ?? 5) - dt);
     if (bossState.jumping) { // 熊掌拍地跃砸：短距前扑砸地
       bossState.hopT += dt;
@@ -2855,7 +2873,7 @@ function updateBoss(dt) {
     }
   }
   else if (G.stage === 4 && (bossState.jumping || dist > 6.6)) { // 雪域猛虎：快速追近 + 周期扑击（蓄力蹲伏->扑出->砸雪）
-    const sp = bossState.speed * (bossState.phase2 ? 1.18 : 1);
+    const sp = bossState.speed * (bossState.phase2 ? 1.18 : 1) * (bossState.freezeT>0?0.55:1);
     bossState.pounceCD = Math.max(0, (bossState.pounceCD ?? 5) - dt);
     if (bossState.jumping) {
       bossState.hopT += dt;
@@ -2910,7 +2928,7 @@ function updateBoss(dt) {
     }
   }
   else if (G.stage === 3 && (bossState.jumping || dist > 6.2)) { // 蛤蟆王：跳跃为主要接近方式（蹲伏蓄力->跃起->砸落，真动作不平移）
-    const sp = bossState.speed * (bossState.phase2 ? 1.18 : 1);
+    const sp = bossState.speed * (bossState.phase2 ? 1.18 : 1) * (bossState.freezeT>0?0.55:1);
     if (bossState.jumping) {
       bossState.hopT += dt;
       const k = Math.min(bossState.hopT / bossState.hopDur, 1);
@@ -2952,7 +2970,7 @@ function updateBoss(dt) {
       }
     }
   }
-  else if (dist > 4.4) { const sp = bossState.speed * (bossState.phase2 ? 1.15 : 1);
+  else if (dist > 4.4) { const sp = bossState.speed * (bossState.phase2 ? 1.15 : 1) * (bossState.freezeT>0?0.55:1);
     const stepLen = bossState._navBlocked ? sp*dt : Math.min(sp*dt, dist-4.2);
     const beforeX = bp.x, beforeZ = bp.z;
     bp.add((bossState.navDir||toPlayer.clone().normalize()).clone().multiplyScalar(stepLen)); moving = sp;
@@ -2967,7 +2985,7 @@ function updateBoss(dt) {
       if (dist < 26) G.shake = Math.max(G.shake, 0.10 * (1 - dist/26)); } }
   // weak point cycle: cd 22s (16 phase2), exposed 3.5s, initial 10s
   if (bossState.weakT > 0) bossState.weakT -= dt;
-  else { bossState.weakCD -= dt;
+  else { if (bossState.freezeT>0) bossState.freezeT-=dt; bossState.weakCD -= dt;
     if (bossState.weakCD <= 0) { bossState.weakT = 3.5;
       bossState.weakCD = G.combo >= 100 ? 14 : bossState.phase2 ? 16 : 22; bossRoar('weak');
       if (G.time - (bossState.weakLineT || 0) > 24) { bossState.weakLineT = G.time;
@@ -2985,10 +3003,14 @@ function updateBoss(dt) {
   if (((G.stage === 3 || G.stage === 4) && dist <= 6.6 || (G.stage === 5 || G.stage === 6 || G.stage === 7) && dist <= 4.4) && !bossState.jumping && !bossState.melee) bossState.crouch = 0;
   // 技能期间上半身由姿态层按招驱动，关掉模型通用挥砍/crouch 举臂避免串招；
   // 行走/呼吸/待机仍由模型层负责（分层混合，腿不停、手做招式动作）
+  if (bossCurve) bossCurve.restore();
   boss.update(G.time, { speed:moving, attacking:(!bossState.melee && !bossState.cast && bossState.attackT > 0),
     phase2:bossState.phase2, weakExposed:bossState.weakT > 0,
     jumping:!!bossState.jumping, jumpK:bossState.jumpK || 0,
     crouch:bossState.melee ? 0 : (bossState.crouch || 0) });
+  if (bossCurve) bossCurve.apply(boss.parts, { dt, moving, // Mesh2Motion 曲线:步态/待机/咆哮/受击,技能时上半身衰减
+    attacking:(!bossState.melee && !bossState.cast && bossState.attackT > 0),
+    melee:!!bossState.melee, cast:!!bossState.cast, jumping:!!bossState.jumping });
   applyBossSkillPose(dt); // 技能上半身分层叠加（行走腿部不受影响）
   if (bossState.hitReactT > 0) { bossState.hitReactT -= dt; // 受击后仰（不改位置/弱点坐标）
     boss.group.rotation.x = -0.045 * Math.sin(Math.max(bossState.hitReactT,0) / 0.3 * Math.PI); }
@@ -3154,12 +3176,12 @@ renderer.domElement.addEventListener('pointerdown', e => {
   if (G.state !== 'fight') return; e.preventDefault();
   if (e.pointerType === 'mouse' && e.button === 0) firing = true;
   if (e.pointerType === 'mouse' && e.button === 2) toggleAds();
-  dragLook = { x:e.clientX, y:e.clientY, id:e.pointerId }; });
+  if (!dragLook) dragLook = { x:e.clientX, y:e.clientY, id:e.pointerId }; }); // 第二指不顶掉瞄准
 addEventListener('pointerup', e => { if (e.pointerType === 'mouse') firing = false;
   if (dragLook?.id === e.pointerId) dragLook = null; });
 addEventListener('pointermove', e => { if (!dragLook || dragLook.id !== e.pointerId || G.state !== 'fight') return;
   // touch look only on right half; mouse drag anywhere
-  if (e.pointerType !== 'mouse' && e.clientX < innerWidth*0.4) return;
+  if (e.pointerType !== 'mouse' && e.clientX < innerWidth*0.4) { dragLook.x=e.clientX; dragLook.y=e.clientY; return; } // 跨区更新坐标防视角跳变
   const ts = (typeof SET !== 'undefined' ? SET.sens : sens); // 触摸灵敏度滑杆实时生效
   G.yaw -= (e.clientX - dragLook.x) * 0.0032 * ts;
   G.pitch = clamp(G.pitch - (e.clientY - dragLook.y) * 0.0032 * ts, -1.02, 1.15);
@@ -3172,7 +3194,7 @@ function doRoll() { if (G.rollCD > 0 || G.stamina < 25 || G.state !== 'fight') r
   G.stamina -= 25; G.rollT = 0.45; G.rollCD = 1.6; beep(220, 90, 0.25, 'triangle', 0.08); }
 // joystick
 const joy = $('joy'), knob = $('joyknob'); let joyId = null;
-joy.addEventListener('pointerdown', e => { e.preventDefault(); joyId = e.pointerId;
+joy.addEventListener('pointerdown', e => { e.preventDefault(); if (joyId!==null) return; joyId = e.pointerId;
   try { joy.setPointerCapture(joyId); } catch {} moveJoy(e); });
 joy.addEventListener('pointermove', e => { if (e.pointerId === joyId) { e.preventDefault(); moveJoy(e); } });
 const endJoy = e => { if (e.pointerId === joyId) { joyId = null; joyVec = {x:0,y:0};
@@ -3180,14 +3202,16 @@ const endJoy = e => { if (e.pointerId === joyId) { joyId = null; joyVec = {x:0,y
 joy.addEventListener('pointerup', endJoy); joy.addEventListener('pointercancel', endJoy);
 function moveJoy(e) { const r = joy.getBoundingClientRect();
   let dx = (e.clientX - (r.left+r.width/2)) / (r.width/2), dy = (e.clientY - (r.top+r.height/2)) / (r.height/2);
-  const m = Math.hypot(dx, dy); if (m > 1) { dx/=m; dy/=m; }
+  let m = Math.hypot(dx, dy); if (m > 1) { dx/=m; dy/=m; m=1; } if (m<0.12){dx=0;dy=0;} else { const k=(m-0.12)/0.88/m; dx*=k; dy*=k; } // 死区防漂移
   joyVec = { x:dx, y:dy };
   knob.style.transform = `translate(calc(-50% + ${dx*36}px), calc(-50% + ${dy*36}px))`; }
 const bindBtn = (id, down, up) => { const el = $(id);
-  el.addEventListener('pointerdown', e => { e.preventDefault();
+  const activePtrs=new Set();
+  el.addEventListener('pointerdown', e => { e.preventDefault(); if (window.__layoutEdit) return; // 布局拖动不触发功能
+    if (activePtrs.has(e.pointerId)) return; activePtrs.add(e.pointerId);
     try { el.setPointerCapture(e.pointerId); } catch {}
-    el.classList.add('on'); down(); });
-  const end = e => { e.preventDefault(); el.classList.remove('on'); up?.();
+    el.classList.add('on'); if (activePtrs.size===1) down(); });
+  const end = e => { e.preventDefault(); activePtrs.delete(e.pointerId); if (activePtrs.size) return; el.classList.remove('on'); up?.();
     if (id === 'btn-aim') el.classList.toggle('on', G.ads); }; // 瞄准高亮跟随ADS状态
   el.addEventListener('pointerup', end);
   el.addEventListener('pointercancel', end);
@@ -3415,7 +3439,11 @@ if (wm) {
       if (chargeK > 0.03) { act.visible = true;
         act.scale.setScalar(1 + chargeK * 0.35);
         if (actMat.emissiveIntensity !== undefined) actMat.emissiveIntensity = 1 + chargeK * 2.2; } }
+    window.__rwPumpK = pumpK; window.__rwBoltK = boltK;
   }
+  if (window.__rwApi && ap) window.__rwApi.weaponAnim(dispW,
+    { pumpK: window.__rwPumpK||0, boltK: window.__rwBoltK||0,
+      rl: G.reloadT > 0 ? 1 - G.reloadT/(G.reloadDur||1) : 0, reloading: G.reloadT > 0 && dispW === G.weapon });
   if (sup) { sup.position.copy(sup.userData.basePos);
     sup.position.y += supOffY; sup.position.z += supOffZ; sup.rotation.x = supRotX; }
   if (fireHand) { fireHand.position.copy(fireHand.userData.basePos);
@@ -3468,7 +3496,7 @@ function frame() {
           G.reserve[i] = Math.min(RESERVE_MAX[i], G.reserve[i] + AMMO_CRATE_PICKUP); }
         if (gained) { c.visible = false; c.userData.cool = 45; beep(700, 1050, 0.15, 'sine', 0.1);
           banner(t('ammoCrate'), 1100); updateHUD(); }
-        else banner(t('ammoFull'), 900); } }
+        else if (performance.now()-(c.userData.fullT||0)>2500) { c.userData.fullT=performance.now(); banner(t('ammoFull'), 900); } } }
     for (let i=drops.length-1;i>=0;i--) { const d = drops[i]; d.t -= dt;
       d.mesh.rotation.y += dt*2.4; d.mesh.position.y = 0.35 + Math.sin(G.time*3+i)*0.07;
       if (d.t <= 0) { scene.remove(d.mesh); drops.splice(i,1); continue; }
@@ -3544,7 +3572,7 @@ function frame() {
         burst(p.mesh.position.clone(), 0xff7722, 10, 5);
         skillImpactSound(p.mesh.position.x, p.mesh.position.z, 0.3, 'sausage'); }
       if (p.life <= 0) { scene.remove(p.mesh); projectiles.splice(i,1); } }
-    drawMinimap();
+    if ((frames%5)===0) drawMinimap(); // 小地图12Hz足够, 省CPU
     if ((frames & 15) === 0) updateHUD();
   }
   for (const tr of tracers) if (tr.life > 0) { tr.life -= dt;
@@ -3579,8 +3607,7 @@ function frame() {
   muzzleLight.intensity *= Math.exp(-dt * 42);
   // camera + weapon
   G.shake *= Math.exp(-dt*7);
-  camera.position.copy(G.pos).add(new THREE.Vector3(
-    (Math.random()-.5)*G.shake*0.12, (Math.random()-.5)*G.shake*0.1, 0));
+  camera.position.set(G.pos.x+(Math.random()-.5)*G.shake*0.12, G.pos.y+(Math.random()-.5)*G.shake*0.1, G.pos.z);
   { // 受伤红晕+视野模糊+低血脉动/心跳/喘息
     const low = G.state === 'fight' && G.hp < 90;
     const pulse = low ? 0.34 + Math.sin(G.time * 5.2) * 0.16 : 0;
@@ -3598,7 +3625,7 @@ function frame() {
   G.recoilGun *= Math.exp(-dt * 10);
   camera.rotation.set(G.pitch + G.recoilPitch, G.yaw + G.recoilYaw, (typeof SET !== 'undefined' && SET.lowhp && G.hp < 75 && G.state==='fight' ? 0.045 : 0), 'YXZ'); // 翻滚视角保持水平不倾斜
   camera.fov += ((G.ads ? (G.weapon===2 ? 30 : 55) : (SET?.fov || 72)) - camera.fov) // 狙击倍镜视野扩大（约2.5倍） * Math.min(1, dt*10);
-  camera.updateProjectionMatrix();
+  if (Math.abs(camera.fov-(window.__lastFov||0))>0.01){camera.updateProjectionMatrix();window.__lastFov=camera.fov;}
   const wm = updateWeaponView(dt);
   // protagonist model kept for co-op teammate/death; own view is first-person only (fpBody legs/torso looking down)
   if (player) {
@@ -3613,11 +3640,12 @@ function frame() {
     player.group.rotation.y = G.yaw;
     player.group.rotation.x = G.rollT > 0 ? Math.sin((0.45-G.rollT)/0.45*Math.PI) * -1.9 : 0;
     player.group.visible = false; // first-person only: full body never shown to self
-    player.update(G.time, pState);
+    // 不可见全身模型不逐帧更新步态(联机队友另建实例), 省CPU
     fpBody.group.position.set(G.pos.x, G.pos.y - 1.72, G.pos.z);
     fpBody.group.rotation.y = G.yaw;
     fpBody.group.visible = G.state === 'fight';
     fpBody.update(G.time, pState);
+    if (window.__rwApi) window.__rwApi.update(dt, { ...pState, reloadDur: G.reloadDur });
     if (wm) wm.visible = SHOT !== 'feet';
   }
   const scoped = G.ads && G.weapon === 2 && G.state === 'fight';
@@ -3632,6 +3660,7 @@ function frame() {
     if (sm.position.y > 36) sm.position.y = 17; });
   // sun shadow follows player
   sun.position.set(G.pos.x-45, 62, G.pos.z-55); sun.target.position.copy(G.pos);
+  rim.position.set(G.pos.x+30,20,G.pos.z-45); rim.target.position.copy(G.pos); lightningLight.position.set(G.pos.x+20,80,G.pos.z-30); lightningLight.target.position.copy(G.pos);
   renderer.shadowMap.needsUpdate = (frames % ((currentCfg||QUALITY[quality]).shadowEvery || 1)) === 0;
   renderer.info.autoReset = false; renderer.info.reset();
   if (!Number.isFinite(sun.intensity) || !Number.isFinite(renderer.toneMappingExposure)) { sun.intensity = 3; renderer.toneMappingExposure = 0.95; } // 防黑屏兜底
@@ -3756,7 +3785,7 @@ function stopPreview() { if (preview) { cancelAnimationFrame(preview.raf); previ
 async function mountPreview(canvas, wi) {
   stopPreview();
   try {
-    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261215-2312');
+    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261216-0055');
       buildWeapon = wep.buildWeapon; }
     if (!canvas.isConnected) return;
     const renderer2 = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
@@ -3930,15 +3959,16 @@ let layoutEdit = false;
 const LAYOUT_IDS = ['joy','btn-fire','btn-aim','btn-roll','btn-jump','btn-reload','btn-weapon','btn-pause'];
 function applyLayout() { try { const lay = JSON.parse(localStorage.getItem('tyrant_mf_layout')||'{}');
   for (const [id,pos] of Object.entries(lay)) { const el = $(id); if (!el) continue;
-    el.style.left = pos.x+'px'; el.style.top = pos.y+'px'; el.style.right='auto'; el.style.bottom='auto'; }
+    el.style.left = Math.max(4,Math.min(innerWidth-70,pos.x))+'px'; el.style.top = Math.max(4,Math.min(innerHeight-70,pos.y))+'px'; // 换设备/转屏不飞出屏幕
+    el.style.right='auto'; el.style.bottom='auto'; }
   const sc = +(localStorage.getItem('tyrant_mf_btnscale')||1);
   $('btn-scale').value = sc;
   document.querySelectorAll('.tbtn,#joy').forEach(el => el.style.scale = sc);
 } catch {} }
-$('set-layout').addEventListener('click', () => { layoutEdit = true;
+$('set-layout').addEventListener('click', () => { layoutEdit = true; window.__layoutEdit = true;
   show(null); $('layout-done').classList.remove('hidden');
   banner(lang==='zh'?'拖动按钮调整位置，点完成布局保存':'Drag buttons, tap Done to save', 2200); });
-$('layout-done').addEventListener('click', () => { layoutEdit = false;
+$('layout-done').addEventListener('click', () => { layoutEdit = false; window.__layoutEdit = false;
   $('layout-done').classList.add('hidden'); show('pause'); });
 $('set-layout-reset').addEventListener('click', () => {
   localStorage.removeItem('tyrant_mf_layout'); localStorage.removeItem('tyrant_mf_btnscale');
@@ -3960,7 +3990,7 @@ for (const id of LAYOUT_IDS) { const el = $(id); let drag = null;
 applyLayout();
 // gyro no-data warning
 let gyroSeen = false;
-addEventListener('deviceorientation', () => { gyroSeen = true; }, { once:true });
+addEventListener('deviceorientation', e => { if (e.alpha!==null) gyroSeen = true; });
 toggleSet; // (gyro toggle defined above)
 $('set-gyro').addEventListener('click', () => setTimeout(() => {
   if (SET.gyro && !gyroSeen) $('gyro-note').textContent = lang==='zh'
@@ -3979,7 +4009,7 @@ else setTimeout(() => loadStageMods(G.stage).catch(()=>{}), 400);
 $('btn-start').addEventListener('pointerdown', () => loadStageMods(G.stage).catch(()=>{}), { passive:true }); // 触摸开始即预载
 if (!params.has('stats')) $('stats').style.display='none';
 window.__game = { G, get bossState(){return bossState}, get stage(){return stage},
-  get minions(){return minions}, get joyVec(){return joyVec}, get firing(){return firing}, WEAPONS, stats, effectiveStats, normalizeUpg, get save(){return save}, set save(v){save=v}, renderShop, openShop, startReload, audioLog, materialAt, bossRoar, buildStage, fire, explodeBarrel, damageBoss, damageMinion, summonMinions, scene, camera,
+  get bossCurve(){return bossCurve}, get boss(){return boss}, get bossState(){return bossState}, get minions(){return minions}, get joyVec(){return joyVec}, get firing(){return firing}, WEAPONS, stats, effectiveStats, normalizeUpg, get save(){return save}, set save(v){save=v}, renderShop, openShop, startReload, audioLog, materialAt, bossRoar, buildStage, fire, explodeBarrel, damageBoss, damageMinion, summonMinions, scene, camera,
   gunSound, bossStepSound, skillImpactSound, bossSkill, MELEE_MOVES, MELEE_POSES, applyBossSkillPose, startMelee, endStage, STAGES, stageDef, switchWeapon, toggleAds, minionScreech, muzzleFlash, get weaponModels(){return weaponModels}, ensureAudio, get audioState(){return AC?.state}, get audio(){return getAudio()}, MUZZLE_ATTACHMENTS,
   get holeTotal(){return fxDetail?.decalCount ?? holeTotal}, get holeCount(){return fxDetail?.decalCount ?? bulletHoles.count},
   envHit, spawnBulletHole, advanceWeaponTimers, updateWeaponView,
