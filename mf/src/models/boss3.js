@@ -10,8 +10,8 @@
 // four limbs sprawling/twitching, throat sac deflates.
 // update(t,{speed,attacking,phase2,dead,weakExposed,jumping,jumpK,crouch})
 import * as THREE from 'three';
-import { MAT, normalFromTex } from '../materials.js?v=20261215-1900';
-import { mesh, sphere, capsule, cyl, torus, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261215-1900';
+import { MAT, normalFromTex } from '../materials.js?v=20261215-1930';
+import { mesh, sphere, capsule, cyl, torus, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261215-1930';
 
 function skinTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 512;

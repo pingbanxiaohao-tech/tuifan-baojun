@@ -7,7 +7,7 @@
 // blocks sit at |x|>=38 with 10m+ gaps between them, every solid prop pushes
 // a collider. All daytime, harsh environments.
 import * as THREE from 'three';
-import { mesh, group, sphere, cyl, ell } from './helpers.js?v=20261215-1900';
+import { mesh, group, sphere, cyl, ell } from './helpers.js?v=20261215-1930';
 
 const M = (c, r = 0.85, extra = {}) => new THREE.MeshStandardMaterial(
   { color: c, roughness: r, envMapIntensity: 0.25, ...extra });
@@ -57,8 +57,8 @@ export function distinctLayout(stage, st, colliders) {
   // wide left/right flank lanes (visual route cue, walkable ground strips)
   { const laneCols = {1:'#7d6a54',2:'#4c4844',3:'#54683e',4:'#d8e4ec',5:'#84766a',6:'#b0a088',7:'#c8d8e2'};
     const laneMat = groundTex(x => noise(x, laneCols[stage], ['#00000022','#ffffff22'], 500), 2, 16);
-    for (const s of [-1, 1]) { flat(17, 136, laneMat, 34 * s, 2, 0.04);
-      flat(0.55, 136, M(stage === 6 ? 0xd89a2a : 0xc8b060, 0.7), 25.8 * s, 2, 0.05); } }
+    for (const s of [-1, 1]) { flat(17, 136, laneMat, 34 * s, 2, 0.065);
+      flat(0.55, 136, M(stage === 6 ? 0xd89a2a : 0xc8b060, 0.7), 25.8 * s, 2, 0.11); } } // 层高拉开防共面闪
   const pine = (x, z, s, green, snow) => {
     add(new THREE.CylinderGeometry(0.22 * s, 0.4 * s, 2.6 * s, 7), M(0x4a3826), x, 1.3 * s, z);
     for (let k = 0; k < 4; k++) {
@@ -71,7 +71,7 @@ export function distinctLayout(stage, st, colliders) {
       dark = M(0x3a3128), meat = M(0x6e2a20, 0.45), fat = M(0xd8c4a0, 0.55);
     flat(120, 130, groundTex(x => { noise(x, '#6b5a48', ['#57473a', '#7d6a54', '#4c3e30']);
       x.strokeStyle = '#3e332a'; x.lineWidth = 3;
-      for (let i = 0; i <= 256; i += 64) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 256); x.stroke(); } }, 10, 10), 0, 2, 0.045);
+      for (let i = 0; i <= 256; i += 64) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 256); x.stroke(); } }, 10, 10), 0, 2, 0.03);
     // diagonal rail sidings crossing the yard (flat, walkable)
     for (const [x0, z0, ry] of [[-30, 34, 0.5], [26, -6, -0.42], [-24, -34, 0.34]]) {
       for (let i = -14; i <= 14; i++)

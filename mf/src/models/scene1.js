@@ -5,9 +5,9 @@
 // respawn them. Layout is fully deterministic (seeded scatter).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, tex, pbr } from '../materials.js?v=20261215-1900';
-import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1900';
-import { distinctLayout } from './layouts.js?v=20261215-1900';
+import { MAT, tex, pbr } from '../materials.js?v=20261215-1930';
+import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1930';
+import { distinctLayout } from './layouts.js?v=20261215-1930';
 
 // Low-segment rounded box / torus: helpers' versions (seg 4 / 10x28) cost
 // ~970 / ~560 tris each, too much for a whole 176 m map on a phone.
@@ -139,7 +139,7 @@ export function buildScene1() {
     glow: new THREE.MeshBasicMaterial({ color: 0xff9a3c, transparent: true,
       opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }),
     lineY: new THREE.MeshBasicMaterial({ color: 0xd8a83a, transparent: true,
-      opacity: 0.45, depthWrite: false }),
+      opacity: 0.45, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }),
     arenaRing: new THREE.MeshBasicMaterial({ color: 0xc23a22, transparent: true,
       opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }),
     rock: new THREE.MeshStandardMaterial({ color: 0x7d7468, roughness: 0.95, envMapIntensity: 0.25 }),
@@ -192,13 +192,13 @@ export function buildScene1() {
   const ave = flat(rbox(15, 0.04, 144, 0.02, M.avenue, 0, 0.01, 14)); st.add(ave);
   for (const z of [10, -24]) st.add(flat(rbox(124, 0.03, 12, 0.02, M.cross, 0, 0.008, z)));
   for (const s of [-1, 1])   // worn yellow edge lines on the main avenue
-    st.add(flat(rbox(0.22, 0.02, 140, 0.01, M.lineY, 6.9 * s, 0.035, 14)));
+    st.add(flat(rbox(0.22, 0.02, 140, 0.01, M.lineY, 6.9 * s, 0.1, 14))); // 高于布局地面层防闪
   // boss arena disc + ring, spawn ring
   const arena = flat(mesh(new THREE.CircleGeometry(16, 44), M.cross, 0, 0.028, -38));
   arena.rotation.x = -Math.PI / 2; st.add(arena);
-  const ar = flat(mesh(new THREE.RingGeometry(15.4, 16, 56), M.arenaRing, 0, 0.04, -38));
+  const ar = flat(mesh(new THREE.RingGeometry(15.4, 16, 56), M.arenaRing, 0, 0.1, -38));
   ar.rotation.x = -Math.PI / 2; ar.receiveShadow = false; st.add(ar);
-  const sr = flat(mesh(new THREE.RingGeometry(1.7, 2.0, 40), M.lineY, 0, 0.04, 50));
+  const sr = flat(mesh(new THREE.RingGeometry(1.7, 2.0, 40), M.lineY, 0, 0.1, 50));
   sr.rotation.x = -Math.PI / 2; sr.receiveShadow = false; st.add(sr);
 
   // rail tracks crossing the yard (flat, walkable)

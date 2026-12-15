@@ -20,9 +20,9 @@
 // material; ammo crates + frozen ammo piles stay separate for gameplay.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr, snowMat, wetIce } from '../materials.js?v=20261215-1900';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1900';
-import { buildAmmoCrate } from './scene1.js?v=20261215-1900';
+import { MAT, pbr, snowMat, wetIce } from '../materials.js?v=20261215-1930';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1930';
+import { buildAmmoCrate } from './scene1.js?v=20261215-1930';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.5 || Math.max(w, h, d) > 5) ? 1 : 2, r), mat, x, y, z);
