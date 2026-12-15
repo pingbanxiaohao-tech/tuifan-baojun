@@ -6,9 +6,10 @@
 // boardwalk stays readable from spawn.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr } from '../materials.js?v=20261215-1020';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1020';
-import { buildAmmoCrate } from './scene1.js?v=20261215-1020';
+import { MAT, pbr } from '../materials.js?v=20261215-1050';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1050';
+import { buildAmmoCrate } from './scene1.js?v=20261215-1050';
+import { distinctLayout } from './layouts.js?v=20261215-1050';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.4 || Math.max(w, h, d) > 20) ? 1 : 2, r), mat, x, y, z);
@@ -634,6 +635,7 @@ export function buildScene3() {
   }
 
   st.traverse(o => { if (o.isMesh) o.receiveShadow = true; });
+  distinctLayout(3, st, colliders); // distinct layout layer
   mergeByMaterial(st);
   return { group: root, explosives, ammoCrates, lampLights, colliders, bounds: 83.5 };
 }

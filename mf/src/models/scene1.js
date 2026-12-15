@@ -5,8 +5,9 @@
 // respawn them. Layout is fully deterministic (seeded scatter).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, tex, pbr } from '../materials.js?v=20261215-1020';
-import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1020';
+import { MAT, tex, pbr } from '../materials.js?v=20261215-1050';
+import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1050';
+import { distinctLayout } from './layouts.js?v=20261215-1050';
 
 // Low-segment rounded box / torus: helpers' versions (seg 4 / 10x28) cost
 // ~970 / ~560 tris each, too much for a whole 176 m map on a phone.
@@ -556,6 +557,7 @@ export function buildScene1() {
   }
 
   st.traverse(o => { if (o.isMesh) o.receiveShadow = true; });
+  distinctLayout(1, st, colliders); // distinct layout layer
   mergeByMaterial(st);
   return { group: root, explosives, ammoCrates, lampLights, colliders, bounds: 83.5 };
 }

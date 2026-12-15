@@ -9,28 +9,28 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { buildBoss } from './models/boss.js?v=20261215-1020';
-import { buildBoss2 } from './models/boss2.js?v=20261215-1020';
-import { buildScene2 } from './models/scene2.js?v=20261215-1020';
-import { buildMinion2 } from './models/minion2.js?v=20261215-1020';
-import { buildBoss3 } from './models/boss3.js?v=20261215-1020';
-import { buildScene3 } from './models/scene3.js?v=20261215-1020';
-import { buildMinion3 } from './models/minion3.js?v=20261215-1020';
-import { buildBoss4 } from './models/boss4.js?v=20261215-1020';
-import { buildScene4 } from './models/scene4.js?v=20261215-1020';
-import { buildMinion4 } from './models/minion4.js?v=20261215-1020';
-import { buildBoss5 } from './models/boss5.js?v=20261215-1020';
-import { buildScene5 } from './models/scene5.js?v=20261215-1020';
-import { buildMinion5 } from './models/minion5.js?v=20261215-1020';
-import { buildBoss6 } from './models/boss6.js?v=20261215-1020';
-import { buildScene6 } from './models/scene6.js?v=20261215-1020';
-import { buildMinion6 } from './models/minion6.js?v=20261215-1020';
-import { buildScene1 } from './models/scene1.js?v=20261215-1020';
-import { buildWeapon } from './models/weapons.js?v=20261215-1020';
-import { buildMinion } from './models/minion.js?v=20261215-1020';
-import { buildPlayer, buildFirstPersonBody } from './models/player.js?v=20261215-1020';
-import { tex, MAT } from './materials.js?v=20261215-1020';
-import { grimify } from './models/helpers.js?v=20261215-1020';
+import { buildBoss } from './models/boss.js?v=20261215-1050';
+import { buildBoss2 } from './models/boss2.js?v=20261215-1050';
+import { buildScene2 } from './models/scene2.js?v=20261215-1050';
+import { buildMinion2 } from './models/minion2.js?v=20261215-1050';
+import { buildBoss3 } from './models/boss3.js?v=20261215-1050';
+import { buildScene3 } from './models/scene3.js?v=20261215-1050';
+import { buildMinion3 } from './models/minion3.js?v=20261215-1050';
+import { buildBoss4 } from './models/boss4.js?v=20261215-1050';
+import { buildScene4 } from './models/scene4.js?v=20261215-1050';
+import { buildMinion4 } from './models/minion4.js?v=20261215-1050';
+import { buildBoss5 } from './models/boss5.js?v=20261215-1050';
+import { buildScene5 } from './models/scene5.js?v=20261215-1050';
+import { buildMinion5 } from './models/minion5.js?v=20261215-1050';
+import { buildBoss6 } from './models/boss6.js?v=20261215-1050';
+import { buildScene6 } from './models/scene6.js?v=20261215-1050';
+import { buildMinion6 } from './models/minion6.js?v=20261215-1050';
+import { buildScene1 } from './models/scene1.js?v=20261215-1050';
+import { buildWeapon } from './models/weapons.js?v=20261215-1050';
+import { buildMinion } from './models/minion.js?v=20261215-1050';
+import { buildPlayer, buildFirstPersonBody } from './models/player.js?v=20261215-1050';
+import { tex, MAT } from './materials.js?v=20261215-1050';
+import { grimify } from './models/helpers.js?v=20261215-1050';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -121,6 +121,9 @@ const STAGES = {
 };
 const stageDef = () => STAGES[G.stage] || STAGES[1];
 const stageName = () => stageDef().name[lang];
+// 不能选关（用户2026-12-15）：只能一关一关打，进度以存档 unlockedStage 为准，
+// 通关解锁下一关；save.stage 记录当前所在关。
+function progressStage() { return Math.min(6, Math.max(1, save.unlockedStage || 1)); }
 function applyLang() {
   localStorage.setItem('tyrant_lang', lang);
   document.querySelectorAll('#langseg-menu button,#langseg-set button')
@@ -129,12 +132,8 @@ function applyLang() {
   $('btn-start').textContent = t('start'); $('btn-coop').textContent = t('coop');
   $('btn-settings-menu').textContent = t('settings'); $('btn-fullscreen').textContent=t('fullscreen'); $('btn-fullscreen-pause').textContent=t('fullscreen'); $('fs-guide-title').textContent=t('fsTitle'); $('fs-guide-text').textContent=t('fsText'); $('btn-fs-guide-ok').textContent=t('fsOk'); $('menu-note').textContent = t('menuNote');
   $('diff-title').textContent = t('diff');
-  $('btn-to-intro').textContent = STAGES[1].name[lang];
-  $('btn-stage2').textContent = STAGES[2].name[lang];
-  $('btn-stage3').textContent = STAGES[3].name[lang];
-  $('btn-stage4').textContent = STAGES[4].name[lang];
-  $('btn-stage5').textContent = STAGES[5].name[lang];
-  $('btn-stage6').textContent = STAGES[6].name[lang];
+  $('btn-to-intro').textContent = STAGES[progressStage()].name[lang];
+  $('progress-note').textContent = lang === 'zh' ? '一关一关打，通关解锁下一关' : 'Clear each stage to unlock the next';
   const nxt = STAGES[Math.min(6, G.stage + 1)];
   $('btn-next').textContent = (lang === 'zh' ? '进入' : 'Next: ') + nxt.name[lang];
   $('btn-continue').textContent = t('cont'); $('btn-diff-back').textContent = t('back');
@@ -227,10 +226,10 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 18),
   new THREE.MeshBasicMaterial({ map: tex('sky'), side: THREE.BackSide, fog:false, color:0xf4f9ff }));
 sky.rotation.y = Math.PI; scene.add(sky);
 const sun = new THREE.DirectionalLight(0xfff1da, 3.0); // 白天阳光（非黄昏橙）
-sun.position.set(-40, 55, 25); sun.castShadow = true;
+sun.position.set(-45, 62, -55); sun.castShadow = true; // 西北高空：出生朝北可见太阳，影子朝东南清晰落地
 sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left:-38, right:38, top:38, bottom:-38, far:160 });
-sun.shadow.radius = 4; // softer PCFSoft edges
+Object.assign(sun.shadow.camera, { left:-34, right:34, top:34, bottom:-34, far:190 });
+sun.shadow.radius = 1.2; // 晴天影子边缘清晰（建筑/Boss投影可读）
 sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; scene.add(sun, sun.target);
 const rim = new THREE.DirectionalLight(0x9fc4e8, 1.25); // 强轮廓光勾压迫剪影
 let sunK = 1; // 每关阳光系数(阴暗恶劣但白天) rim.position.set(30, 20, -45); scene.add(rim);
@@ -371,8 +370,18 @@ function updateWeather(dt) {
     : (typeof G !== 'undefined' && G.stage === 3 && on)
     ? { sunny:0x8a9c84, overcast:0x7a8a74, drizzle:0x6e8068, storm:0x62745e, fog:0x7e8e76, dust:0x948a68 }[ty] : (on ? fogCfg[2] : 0xc7d6e2); // 沼泽毒雾偏绿、克制
   scene.fog.color.lerp(new THREE.Color(fogCol), Math.min(1, dt * .6));
-  sun.intensity += (((!on ? 3.0 : ty === 'sunny' ? 3.6 : ty === 'storm' ? 2.35 : ty === 'overcast' ? 2.7 : ty === 'drizzle' ? 2.55 : 2.85) * sunK) - sun.intensity) // 暴雨白天亮度
+  // 晴天要有太阳光影（用户2026-12-15）：晴天不受各关阴沉系数压暗，明亮+强投影；
+  // 太阳本体/光晕随天气显隐，云层晴天变薄。
+  const sunny = on && ty === 'sunny';
+  sun.intensity += (((!on ? 3.4 : sunny ? 4.4 : ty === 'storm' ? 2.35 : ty === 'overcast' ? 2.7 : ty === 'drizzle' ? 2.55 : 2.85) * (sunny || !on ? Math.max(sunK, 1.05) : sunK)) - sun.intensity)
     * Math.min(1, dt * .6);
+  hemi.intensity += (((sunny || !on) ? 1.05 : 0.72) - hemi.intensity) * Math.min(1, dt * .6);
+  renderer.toneMappingExposure += (((sunny || !on) ? 1.04 : 0.94) - renderer.toneMappingExposure) * Math.min(1, dt * .6);
+  if (window.__sunCore) { const vis = !on || sunny ? 1 : ty === 'overcast' ? 0.3 : ty === 'dust' ? 0.45 : 0.14;
+    window.__sunCore.material.opacity += (0.98 * vis - window.__sunCore.material.opacity) * Math.min(1, dt * .8);
+    window.__sunHalo.material.opacity += (0.55 * vis - window.__sunHalo.material.opacity) * Math.min(1, dt * .8); }
+  if (window.__clouds) for (const c of window.__clouds)
+    c.material.opacity += ((c.userData.baseOp * (sunny ? 0.38 : 1)) - c.material.opacity) * Math.min(1, dt * .6);
   scene.environmentIntensity += (((ty === 'sunny' && on) ? 0.16 : 0.22)
     - scene.environmentIntensity) * Math.min(1, dt * .6); // 晴天阴影更明显
   if (on && ty === 'storm' && G.stage !== 4 && G.stage !== 6 && G.state === 'fight') { lightningT -= dt; // 暴风雪/沙尘暴无闪电
@@ -962,16 +971,18 @@ async function buildStage(stageNum) {
       const dist = [150, 195, 240][layer] + Math.random() * 25;
       sp.position.set(Math.cos(a) * dist, [52, 72, 95][layer] + Math.random() * 16, Math.sin(a) * dist);
       const w = [95, 130, 170][layer] * (0.75 + Math.random() * 0.6);
-      sp.scale.set(w, w * 0.34, 1); scene.add(sp); }
+      sp.scale.set(w, w * 0.34, 1); sp.userData.baseOp = m.opacity;
+      (window.__clouds ||= []).push(sp); scene.add(sp); }
     // 太阳：亮核 + 柔和光晕精灵
-    const sunHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDotTex, color: 0xfff0c0,
-      transparent: true, opacity: 0.34, fog: false, depthWrite: false,
+    const sunHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDotTex, color: 0xffe9a8,
+      transparent: true, opacity: 0.55, fog: false, depthWrite: false,
       blending: THREE.AdditiveBlending }));
-    sunHalo.position.set(-150, 108, -195); sunHalo.scale.set(120, 120, 1); scene.add(sunHalo);
+    sunHalo.position.set(-138, 158, -168); sunHalo.scale.set(125, 125, 1); scene.add(sunHalo);
     const sunCore = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDotTex, color: 0xfffbe8,
-      transparent: true, opacity: 0.95, fog: false, depthWrite: false,
+      transparent: true, opacity: 0.98, fog: false, depthWrite: false,
       blending: THREE.AdditiveBlending }));
-    sunCore.position.copy(sunHalo.position); sunCore.scale.set(34, 34, 1); scene.add(sunCore);
+    sunCore.position.copy(sunHalo.position); sunCore.scale.set(40, 40, 1); scene.add(sunCore);
+    window.__sunCore = sunCore; window.__sunHalo = sunHalo; // 晴天太阳本体+光晕，updateWeather 控制显隐
     window.__birds = [];
     const birdMat = new THREE.MeshBasicMaterial({ color:0x2a2018, fog:false });
     for (let i=0;i<9;i++) { const b = new THREE.Mesh(new THREE.ConeGeometry(0.5,1.6,5), birdMat);
@@ -1193,7 +1204,7 @@ async function buildStage(stageNum) {
   while (assetsTotal && assetsLoaded < assetsTotal && performance.now() - t0 < 8000 && !loadFailed) {
     await setLoad(0.92 + 0.08 * assetsLoaded / assetsTotal); await new Promise(r=>setTimeout(r,80)); }
   await setLoad(1, t('ready'));
-  G.state = 'fight'; show(null); updateHUD();
+  G.state = 'fight'; show(null); updateHUD(); persist(); // 存档记录当前关
   banner(stageDef().boss[lang]); bossRoar('entrance'); G.shake = 0.35;
 }
 
@@ -2440,14 +2451,13 @@ $('btn-diff-back').addEventListener('click', () => show('menu'));
 document.querySelectorAll('[data-diff]').forEach(b => b.addEventListener('click', () => {
   G.diff = +b.dataset.diff;
   document.querySelectorAll('[data-diff]').forEach(x => x.classList.toggle('on', x === b)); }));
-$('btn-to-intro').addEventListener('click', () => { G.stage = 1; G.freshRun = true; applyLang(); show('intro'); });
-$('btn-stage2').addEventListener('click', () => { G.stage = 2; G.freshRun = true; applyLang(); show('intro'); });
-$('btn-stage3').addEventListener('click', () => { G.stage = 3; G.freshRun = true; applyLang(); show('intro'); });
-$('btn-stage4').addEventListener('click', () => { G.stage = 4; G.freshRun = true; applyLang(); show('intro'); });
-$('btn-stage5').addEventListener('click', () => { G.stage = 5; G.freshRun = true; applyLang(); show('intro'); });
-$('btn-stage6').addEventListener('click', () => { G.stage = 6; G.freshRun = true; applyLang(); show('intro'); });
+$('btn-to-intro').addEventListener('click', () => { // 顺序推进：进入存档进度关，不可选关
+  G.stage = progressStage();
+  G.freshRun = G.stage === 1 && !(save.bossKills > 0);
+  if (!G.freshRun) { G.mag = [...save.ammo]; G.reserve = [...save.reserve]; G.gold = save.score | 0; }
+  applyLang(); show('intro'); });
 $('btn-continue').addEventListener('click', () => { // 继续：保留弹药/进度
-  G.stage = Math.min(6, Math.max(1, save.stage || save.unlockedStage || 1));
+  G.stage = progressStage();
   G.freshRun = false; G.mag = [...save.ammo]; G.reserve = [...save.reserve];
   G.gold = save.score | 0; applyLang(); show('intro'); });
 $('btn-intro-back').addEventListener('click', () => show('diff'));
@@ -2698,7 +2708,7 @@ function frame() {
     sm.position.y += dt*0.55; sm.position.x += dt*0.35;
     if (sm.position.y > 36) sm.position.y = 17; });
   // sun shadow follows player
-  sun.position.set(G.pos.x-40, 55, G.pos.z+25); sun.target.position.copy(G.pos);
+  sun.position.set(G.pos.x-45, 62, G.pos.z-55); sun.target.position.copy(G.pos);
   renderer.shadowMap.needsUpdate = (frames % (QUALITY[quality].shadowEvery || 1)) === 0;
   renderer.info.autoReset = false; renderer.info.reset();
   if (QUALITY[quality].bloom) composer.render(); else renderer.render(scene, camera);
