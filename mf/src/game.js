@@ -14,21 +14,21 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 // Stage modules load on demand (only current stage parsed, not all 7):
 // cuts ~450KB JS parse from first load; idle-preloaded after menu shows.
 const STAGE_MODS = {
-  1: () => Promise.all([import('./models/scene1.js?v=20261215-2115'), import('./models/boss.js?v=20261215-2115'), import('./models/minion.js?v=20261215-2115')]),
-  2: () => Promise.all([import('./models/scene2.js?v=20261215-2115'), import('./models/boss2.js?v=20261215-2115'), import('./models/minion2.js?v=20261215-2115')]),
-  3: () => Promise.all([import('./models/scene3.js?v=20261215-2115'), import('./models/boss3.js?v=20261215-2115'), import('./models/minion3.js?v=20261215-2115')]),
-  4: () => Promise.all([import('./models/scene4.js?v=20261215-2115'), import('./models/boss4.js?v=20261215-2115'), import('./models/minion4.js?v=20261215-2115')]),
-  5: () => Promise.all([import('./models/scene5.js?v=20261215-2115'), import('./models/boss5.js?v=20261215-2115'), import('./models/minion5.js?v=20261215-2115')]),
-  6: () => Promise.all([import('./models/scene6.js?v=20261215-2115'), import('./models/boss6.js?v=20261215-2115'), import('./models/minion6.js?v=20261215-2115')]),
-  7: () => Promise.all([import('./models/scene7.js?v=20261215-2115'), import('./models/boss7.js?v=20261215-2115'), import('./models/minion7.js?v=20261215-2115')]),
+  1: () => Promise.all([import('./models/scene1.js?v=20261215-2205'), import('./models/boss.js?v=20261215-2205'), import('./models/minion.js?v=20261215-2205')]),
+  2: () => Promise.all([import('./models/scene2.js?v=20261215-2205'), import('./models/boss2.js?v=20261215-2205'), import('./models/minion2.js?v=20261215-2205')]),
+  3: () => Promise.all([import('./models/scene3.js?v=20261215-2205'), import('./models/boss3.js?v=20261215-2205'), import('./models/minion3.js?v=20261215-2205')]),
+  4: () => Promise.all([import('./models/scene4.js?v=20261215-2205'), import('./models/boss4.js?v=20261215-2205'), import('./models/minion4.js?v=20261215-2205')]),
+  5: () => Promise.all([import('./models/scene5.js?v=20261215-2205'), import('./models/boss5.js?v=20261215-2205'), import('./models/minion5.js?v=20261215-2205')]),
+  6: () => Promise.all([import('./models/scene6.js?v=20261215-2205'), import('./models/boss6.js?v=20261215-2205'), import('./models/minion6.js?v=20261215-2205')]),
+  7: () => Promise.all([import('./models/scene7.js?v=20261215-2205'), import('./models/boss7.js?v=20261215-2205'), import('./models/minion7.js?v=20261215-2205')]),
 };
 const stageModCache = {};
 let curMinionBuilder = null;
 async function loadStageMods(n) {
   if (!stageModCache[n]) {
     const [[sc, bo, mi], mat, wep, pla] = await Promise.all([STAGE_MODS[n](),
-      import('./materials.js?v=20261215-2115'), import('./models/weapons.js?v=20261215-2115'),
-      import('./models/player.js?v=20261215-2115')]);
+      import('./materials.js?v=20261215-2205'), import('./models/weapons.js?v=20261215-2205'),
+      import('./models/player.js?v=20261215-2205')]);
     tex = mat.tex; MAT = mat.MAT; buildWeapon = wep.buildWeapon;
     buildPlayer = pla.buildPlayer; buildFirstPersonBody = pla.buildFirstPersonBody;
     if (sky && !sky.material.map) { sky.material.map = tex('sky'); sky.material.needsUpdate = true; }
@@ -40,11 +40,11 @@ async function loadStageMods(n) {
 }
 let tex, MAT, buildWeapon, buildPlayer, buildFirstPersonBody;
 let fxDetail=null, sceneDetail=null, sceneDetailMod=null; // 3A阶段4/5细节层(动态加载,不拖菜单) // lazy: textures 1.1MB parse deferred past menu
-import { grimify } from './models/helpers.js?v=20261215-2115';
+import { grimify } from './models/helpers.js?v=20261215-2205';
 import { WEAPONS, INIT_RESERVE, RESERVE_MAX, AMMO_PICKUP, AMMO_CRATE_PICKUP,
   UPG_LINES, normalizeUpg, effectiveStats, upgradePrice, falloffMul, shotDamage,
-  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261215-2115';
-import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261215-2115';
+  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261215-2205';
+import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261215-2205';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -267,7 +267,7 @@ sun.shadow.radius = 1.6; // 柔和但清晰的投影边缘 // 晴天影子边缘
 sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; scene.add(sun, sun.target);
 const rim = new THREE.DirectionalLight(0x9fc4e8, 1.25); // 强轮廓光勾压迫剪影
 let sunK = 1; // 每关阳光系数(阴暗恶劣但白天)
-let atmSky = 0xf4f9ff, atmBg = 0xbfd9e8, weatherSnap = true; // 进关首帧天空/太阳/云直接到位, 不从晴天渐变 // 每关天空基色, updateWeather 按天气压暗/变灰 rim.position.set(30, 20, -45); scene.add(rim);
+let atmSky = 0xf4f9ff, atmBg = 0xbfd9e8, atmHemi = 0xd8ecf8, atmSun = 0xfff1da, weatherSnap = true; // 进关首帧天空/太阳/云直接到位, 不从晴天渐变 // 每关天空基色, updateWeather 按天气压暗/变灰 rim.position.set(30, 20, -45); scene.add(rim);
 const hemi = new THREE.HemisphereLight(0xd8ecf8, 0x9a8a72, 0.95); scene.add(hemi); // 白天天光补亮阴影面
 const camera = new THREE.PerspectiveCamera(72, 1, 0.05, 600);
 // 圆形柔边粒子贴图：所有 Points 都用它，杜绝方形小方块粒子
@@ -654,59 +654,96 @@ let weatherAudio = null; // {rainGain, windGain} 在 ensureAudio 里建
 function updateWeather(dt) {
   const on = typeof SET === 'undefined' || SET.weather !== false;
   // 一次一种天气：进入时随机抽取，全程不变（不按时轮换）
-  weather.intensity += ((on ? weather.target : 0) - weather.intensity) * Math.min(1, dt * 1.4);
+  const snap = weatherSnap; // 进战斗首帧天空/太阳/云/光照全部直接到位
+  const lk6 = snap ? 1 : Math.min(1, dt * .6);
+  weather.intensity += ((on ? weather.target : 0) - weather.intensity) * (snap ? 1 : Math.min(1, dt * 1.4));
   const k = weather.intensity, ty = weather.type;
-  const fogCfg = { sunny:[62,225,0xcfe0ec], overcast:[50,185,0xc3ccd2], drizzle:[38,145,0xb4c2c9], storm:[30,125,0xa9b8c2],
-                   fog:[18,88,0xc9cfc9], dust:[34,135,0xd8bd92] }[ty]; // 全部白天雾色，暴雨不压黑
+  const fogCfg = { sunny:[62,225,0xcfe0ec], overcast:[46,170,0xa7b2ba], drizzle:[32,125,0x87969f], storm:[24,100,0x66737e],
+                   fog:[16,80,0xb4bcba], dust:[30,120,0xc2a678] }[ty]; // 雨天雾色深灰, 远景不再洗白成晴天
   const fogK = (typeof G !== 'undefined') ? ({2:0.78,3:0.5,5:0.82,7:0.8}[G.stage] ?? 1) : 1; // 沼泽迷雾最浓/都市烟雾/废墟尘
-  scene.fog.near += ((on ? fogCfg[0]*fogK : 52*fogK) - scene.fog.near) * Math.min(1, dt * .6);
-  scene.fog.far += ((on ? fogCfg[1]*fogK : 185*fogK) - scene.fog.far) * Math.min(1, dt * .6);
+  scene.fog.near += ((on ? fogCfg[0]*fogK : 52*fogK) - scene.fog.near) * lk6;
+  scene.fog.far += ((on ? fogCfg[1]*fogK : 185*fogK) - scene.fog.far) * lk6;
   const fogCol = (typeof G !== 'undefined' && G.stage === 7 && on)
-    ? { sunny:0xaec6d4, overcast:0x9db2c0, drizzle:0xa4bcc8, storm:0x8fa8b6, fog:0xa8b8c0, dust:0xb2c2ca }[ty] // 冰封帝国白天冰蓝雾，暴风雪保持可视
+    ? { sunny:0xaec6d4, overcast:0x8b9dab, drizzle:0x7e95a6, storm:0x66798a, fog:0x96a8b2, dust:0x9db0ba }[ty] // 暴风雪灰蓝阴沉
     : (typeof G !== 'undefined' && G.stage === 6 && on)
-    ? { sunny:0xe8d2ae, overcast:0xd8c4a8, drizzle:0xe2c294, storm:0xd9b47e, fog:0xdcc8ac, dust:0xe0bc84 }[ty] // 焦土白天雾色，烈日/热浪偏暖，沙尘暴保持可视
+    ? { sunny:0xe8d2ae, overcast:0xc0a888, drizzle:0xd3ac74, storm:0xa87c48, fog:0xc2ab88, dust:0xb98f56 }[ty] // 沙尘暴暖褐阴沉
     : (typeof G !== 'undefined' && G.stage === 2 && on)
-    ? { sunny:0xb3a58c, overcast:0xa2937c, drizzle:0x8f8270, storm:0x7e7264, fog:0xa89a82, dust:0xb39c74 }[ty] // 烘焙厂蒸汽暖雾
+    ? { sunny:0xb3a58c, overcast:0x857a68, drizzle:0x5f574c, storm:0x474139, fog:0x8f8474, dust:0x97835e }[ty]
     : (typeof G !== 'undefined' && G.stage === 1 && on)
-    ? { sunny:0xbfb096, overcast:0xafa088, drizzle:0x9c9078, storm:0x8a7e6a, fog:0xb3a58e, dust:0xbaa078 }[ty] // 腊味工厂烟尘暖雾
+    ? { sunny:0xbfb096, overcast:0x93876f, drizzle:0x655e50, storm:0x4e4a42, fog:0x998c74, dust:0xa28a62 }[ty]
     : (typeof G !== 'undefined' && G.stage === 5 && on)
-    ? { sunny:0xa8a184, overcast:0x989276, drizzle:0x888268, storm:0x78745c, fog:0xa29c80, dust:0xb09a6e }[ty] // 蜂蜜城白天雾色，花粉风偏暖黄
+    ? { sunny:0xa8a184, overcast:0x7f7a62, drizzle:0x5a5644, storm:0x444234, fog:0x8a856c, dust:0x948258 }[ty]
     : (typeof G !== 'undefined' && G.stage === 4 && on)
-    ? { sunny:0x9db2c0, overcast:0x8ea2b0, drizzle:0x96aab8, storm:0x8498a6, fog:0x9cabb4, dust:0xa4b4be }[ty] // 雪原白天雾色，暴风雪保持可视
+    ? { sunny:0x9db2c0, overcast:0x7d8f9c, drizzle:0x728696, storm:0x5a6c7a, fog:0x8696a0, dust:0x8ea0aa }[ty]
     : (typeof G !== 'undefined' && G.stage === 3 && on)
-    ? { sunny:0x8a9c84, overcast:0x7a8a74, drizzle:0x6e8068, storm:0x62745e, fog:0x7e8e76, dust:0x948a68 }[ty] : (on ? fogCfg[2] : 0xc7d6e2); // 沼泽毒雾偏绿、克制
-  scene.fog.color.lerp(new THREE.Color(fogCol), Math.min(1, dt * .6));
+    ? { sunny:0x8a9c84, overcast:0x66765f, drizzle:0x495845, storm:0x384636, fog:0x6c7c64, dust:0x7e7458 }[ty] : (on ? fogCfg[2] : 0xc7d6e2);
+  scene.fog.color.lerp(new THREE.Color(fogCol), lk6);
   // 晴天要有太阳光影（用户2026-12-15）：晴天不受各关阴沉系数压暗，明亮+强投影；
   // 太阳本体/光晕随天气显隐，云层晴天变薄。
   const sunny = on && ty === 'sunny';
-  sun.intensity += (((!on ? 3.4 : sunny ? 4.4 : ty === 'storm' ? 2.35 : ty === 'overcast' ? 2.7 : ty === 'drizzle' ? 2.55 : 2.85) * (sunny || !on ? Math.max(sunK, 1.05) : sunK)) - sun.intensity)
-    * Math.min(1, dt * .6);
-  hemi.intensity += (((sunny || !on) ? 1.05 : 0.72) - hemi.intensity) * Math.min(1, dt * .6);
-  renderer.toneMappingExposure += (((sunny || !on) ? 1.04 : ty === 'storm' ? 0.9 : ty === 'drizzle' ? 0.92 : 0.95) - renderer.toneMappingExposure) * Math.min(1, dt * .6);
-  { // 天空与天气一致(用户2026-12-15: 下雨天空还是晴天): 天空球/背景按天气压暗变灰,
-    // 乌云变深变厚, 雨天太阳完全隐藏; 晴天恢复蓝天太阳。关卡主题色保留为基色。
-    const scorch = typeof G !== 'undefined' && G.stage === 6;
-    const tint = !on ? [1,1,1] : scorch
-      ? { sunny:[1,1,1], overcast:[.8,.78,.76], drizzle:[1.02,.94,.84], storm:[.82,.68,.5], fog:[.86,.8,.72], dust:[.9,.78,.6] }[ty]
-      : { sunny:[1,1,1], overcast:[.7,.72,.76], drizzle:[.42,.5,.6], storm:[.28,.34,.45], fog:[.76,.78,.78], dust:[.9,.82,.68] }[ty];
-    const _c = new THREE.Color(atmSky); _c.r*=tint[0]; _c.g*=tint[1]; _c.b*=tint[2];
-    sky.material.color.lerp(_c, weatherSnap ? 1 : Math.min(1, dt * 2.2));
-    const _b = new THREE.Color(atmBg); _b.r*=tint[0]; _b.g*=tint[1]; _b.b*=tint[2];
-    scene.background.lerp(_b, weatherSnap ? 1 : Math.min(1, dt * 2.2)); }
+  // 雨天大幅减光(2115只减一半仍像晴天, 用户反馈): 暴雨太阳光降到晴天约1/9, 无晴天硬阴影感
+  sun.intensity += (((!on ? 3.4 : sunny ? 4.4 : ty === 'storm' ? 0.65 : ty === 'drizzle' ? 0.95 : ty === 'overcast' ? 1.35 : ty === 'fog' ? 0.95 : 1.7) * (sunny || !on ? Math.max(sunK, 1.05) : sunK)) - sun.intensity)
+    * lk6;
+  hemi.intensity += (((sunny || !on) ? 1.05 : ty === 'storm' ? 0.58 : ty === 'drizzle' ? 0.66 : ty === 'overcast' ? 0.68 : ty === 'fog' ? 0.64 : 0.72) - hemi.intensity) * lk6;
+  rim.intensity += (((sunny || !on) ? 1.25 : ty === 'storm' ? 0.3 : ty === 'drizzle' ? 0.45 : ty === 'overcast' ? 0.6 : ty === 'fog' ? 0.5 : 0.8) - rim.intensity) * lk6;
+  renderer.toneMappingExposure += (((sunny || !on) ? 1.04 : ty === 'storm' ? 0.86 : ty === 'drizzle' ? 0.9 : ty === 'overcast' ? 0.94 : ty === 'fog' ? 0.92 : 0.96) - renderer.toneMappingExposure) * lk6;
+  { // 天空与天气一致: 向天气目标色大幅混合(2115乘系数压暗不够, 暴雨天空仍111 vs 晴127)
+    // 暴雨深灰蓝乌云天/小雨中等阴沉/阴天灰/大雾pale灰/沙尘暖黄灰/暴风雪灰蓝/沙尘暴暖褐
+    const stg = typeof G !== 'undefined' ? G.stage : 1;
+    const snowStg = stg === 4 || stg === 7, scorch = stg === 6;
+    const tgt = !on || sunny ? null : scorch
+      ? { overcast:[0xe2d2b2,.9], drizzle:[0xf0d09a,.82], storm:[0xc49e68,.95], fog:[0xe8d6b6,.92], dust:[0xd4b07a,.93] }[ty]
+      : snowStg
+      ? { overcast:[0xc8d4da,.92], drizzle:[0xd2dee6,.9], storm:[0xabbcc6,.96], fog:[0xe4eaea,.93], dust:[0xd8e2e6,.92] }[ty]
+      : { overcast:[0xc6ced2,.92], drizzle:[0xaebac2,.95], storm:[0x87949e,.97], fog:[0xdde2dc,.93], dust:[0xd8bc90,.92] }[ty];
+    const _c = new THREE.Color(atmSky), _b = new THREE.Color(atmBg);
+    if (tgt) { _c.lerp(new THREE.Color(tgt[0]), tgt[1]); _b.lerp(new THREE.Color(tgt[0]).multiplyScalar(0.8), tgt[1]); }
+    // 雨天换灰色乌云天空贴图: 晴天蓝天贴图乘灰色仍是饱和蓝(像黄昏), 灰贴图才是阴天
+    if (sky.material.map) {
+      if (!window.__skyTexSunny) window.__skyTexSunny = sky.material.map;
+      if (!window.__skyTexGrey) { const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+        const x = c.getContext('2d'); const gr = x.createLinearGradient(0, 0, 0, 256);
+        gr.addColorStop(0, '#aeb6bc'); gr.addColorStop(0.55, '#c6ccd0'); gr.addColorStop(1, '#dde1e2');
+        x.fillStyle = gr; x.fillRect(0, 0, 512, 256);
+        for (let i = 0; i < 260; i++) { const cx = Math.random() * 512, cy = Math.random() * 170,
+            r = 18 + Math.random() * 55, dark = Math.random() < 0.62;
+          const g2 = x.createRadialGradient(cx, cy, 0, cx, cy, r);
+          g2.addColorStop(0, dark ? 'rgba(52,60,68,0.34)' : 'rgba(205,212,216,0.26)');
+          g2.addColorStop(1, 'rgba(120,128,136,0)'); x.fillStyle = g2;
+          x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); }
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+        t.wrapS = THREE.RepeatWrapping; window.__skyTexGrey = t; }
+      const wantMap = tgt ? window.__skyTexGrey : window.__skyTexSunny;
+      if (sky.material.map !== wantMap) { sky.material.map = wantMap; sky.material.needsUpdate = true; } }
+    sky.material.color.lerp(_c, snap ? 1 : Math.min(1, dt * 2.2));
+    scene.background.lerp(_b, snap ? 1 : Math.min(1, dt * 2.2));
+    // 天光/阳光颜色同步转冷灰, 雨天不再暖晴光
+    const cold = !on || sunny ? null : scorch ? [0xb08c5c,.6]
+      : ty === 'storm' ? [0x5a6672,.82] : ty === 'drizzle' ? [0x6a7680,.72]
+      : ty === 'overcast' ? [0x7e8890,.55] : ty === 'fog' ? [0x8a9290,.6] : [0x9a8464,.55];
+    const _h = new THREE.Color(atmHemi), _s = new THREE.Color(atmSun);
+    if (cold) { _h.lerp(new THREE.Color(cold[0]), cold[1]); _s.lerp(new THREE.Color(0x9fb2c4), cold[1] * 0.85); }
+    hemi.color.lerp(_h, snap ? 1 : Math.min(1, dt * 2));
+    sun.color.lerp(_s, snap ? 1 : Math.min(1, dt * 2)); }
   if (window.__sunCore) { const vis = !on || sunny ? 1 : ty === 'overcast' ? 0.12 : ty === 'dust' ? 0.3 : 0; // 雨/雾天无太阳
-    window.__sunCore.material.opacity += (0.98 * vis - window.__sunCore.material.opacity) * (weatherSnap ? 1 : Math.min(1, dt * 2.5));
+    window.__sunCore.material.opacity += (0.98 * vis - window.__sunCore.material.opacity) * (snap ? 1 : Math.min(1, dt * 2.5));
     window.__sunCore.visible = window.__sunHalo.visible = vis > 0 || window.__sunCore.material.opacity > 0.02; // 雨天太阳彻底隐藏
-    window.__sunHalo.material.opacity += (0.55 * vis - window.__sunHalo.material.opacity) * (weatherSnap ? 1 : Math.min(1, dt * 2.5)); }
-  if (window.__clouds) { const cloudCol = !on || sunny ? 0xc9ced4 : ty === 'storm' ? 0x4e565f
-      : ty === 'drizzle' ? 0x6e767f : ty === 'overcast' ? 0x8b9199 : ty === 'fog' ? 0xa9aeae : 0xab9678;
-    const cloudOp = !on || sunny ? 0.38 : ty === 'storm' ? 1.3 : ty === 'drizzle' ? 1.12
-      : ty === 'overcast' ? 0.95 : ty === 'fog' ? 0.75 : 0.85; // 雨天乌云密布
+    window.__sunHalo.material.opacity += (0.55 * vis - window.__sunHalo.material.opacity) * (snap ? 1 : Math.min(1, dt * 2.5)); }
+  if (window.__clouds) { const cloudCol = !on || sunny ? 0xc9ced4 : ty === 'storm' ? 0x232a32
+      : ty === 'drizzle' ? 0x3d454f : ty === 'overcast' ? 0x5d656f : ty === 'fog' ? 0x8b9290 : 0x8a7350;
+    const cloudOp = !on || sunny ? 0.38 : ty === 'storm' ? 1.7 : ty === 'drizzle' ? 1.4
+      : ty === 'overcast' ? 1.15 : ty === 'fog' ? 0.85 : 0.95; // 暴雨乌云深灰厚重覆盖
+    const cloudScale = !on || sunny ? 1 : ty === 'storm' ? 1.55 : ty === 'drizzle' ? 1.32 : ty === 'overcast' ? 1.18 : 1.05;
     for (const c of window.__clouds) {
-      c.material.opacity += ((Math.min(0.96, c.userData.baseOp * cloudOp)) - c.material.opacity) * (weatherSnap ? 1 : Math.min(1, dt * .6));
-      c.material.color.lerp(new THREE.Color(cloudCol).multiplyScalar(c.userData.tone ?? 1), weatherSnap ? 1 : Math.min(1, dt * 2)); } }
-  weatherSnap = false;
-  scene.environmentIntensity += (((ty === 'sunny' && on) ? 0.26 : 0.34)
-    - scene.environmentIntensity) * Math.min(1, dt * .6); // 晴天阴影更明显
+      if (!c.userData.baseScale) c.userData.baseScale = [c.scale.x, c.scale.y];
+      const bs = c.userData.baseScale, lk = snap ? 1 : Math.min(1, dt * 1.5);
+      c.scale.x += (bs[0] * cloudScale - c.scale.x) * lk;
+      c.scale.y += (bs[1] * (1 + (cloudScale - 1) * 0.7) - c.scale.y) * lk;
+      c.material.opacity += ((Math.min(0.98, c.userData.baseOp * cloudOp)) - c.material.opacity) * (snap ? 1 : lk6);
+      c.material.color.lerp(new THREE.Color(cloudCol).multiplyScalar(c.userData.tone ?? 1), snap ? 1 : Math.min(1, dt * 2)); } }
+  if (window.__birds) for (const b of window.__birds) b.visible = !on || sunny || ty === 'overcast' || ty === 'dust'; // 雨雾天无鸟
+  scene.environmentIntensity += (((!on || sunny) ? 0.26 : ty === 'storm' ? 0.1 : ty === 'drizzle' ? 0.14 : ty === 'overcast' ? 0.18 : ty === 'fog' ? 0.16 : 0.2)
+    - scene.environmentIntensity) * lk6; // 雨天环境反射同步减弱(2115雨天反而更高)
   if (on && ty === 'storm' && G.stage !== 4 && G.stage !== 6 && G.stage !== 7 && G.state === 'fight') { lightningT -= dt; // 暴风雪/沙尘暴无闪电
     if (lightningT <= 0) { lightningT = 4 + Math.random() * 8; strikeLightning(); } }
   if (flashT > 0) { flashT -= dt;
@@ -759,6 +796,7 @@ function updateWeather(dt) {
       weatherAudio.patterGain.gain.setTargetAtTime(rainT * 0.32, AC.currentTime, 0.8);
       weatherAudio.windGain.gain.setTargetAtTime(windT, AC.currentTime, 0.8); }
   }
+  weatherSnap = false;
 }
 
 // ---------------- audio (layered synth, no files) ----------------
@@ -1098,11 +1136,11 @@ async function buildStage(stageNum) {
   resetBulletHoles(); fxDetail?.clear(); fxDetail?.resetBulletHoles();
   await setLoad(0.18, t('loadingTex'));
   const mods = await loadStageMods(G.stage); curMinionBuilder = mods.minion;
-  if (!fxDetail) { const fxm = await import('./fx-detail.js?v=20261215-2115');
+  if (!fxDetail) { const fxm = await import('./fx-detail.js?v=20261215-2205');
     fxDetail = fxm.createFxDetail({ scene, camera, quality, particleScale: QUALITY[quality].particles, maxLights: 3 });
     fxDetail.setViewport(innerHeight, renderer.getPixelRatio()); }
   fxDetail.setQuality(quality); fxDetail.setAmbient({ stage:G.stage, weather:weather.type });
-  sceneDetailMod ||= await import('./models/scene-detail.js?v=20261215-2115');
+  sceneDetailMod ||= await import('./models/scene-detail.js?v=20261215-2205');
   if (!envReady) { envReady = true; const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; pmrem.dispose(); }
   await setLoad(0.3, t('building'));
@@ -1120,7 +1158,7 @@ async function buildStage(stageNum) {
       5:{sky:0xccb48c,bg:0x947c56,sun:0xe0bc7a,hemi:[0xb09a72,0x40321e],hemiI:0.64,rim:0xe8b868,sunK:0.82},
       6:{sky:0xecc9a0,bg:0xe0b98e,sun:0xffd9a8,hemi:[0xf2d8b2,0x7a5a42],hemiI:0.95,rim:0x9fc4e8,sunK:1},
       7:{sky:0xc4d6e2,bg:0x8299a8,sun:0xdcecf4,hemi:[0xaec6d4,0x3c3436],hemiI:0.74,rim:0xb8dcf2,sunK:0.92} }[G.stage];
-    atmSky = ATM.sky; atmBg = ATM.bg; sky.material.color.set(ATM.sky); scene.background.set(ATM.bg);
+    atmSky = ATM.sky; atmBg = ATM.bg; atmHemi = ATM.hemi[0]; atmSun = ATM.sun; sky.material.color.set(ATM.sky); scene.background.set(ATM.bg);
     sun.color.set(ATM.sun); hemi.color.set(ATM.hemi[0]); hemi.groundColor.set(ATM.hemi[1]);
     hemi.intensity = ATM.hemiI; rim.color.set(ATM.rim); sunK = ATM.sunK;
     { // 3A 分级每关色调: 1暖褐 2sepia 3沼泽青绿 4冰蓝 5蜂蜜金 6烈日金红 7冰封冷蓝
@@ -1242,6 +1280,7 @@ async function buildStage(stageNum) {
   while (assetsTotal && assetsLoaded < assetsTotal && performance.now() - t0 < 3000 && !loadFailed) {
     await new Promise(r=>setTimeout(r,60)); }
   await setLoad(1, t('ready'));
+  weatherSnap = true; // 加载中 snap 已被消耗, 进战斗首帧重新直接到位(雨天开局不再先晴后阴)
   G.state = 'fight'; show(null); updateHUD(); persist(); // 存档记录当前关
   ensureAudio(); syncAudioVolumes();
   getAudio().startAmbience(G.stage, { weather: weather.type, restart:true }); // 每关独立环境音，切关停旧
@@ -3667,7 +3706,7 @@ function stopPreview() { if (preview) { cancelAnimationFrame(preview.raf); previ
 async function mountPreview(canvas, wi) {
   stopPreview();
   try {
-    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261215-2115');
+    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261215-2205');
       buildWeapon = wep.buildWeapon; }
     if (!canvas.isConnected) return;
     const renderer2 = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
