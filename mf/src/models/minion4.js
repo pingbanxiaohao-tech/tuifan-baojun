@@ -4,8 +4,8 @@
 // Faces +Z, feet y=0, length ≈ 2.8 (game scales 1.45x).
 // Diagonal-pair scurry gait matched to speed, no glide.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-1005';
-import { sphere, capsule, cyl, torus, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1005';
+import { MAT } from '../materials.js?v=20261215-1020';
+import { sphere, capsule, cyl, torus, ell, group, mesh, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1020';
 
 export function buildMinion4() {
   const fur = new THREE.MeshStandardMaterial({ color: 0xd97e36, roughness: 0.75, envMapIntensity: 0.3 });
@@ -207,5 +207,6 @@ export function buildMinion4() {
     eyeMat.emissiveIntensity = (2.0 + Math.sin(t * 5) * 0.5) * alive + 0.05;
   }
   update(0, {});
+  grimify(root, { dark: 0.6, desat: 0.45, noise: 1.2, seed: 47 });
   return { group: root, parts: P, update, height: 1.85 };
 }

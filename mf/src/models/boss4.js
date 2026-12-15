@@ -9,14 +9,14 @@
 // Exclusive death: collapses onto its side, chest crystal shatters.
 // update(t,{speed,attacking,phase2,dead,weakExposed,jumping,jumpK,crouch})
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-1005';
-import { mesh, sphere, capsule, cyl, torus, ell, group, mergeByMaterial } from './helpers.js?v=20261215-1005';
+import { MAT } from '../materials.js?v=20261215-1020';
+import { mesh, sphere, capsule, cyl, torus, ell, group, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1020';
 
 function furTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 256;
   const x = c.getContext('2d');
   const g = x.createLinearGradient(0, 0, 0, 256);
-  g.addColorStop(0, '#c96a28'); g.addColorStop(0.55, '#d97e36'); g.addColorStop(1, '#e8a558');
+  g.addColorStop(0, '#6e3a14'); g.addColorStop(0.55, '#7d471a'); g.addColorStop(1, '#8a5624');
   x.fillStyle = g; x.fillRect(0, 0, 256, 256);
   let seed = 24681357;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -51,7 +51,7 @@ export function buildBoss4() {
     bumpMap: furTex, bumpScale: 0.45, envMapIntensity: 0.32 });
   const furDark = new THREE.MeshStandardMaterial({ map: furTex, color: 0xb98a68,
     roughness: 0.78, envMapIntensity: 0.28 });
-  const whiteFur = new THREE.MeshStandardMaterial({ color: 0xf0e9dc, roughness: 0.8,
+  const whiteFur = new THREE.MeshStandardMaterial({ color: 0x77684e, roughness: 0.8,
     envMapIntensity: 0.3 });
   const stripeMat = new THREE.MeshStandardMaterial({ color: 0x201612, roughness: 0.85, envMapIntensity: 0.18 });
   const iceMat = new THREE.MeshStandardMaterial({ color: 0x9fd8ee, roughness: 0.16,
@@ -59,7 +59,7 @@ export function buildBoss4() {
     envMapIntensity: 0.9 });
   const eyeMat = new THREE.MeshStandardMaterial({ color: 0x330000,
     emissive: 0xff2010, emissiveIntensity: 2.6, roughness: 0.2 });
-  const flagMats = [0x2a5aa8, 0xf0ead8, 0xc03028, 0x3a8a4a, 0xe8b83a].map(col =>
+  const flagMats = [0x1e3a5e, 0x8a8272, 0x6e1e18, 0x274a30, 0x8a6c22].map(col =>
     new THREE.MeshStandardMaterial({ color: col, roughness: 0.9, envMapIntensity: 0.2, side: THREE.DoubleSide }));
   const root = group(0, 0, 0);
   const body = group(0, 0, 0); root.add(body);       // death collapse pivot
@@ -238,7 +238,7 @@ export function buildBoss4() {
     const brow = ell(sphere(0.2, furDark, 0.34 * s, 0.54, 0.5, 13, 10), 1.15, 0.55, 0.7);
     brow.rotation.z = -0.35 * s; head.add(brow);
     head.add(sphere(0.15, MAT.socketDark, 0.33 * s, 0.42, 0.54, 14, 10));
-    const eye = sphere(0.125, eyeMat, 0.33 * s, 0.42, 0.62, 14, 10);
+    const eye = sphere(0.088, eyeMat, 0.33 * s, 0.42, 0.62, 14, 10);
     eye.castShadow = false; head.add(eye);
     const pupil = ell(sphere(0.055, MAT.eyeDark, 0.33 * s, 0.42, 0.71, 9, 7), 0.4, 1.5, 0.4);
     pupil.castShadow = false; head.add(pupil);
@@ -267,6 +267,16 @@ export function buildBoss4() {
   iceShard(head, 0.12, 1.04, -0.14, 0.13, 0.62, -0.3, -0.18);
   iceShard(head, -0.22, 0.96, -0.2, 0.09, 0.44, -0.45, 0.3);
 
+  // 去卡通: eye scar, chest gouges, dark mane spikes, torn ear
+  scarSlash(head, -0.36, 0.44, 0.68, 0.38, -0.6);
+  scarSlash(torso, 0.72, 2.2, 1.45, 0.5, 0.75);
+  scarSlash(torso, -0.95, 2.05, -0.4, 0.55, -0.9);
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 8 - 0.5) * 2.4;
+    const spike = mesh(new THREE.ConeGeometry(0.09, 0.62, 8), stripeMat,
+      Math.sin(a) * 0.62, 0.62 - Math.abs(Math.sin(a)) * 0.35, -0.28);
+    spike.rotation.set(-0.5, 0, -Math.sin(a) * 0.8); head.add(spike);
+  }
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   weak.castShadow = false; crystal.castShadow = false;
   for (const j of [P.handL, P.handR, P.elbowL, P.elbowR, P.shoulderL, P.shoulderR,
@@ -381,6 +391,7 @@ export function buildBoss4() {
       weak.scale.setScalar((1 + pulse * 0.11) * (exposed === true ? 1.25 : 1));
     }
   }
+  grimify(root, { dark: 0.64, desat: 0.38, noise: 1.2, seed: 41 });
   update(0);
   return {
     group: root, parts: P, update, height: 3.4,

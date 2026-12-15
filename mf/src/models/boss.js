@@ -8,8 +8,8 @@
 // static meshes merge by material inside each joint. weakCore + belly are
 // noMerge (they pulse / breathe).
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-1005';
-import { mesh, sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial } from './helpers.js?v=20261215-1005';
+import { MAT } from '../materials.js?v=20261215-1020';
+import { mesh, sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1020';
 
 export function buildBoss() {
   // cache getter materials once (each MAT getter access mints a new material,
@@ -506,6 +506,13 @@ export function buildBoss() {
   capSausage.rotation.z = 0.18; cap.add(capSausage);
   cap.add(sphere(0.04, hempMat, 0.53, -0.12, 0.10, 9, 7));
 
+  // 去卡通复核: face/belly scars + bone spikes bursting from shoulders
+  scarSlash(head, 0.3, 0.02, 0.47, 0.34, 0.5);
+  scarSlash(torso, -0.55, 2.75, 0.82, 0.5, -0.7);
+  scarSlash(torso, 0.62, 2.15, 0.78, 0.42, 0.9);
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++)
+    tooth(torso, (0.95 + i * 0.16) * s, 3.62 - i * 0.12, -0.28 + i * 0.1,
+      0.07, 0.55 - i * 0.09, false, -0.75 * s, -0.4);
   // shadows on, except embedded detail / glow / cavity pieces
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   root.traverse(o => {
@@ -639,6 +646,7 @@ export function buildBoss() {
       weak.scale.setScalar((1 + pulse * 0.10) * (exposed === true ? 1.18 : 1));
     }
   }
+  grimify(root, { dark: 0.66, desat: 0.4, noise: 1.15, seed: 11 });
   update(0);
 
   return {

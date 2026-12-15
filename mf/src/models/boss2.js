@@ -7,13 +7,13 @@
 // Exclusive death: slumps forward face-down, gauge needle spins, steam vents.
 // update(t,{speed,attacking,phase2,dead,weakExposed}) mirrors boss.js.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-1005';
-import { mesh, sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial } from './helpers.js?v=20261215-1005';
+import { MAT } from '../materials.js?v=20261215-1020';
+import { mesh, sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1020';
 
 function beanTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 256;
   const x = c.getContext('2d');
-  x.fillStyle = '#4a2a16'; x.fillRect(0, 0, 256, 256); // roast-brown base
+  x.fillStyle = '#2c180a'; x.fillRect(0, 0, 256, 256); // roast-brown base
   let seed = 987654;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   // packed roasted coffee beans: oval body + dark center crease + oil sheen
@@ -21,7 +21,7 @@ function beanTexture() {
     const bx = rnd() * 256, by = rnd() * 256, r = 13 + rnd() * 15, a = rnd() * Math.PI;
     const tone = rnd();
     x.save(); x.translate(bx, by); x.rotate(a);
-    x.fillStyle = tone < 0.4 ? '#5d3419' : tone < 0.75 ? '#6e4020' : '#7d4a24';
+    x.fillStyle = tone < 0.4 ? '#3a2010' : tone < 0.75 ? '#472814' : '#543218';
     x.beginPath(); x.ellipse(0, 0, r * 0.72, r, 0, 0, 7); x.fill();
     x.strokeStyle = 'rgba(28,14,6,0.85)'; x.lineWidth = 2.6;   // center crease
     x.beginPath(); x.moveTo(0, -r * 0.92);
@@ -46,11 +46,11 @@ export function buildBoss2() {
     bumpMap: beanTex, bumpScale: 0.5, envMapIntensity: 0.55 });
   const beanDark = new THREE.MeshStandardMaterial({ map: beanTex, color: 0x9a7a5e,
     roughness: 0.45, envMapIntensity: 0.45 });
-  const coat = new THREE.MeshStandardMaterial({ color: 0xcfc4ae, roughness: 0.92, envMapIntensity: 0.15 });
-  const coatDark = new THREE.MeshStandardMaterial({ color: 0x8a7c64, roughness: 0.95, envMapIntensity: 0.12 });
+  const coat = new THREE.MeshStandardMaterial({ color: 0x6a5f4c, roughness: 0.92, envMapIntensity: 0.15 });
+  const coatDark = new THREE.MeshStandardMaterial({ color: 0x453b2e, roughness: 0.95, envMapIntensity: 0.12 });
   const brass = MAT.brass, copper = new THREE.MeshStandardMaterial({ color: 0x9a5c34,
     metalness: 0.85, roughness: 0.38, envMapIntensity: 0.7 });
-  const iron = MAT.darkMetal, sack = new THREE.MeshStandardMaterial({ color: 0x8a6f4a,
+  const iron = MAT.darkMetal, sack = new THREE.MeshStandardMaterial({ color: 0x55432c,
     roughness: 0.98, envMapIntensity: 0.1 });
   const eyeMat = new THREE.MeshStandardMaterial({ color: 0x2a1400,
     emissive: 0xff9a18, emissiveIntensity: 2.4, roughness: 0.25 });
@@ -141,7 +141,7 @@ export function buildBoss2() {
     torso.add(sphere(0.06, iron, Math.cos(a) * 0.72, 3.42 + Math.sin(a) * 0.72, 0.88, 8, 6));
   }
   const gauge = group(0, 3.42, 0.92); torso.add(gauge); P.gauge = gauge;
-  const dial = cyl(0.55, 0.55, 0.1, new THREE.MeshStandardMaterial({ color: 0xf2e8d2,
+  const dial = cyl(0.55, 0.55, 0.1, new THREE.MeshStandardMaterial({ color: 0x8f7f63,
     roughness: 0.35, envMapIntensity: 0.4 }), 0, 0, 0, 28);
   dial.rotation.x = Math.PI / 2; gauge.add(dial);
   gauge.add(torus(0.55, 0.07, brass, 0, 0, 0.05));
@@ -259,7 +259,7 @@ export function buildBoss2() {
   // espresso cup hat, tilted, coffee surface + steam curl
   const cup = group(0.2, 1.0, -0.05); cup.rotation.z = -0.16; cup.scale.setScalar(1.45); head.add(cup); P.cup = cup;
   cup.add(lathe([[0.02, 0], [0.3, 0.02], [0.42, 0.16], [0.46, 0.42], [0.48, 0.5]],
-    new THREE.MeshStandardMaterial({ color: 0xe8e0ce, roughness: 0.3, envMapIntensity: 0.5 }), 0, 0, 0, 24));
+    new THREE.MeshStandardMaterial({ color: 0x7d7060, roughness: 0.3, envMapIntensity: 0.5 }), 0, 0, 0, 24));
   const coffeeTop = cyl(0.43, 0.43, 0.03, new THREE.MeshStandardMaterial({ color: 0x2a1608,
     roughness: 0.15, envMapIntensity: 0.7 }), 0, 0.47, 0, 24);
   cup.add(coffeeTop);
@@ -275,15 +275,15 @@ export function buildBoss2() {
 
   // ---- 香烟：嘴角巨型香烟，烟头火光 + 灰烟（咖啡与香烟主题）----
   const cig = group(0.52, 4.4, 0.92); cig.rotation.set(0.35, -0.3, 1.95); cig.scale.setScalar(2.3); torso.add(cig);
-  cig.add(cyl(0.075, 0.075, 0.85, new THREE.MeshStandardMaterial({ color: 0xf2ede2, roughness: 0.6 }), 0, 0.1, 0, 12));
+  cig.add(cyl(0.075, 0.075, 0.85, new THREE.MeshStandardMaterial({ color: 0x8f8474, roughness: 0.6 }), 0, 0.1, 0, 12));
   cig.add(cyl(0.078, 0.078, 0.3, new THREE.MeshStandardMaterial({ color: 0xd88a3a, roughness: 0.55 }), 0, -0.42, 0, 12)); // 滤嘴
   cig.add(cyl(0.076, 0.07, 0.16, new THREE.MeshStandardMaterial({ color: 0x8a8a8a, roughness: 0.95 }), 0, 0.6, 0, 12)); // 烟灰
   const ember = sphere(0.085, new THREE.MeshStandardMaterial({ color: 0x3a1400,
     emissive: 0xff5a08, emissiveIntensity: 3.2, roughness: 0.4 }), 0, 0.7, 0, 12, 9);
   ember.castShadow = false; ember.userData.noMerge = true; cig.add(ember); P.ember = ember;
   // ---- coffee theme boost: steam, moka pot, bean clusters, crema ----
-  const steamMat = new THREE.MeshStandardMaterial({ color: 0xf4f8fa, roughness: 1,
-    transparent: true, opacity: 0.34, depthWrite: false, envMapIntensity: 0.1 });
+  const steamMat = new THREE.MeshStandardMaterial({ color: 0x8a8d90, roughness: 1,
+    transparent: true, opacity: 0.2, depthWrite: false, envMapIntensity: 0.1 });
   P.steam = [];
   const steamAt = (x0, y0, z0, n, spread) => {
     for (let i = 0; i < n; i++) {
@@ -300,7 +300,7 @@ export function buildBoss2() {
   steamAt(1.55, 4.35, 1.15, 5, 0.2);      // 香烟灰烟缭绕
   // moka pot strapped on the left shoulder (silver octagon pot)
   const moka = group(-1.18, 4.28, -0.42); moka.rotation.z = 0.18; torso.add(moka);
-  const steel = new THREE.MeshStandardMaterial({ color: 0xc8ccd2, metalness: 0.9,
+  const steel = new THREE.MeshStandardMaterial({ color: 0x767c84, metalness: 0.9,
     roughness: 0.3, envMapIntensity: 0.85 });
   moka.add(cyl(0.3, 0.38, 0.5, steel, 0, -0.28, 0, 8));          // boiler base
   moka.add(cyl(0.4, 0.4, 0.1, MAT.darkMetal, 0, 0.0, 0, 8));     // gasket band
@@ -323,6 +323,16 @@ export function buildBoss2() {
     roughness: 0.18, envMapIntensity: 0.75 }), 0, 3.42, 0.84, 28);
   crema.rotation.x = Math.PI / 2; torso.add(crema);
 
+  // 去卡通: scarred face, heavier angled brows, bone spikes, torn coat gouges
+  scarSlash(head, -0.34, 0.18, 0.52, 0.36, -0.55);
+  scarSlash(torso, 0.78, 2.35, 0.72, 0.45, 0.8);
+  for (const s of [-1, 1]) {
+    const brow2 = ell(sphere(0.24, beanDark, 0.25 * s, 0.56, 0.5, 13, 9), 1.3, 0.42, 0.6);
+    brow2.rotation.z = -0.5 * s; head.add(brow2);
+    for (let i = 0; i < 3; i++)
+      tooth(torso, (1.05 + i * 0.14) * s, 4.05 - i * 0.16, -0.5 + i * 0.12,
+        0.06, 0.5 - i * 0.08, false, -0.8 * s).rotation.x = -0.45;
+  }
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   weak.castShadow = false;
   for (const puff of P.steam) puff.castShadow = false;
@@ -417,6 +427,7 @@ export function buildBoss2() {
       weak.scale.setScalar((1 + pulse * 0.1) * (exposed === true ? 1.2 : 1));
     }
   }
+  grimify(root, { dark: 0.55, desat: 0.5, noise: 1.2, seed: 23 });
   update(0);
   return {
     group: root, parts: P, update, height: 5.85,

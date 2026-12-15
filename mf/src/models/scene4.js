@@ -7,9 +7,9 @@
 // avenue stays readable from spawn. All daytime, reflection restrained.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr } from '../materials.js?v=20261215-1005';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1005';
-import { buildAmmoCrate } from './scene1.js?v=20261215-1005';
+import { MAT, pbr } from '../materials.js?v=20261215-1020';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1020';
+import { buildAmmoCrate } from './scene1.js?v=20261215-1020';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.4 || Math.max(w, h, d) > 20) ? 1 : 2, r), mat, x, y, z);

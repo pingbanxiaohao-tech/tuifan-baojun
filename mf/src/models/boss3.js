@@ -10,13 +10,13 @@
 // four limbs sprawling/twitching, throat sac deflates.
 // update(t,{speed,attacking,phase2,dead,weakExposed,jumping,jumpK,crouch})
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-1005';
-import { mesh, sphere, capsule, cyl, torus, ell, group, mergeByMaterial } from './helpers.js?v=20261215-1005';
+import { MAT } from '../materials.js?v=20261215-1020';
+import { mesh, sphere, capsule, cyl, torus, ell, group, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1020';
 
 function skinTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 256;
   const x = c.getContext('2d');
-  x.fillStyle = '#4a5a2e'; x.fillRect(0, 0, 256, 256);
+  x.fillStyle = '#2b361c'; x.fillRect(0, 0, 256, 256);
   let seed = 1357911;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   for (let i = 0; i < 700; i++) {
@@ -50,14 +50,14 @@ export function buildBoss3() {
     bumpMap: skinTex, bumpScale: 0.7, envMapIntensity: 0.5 });
   const skinDark = new THREE.MeshStandardMaterial({ map: skinTex, color: 0x8a9678,
     roughness: 0.5, envMapIntensity: 0.42 });
-  const bellyMat = new THREE.MeshStandardMaterial({ color: 0xa3a878, roughness: 0.55,
+  const bellyMat = new THREE.MeshStandardMaterial({ color: 0x5f6242, roughness: 0.55,
     envMapIntensity: 0.35 });
-  const sacMat = new THREE.MeshStandardMaterial({ color: 0x9ac83a, roughness: 0.25,
-    transparent: true, opacity: 0.72, emissive: 0x4a7a08, emissiveIntensity: 0.55,
+  const sacMat = new THREE.MeshStandardMaterial({ color: 0x3e501c, roughness: 0.35,
+    transparent: true, opacity: 0.86, emissive: 0x243d06, emissiveIntensity: 0.38,
     envMapIntensity: 0.6 });
   const eyeMat = new THREE.MeshStandardMaterial({ color: 0x2a1c00,
     emissive: 0xffc81e, emissiveIntensity: 2.4, roughness: 0.25 });
-  const reed = new THREE.MeshStandardMaterial({ color: 0x6a7a3a, roughness: 0.9, envMapIntensity: 0.15 });
+  const reed = new THREE.MeshStandardMaterial({ color: 0x3c4624, roughness: 0.9, envMapIntensity: 0.15 });
   const root = group(0, 0, 0);
   const body = group(0, 0, 0); root.add(body);       // death roll pivot
   const rig = group(0, 0, 0); body.add(rig);         // crouch/hop pitch
@@ -209,7 +209,7 @@ export function buildBoss3() {
     b.castShadow = false; throat.add(b);
   }
   const weak = sphere(0.2, MAT.weakCore.clone(), 0, -0.14, 0.58, 20, 14);
-  weak.material.color.set(0xc8ff5a); weak.material.emissive.set(0x7ac80a);
+  weak.material.color.set(0x7ab83a); weak.material.emissive.set(0x3d6e08);
   weak.castShadow = false; weak.userData.noMerge = true; throat.add(weak);
   P.weakCore = weak;
   const head = group(0, 0.18, 0.42); head.userData.noMerge = true; neck.add(head); P.head = head;
@@ -224,7 +224,7 @@ export function buildBoss3() {
     stalk.add(ell(sphere(0.3, skinDark, 0, 0, 0, 16, 12), 1, 0.95, 1));
     stalk.add(ell(sphere(0.22, skin, 0, 0.1, 0.03, 16, 12), 1, 0.55, 1));
     head.add(sphere(0.16, MAT.socketDark, 0.38 * s, 0.68, 0.4, 14, 10));
-    const eye = sphere(0.155, eyeMat, 0.4 * s, 0.7, 0.5, 14, 10);
+    const eye = sphere(0.108, eyeMat, 0.4 * s, 0.7, 0.5, 14, 10);
     eye.castShadow = false; head.add(eye);
     const pupil = ell(sphere(0.075, MAT.eyeDark, 0.38 * s, 0.68, 0.58, 10, 8), 1.5, 0.45, 0.5);
     pupil.castShadow = false; head.add(pupil);
@@ -254,6 +254,18 @@ export function buildBoss3() {
     if (i % 3 === 1) crown.add(sphere(0.07, sacMat, Math.cos(a) * 0.52, 0.12, Math.sin(a) * 0.52, 9, 7));
   }
 
+  // 去卡通: eye-scar, jaw gouges, bigger back bone spikes, angry brow ridges
+  scarSlash(head, 0.52, 0.42, 0.62, 0.34, 0.65);
+  scarSlash(torso, -0.95, 1.95, 0.95, 0.5, -0.8);
+  for (const s of [-1, 1]) {
+    const brow2 = ell(sphere(0.3, skinDark, 0.4 * s, 0.86, 0.42, 13, 9), 1.25, 0.4, 0.65);
+    brow2.rotation.z = -0.45 * s; head.add(brow2);
+    for (let i = 0; i < 3; i++) {
+      const sp = mesh(new THREE.ConeGeometry(0.11, 0.85 - i * 0.14, 9), MAT.bone,
+        (0.85 + i * 0.18) * s, 2.35 - i * 0.22, 0.55 - i * 0.75);
+      sp.rotation.set(-0.55, 0, -0.65 * s); torso.add(sp);
+    }
+  }
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   weak.castShadow = false; sacOuter.castShadow = false;
   for (const j of [P.handL, P.handR, P.elbowL, P.elbowR, P.shoulderL, P.shoulderR,
@@ -334,7 +346,7 @@ export function buildBoss3() {
     const pressure = exposed ? 1 : 0.35 + phase2Amt * 0.4 + attackAmt * 0.25;
     const sacScale = (1 + Math.max(br, 0) * 0.17 + pressure * 0.24) * alive + dead * 0.3;
     P.throatSac.scale.set(1.08 * sacScale, 1.12 * sacScale, 0.9 * sacScale);
-    P.throatSac.material.emissiveIntensity = (0.45 + pressure * 0.9) * alive + dead * 0.05;
+    P.throatSac.material.emissiveIntensity = (0.16 + pressure * 0.34) * alive + dead * 0.03;
     P.sacs.forEach((sac, i) => {
       const k = 1 + Math.sin(t * (2.6 + i * 0.5) + i * 1.7) * 0.07 * (0.4 + pressure);
       sac.scale.set(k, 0.88 * k, k);
@@ -349,6 +361,7 @@ export function buildBoss3() {
       weak.scale.setScalar((1 + pulse * 0.11) * (exposed === true ? 1.25 : 1));
     }
   }
+  grimify(root, { dark: 0.58, desat: 0.45, noise: 1.35, seed: 37 });
   update(0);
   return {
     group: root, parts: P, update, height: 3.1,

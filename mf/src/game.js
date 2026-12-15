@@ -9,27 +9,28 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { buildBoss } from './models/boss.js?v=20261215-1005';
-import { buildBoss2 } from './models/boss2.js?v=20261215-1005';
-import { buildScene2 } from './models/scene2.js?v=20261215-1005';
-import { buildMinion2 } from './models/minion2.js?v=20261215-1005';
-import { buildBoss3 } from './models/boss3.js?v=20261215-1005';
-import { buildScene3 } from './models/scene3.js?v=20261215-1005';
-import { buildMinion3 } from './models/minion3.js?v=20261215-1005';
-import { buildBoss4 } from './models/boss4.js?v=20261215-1005';
-import { buildScene4 } from './models/scene4.js?v=20261215-1005';
-import { buildMinion4 } from './models/minion4.js?v=20261215-1005';
-import { buildBoss5 } from './models/boss5.js?v=20261215-1005';
-import { buildScene5 } from './models/scene5.js?v=20261215-1005';
-import { buildMinion5 } from './models/minion5.js?v=20261215-1005';
-import { buildBoss6 } from './models/boss6.js?v=20261215-1005';
-import { buildScene6 } from './models/scene6.js?v=20261215-1005';
-import { buildMinion6 } from './models/minion6.js?v=20261215-1005';
-import { buildScene1 } from './models/scene1.js?v=20261215-1005';
-import { buildWeapon } from './models/weapons.js?v=20261215-1005';
-import { buildMinion } from './models/minion.js?v=20261215-1005';
-import { buildPlayer, buildFirstPersonBody } from './models/player.js?v=20261215-1005';
-import { tex, MAT } from './materials.js?v=20261215-1005';
+import { buildBoss } from './models/boss.js?v=20261215-1020';
+import { buildBoss2 } from './models/boss2.js?v=20261215-1020';
+import { buildScene2 } from './models/scene2.js?v=20261215-1020';
+import { buildMinion2 } from './models/minion2.js?v=20261215-1020';
+import { buildBoss3 } from './models/boss3.js?v=20261215-1020';
+import { buildScene3 } from './models/scene3.js?v=20261215-1020';
+import { buildMinion3 } from './models/minion3.js?v=20261215-1020';
+import { buildBoss4 } from './models/boss4.js?v=20261215-1020';
+import { buildScene4 } from './models/scene4.js?v=20261215-1020';
+import { buildMinion4 } from './models/minion4.js?v=20261215-1020';
+import { buildBoss5 } from './models/boss5.js?v=20261215-1020';
+import { buildScene5 } from './models/scene5.js?v=20261215-1020';
+import { buildMinion5 } from './models/minion5.js?v=20261215-1020';
+import { buildBoss6 } from './models/boss6.js?v=20261215-1020';
+import { buildScene6 } from './models/scene6.js?v=20261215-1020';
+import { buildMinion6 } from './models/minion6.js?v=20261215-1020';
+import { buildScene1 } from './models/scene1.js?v=20261215-1020';
+import { buildWeapon } from './models/weapons.js?v=20261215-1020';
+import { buildMinion } from './models/minion.js?v=20261215-1020';
+import { buildPlayer, buildFirstPersonBody } from './models/player.js?v=20261215-1020';
+import { tex, MAT } from './materials.js?v=20261215-1020';
+import { grimify } from './models/helpers.js?v=20261215-1020';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -211,7 +212,7 @@ function updateBest() { $('best-label').textContent = `${t('best')} ${save.score
 
 // ---------------- renderer / scene ----------------
 const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; // 白天：曝光收一点，反光不刺眼
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.94; // 去卡通: 压曝光增对比, 白天仍可视 // 白天：曝光收一点，反光不刺眼
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false; // 阴影每帧更新（禁止隔帧阴影，真机曾更卡）
@@ -231,7 +232,8 @@ sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left:-38, right:38, top:38, bottom:-38, far:160 });
 sun.shadow.radius = 4; // softer PCFSoft edges
 sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; scene.add(sun, sun.target);
-const rim = new THREE.DirectionalLight(0x9fc4e8, 0.85); rim.position.set(30, 20, -45); scene.add(rim);
+const rim = new THREE.DirectionalLight(0x9fc4e8, 1.25); // 强轮廓光勾压迫剪影
+let sunK = 1; // 每关阳光系数(阴暗恶劣但白天) rim.position.set(30, 20, -45); scene.add(rim);
 const hemi = new THREE.HemisphereLight(0xd8ecf8, 0x9a8a72, 0.95); scene.add(hemi); // 白天天光补亮阴影面
 const camera = new THREE.PerspectiveCamera(72, 1, 0.05, 600);
 // 圆形柔边粒子贴图：所有 Points 都用它，杜绝方形小方块粒子
@@ -359,17 +361,17 @@ function updateWeather(dt) {
   const fogCol = (typeof G !== 'undefined' && G.stage === 6 && on)
     ? { sunny:0xe8d2ae, overcast:0xd8c4a8, drizzle:0xe2c294, storm:0xd9b47e, fog:0xdcc8ac, dust:0xe0bc84 }[ty] // 焦土白天雾色，烈日/热浪偏暖，沙尘暴保持可视
     : (typeof G !== 'undefined' && G.stage === 2 && on)
-    ? { sunny:0xe2d4bc, overcast:0xd2c4ae, drizzle:0xc2b49e, storm:0xb2a48e, fog:0xd8cbb2, dust:0xe6d2a8 }[ty] // 烘焙厂蒸汽暖雾
+    ? { sunny:0xb3a58c, overcast:0xa2937c, drizzle:0x8f8270, storm:0x7e7264, fog:0xa89a82, dust:0xb39c74 }[ty] // 烘焙厂蒸汽暖雾
     : (typeof G !== 'undefined' && G.stage === 1 && on)
-    ? { sunny:0xe8dcc8, overcast:0xd8ccb8, drizzle:0xc8bca8, storm:0xb8ac98, fog:0xdccfb8, dust:0xe8d0a0 }[ty] // 腊味工厂烟尘暖雾
+    ? { sunny:0xbfb096, overcast:0xafa088, drizzle:0x9c9078, storm:0x8a7e6a, fog:0xb3a58e, dust:0xbaa078 }[ty] // 腊味工厂烟尘暖雾
     : (typeof G !== 'undefined' && G.stage === 5 && on)
-    ? { sunny:0xdce8d8, overcast:0xc8d2c2, drizzle:0xb8c8bc, storm:0xa8bcae, fog:0xd2d8c4, dust:0xe2d4a4 }[ty] // 蜂蜜城白天雾色，花粉风偏暖黄
+    ? { sunny:0xa8a184, overcast:0x989276, drizzle:0x888268, storm:0x78745c, fog:0xa29c80, dust:0xb09a6e }[ty] // 蜂蜜城白天雾色，花粉风偏暖黄
     : (typeof G !== 'undefined' && G.stage === 4 && on)
-    ? { sunny:0xd8e8f2, overcast:0xc8d6e0, drizzle:0xd2e2ee, storm:0xc2d2de, fog:0xd6e0e6, dust:0xdce8f0 }[ty] // 雪原白天雾色，暴风雪保持可视
+    ? { sunny:0x9db2c0, overcast:0x8ea2b0, drizzle:0x96aab8, storm:0x8498a6, fog:0x9cabb4, dust:0xa4b4be }[ty] // 雪原白天雾色，暴风雪保持可视
     : (typeof G !== 'undefined' && G.stage === 3 && on)
-    ? { sunny:0xc4d8c2, overcast:0xb4c4ae, drizzle:0xa4bca4, storm:0x96ae9c, fog:0xaebfa4, dust:0xc4bc96 }[ty] : (on ? fogCfg[2] : 0xc7d6e2); // 沼泽毒雾偏绿、克制
+    ? { sunny:0x8a9c84, overcast:0x7a8a74, drizzle:0x6e8068, storm:0x62745e, fog:0x7e8e76, dust:0x948a68 }[ty] : (on ? fogCfg[2] : 0xc7d6e2); // 沼泽毒雾偏绿、克制
   scene.fog.color.lerp(new THREE.Color(fogCol), Math.min(1, dt * .6));
-  sun.intensity += ((!on ? 3.0 : ty === 'sunny' ? 3.6 : ty === 'storm' ? 2.35 : ty === 'overcast' ? 2.7 : ty === 'drizzle' ? 2.55 : 2.85) - sun.intensity) // 暴雨白天亮度
+  sun.intensity += (((!on ? 3.0 : ty === 'sunny' ? 3.6 : ty === 'storm' ? 2.35 : ty === 'overcast' ? 2.7 : ty === 'drizzle' ? 2.55 : 2.85) * sunK) - sun.intensity) // 暴雨白天亮度
     * Math.min(1, dt * .6);
   scene.environmentIntensity += (((ty === 'sunny' && on) ? 0.16 : 0.22)
     - scene.environmentIntensity) * Math.min(1, dt * .6); // 晴天阴影更明显
@@ -907,16 +909,20 @@ async function buildStage(stageNum) {
   minions = []; zones = []; projectiles = []; particles = []; drops = []; fx.length = 0; midGroup = null;
   resetBulletHoles();
   await setLoad(0.3, t('loadingTex'));
-  stage = G.stage === 6 ? buildScene6() : G.stage === 5 ? buildScene5() : G.stage === 4 ? buildScene4() : G.stage === 3 ? buildScene3() : G.stage === 2 ? buildScene2() : buildScene1(); scene.add(stage.group);
+  stage = G.stage === 6 ? buildScene6() : G.stage === 5 ? buildScene5() : G.stage === 4 ? buildScene4() : G.stage === 3 ? buildScene3() : G.stage === 2 ? buildScene2() : buildScene1();
+  if (G.stage <= 5) grimify(stage.group, { dark: 0.78, desat: 0.4, noise: 0, seed: 3, maxL: 0.56 }); // 地图去卡通: 建筑地面暗沉去饱和
+  scene.add(stage.group);
   { // 每关天空/阳光/天光配色明显区分（全部白天）：1烟尘暖 2蒸汽 sepia 3沼泽青绿 4冰蓝 5蜂蜜金
-    const ATM = { 1:{sky:0xf2e2c8,bg:0xe6d6ba,sun:0xffe2b8,hemi:[0xf0e0c4,0x8a6a52]},
-      2:{sky:0xb8ac9c,bg:0xa89a86,sun:0xe8d4ae,hemi:[0xcabfa8,0x5c4c3a]},
-      3:{sky:0x9ab89a,bg:0x86a486,sun:0xd8e8c2,hemi:[0xa8c2a4,0x3c5234]},
-      4:{sky:0xc2dcea,bg:0xaec9da,sun:0xe2f0f8,hemi:[0xc2dcea,0x6a7a62]},
-      5:{sky:0xdcc39a,bg:0xc9ad80,sun:0xf2d492,hemi:[0xe2cda2,0x6e5a3e]},
-      6:{sky:0xecc9a0,bg:0xe0b98e,sun:0xffd9a8,hemi:[0xf2d8b2,0x7a5a42]} }[G.stage]; // 6焦土烈日暖橙（白天可视不刺眼）
+    // 去卡通压迫氛围: 阴沉白天/低天光/强轮廓光, 每关色调不同但都恶劣
+    const ATM = { 1:{sky:0xdcccae,bg:0xa89478,sun:0xe8c898,hemi:[0xc4b294,0x4e3c2c],hemiI:0.72,rim:0xd8a868,sunK:0.88},
+      2:{sky:0xb4aa9a,bg:0x746a5c,sun:0xd8bc8e,hemi:[0x9a8c76,0x362c20],hemiI:0.64,rim:0xc8a878,sunK:0.8},
+      3:{sky:0xa2b69a,bg:0x5c7058,sun:0xb8cc9e,hemi:[0x7e9478,0x24341e],hemiI:0.62,rim:0x9ec888,sunK:0.78},
+      4:{sky:0xbccfda,bg:0x7c96a8,sun:0xc8dde8,hemi:[0x94aebc,0x3e4a42],hemiI:0.68,rim:0xa8d4ee,sunK:0.85},
+      5:{sky:0xccb48c,bg:0x947c56,sun:0xe0bc7a,hemi:[0xb09a72,0x40321e],hemiI:0.64,rim:0xe8b868,sunK:0.82},
+      6:{sky:0xecc9a0,bg:0xe0b98e,sun:0xffd9a8,hemi:[0xf2d8b2,0x7a5a42],hemiI:0.95,rim:0x9fc4e8,sunK:1} }[G.stage];
     sky.material.color.set(ATM.sky); scene.background.set(ATM.bg);
     sun.color.set(ATM.sun); hemi.color.set(ATM.hemi[0]); hemi.groundColor.set(ATM.hemi[1]);
+    hemi.intensity = ATM.hemiI; rim.color.set(ATM.rim); sunK = ATM.sunK;
     if (window.__smoke) for (const sm of window.__smoke) sm.visible = G.stage <= 2; // 烟柱只在工厂关
   }
   await setLoad(0.55, t('building'));
@@ -951,7 +957,7 @@ async function buildStage(stageNum) {
     for (let i = 0; i < 22; i++) { const layer = i % 3; // 三层：近大远小、高低错落
       const m = new THREE.SpriteMaterial({ map: cloudTex, transparent: true, fog: false,
         opacity: [0.85, 0.65, 0.45][layer], depthWrite: false,
-        color: [0xffffff, 0xf2f6fa, 0xe4edf4][layer] });
+        color: [0xb8bcc0, 0xa8adb2, 0x989ea6][layer] }); // 灰云非白云
       const sp = new THREE.Sprite(m); const a = Math.random() * Math.PI * 2;
       const dist = [150, 195, 240][layer] + Math.random() * 25;
       sp.position.set(Math.cos(a) * dist, [52, 72, 95][layer] + Math.random() * 16, Math.sin(a) * dist);
@@ -959,7 +965,7 @@ async function buildStage(stageNum) {
       sp.scale.set(w, w * 0.34, 1); scene.add(sp); }
     // 太阳：亮核 + 柔和光晕精灵
     const sunHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDotTex, color: 0xfff0c0,
-      transparent: true, opacity: 0.55, fog: false, depthWrite: false,
+      transparent: true, opacity: 0.34, fog: false, depthWrite: false,
       blending: THREE.AdditiveBlending }));
     sunHalo.position.set(-150, 108, -195); sunHalo.scale.set(120, 120, 1); scene.add(sunHalo);
     const sunCore = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDotTex, color: 0xfffbe8,

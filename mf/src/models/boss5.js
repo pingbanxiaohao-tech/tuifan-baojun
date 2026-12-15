@@ -11,14 +11,14 @@
 // crouch = slam wind-up (squat, both paws raised overhead, roaring);
 // jumping/jumpK = paw-slam: raise (k<0.35) -> smash down (0.35-0.58) -> recover.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-1005';
-import { mesh, sphere, capsule, cyl, torus, lathe, ell, group, mergeByMaterial } from './helpers.js?v=20261215-1005';
+import { MAT } from '../materials.js?v=20261215-1020';
+import { mesh, sphere, capsule, cyl, torus, lathe, ell, group, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1020';
 
 function furTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 256;
   const x = c.getContext('2d');
   const g = x.createLinearGradient(0, 0, 0, 256);
-  g.addColorStop(0, '#d9a422'); g.addColorStop(0.55, '#eec02e'); g.addColorStop(1, '#f7d24a');
+  g.addColorStop(0, '#5e4212'); g.addColorStop(0.55, '#6e4f16'); g.addColorStop(1, '#7a5a1e');
   x.fillStyle = g; x.fillRect(0, 0, 256, 256);
   let seed = 97531864;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -49,35 +49,35 @@ export function buildBoss5() {
     bumpMap: furTex, bumpScale: 0.45, envMapIntensity: 0.34 });
   const furDark = new THREE.MeshStandardMaterial({ map: furTex, color: 0xa87c50,
     roughness: 0.78, envMapIntensity: 0.28 });
-  const creamFur = new THREE.MeshStandardMaterial({ color: 0xe8d3a8, roughness: 0.82,
+  const creamFur = new THREE.MeshStandardMaterial({ color: 0x8a6f46, roughness: 0.82,
     envMapIntensity: 0.3 });
   const pawMat = new THREE.MeshStandardMaterial({ color: 0x4a2c12, roughness: 0.62,
     envMapIntensity: 0.4 }); // dark brown paws: hands read against gold fur
-  const snoutMat = new THREE.MeshStandardMaterial({ color: 0xc9a06a, roughness: 0.66,
+  const snoutMat = new THREE.MeshStandardMaterial({ color: 0x6e5230, roughness: 0.66,
     envMapIntensity: 0.36 });
-  const waxMat = new THREE.MeshStandardMaterial({ color: 0xd9a83c, roughness: 0.52,
+  const waxMat = new THREE.MeshStandardMaterial({ color: 0x7d5a1e, roughness: 0.52,
     emissive: 0x6a3d08, emissiveIntensity: 0.22, envMapIntensity: 0.55 });
-  const waxDark = new THREE.MeshStandardMaterial({ color: 0xa8742a, roughness: 0.62,
+  const waxDark = new THREE.MeshStandardMaterial({ color: 0x5e4216, roughness: 0.62,
     envMapIntensity: 0.42 });
   const honeyMat = new THREE.MeshStandardMaterial({ color: 0xe8940f, roughness: 0.08,
     transparent: true, opacity: 0.86, emissive: 0x8a4d04, emissiveIntensity: 0.5,
     envMapIntensity: 1.1 });
-  const clayMat = new THREE.MeshStandardMaterial({ color: 0x9a5638, roughness: 0.78,
+  const clayMat = new THREE.MeshStandardMaterial({ color: 0x5e3420, roughness: 0.78,
     envMapIntensity: 0.36 });
   const clayDark = new THREE.MeshStandardMaterial({ color: 0x6e3a24, roughness: 0.84,
     envMapIntensity: 0.28 });
   const eyeMat = new THREE.MeshStandardMaterial({ color: 0x330000,
-    emissive: 0xff2010, emissiveIntensity: 2.6, roughness: 0.2 });
+    emissive: 0xd88a10, emissiveIntensity: 2.6, roughness: 0.2 }); // 暗黄凶眼 (参考图)
   const wingMat = new THREE.MeshStandardMaterial({ color: 0xf4ecd8, roughness: 0.25,
     transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false,
     envMapIntensity: 0.8 });
-  const beeYellow = new THREE.MeshStandardMaterial({ color: 0xf2b81e, roughness: 0.55,
+  const beeYellow = new THREE.MeshStandardMaterial({ color: 0x8a6410, roughness: 0.55,
     envMapIntensity: 0.45 });
   const beeBlack = new THREE.MeshStandardMaterial({ color: 0x241a10, roughness: 0.7,
     envMapIntensity: 0.25 });
   const root = group(0, 0, 0);
   const body = group(0, 0, 0); root.add(body);
-  body.scale.set(0.86, 1.18, 0.92); // tall + narrow, oppressive (same as boss4)
+  body.scale.set(0.99, 1.18, 0.96); // tall + narrow, oppressive (same as boss4)
   const P = { root, body, eyeMaterial: eyeMat };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lump = (parent, x, y, z, r, sx = 1, sy = 0.85, sz = 1, mat = furDark) =>
@@ -276,7 +276,7 @@ export function buildBoss5() {
     const brow = ell(sphere(0.2, furDark, 0.33 * s, 0.56, 0.5, 13, 10), 1.15, 0.55, 0.7);
     brow.rotation.z = -0.38 * s; head.add(brow);
     head.add(sphere(0.145, MAT.socketDark, 0.32 * s, 0.43, 0.54, 14, 10));
-    const eye = sphere(0.12, eyeMat, 0.32 * s, 0.43, 0.62, 14, 10);
+    const eye = sphere(0.082, eyeMat, 0.32 * s, 0.43, 0.62, 14, 10);
     eye.castShadow = false; head.add(eye);
     const pupil = ell(sphere(0.052, MAT.eyeDark, 0.32 * s, 0.43, 0.71, 9, 7), 0.45, 1.4, 0.4);
     pupil.castShadow = false; head.add(pupil);
@@ -340,6 +340,29 @@ export function buildBoss5() {
     P.bees.push({ g: bee, wingL: wings[0], wingR: wings[1], ...bp });
   }
 
+  // 末日巨熊 (参考图): 胸口伤痕/脱毛裸皮/破损脏毛簇/发光蜜罐腹蜂巢
+  scarSlash(torso, 0.38, 3.62, 0.92, 0.58, 0.72);
+  scarSlash(torso, -0.52, 3.05, 0.94, 0.46, -0.85);
+  scarSlash(head, 0.4, 0.3, 0.62, 0.34, 0.6);
+  const baldMat = new THREE.MeshStandardMaterial({ color: 0x4a3428, roughness: 0.6, envMapIntensity: 0.3 });
+  for (const [bx, by, bz, br] of [[-0.85, 3.7, 0.45, 0.34], [0.9, 3.35, 0.5, 0.3],
+      [-0.7, 2.45, 0.72, 0.28], [0.78, 2.2, 0.68, 0.32], [0, 4.05, -0.55, 0.4]])
+    torso.add(ell(sphere(br, baldMat, bx, by, bz, 14, 10), 1, 1.15, 0.45)); // 局部脱毛裸皮
+  const shagMat = new THREE.MeshStandardMaterial({ color: 0x2e2010, roughness: 0.98, envMapIntensity: 0.08 });
+  for (let i = 0; i < 26; i++) { // 破损脏毛簇: 肩背/颈周向下垂的黑棕毛刺
+    const a = (i / 25 - 0.5) * 2.6, top = i % 2 === 0;
+    const tuft = mesh(new THREE.ConeGeometry(0.1, 0.75, 7), shagMat,
+      Math.sin(a) * (top ? 0.95 : 1.12), top ? 4.05 : 3.55, Math.cos(a) * 0.55 - 0.35);
+    tuft.rotation.set(0.5, 0, Math.PI + Math.sin(a) * 0.55); torso.add(tuft);
+  }
+  for (let i = 0; i < 7; i++) { // 发光蜜罐腹: 蜂巢格环绕弱点发暗金光
+    const a = i / 7 * Math.PI * 2;
+    const cellGlow = mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.07, 6),
+      new THREE.MeshStandardMaterial({ color: 0x6e4208, emissive: 0xd88a10, emissiveIntensity: 1.5, roughness: 0.4 }),
+      Math.cos(a) * 0.44, 0.05 + Math.sin(a) * 0.44, 0.5);
+    cellGlow.rotation.x = Math.PI / 2; cellGlow.castShadow = false;
+    cellGlow.userData.noMerge = true; potGroup.add(cellGlow);
+  }
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   weak.castShadow = false;
   // merge per animated joint (noMerge subtrees stay articulated)
@@ -481,6 +504,7 @@ export function buildBoss5() {
         + dead * 0.3);
     }
   }
+  grimify(root, { dark: 0.6, desat: 0.42, noise: 1.3, seed: 53 });
   update(0);
   return {
     group: root, parts: P, update, height: 5.9,
