@@ -1,7 +1,7 @@
 // Shared PBR materials. All textures are original procedural work
 // (tools/make_textures.py) shipped as separate files under assets/textures/.
 import * as THREE from 'three';
-import { TEX_DATA } from './textures-data.js?v=20261215-1130'; // 内联贴图：线上 mf/ 无 assets 目录，必须走 data URL，否则贴图404全黑
+import { TEX_DATA } from './textures-data.js?v=20261215-1400'; // 内联贴图：线上 mf/ 无 assets 目录，必须走 data URL，否则贴图404全黑
 
 const loader = new THREE.TextureLoader();
 const cache = new Map();
@@ -12,7 +12,7 @@ export function tex(name, rx = 1, ry = 1, srgb = true) {
   const t = loader.load(TEX_DATA[name] || `./assets/textures/${name}.jpg`);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(rx, ry);
-  t.anisotropy = 16; // capped by GPU; kills far shimmer
+  t.anisotropy = 16; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; // 贴图清晰：各向异性+mipmap
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   cache.set(key, t);
   return t;
@@ -25,7 +25,7 @@ export function pbr(name, { rx = 1, ry = 1, color = 0xffffff, roughness = 1,
   const rough = tex(name + '_rough', rx, ry, false);
   return new THREE.MeshStandardMaterial({
     map, roughnessMap: rough, bumpMap: rough, bumpScale: bump,
-    color, roughness, metalness, envMapIntensity: env * 0.55,
+    color, roughness, metalness, envMapIntensity: env * 0.8, // 画质加强：PBR反射提升
   });
 }
 

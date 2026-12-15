@@ -7,7 +7,7 @@
 // blocks sit at |x|>=38 with 10m+ gaps between them, every solid prop pushes
 // a collider. All daytime, harsh environments.
 import * as THREE from 'three';
-import { mesh, group, sphere, cyl, ell } from './helpers.js?v=20261215-1130';
+import { mesh, group, sphere, cyl, ell } from './helpers.js?v=20261215-1400';
 
 const M = (c, r = 0.85, extra = {}) => new THREE.MeshStandardMaterial(
   { color: c, roughness: r, envMapIntensity: 0.25, ...extra });
@@ -19,7 +19,7 @@ function groundTex(draw, rx = 8, ry = 8) {
   draw(c.getContext('2d'));
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry);
-  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
   return new THREE.MeshStandardMaterial({ map: t, roughness: 0.92, envMapIntensity: 0.18 });
 }
 const noise = (x, base, cols, n = 900) => { x.fillStyle = base; x.fillRect(0, 0, 256, 256);
@@ -55,7 +55,7 @@ export function distinctLayout(stage, st, colliders) {
         (k % 3 - 1) * 0.3, 0, (k % 2 ? -1 : 1) * (0.65 + k * 0.13));
     col(x, z, 0.55 * s); };
   // wide left/right flank lanes (visual route cue, walkable ground strips)
-  { const laneCols = {1:'#7d6a54',2:'#4c4844',3:'#54683e',4:'#d8e4ec',5:'#84766a',6:'#b0a088'};
+  { const laneCols = {1:'#7d6a54',2:'#4c4844',3:'#54683e',4:'#d8e4ec',5:'#84766a',6:'#b0a088',7:'#c8d8e2'};
     const laneMat = groundTex(x => noise(x, laneCols[stage], ['#00000022','#ffffff22'], 500), 2, 16);
     for (const s of [-1, 1]) { flat(17, 136, laneMat, 34 * s, 2, 0.04);
       flat(0.55, 136, M(stage === 6 ? 0xd89a2a : 0xc8b060, 0.7), 25.8 * s, 2, 0.05); } }
@@ -340,5 +340,42 @@ export function distinctLayout(stage, st, colliders) {
     for (let i = 0; i < 4; i++) box(44 - i * 3, 0.5, 2.4, stoneD, 0, 0.25 + i * 0.0, 62 - i * 2.2);
     flat(9, 96, red, 0, 12, 0.075);
     flat(0.7, 96, gold, -5, 12, 0.08); flat(0.7, 96, gold, 5, 12, 0.08);
+  }
+  if (stage === 7) { // 冰封帝国: palace plaza, frozen river, steel wall, tsar statue
+    const plaza = groundTex(x => { noise(x, '#aebfcc', ['#9db2c0', '#c2d2dc', '#8ea4b2'], 500);
+      x.strokeStyle = '#6e828e'; x.lineWidth = 4;
+      for (let i = 0; i <= 256; i += 64) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 256); x.stroke();
+        x.beginPath(); x.moveTo(0, i); x.lineTo(256, i); x.stroke(); } }, 14, 14);
+    flat(140, 140, plaza, 0, 0, 0.05);
+    // frozen river band across midfield (walkable ice, cracks)
+    const iceMat = M(0x9fd0e4, 0.18, { metalness: 0.05, envMapIntensity: 0.85, emissive: 0x1e4a62, emissiveIntensity: 0.35 });
+    flat(150, 15, iceMat, 0, -6, 0.075);
+    for (let i = 0; i < 14; i++) flat(6 + (i % 4) * 3, 0.28, M(0xe8f6fc, 0.3), -66 + i * 10, -11 + (i % 5) * 2.6, 0.085, i * 0.7);
+    const stone = M(0x9aa8ae, 0.8), stoneD = M(0x5e6a72, 0.85),
+      steel = M(0x2c3138, 0.38, { metalness: 0.8 }), crimson = M(0x6e1420, 0.85),
+      gold = M(0xc9973f, 0.32, { metalness: 0.85, emissive: 0x5a3404, emissiveIntensity: 0.5 }),
+      iceBlue = E(0x7ac4ee, 1.1), redLamp = E(0xff3a2a, 1.4);
+    // tsar statue before palace (north): armored figure, cape, sword, eagle
+    box(16, 2.2, 10, stoneD, 0, 1.1, -53); col(0, -53, 8.4, 5.4);
+    box(11, 2, 7.5, stone, 0, 3.1, -53);
+    add(new THREE.CylinderGeometry(1.7, 2.4, 8.5, 12), steel, 0, 8.3, -53);
+    box(5.6, 7.5, 0.5, crimson, 0, 8.6, -54.6);
+    sphere(1.5, stone, 0, 13.8, -53, 16, 12);
+    add(new THREE.CylinderGeometry(1.55, 1.7, 1.1, 14), gold, 0, 15.2, -53);
+    for (const s of [-1, 1]) {
+      add(new THREE.CylinderGeometry(0.6, 0.78, 6.8, 10), steel, 3.1 * s, 10.6, -53, 0, 0, s * 0.7);
+      sphere(0.9, gold, 5.6 * s, 13.4, -53, 12, 9); }
+    box(0.5, 9.5, 0.16, M(0xd8dee2, 0.2, { metalness: 0.95 }), 5.6, 8.2, -52.4);
+    const eagle = add(new THREE.CylinderGeometry(2.6, 2.6, 0.5, 22), gold, 0, 19.8, -54.5, Math.PI / 2, 0, 0);
+    add(new THREE.SphereGeometry(1.15, 16, 12), redLamp, 0, 19.8, -54.1);
+    for (const sg of [-1, 1]) sphere(0.62, gold, 1.5 * sg, 20.9, -54.3, 12, 9);
+    // obelisks + searchlights flanking avenue
+    for (const [x, z] of [[-31, 36], [31, 36], [-31, -18], [31, -18]]) {
+      box(3.4, 1.6, 3.4, stoneD, x, 0.8, z);
+      add(new THREE.CylinderGeometry(0.75, 1.35, 12.5, 4), stone, x, 7.8, z, 0, Math.PI / 4, 0);
+      add(new THREE.ConeGeometry(1.15, 2.2, 4), iceBlue, x, 15.1, z, 0, Math.PI / 4, 0);
+      box(0.3, 5.5, 1.9, crimson, x + (x < 0 ? 1.5 : -1.5), 5.2, z); col(x, z, 1.9); }
+    flat(9, 96, crimson, 0, 12, 0.065);
+    flat(0.7, 96, gold, -5, 12, 0.07); flat(0.7, 96, gold, 5, 12, 0.07);
   }
 }

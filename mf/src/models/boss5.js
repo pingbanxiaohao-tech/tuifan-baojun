@@ -11,8 +11,8 @@
 // crouch = slam wind-up (squat, both paws raised overhead, roaring);
 // jumping/jumpK = paw-slam: raise (k<0.35) -> smash down (0.35-0.58) -> recover.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-1130';
-import { mesh, sphere, capsule, cyl, torus, lathe, ell, group, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1130';
+import { MAT } from '../materials.js?v=20261215-1400';
+import { mesh, sphere, capsule, cyl, torus, lathe, ell, group, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1400';
 
 function furTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 256;

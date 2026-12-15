@@ -9,28 +9,33 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { buildBoss } from './models/boss.js?v=20261215-1130';
-import { buildBoss2 } from './models/boss2.js?v=20261215-1130';
-import { buildScene2 } from './models/scene2.js?v=20261215-1130';
-import { buildMinion2 } from './models/minion2.js?v=20261215-1130';
-import { buildBoss3 } from './models/boss3.js?v=20261215-1130';
-import { buildScene3 } from './models/scene3.js?v=20261215-1130';
-import { buildMinion3 } from './models/minion3.js?v=20261215-1130';
-import { buildBoss4 } from './models/boss4.js?v=20261215-1130';
-import { buildScene4 } from './models/scene4.js?v=20261215-1130';
-import { buildMinion4 } from './models/minion4.js?v=20261215-1130';
-import { buildBoss5 } from './models/boss5.js?v=20261215-1130';
-import { buildScene5 } from './models/scene5.js?v=20261215-1130';
-import { buildMinion5 } from './models/minion5.js?v=20261215-1130';
-import { buildBoss6 } from './models/boss6.js?v=20261215-1130';
-import { buildScene6 } from './models/scene6.js?v=20261215-1130';
-import { buildMinion6 } from './models/minion6.js?v=20261215-1130';
-import { buildScene1 } from './models/scene1.js?v=20261215-1130';
-import { buildWeapon } from './models/weapons.js?v=20261215-1130';
-import { buildMinion } from './models/minion.js?v=20261215-1130';
-import { buildPlayer, buildFirstPersonBody } from './models/player.js?v=20261215-1130';
-import { tex, MAT } from './materials.js?v=20261215-1130';
-import { grimify } from './models/helpers.js?v=20261215-1130';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { buildBoss } from './models/boss.js?v=20261215-1400';
+import { buildBoss2 } from './models/boss2.js?v=20261215-1400';
+import { buildScene2 } from './models/scene2.js?v=20261215-1400';
+import { buildMinion2 } from './models/minion2.js?v=20261215-1400';
+import { buildBoss3 } from './models/boss3.js?v=20261215-1400';
+import { buildScene3 } from './models/scene3.js?v=20261215-1400';
+import { buildMinion3 } from './models/minion3.js?v=20261215-1400';
+import { buildBoss4 } from './models/boss4.js?v=20261215-1400';
+import { buildScene4 } from './models/scene4.js?v=20261215-1400';
+import { buildMinion4 } from './models/minion4.js?v=20261215-1400';
+import { buildBoss5 } from './models/boss5.js?v=20261215-1400';
+import { buildScene5 } from './models/scene5.js?v=20261215-1400';
+import { buildMinion5 } from './models/minion5.js?v=20261215-1400';
+import { buildBoss6 } from './models/boss6.js?v=20261215-1400';
+import { buildScene6 } from './models/scene6.js?v=20261215-1400';
+import { buildMinion6 } from './models/minion6.js?v=20261215-1400';
+import { buildBoss7 } from './models/boss7.js?v=20261215-1400';
+import { buildScene7 } from './models/scene7.js?v=20261215-1400';
+import { buildMinion7 } from './models/minion7.js?v=20261215-1400';
+import { buildScene1 } from './models/scene1.js?v=20261215-1400';
+import { buildWeapon } from './models/weapons.js?v=20261215-1400';
+import { buildMinion } from './models/minion.js?v=20261215-1400';
+import { buildPlayer, buildFirstPersonBody } from './models/player.js?v=20261215-1400';
+import { tex, MAT } from './materials.js?v=20261215-1400';
+import { grimify } from './models/helpers.js?v=20261215-1400';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -41,10 +46,10 @@ const clamp = THREE.MathUtils.clamp;
 let lang = localStorage.getItem('tyrant_lang') || 'zh';
 const T = {
   zh: { title:'推翻暴君', start:'开始游戏', coop:'邀请码联机', settings:'设置', best:'最高分',
-    menuNote:'多文件版 · 第一至六关完整可玩（最后一关迁移中）', coopNote:'联机将在后续阶段迁入（邀请码 WebRTC，架构已预留）',
+    menuNote:'多文件版 · 七关完整可玩', coopNote:'联机将在后续阶段迁入（邀请码 WebRTC，架构已预留）',
     diff:'选择难度', easy:'简单', normal:'普通', hard:'困难', stage1:'第一关 · 腊味将军', cont:'继续', back:'返回',
     intro:'废弃工业屠宰场里，腊味将军把整座城的肉都腌成了它的军粮。白纸革命者，举起你的枪——打碎它的肚脐弱点，推翻这个暴君。',
-    fight:'开始战斗', pause:'暂停', quality:'画质', low:'低', medium:'中', high:'高', sens:'灵敏度', vol:'音量',
+    fight:'开始战斗', pause:'暂停', quality:'画质', low:'低', medium:'中', high:'高', ultra:'极高', sens:'灵敏度', vol:'音量',
     resume:'继续战斗', restart:'重开本关', quit:'返回标题', again:'再玩一次',
     gold:'金币', combo:'连击', hp:'生命', weak:'弱点!', head:'爆头!', win:'腊味将军倒下了！', lose:'你倒下了',
     winText:'通关！金币已保存（沿用老存档）。',
@@ -54,10 +59,10 @@ const T = {
     weapons:['步枪','霰弹枪','狙击枪','激光枪','冰冻枪'], bossName:'腊 味 将 军', stageLabel:'第一关 · 腊味将军',
     fullscreen:'⛶ 全屏', fsTitle:'iOS 全屏方法', fsText:'iPhone Safari 不支持网页全屏。点浏览器「分享」→「添加到主屏幕」，再从桌面图标打开，就是全屏横屏。', fsOk:'知道了', entrance:'腊 味 将 军', phase2:'它发狂了！', ammoFull:'备弹已满', ammoCrate:'弹药箱：每把已解锁枪备弹 +50', noAmmo:'没子弹了，找子弹箱！', locked:(n,st)=>`${n} 第${st}关解锁` },
   en: { title:'OVERTHROW THE TYRANTS', start:'Start Game', coop:'Invite-Code Co-op', settings:'Settings', best:'Best Score',
-    menuNote:'Multi-file edition · Stages 1-6 fully playable (final stage migrating)', coopNote:'Co-op arrives in a later phase (invite-code WebRTC, architecture reserved)',
+    menuNote:'Multi-file edition · All 7 stages fully playable', coopNote:'Co-op arrives in a later phase (invite-code WebRTC, architecture reserved)',
     diff:'Select Difficulty', easy:'Easy', normal:'Normal', hard:'Hard', stage1:'Stage 1 · General Cured-Meat', cont:'Continue', back:'Back',
     intro:'In the abandoned slaughterhouse, General Cured-Meat has cured the whole city\'s meat into its army rations. White-Paper Revolutionary, raise your gun — shatter its navel weak point and overthrow the tyrant.',
-    fight:'Start Battle', pause:'Paused', quality:'Quality', low:'Low', medium:'Med', high:'High', sens:'Sensitivity', vol:'Volume',
+    fight:'Start Battle', pause:'Paused', quality:'Quality', low:'Low', medium:'Med', high:'High', ultra:'Ultra', sens:'Sensitivity', vol:'Volume',
     resume:'Resume', restart:'Restart Stage', quit:'Back to Title', again:'Play Again',
     gold:'Gold', combo:'Combo', hp:'HP', weak:'WEAK!', head:'HEADSHOT!', win:'General Cured-Meat has fallen!', lose:'You have fallen',
     winText:'Stage clear! Gold saved (legacy save).',
@@ -118,12 +123,20 @@ const STAGES = {
     win: { zh: '太阳肥猪独裁者倒下了！', en: 'The Sun Pig Dictator has fallen!' },
     lines: { zh: { entrance: '哼哼——太阳永不落，肥猪万岁！', half: '卫兵！都给我上！', weak: '别碰我的太阳徽！', death: '太阳……落山了……' },
              en: { entrance: 'Oink — the sun never sets, long live the pig!', half: 'Guards! All of you, attack!', weak: 'Hands off my sun emblem!', death: 'The sun... has set...' } } },
+  7: { hp: 26000, gold: 1650, speed: 5.3,
+    name: { zh: '第七关 · 钢铁沙皇', en: 'Stage 7 · The Iron Tsar' },
+    boss: { zh: '钢 铁 沙 皇', en: 'THE IRON TSAR' },
+    intro: { zh: '冰封帝国北境沙皇都城，钢铁沙皇披黑钢铠甲与深红披风，坐在巨型宫殿与钢铁城墙之间，暴风雪也吹不散他的统治。白纸革命者，最后一战——打碎他胸口双头鹰徽章的发光核心，推翻最后的暴君。',
+             en: 'In the frozen capital of the northern empire, the Iron Tsar rules from his giant palace behind steel walls, clad in black steel and a crimson cape. Final battle, White-Paper Revolutionary — shatter the glowing double-headed eagle core on his chest and overthrow the last tyrant.' },
+    win: { zh: '钢铁沙皇倒下了！七位暴君全部推翻！', en: 'The Iron Tsar has fallen! All seven tyrants overthrown!' },
+    lines: { zh: { entrance: '北境的冬天……永远不会结束。', half: '卫队！为了帝国！', weak: '别碰双头鹰徽章！', death: '冰雪……化了……帝国……完了……' },
+             en: { entrance: 'The northern winter... never ends.', half: 'Guards! For the empire!', weak: 'Hands off the double-headed eagle!', death: 'The ice... is melting... the empire... is finished...' } } },
 };
 const stageDef = () => STAGES[G.stage] || STAGES[1];
 const stageName = () => stageDef().name[lang];
 // 不能选关（用户2026-12-15）：只能一关一关打，进度以存档 unlockedStage 为准，
 // 通关解锁下一关；save.stage 记录当前所在关。
-function progressStage() { return Math.min(6, Math.max(1, save.unlockedStage || 1)); }
+function progressStage() { return Math.min(7, Math.max(1, save.unlockedStage || 1)); }
 function applyLang() {
   localStorage.setItem('tyrant_lang', lang);
   document.querySelectorAll('#langseg-menu button,#langseg-set button')
@@ -134,7 +147,7 @@ function applyLang() {
   $('diff-title').textContent = t('diff');
   $('btn-to-intro').textContent = STAGES[progressStage()].name[lang];
   $('progress-note').textContent = lang === 'zh' ? '一关一关打，通关解锁下一关' : 'Clear each stage to unlock the next';
-  const nxt = STAGES[Math.min(6, G.stage + 1)];
+  const nxt = STAGES[Math.min(7, G.stage + 1)];
   $('btn-next').textContent = (lang === 'zh' ? '进入' : 'Next: ') + nxt.name[lang];
   $('btn-continue').textContent = t('cont'); $('btn-diff-back').textContent = t('back');
   document.querySelector('[data-diff="0"]').textContent = t('easy');
@@ -153,6 +166,7 @@ function applyLang() {
   document.querySelector('[data-q="low"]').textContent = t('low');
   document.querySelector('[data-q="medium"]').textContent = t('medium');
   document.querySelector('[data-q="high"]').textContent = t('high');
+  const uq = document.querySelector('[data-q="ultra"]'); if (uq) uq.textContent = t('ultra');
   $('bossname').textContent = stageDef().boss[lang]; $('stage-label').textContent = stageName();
   $('btn-fire').textContent = t('fire'); $('btn-aim').textContent = t('aim');
   $('btn-roll').textContent = t('roll'); $('btn-jump').textContent = t('jump');
@@ -220,7 +234,7 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xc7d6e2, 55, 205); // 白天雾色（无夜晚）
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.22; // 环境反射大幅降低（用户反馈反光严重）
+scene.environmentIntensity = 0.34; // 画质加强：环境反射提升但仍收敛不刺眼
 scene.background = new THREE.Color(0xbfd9e8); // 白天亮度下限：贴图异常时也不黑天
 const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 18),
   new THREE.MeshBasicMaterial({ map: tex('sky'), side: THREE.BackSide, fog:false, color:0xf4f9ff }));
@@ -229,7 +243,7 @@ const sun = new THREE.DirectionalLight(0xfff1da, 3.0); // 白天阳光（非黄�
 sun.position.set(-45, 62, -55); sun.castShadow = true; // 西北高空：出生朝北可见太阳，影子朝东南清晰落地
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left:-34, right:34, top:34, bottom:-34, far:190 });
-sun.shadow.radius = 1.2; // 晴天影子边缘清晰（建筑/Boss投影可读）
+sun.shadow.radius = 1.6; // 柔和但清晰的投影边缘 // 晴天影子边缘清晰（建筑/Boss投影可读）
 sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; scene.add(sun, sun.target);
 const rim = new THREE.DirectionalLight(0x9fc4e8, 1.25); // 强轮廓光勾压迫剪影
 let sunK = 1; // 每关阳光系数(阴暗恶劣但白天) rim.position.set(30, 20, -45); scene.add(rim);
@@ -243,26 +257,150 @@ const softDotTex = (() => { const c = document.createElement('canvas'); c.width 
   const t = new THREE.CanvasTexture(c); t.generateMipmaps = false; return t; })();
 // MSAA: renderer antialias only covers the default framebuffer; the bloom
 // composer needs a multisampled render target or edges alias badly (锯齿).
-let composer = null, composerSamples = -1;
-function makeComposer(samples) {
-  if (composer) composer.dispose();
+// ---- 3A 第一阶段: 电影级色彩分级 (线性 HDR 空间, OutputPass 之前) ----
+// 对比/饱和/冷暖分离色调/暗角/高光滚降, 每关 tint 由 ATM 表驱动。
+const GradeShader = {
+  uniforms: { tDiffuse:{value:null}, uStrength:{value:0.65}, uTint:{value:new THREE.Vector3(1,1,1)},
+    uSat:{value:1.06}, uContrast:{value:1.07}, uVignette:{value:0.32} },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform float uStrength, uSat, uContrast, uVignette;
+    uniform vec3 uTint; varying vec2 vUv;
+    void main(){
+      vec4 c = texture2D(tDiffuse, vUv);
+      vec3 col = c.rgb;
+      float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
+      col = mix(vec3(luma), col, uSat);                       // 饱和
+      col = (col - 0.18) * uContrast + 0.18;                  // 对比 (锚点避开死黑)
+      col *= uTint;                                           // 每关主题色调
+      vec3 shadowTint = vec3(0.94, 0.99, 1.07);               // 阴影偏冷
+      vec3 highTint = vec3(1.05, 1.0, 0.92);                  // 高光偏暖
+      float t = smoothstep(0.0, 0.85, luma);
+      col *= mix(shadowTint, highTint, t);
+      col = col / (1.0 + max(col - 1.0, 0.0) * 0.35);         // 高光软滚降防爆白
+      float d = distance(vUv, vec2(0.5));
+      col *= 1.0 - uVignette * smoothstep(0.55, 1.05, d);     // 暗角
+      gl_FragColor = vec4(mix(c.rgb, max(col, 0.0), uStrength), c.a);
+    }` };
+// ---- 3A 第一阶段: SSAO (仅极高档) ----
+// 独立半分辨率深度预渲染 + 深度重建法线 + 16 采样半球遮蔽。
+// 不依赖 MSAA 深度 resolve, 安卓 WebGL2 可用; 成本只在极高档承担。
+class SSAOPass extends Pass {
+  constructor(scene, camera) {
+    super(); this.sceneRef = scene; this.cameraRef = camera;
+    this.depthRT = new THREE.WebGLRenderTarget(2, 2, {
+      depthTexture: new THREE.DepthTexture(2, 2), depthBuffer: true });
+    this.depthMat = new THREE.MeshDepthMaterial();
+    this.uniforms = { tDiffuse:{value:null}, tDepth:{value:this.depthRT.texture},
+      uNear:{value:camera.near}, uFar:{value:camera.far},
+      uProjInv:{value:new THREE.Matrix4()}, uRes:{value:new THREE.Vector2(2,2)},
+      uRadius:{value:0.85}, uStrength:{value:0.85} };
+    this.material = new THREE.ShaderMaterial({ uniforms:this.uniforms, depthTest:false, depthWrite:false,
+      vertexShader:'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }',
+      fragmentShader:`
+        uniform sampler2D tDiffuse, tDepth;
+        uniform float uNear, uFar, uRadius, uStrength;
+        uniform mat4 uProjInv; uniform vec2 uRes;
+        varying vec2 vUv;
+        float readDepth(vec2 uv){ return texture2D(tDepth, uv).x; }
+        vec3 viewPos(vec2 uv){
+          float d = readDepth(uv);
+          vec4 ndc = vec4(uv*2.0-1.0, d*2.0-1.0, 1.0);
+          vec4 v = uProjInv * ndc; return v.xyz / v.w; }
+        float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+        void main(){
+          vec4 base = texture2D(tDiffuse, vUv);
+          float d0 = readDepth(vUv);
+          if (d0 > 0.9995) { gl_FragColor = base; return; }   // 天空不遮蔽
+          vec3 P = viewPos(vUv);
+          vec3 dx = dFdx(P), dy = dFdy(P);
+          vec3 N = normalize(cross(dx, dy));
+          if (N.z < 0.0) N = -N;
+          float ang = hash(vUv * uRes) * 6.28318;
+          float occ = 0.0; const int N_S = 16;
+          float screenR = uRadius / max(1.0, -P.z) * 0.55;    // 世界半径->屏幕半径近似
+          for (int i = 0; i < N_S; i++) {
+            float fi = float(i) / float(N_S);
+            float a = ang + fi * 6.28318 * 2.39996;           // 黄金角螺旋
+            float r = screenR * sqrt(fi + 0.03);
+            vec2 suv = vUv + vec2(cos(a), sin(a) * uRes.x / uRes.y) * r;
+            if (suv.x < 0.0 || suv.x > 1.0 || suv.y < 0.0 || suv.y > 1.0) continue;
+            vec3 Q = viewPos(suv);
+            vec3 diff = Q - P; float dist = length(diff);
+            if (dist < 0.02 || dist > uRadius * 2.2) continue;
+            float nd = max(dot(N, diff / dist), 0.0);
+            float range = smoothstep(uRadius * 2.2, uRadius * 0.35, dist);
+            float bias = smoothstep(0.0, 0.06, dist);
+            occ += nd * range * bias;
+          }
+          occ = clamp(occ / float(N_S) * 2.6, 0.0, 1.0);
+          float ao = 1.0 - occ * uStrength * 0.62;
+          gl_FragColor = vec4(base.rgb * ao, base.a);
+        }` });
+    this.fsQuad = new FullScreenQuad(this.material);
+    this._hidden = [];
+  }
+  setSize(w, h) {
+    const dw = Math.max(2, w >> 1), dh = Math.max(2, h >> 1); // 半分辨率深度
+    this.depthRT.setSize(dw, dh);
+    this.uniforms.uRes.value.set(dw, dh);
+  }
+  render(renderer, writeBuffer, readBuffer) {
+    const scene = this.sceneRef, camera = this.cameraRef;
+    // 深度预渲染: 隐藏粒子/线/精灵/透明物, 避免方块遮蔽伪影
+    this._hidden.length = 0;
+    scene.traverse(o => {
+      if (!o.visible) return;
+      if (o.isPoints || o.isLine || o.isSprite ||
+          (o.material && o.material.transparent && o.material.opacity < 0.98)) {
+        o.visible = false; this._hidden.push(o); } });
+    const prevOverride = scene.overrideMaterial;
+    const prevTarget = renderer.getRenderTarget();
+    const prevBg = scene.background;
+    scene.overrideMaterial = this.depthMat; scene.background = null;
+    renderer.setRenderTarget(this.depthRT);
+    renderer.setClearColor(0xffffff, 1); renderer.clear();
+    renderer.render(scene, camera);
+    scene.overrideMaterial = prevOverride; scene.background = prevBg;
+    for (const o of this._hidden) o.visible = true;
+    this.uniforms.tDiffuse.value = readBuffer.texture;
+    this.uniforms.tDepth.value = this.depthRT.depthTexture;
+    this.uniforms.uNear.value = camera.near; this.uniforms.uFar.value = camera.far;
+    this.uniforms.uProjInv.value.copy(camera.projectionMatrixInverse);
+    renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
+    this.fsQuad.render(renderer);
+    renderer.setRenderTarget(prevTarget);
+  }
+  dispose() { this.depthRT.dispose(); this.depthMat.dispose(); this.material.dispose(); this.fsQuad.dispose(); }
+}
+let composer = null, composerKey = '', gradePass = null, ssaoPass = null;
+function makeComposer(cfg) {
+  if (composer) { composer.dispose(); if (ssaoPass) ssaoPass.dispose(); }
   const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight,
-    { samples, type: THREE.HalfFloatType });
+    { samples: cfg.samples, type: THREE.HalfFloatType });
   composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(1,1), 0.13, 0.4, 0.93)); // 泛光减半、阈值提高，只留弱点/火光
+  ssaoPass = cfg.ssao ? new SSAOPass(scene, camera) : null;
+  if (ssaoPass) composer.addPass(ssaoPass);
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(1,1), cfg.bloomS, 0.55, 0.88)); // 泛光阈值防过曝
+  gradePass = new ShaderPass(GradeShader);
+  gradePass.uniforms.uStrength.value = cfg.grade;
+  if (window.__gradeTint) gradePass.uniforms.uTint.value.copy(window.__gradeTint);
+  composer.addPass(gradePass);
   composer.addPass(new OutputPass());
-  composerSamples = samples;
+  composerKey = [cfg.samples, cfg.ssao, cfg.grade, cfg.bloomS].join('|');
 }
-const QUALITY = { high:{dpr:1.85,shadow:2048,bloom:true,samples:4,particles:1,shadowEvery:1},
-                  medium:{dpr:1.4,shadow:1024,bloom:true,samples:2,particles:0.65,shadowEvery:1},
-                  low:{dpr:1.0,shadow:512,bloom:false,samples:0,particles:0.4,shadowEvery:1} };
-const QTIERS = ['low', 'medium', 'high'];
+// 3A 第一阶段四档画质: 低(直渲保帧) / 中 / 高 / 极高(SSAO+强分级, 默认关需手动选)
+const QUALITY = { ultra:{dpr:2.2,shadow:4096,bloom:true,bloomS:0.24,samples:8,particles:1.15,shadowEvery:1,ssao:true,grade:0.85},
+                  high:{dpr:2.0,shadow:3072,bloom:true,bloomS:0.2,samples:8,particles:1,shadowEvery:1,ssao:false,grade:0.65},
+                  medium:{dpr:1.6,shadow:2048,bloom:true,bloomS:0.16,samples:4,particles:0.75,shadowEvery:1,ssao:false,grade:0.5},
+                  low:{dpr:1.15,shadow:1024,bloom:false,bloomS:0,samples:0,particles:0.45,shadowEvery:1,ssao:false,grade:0} };
+const QTIERS = ['low', 'medium', 'high', 'ultra'];
 let qualityCeil = null, autoLowStreak = 0, autoHighStreak = 0;
 function autoQualityStep(fpsNow) { // 自适应：帧率低自动降分辨率/粒子/阴影，恢复后升回用户上限
   if (typeof SET !== 'undefined' && SET.autoQ === false) return quality;
   const idx = QTIERS.indexOf(quality), ceil = QTIERS.indexOf(qualityCeil || quality);
-  if (fpsNow < 42 && idx > 0) { autoHighStreak = 0;
+  if (fpsNow < 45 && idx > 0) { autoHighStreak = 0;
     if (++autoLowStreak >= 2) { autoLowStreak = 0; applyQuality(QTIERS[idx-1], true); } }
   else if (fpsNow > 57 && idx < ceil) { autoLowStreak = 0;
     if (++autoHighStreak >= 4) { autoHighStreak = 0; applyQuality(QTIERS[idx+1], true); } }
@@ -273,7 +411,7 @@ let quality = params.get('q') || localStorage.getItem('tyrant_mf_quality') || (I
 if (!QUALITY[quality]) quality = 'high';
 function applyQuality(q, auto=false) { quality = q; if (!auto) { qualityCeil = q; localStorage.setItem('tyrant_mf_quality', q); }
   const cfg = QUALITY[q], dpr = Math.min(devicePixelRatio || 1, cfg.dpr);
-  if (cfg.samples !== composerSamples) makeComposer(cfg.samples);
+  if ([cfg.samples, cfg.ssao, cfg.grade, cfg.bloomS].join('|') !== composerKey) makeComposer(cfg);
   renderer.setPixelRatio(dpr); composer.setPixelRatio(dpr);
   if (sun.shadow.mapSize.x !== cfg.shadow) { sun.shadow.mapSize.set(cfg.shadow, cfg.shadow);
     if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
@@ -299,8 +437,9 @@ const WEATHER_WEIGHTS = [40, 20, 12, 10, 8, 10]; // 晴天权重最高，雨天�
 const WEATHER_WEIGHTS3 = [22, 18, 16, 20, 16, 8]; // 第三关沼泽：暴雨/浓雾权重略高，但不每次下雨
 const WEATHER_WEIGHTS4 = [30, 20, 20, 12, 10, 8]; // 第四关雪原：晴/阴/小雪/暴风雪/雾/刮风雪尘，不每次暴雪
 const WEATHER_WEIGHTS5 = [38, 18, 10, 6, 10, 18]; // 第五关蜂蜜城：晴空飞絮/阴/小雨/暴雨/雾/花粉风，晴权重最高不每次雨
+const WEATHER_WEIGHTS7 = [26, 18, 20, 16, 12, 8]; // 第七关冰封帝国：晴/阴/小雪/暴风雪/雾/刮风雪尘，暴风雪权重高但不每次，白天可视
 const WEATHER_WEIGHTS6 = [42, 16, 12, 8, 10, 12]; // 第六关焦土：烈日晴/阴/热浪/沙尘暴/雾/沙尘（drizzle=热浪 storm=沙尘暴，无雨无闪电），烈日权重最高不每次同一种
-function pickWeather(stageNum) { const W = stageNum === 6 ? WEATHER_WEIGHTS6 : stageNum === 5 ? WEATHER_WEIGHTS5 : stageNum === 4 ? WEATHER_WEIGHTS4 : stageNum === 3 ? WEATHER_WEIGHTS3 : WEATHER_WEIGHTS;
+function pickWeather(stageNum) { const W = stageNum === 7 ? WEATHER_WEIGHTS7 : stageNum === 6 ? WEATHER_WEIGHTS6 : stageNum === 5 ? WEATHER_WEIGHTS5 : stageNum === 4 ? WEATHER_WEIGHTS4 : stageNum === 3 ? WEATHER_WEIGHTS3 : WEATHER_WEIGHTS;
   let r = Math.random() * 100;
   for (let i = 0; i < WEATHER_TYPES.length; i++) { r -= W[i]; if (r < 0) return WEATHER_TYPES[i]; }
   return 'sunny'; }
@@ -354,10 +493,12 @@ function updateWeather(dt) {
   const k = weather.intensity, ty = weather.type;
   const fogCfg = { sunny:[62,225,0xcfe0ec], overcast:[50,185,0xc3ccd2], drizzle:[38,145,0xb4c2c9], storm:[30,125,0xa9b8c2],
                    fog:[18,88,0xc9cfc9], dust:[34,135,0xd8bd92] }[ty]; // 全部白天雾色，暴雨不压黑
-  const fogK = (typeof G !== 'undefined') ? ({2:0.78,3:0.5,5:0.82}[G.stage] ?? 1) : 1; // 沼泽迷雾最浓/都市烟雾/废墟尘
+  const fogK = (typeof G !== 'undefined') ? ({2:0.78,3:0.5,5:0.82,7:0.8}[G.stage] ?? 1) : 1; // 沼泽迷雾最浓/都市烟雾/废墟尘
   scene.fog.near += ((on ? fogCfg[0]*fogK : 52*fogK) - scene.fog.near) * Math.min(1, dt * .6);
   scene.fog.far += ((on ? fogCfg[1]*fogK : 185*fogK) - scene.fog.far) * Math.min(1, dt * .6);
-  const fogCol = (typeof G !== 'undefined' && G.stage === 6 && on)
+  const fogCol = (typeof G !== 'undefined' && G.stage === 7 && on)
+    ? { sunny:0xaec6d4, overcast:0x9db2c0, drizzle:0xa4bcc8, storm:0x8fa8b6, fog:0xa8b8c0, dust:0xb2c2ca }[ty] // 冰封帝国白天冰蓝雾，暴风雪保持可视
+    : (typeof G !== 'undefined' && G.stage === 6 && on)
     ? { sunny:0xe8d2ae, overcast:0xd8c4a8, drizzle:0xe2c294, storm:0xd9b47e, fog:0xdcc8ac, dust:0xe0bc84 }[ty] // 焦土白天雾色，烈日/热浪偏暖，沙尘暴保持可视
     : (typeof G !== 'undefined' && G.stage === 2 && on)
     ? { sunny:0xb3a58c, overcast:0xa2937c, drizzle:0x8f8270, storm:0x7e7264, fog:0xa89a82, dust:0xb39c74 }[ty] // 烘焙厂蒸汽暖雾
@@ -382,9 +523,9 @@ function updateWeather(dt) {
     window.__sunHalo.material.opacity += (0.55 * vis - window.__sunHalo.material.opacity) * Math.min(1, dt * .8); }
   if (window.__clouds) for (const c of window.__clouds)
     c.material.opacity += ((c.userData.baseOp * (sunny ? 0.38 : 1)) - c.material.opacity) * Math.min(1, dt * .6);
-  scene.environmentIntensity += (((ty === 'sunny' && on) ? 0.16 : 0.22)
+  scene.environmentIntensity += (((ty === 'sunny' && on) ? 0.26 : 0.34)
     - scene.environmentIntensity) * Math.min(1, dt * .6); // 晴天阴影更明显
-  if (on && ty === 'storm' && G.stage !== 4 && G.stage !== 6 && G.state === 'fight') { lightningT -= dt; // 暴风雪/沙尘暴无闪电
+  if (on && ty === 'storm' && G.stage !== 4 && G.stage !== 6 && G.stage !== 7 && G.state === 'fight') { lightningT -= dt; // 暴风雪/沙尘暴无闪电
     if (lightningT <= 0) { lightningT = 4 + Math.random() * 8; strikeLightning(); } }
   if (flashT > 0) { flashT -= dt;
     const f = Math.max(0, flashT / 0.55);
@@ -404,7 +545,7 @@ function updateWeather(dt) {
     }
     pts.geometry.attributes.position.needsUpdate = true;
   };
-  const isSnowStage = typeof G !== 'undefined' && G.stage === 4;
+  const isSnowStage = typeof G !== 'undefined' && (G.stage === 4 || G.stage === 7);
   const isScorchStage = typeof G !== 'undefined' && G.stage === 6; // 焦土：热浪/沙尘暴代替雨
   drift(rainPts, ty === 'storm' ? -38 : -26, ty === 'storm' ? 8 : 3.5, 1.2,
     !isSnowStage && !isScorchStage && (ty === 'drizzle' || ty === 'storm'));
@@ -427,8 +568,8 @@ function updateWeather(dt) {
   if (weatherAudio && AC) {
     const amb = (typeof SET === 'undefined' ? 0.35 : (SET.ambVol ?? 0.35));
     const inFight = G.state === 'fight';
-    const rainT = (inFight && on && G.stage !== 4 && G.stage !== 6 && (ty === 'drizzle' || ty === 'storm')) ? (ty === 'storm' ? 0.20 : 0.10) * k * volume * amb : 0; // 雨声调小；雪原/焦土无雨声
-    const windT = (inFight && on) ? (ty === 'storm' ? (G.stage === 4 || G.stage === 6 ? 0.22 : 0.16) : ty === 'dust' ? 0.13 : (G.stage === 6 && ty === 'drizzle') ? 0.09 : ty === 'overcast' ? 0.05 : 0.03) * k * volume * amb : 0; // 暴风雪/沙尘暴风声，热浪低鸣
+    const rainT = (inFight && on && G.stage !== 4 && G.stage !== 6 && G.stage !== 7 && (ty === 'drizzle' || ty === 'storm')) ? (ty === 'storm' ? 0.20 : 0.10) * k * volume * amb : 0; // 雨声调小；雪原/焦土无雨声
+    const windT = (inFight && on) ? (ty === 'storm' ? (G.stage === 4 || G.stage === 6 || G.stage === 7 ? 0.22 : 0.16) : ty === 'dust' ? 0.13 : (G.stage === 6 && ty === 'drizzle') ? 0.09 : ty === 'overcast' ? 0.05 : 0.03) * k * volume * amb : 0; // 暴风雪/沙尘暴风声，热浪低鸣
     if (!inFight) { // 菜单/选难度/介绍：环境音立即归零，绝不下雨声
       for (const gn of [weatherAudio.rainGain.gain, weatherAudio.windGain.gain]) {
         gn.cancelScheduledValues(AC.currentTime); gn.setValueAtTime(0, AC.currentTime); } }
@@ -652,6 +793,14 @@ function skillImpactSound(x, z, scale = 1, kind = 'slam') {
     toneLayer(1320, 660, .35, 'sine', .18 * vol, .03, .3);
     noiseLayer({ dur:.6, type:'lowpass', freq:640, freqEnd:180, vol:.55 * vol }); // 焦土闷响
     toneLayer(120, 45, .5, 'sine', .45 * vol, 0, .25);
+  } else if (kind === 'eagle' || kind === 'eaglering') { // 双头鹰刃/重劈落地：钢刃震鸣+冰面崩裂+碎冰
+    noiseLayer({ dur:.55, type:'highpass', freq:4000, freqEnd:1700, vol:.6 * vol, echo:.4 });
+    toneLayer(1560, 780, .55, 'triangle', .34 * vol, 0, .4); // 钢刃震鸣
+    toneLayer(2340, 1170, .4, 'sine', .2 * vol, .02, .35);
+    for (let i = 0; i < 7; i++) toneLayer(2600 + Math.random() * 2400, 1600,
+      .16, 'sine', .15 * vol, i * .06 + Math.random() * .04, .3); // 碎冰叮铃
+    noiseLayer({ dur:.6, type:'lowpass', freq:760, freqEnd:190, vol:.55 * vol }); // 雪尘闷响
+    toneLayer(130, 48, .5, 'sine', .45 * vol, 0, .25);
   } else if (kind === 'summon') { // 小弟砸落：肉体闷响+嘶叫
     noiseLayer({ dur:.32, type:'lowpass', freq:900, freqEnd:260, vol:.6 * vol });
     minionScreech('summon', dist);
@@ -667,6 +816,11 @@ function minionScreech(kind = 'summon', dist = 20) {
   const vol = clamp(0.9 - dist / 70, 0.15, 0.85);
   const cfg = { summon:[880, 420, .55], attack:[1150, 520, .32],
                 hurt:[1350, 900, .18], death:[980, 180, .8] }[kind] || [880, 420, .5];
+  if (G.stage === 7) { // 冰封帝国卫兵：军令怒吼+甲胄铿锵
+    toneLayer(cfg[0] * 0.62, cfg[1] * 0.7, cfg[2] * 1.05, 'sawtooth', .32 * vol, 0, .3);
+    toneLayer(1180, 590, cfg[2] * 0.7, 'triangle', .18 * vol, .02, .3); // 甲胄金属
+    noiseLayer({ dur:cfg[2] * .75, type:'bandpass', freq:2400, freqEnd:1000, q:1.3, vol:.26 * vol, echo:.3 });
+  }
   if (G.stage === 6) { // 小肥猪卫兵：猪哼唧尖啸+鼻息喷气
     for (let i = 0; i < 3; i++)
       toneLayer(cfg[0] * 0.8, cfg[1] * 1.6, cfg[2] * 0.5, 'square', .26 * vol, i * cfg[2] * 0.32, .25);
@@ -710,6 +864,9 @@ function bossStepSound(dist) {
   audioLog.push({ kind:'boss-step', t: performance.now() });
   ensureAudio();
   const vol = clamp(0.95 - dist / 62, 0.05, 0.9);
+  if (typeof G !== 'undefined' && G.stage === 7) { // 钢铁沙皇脚步：踩雪冰裂+黑钢甲胄铿锵
+    noiseLayer({ dur:.24, type:'bandpass', freq:2100, freqEnd:800, q:.9, vol:.55 * vol });
+    toneLayer(720, 360, .22, 'triangle', .2 * vol, .03, .3); }
   if (typeof G !== 'undefined' && G.stage === 4) // 雪地脚步：踩雪咯吱+冰面脆响
     noiseLayer({ dur:.22, type:'bandpass', freq:1800, freqEnd:700, q:.9, vol:.5 * vol });
   if (typeof G !== 'undefined' && G.stage === 5) // 蜂蜜地脚步：黏稠拉丝+陶罐轻碰
@@ -756,6 +913,18 @@ function bossRoar(kind = 'entrance') {
   noiseLayer({ dur:base[2] * 0.85, type:'bandpass', freq:760, freqEnd:300, q:.9,
     vol:base[3] * 1.1, echo:.35 }); // 喉音共振峰，手机喇叭可听
   noiseLayer({ dur:base[2] * 0.7, type:'lowpass', freq:520, freqEnd:180, vol:base[3] * 0.8, echo:.25 });
+  if (G.stage === 7) { // 钢铁沙皇专属：低沉帝王怒吼+甲胄震鸣+寒风呼啸（中频可听）
+    const pulses = kind === 'death' ? 4 : 3;
+    for (let i = 0; i < pulses; i++) {
+      const dly = i * base[2] / (pulses + 0.6);
+      toneLayer(92, 46, base[2] / pulses * 1.1, 'sawtooth', base[3] * 0.85, dly, .35);
+      toneLayer(368, 184, base[2] / pulses * 0.9, 'sawtooth', base[3] * 0.55, dly, .3);
+      noiseLayer({ dur:base[2] / pulses * 0.85, type:'bandpass', freq:760, freqEnd:340, q:1.0,
+        vol:base[3] * 0.85, delay:dly, echo:.35 }); }
+    toneLayer(1040, 520, .6, 'triangle', base[3] * 0.3, 0, .4); // 黑钢甲胄震鸣
+    noiseLayer({ dur:base[2] * 0.85, type:'highpass', freq:2800, freqEnd:1300,
+      vol:base[3] * 0.4, echo:.3 }); // 暴风雪寒风
+  }
   if (G.stage === 6) { // 太阳肥猪专属：低沉猪吼脉冲（中频可听）+鼻息喷气+权杖金属声
     const pulses = kind === 'death' ? 5 : 4;
     for (let i = 0; i < pulses; i++) {
@@ -820,6 +989,10 @@ function bossRoar(kind = 'entrance') {
     vol:base[3] * 0.45, echo:.25 });
 }
 function materialAt(x, z) {
+  if (typeof G !== 'undefined' && G.stage === 7) { // 冰封帝国：冰封河流/宫殿广场石材/深雪
+    if (Math.abs(z - 6) < 7 && Math.abs(x) > 10) return 'ice';
+    if (Math.abs(x) < 16 || Math.abs(z - 10) < 6.5 || Math.abs(z + 24) < 6.5) return 'concrete';
+    return 'snow'; }
   if (typeof G !== 'undefined' && G.stage === 6) { // 焦土：竞技场熔岩裂地/石板大道/干裂焦土
     if (Math.hypot(x, z + 38) < 16) return 'scorched';
     if (Math.abs(x) < 8 || Math.abs(z - 10) < 6.5 || Math.abs(z + 24) < 6.5) return 'concrete';
@@ -860,7 +1033,7 @@ function footstep(mat, vol = 0.1) {
 let stepAcc = 0, bossStepAcc = 0, wasAirborne = false;
 
 // ---------------- game state ----------------
-const G = { state:'menu', stage: Math.min(6, Math.max(1, save.stage || 1)), freshRun:true, diff:1, hp:300, armor:100, stamina:100, gold:save.score|0,
+const G = { state:'menu', stage: Math.min(7, Math.max(1, save.stage || 1)), freshRun:true, diff:1, hp:300, armor:100, stamina:100, gold:save.score|0,
   bossKills:save.bossKills|0, runT:save.runT||0, combo:0, comboT:0, weapon:0,
   mag:[...save.ammo], reserve:[...save.reserve], reloadT:0, fireCD:0, ads:false,
   yaw:0, pitch:0, bloom:0, recoilPitch:0, recoilYaw:0, recoilGun:0, nextShotAt:0, hurtT:0, pos:new THREE.Vector3(0, 1.72, 50), vy:0, rollT:0, rollCD:0, shake:0,
@@ -906,7 +1079,7 @@ async function setLoad(frac, label) { const pct = Math.round(frac*100);
   if (label) $('loadstage').textContent = label; await nextFrame(); }
 
 async function buildStage(stageNum) {
-  if (stageNum) G.stage = Math.min(6, Math.max(1, stageNum));
+  if (stageNum) G.stage = Math.min(7, Math.max(1, stageNum));
   if (!params.has('weather')) weather.type = pickWeather(G.stage); // 每局真随机一种，全程不变（沼泽暴雨权重略高）
   show('loading'); await setLoad(0.06, t('building'));
   // clear previous
@@ -918,8 +1091,9 @@ async function buildStage(stageNum) {
   minions = []; zones = []; projectiles = []; particles = []; drops = []; fx.length = 0; midGroup = null;
   resetBulletHoles();
   await setLoad(0.3, t('loadingTex'));
-  stage = G.stage === 6 ? buildScene6() : G.stage === 5 ? buildScene5() : G.stage === 4 ? buildScene4() : G.stage === 3 ? buildScene3() : G.stage === 2 ? buildScene2() : buildScene1();
-  if (G.stage <= 5) grimify(stage.group, { dark: 0.78, desat: 0.4, noise: 0, seed: 3, maxL: 0.56 }); // 地图去卡通: 建筑地面暗沉去饱和
+  stage = G.stage === 7 ? buildScene7() : G.stage === 6 ? buildScene6() : G.stage === 5 ? buildScene5() : G.stage === 4 ? buildScene4() : G.stage === 3 ? buildScene3() : G.stage === 2 ? buildScene2() : buildScene1();
+  if (G.stage <= 5) grimify(stage.group, { dark: 0.78, desat: 0.4, noise: 0, seed: 3, maxL: 0.56 });
+  else if (G.stage === 7) grimify(stage.group, { dark: 0.9, desat: 0.22, noise: 0, seed: 7, maxL: 0.72 }); // 冰封帝国暗沉但雪面保持白天亮度 // 地图去卡通: 建筑地面暗沉去饱和
   scene.add(stage.group);
   { // 每关天空/阳光/天光配色明显区分（全部白天）：1烟尘暖 2蒸汽 sepia 3沼泽青绿 4冰蓝 5蜂蜜金
     // 去卡通压迫氛围: 阴沉白天/低天光/强轮廓光, 每关色调不同但都恶劣
@@ -928,19 +1102,25 @@ async function buildStage(stageNum) {
       3:{sky:0xa2b69a,bg:0x5c7058,sun:0xb8cc9e,hemi:[0x7e9478,0x24341e],hemiI:0.62,rim:0x9ec888,sunK:0.78},
       4:{sky:0xbccfda,bg:0x7c96a8,sun:0xc8dde8,hemi:[0x94aebc,0x3e4a42],hemiI:0.68,rim:0xa8d4ee,sunK:0.85},
       5:{sky:0xccb48c,bg:0x947c56,sun:0xe0bc7a,hemi:[0xb09a72,0x40321e],hemiI:0.64,rim:0xe8b868,sunK:0.82},
-      6:{sky:0xecc9a0,bg:0xe0b98e,sun:0xffd9a8,hemi:[0xf2d8b2,0x7a5a42],hemiI:0.95,rim:0x9fc4e8,sunK:1} }[G.stage];
+      6:{sky:0xecc9a0,bg:0xe0b98e,sun:0xffd9a8,hemi:[0xf2d8b2,0x7a5a42],hemiI:0.95,rim:0x9fc4e8,sunK:1},
+      7:{sky:0xc4d6e2,bg:0x8299a8,sun:0xdcecf4,hemi:[0xaec6d4,0x3c3436],hemiI:0.74,rim:0xb8dcf2,sunK:0.92} }[G.stage];
     sky.material.color.set(ATM.sky); scene.background.set(ATM.bg);
     sun.color.set(ATM.sun); hemi.color.set(ATM.hemi[0]); hemi.groundColor.set(ATM.hemi[1]);
     hemi.intensity = ATM.hemiI; rim.color.set(ATM.rim); sunK = ATM.sunK;
+    { // 3A 分级每关色调: 1暖褐 2sepia 3沼泽青绿 4冰蓝 5蜂蜜金 6烈日金红 7冰封冷蓝
+      const GT = {1:[1.05,0.99,0.9],2:[1.04,0.98,0.88],3:[0.94,1.04,0.92],4:[0.94,1.0,1.07],
+        5:[1.07,1.0,0.86],6:[1.08,0.99,0.88],7:[0.93,1.0,1.09]}[G.stage];
+      window.__gradeTint = new THREE.Vector3(...GT);
+      if (gradePass) gradePass.uniforms.uTint.value.set(...GT); }
     if (window.__smoke) for (const sm of window.__smoke) sm.visible = G.stage <= 2; // 烟柱只在工厂关
   }
   await setLoad(0.55, t('building'));
-  boss = G.stage === 6 ? buildBoss6() : G.stage === 5 ? buildBoss5() : G.stage === 4 ? buildBoss4() : G.stage === 3 ? buildBoss3() : G.stage === 2 ? buildBoss2() : buildBoss(); boss.group.scale.setScalar(BOSS_SCALE);
+  boss = G.stage === 7 ? buildBoss7() : G.stage === 6 ? buildBoss6() : G.stage === 5 ? buildBoss5() : G.stage === 4 ? buildBoss4() : G.stage === 3 ? buildBoss3() : G.stage === 2 ? buildBoss2() : buildBoss(); boss.group.scale.setScalar(BOSS_SCALE);
   boss.group.position.set(0, 0, -38); scene.add(boss.group);
   const maxHp = Math.round(stageDef().hp * DIFF.hp[G.diff]);
   bossState = { hp:maxHp, max:maxHp, pos:boss.group.position, yaw:0, speed:stageDef().speed*DIFF.sp[G.diff],
     skillCD:3.2, summonCD:14, weakCD:10, weakT:0, phase2:false, dead:false, attackT:0, hitFlash:0,
-    entranceT: G.stage === 2 || G.stage === 5 || G.stage === 6 ? 2.8 : G.stage === 4 ? 2.6 : 2.4, entranceDur: G.stage === 2 || G.stage === 5 || G.stage === 6 ? 2.8 : G.stage === 4 ? 2.6 : 2.4,
+    entranceT: G.stage === 7 ? 3.0 : G.stage === 2 || G.stage === 5 || G.stage === 6 ? 2.8 : G.stage === 4 ? 2.6 : 2.4, entranceDur: G.stage === 7 ? 3.0 : G.stage === 2 || G.stage === 5 || G.stage === 6 ? 2.8 : G.stage === 4 ? 2.6 : 2.4,
     halfSummoned:false, weakLineT:0, hopT:0, hopDur:0, hopFrom:null, hopTo:null, hopCD:0.6, crouch:0, jumping:false, jumpK:0, hopCount:0, pounceCD:5 };
   applyLang();
   await setLoad(0.75, t('building'));
@@ -1186,6 +1366,40 @@ async function buildStage(stageNum) {
           for (let k=0;k<3;k++) add(new THREE.SphereGeometry(0.34,12,9), bone, x-1.2+k*0.85,0.36,z-1.9);
           stage.colliders.push({ x, z, hw:2.0, hd:2.0 });
         } });
+    } else if (G.stage === 7) { // 冰封帝国：帝国军旗柱+冰晶簇+沙袋工事+探照灯
+      const steel = new THREE.MeshStandardMaterial({ color:0x2c3138, metalness:0.8, roughness:0.38, envMapIntensity:0.8 }),
+        crimson = M(0x6e1420), gold = new THREE.MeshStandardMaterial({ color:0xc9973f, metalness:0.9, roughness:0.3, emissive:0x5a3404, emissiveIntensity:0.5 }),
+        ice = new THREE.MeshStandardMaterial({ color:0xa8dcf0, roughness:0.16, transparent:true, opacity:0.92, emissive:0x2a6a94, emissiveIntensity:0.6, envMapIntensity:0.9 }),
+        snow = M(0xe8f0f4), sand = M(0x7a6e58);
+      spots.forEach(([x,z],i) => {
+        if (i % 2 === 0) {
+          add(new THREE.CylinderGeometry(0.55,0.8,6.4,10), steel, x,3.2,z);
+          add(new THREE.CylinderGeometry(1.25,1.5,0.8,10), M(0x5c666e), x,0.4,z);
+          add(new THREE.BoxGeometry(0.16,3.4,2.3), crimson, x+(x<0?1.25:-1.25),4.7,z, 0,0.25,0);
+          add(new THREE.CylinderGeometry(0.85,0.85,0.24,18), gold, x,6.9,z, Math.PI/2,0,0);
+          add(new THREE.SphereGeometry(0.34,12,9), new THREE.MeshStandardMaterial({color:0xff3a2a,emissive:0xc81a08,emissiveIntensity:1.4}), x,6.9,z+0.3);
+          stage.colliders.push({ x, z, hw:1.3, hd:1.3 });
+        } else {
+          for (const [dx,dz,h,rz] of [[0,0,5.2,0.1],[1.7,0.7,3.6,-0.3],[-1.7,0.5,3.0,0.35],[0.5,-1.5,2.4,-0.15]])
+            add(new THREE.ConeGeometry(0.8,h,7), ice, x+dx,h/2,z+dz, 0,0,rz);
+          const mound = add(new THREE.SphereGeometry(2.0,14,10), snow, x,0.15,z+2.2); mound.scale.y = 0.32;
+          stage.colliders.push({ x, z, hw:2.1, hd:2.0 });
+        } });
+      for (const [x,z,ry] of [[-17,26,0.2],[17,14,-0.2],[-17,-6,0.15],[17,-20,-0.25]]) {
+        for (let row=0;row<3;row++) for (let k=0;k<5;k++) {
+          const b=add(new THREE.SphereGeometry(0.55,9,7),sand,
+            x+Math.cos(ry)*(k-2)*0.95,0.42+row*0.62,z-Math.sin(ry)*(k-2)*0.95,0,ry,0);
+          b.scale.set(1.25,0.62,0.8); }
+        stage.colliders.push({x,z,hw:2.6,hd:0.9}); }
+      for (const [x,z] of [[-27,8],[27,-14]]) {
+        for (const [dx,dz] of [[-1.3,-1.3],[1.3,-1.3],[-1.3,1.3],[1.3,1.3]])
+          add(new THREE.CylinderGeometry(0.14,0.18,7.2,7), steel, x+dx,3.6,z+dz, dz*0.06,0,-dx*0.06);
+        add(new THREE.BoxGeometry(3.6,0.3,3.6), steel, x,7.3,z);
+        add(new THREE.CylinderGeometry(0.85,1.0,1.3,14), steel, x,8.2,z, Math.PI/2.6,0,0);
+        const lamp = add(new THREE.SphereGeometry(0.62,14,10),
+          new THREE.MeshStandardMaterial({color:0xcfeaff,emissive:0x7ac4ee,emissiveIntensity:2.0}), x,8.45,z+0.55);
+        lamp.castShadow = false;
+        stage.colliders.push({x,z,hw:1.8,hd:1.8}); }
     }
   }
   // reset props
@@ -1306,7 +1520,7 @@ function damageMinion(m, dmg, pos, kind) {
   if (m.hp > 0 && performance.now() - (m.lastSqueal || 0) > 450) {
     m.lastSqueal = performance.now(); minionScreech('hurt', md); }
   $('hitmark').style.opacity = 1; setTimeout(() => $('hitmark').style.opacity = 0, 90);
-  if (m.hp <= 0 && !m.dead) { m.dead = true; m.deathT = 0.8; G.gold += 300; minionScreech('death', md); // 小弟金币300起
+  if (m.hp <= 0 && !m.dead) { m.dead = true; m.deathT = 0.8; G.gold += 300 + 150 * (G.stage - 1); minionScreech('death', md); // 小弟金币300起每关+150（旧版口径）
     if (Math.random() < 0.55) { // 掉落补给包：弹药+生命
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.55,0.35,0.55),
         new THREE.MeshStandardMaterial({ color:0x3f7a34, emissive:0x1d5a18, emissiveIntensity:0.7 }));
@@ -1332,7 +1546,7 @@ function explodeBarrel(b) {
 }
 function summonMinions(n) {
   for (let i=0;i<n && minions.filter(m=>!m.dead).length < 3;i++) {
-    const model = G.stage === 6 ? buildMinion6() : G.stage === 5 ? buildMinion5() : G.stage === 4 ? buildMinion4() : G.stage === 3 ? buildMinion3() : G.stage === 2 ? buildMinion2() : buildMinion(); model.group.scale.setScalar(1.45); const a = (i / Math.max(n,1)) * Math.PI*2 + G.time;
+    const model = G.stage === 7 ? buildMinion7() : G.stage === 6 ? buildMinion6() : G.stage === 5 ? buildMinion5() : G.stage === 4 ? buildMinion4() : G.stage === 3 ? buildMinion3() : G.stage === 2 ? buildMinion2() : buildMinion(); model.group.scale.setScalar(1.45); const a = (i / Math.max(n,1)) * Math.PI*2 + G.time;
     model.group.position.set(bossState.pos.x + Math.sin(a)*9, 0, bossState.pos.z + Math.cos(a)*9);
     collide(model.group.position, 0.9);
     scene.add(model.group);
@@ -1589,7 +1803,19 @@ function fire() {
     if (bossState && !bossState.dead) { // 出场动画期间也可造成伤害，无入场无敌
       const bp = bossState.pos, fwd = new THREE.Vector3(Math.sin(bossState.yaw), 0, Math.cos(bossState.yaw));
       const by = bp.y || 0; // 跳跃/出场时命中球跟随 Boss 高度
-      if (G.stage === 6) { // 弱点：巨肚太阳徽发光核心（正面）
+      if (G.stage === 7) { // 弱点：胸口双头鹰徽章发光核心（正面）
+        if (bossState.weakT > 0) { const wc = bp.clone().add(fwd.clone().multiplyScalar(2.3))
+            .add(new THREE.Vector3(0, 7.65 + by, 0));
+          testSphere(wc, 1.45, hit => damageBoss(dmg * (G.combo>=50?5:4), hit, 'weak')); }
+        testSphere(bp.clone().add(new THREE.Vector3(0,11.15 + by,0)).add(fwd.clone().multiplyScalar(0.3)), 1.55,
+          hit => damageBoss(dmg*2, hit, 'head'));
+        testSphere(bp.clone().add(new THREE.Vector3(0,7.4 + by,0)), 3.0,
+          hit => damageBoss(dmg, hit, 'body'));
+        testSphere(bp.clone().add(new THREE.Vector3(0,4.9 + by,0)), 2.85,
+          hit => damageBoss(dmg, hit, 'body'));
+        testSphere(bp.clone().add(new THREE.Vector3(0,2.1 + by,0)), 2.35,
+          hit => damageBoss(dmg*0.7, hit, 'leg'));
+      } else if (G.stage === 6) { // 弱点：巨肚太阳徽发光核心（正面）
         if (bossState.weakT > 0) { const wc = bp.clone().add(fwd.clone().multiplyScalar(2.35))
             .add(new THREE.Vector3(0, 7.4 + by, 0));
           testSphere(wc, 1.5, hit => damageBoss(dmg * (G.combo>=50?5:4), hit, 'weak')); }
@@ -1875,13 +2101,52 @@ function makeSunDisc() { // 太阳肥猪专属远程：旋转太阳盘（金盘+
   grp.scale.setScalar(1.35);
   return grp;
 }
+function makeEagleBlade() { // 钢铁沙皇专属远程：旋转双头鹰钢刃（黑钢圆刃+双鹰头+红核心+冰晶拖尾，非通用球）
+  const grp = new THREE.Group();
+  const steel = new THREE.MeshStandardMaterial({ color:0x2c3138, metalness:0.9, roughness:0.28, envMapIntensity:1.0 });
+  const gold = new THREE.MeshStandardMaterial({ color:0xc9973f, metalness:0.9, roughness:0.3, emissive:0x5a3404, emissiveIntensity:0.6 });
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.55,0.14,24), steel);
+  disc.rotation.x = Math.PI/2; disc.castShadow = true; grp.add(disc);
+  grp.add(new THREE.Mesh(new THREE.TorusGeometry(0.55,0.07,9,26), gold));
+  for (let i=0;i<10;i++) { const a=i/10*Math.PI*2;
+    const blade = new THREE.Mesh(new THREE.ConeGeometry(0.1,0.5,7), steel);
+    blade.position.set(Math.sin(a)*0.78, Math.cos(a)*0.78, 0); blade.rotation.z = -a; grp.add(blade); }
+  for (const sg of [-1,1]) {
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.17,12,9), gold);
+    head.position.set(0.3*sg,0.34,0.14); head.scale.set(0.85,1.1,0.9); grp.add(head);
+    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.09,0.3,8), gold);
+    beak.position.set(0.5*sg,0.3,0.16); beak.rotation.z = -sg*Math.PI/2.2; grp.add(beak); }
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.24,16,12),
+    new THREE.MeshStandardMaterial({ color:0xff3a2a, emissive:0xc81a08, emissiveIntensity:2.2, roughness:0.3 }));
+  core.position.z = 0.14; grp.add(core);
+  const trail = new THREE.Mesh(new THREE.ConeGeometry(0.42,1.6,12),
+    new THREE.MeshBasicMaterial({ color:0xa8dcf0, transparent:true, opacity:0.45,
+      blending:THREE.AdditiveBlending, depthWrite:false }));
+  trail.position.y = -1.3; trail.rotation.x = Math.PI; grp.add(trail);
+  grp.scale.setScalar(1.35);
+  return grp;
+}
 function bossSkill() {
   const bp = bossState.pos;
   let kind = Math.floor(Math.random()*4);
   if (kind === 3 && bossState.summonCD > 0) kind = 0; // 召唤冷却40秒（半血固定召唤除外）
   bossState.attackT = 0.9;
   if (kind === 0) { // ring slam around boss
-    spawnZone(bp.x, bp.z, 14, 26, 1.1, G.stage === 6 ? 'sun' : G.stage === 5 ? 'honey' : G.stage === 4 ? 'frost' : G.stage === 3 ? 'poison' : G.stage === 2 ? 'steam' : 'slam'); // 放技能无声，落地才响
+    spawnZone(bp.x, bp.z, 14, 26, 1.1, G.stage === 7 ? 'eagle' : G.stage === 6 ? 'sun' : G.stage === 5 ? 'honey' : G.stage === 4 ? 'frost' : G.stage === 3 ? 'poison' : G.stage === 2 ? 'steam' : 'slam'); // 放技能无声，落地才响
+  } else if (kind === 1 && G.stage === 7) { // 专属远程：甩旋转双头鹰钢刃扇形抛射（不锁玩家，释放无声，落地钢刃冰裂）
+    const offsets = [-0.95, -0.48, 0, 0.48, 0.95], dists = [17, 23, 28, 23, 17];
+    for (let i = 0; i < 5; i++) {
+      const a = bossState.yaw + offsets[i], d = dists[i];
+      const tx = clamp(bp.x + Math.sin(a) * d, -80, 80);
+      const tz = clamp(bp.z + Math.cos(a) * d, -80, 80);
+      const dur = 1.08 + d * 0.02;
+      spawnZone(tx, tz, 5.2, 24, dur, 'eagle');
+      const mesh = makeEagleBlade();
+      const from = bp.clone().add(new THREE.Vector3(Math.sin(a) * 2.4, 8.8 + (bp.y || 0), Math.cos(a) * 2.4));
+      mesh.position.copy(from); scene.add(mesh);
+      projectiles.push({ mesh, from, to:new THREE.Vector3(tx, 0.4, tz),
+        t:0, dur, dmg:0, life:dur, spin:8 + i * 1.7, sausage:true, eagle:true });
+    }
   } else if (kind === 1 && G.stage === 6) { // 专属远程：甩旋转太阳盘扇形抛射（不锁玩家，释放无声，落地熔岩爆裂）
     const offsets = [-0.95, -0.48, 0, 0.48, 0.95], dists = [17, 23, 28, 23, 17];
     for (let i = 0; i < 5; i++) {
@@ -1970,7 +2235,7 @@ function bossSkill() {
   } else if (kind === 2) { // far ring zones around boss (self-centered)
     for (let i=0;i<6;i++){ const a = i/6*Math.PI*2 + G.time*0.7;
       spawnZone(bp.x + Math.sin(a)*20, bp.z + Math.cos(a)*20, 6, 24, 1.1,
-        G.stage === 6 ? 'sunring' : G.stage === 5 ? 'honeyring' : G.stage === 4 ? 'icering' : G.stage === 3 ? 'poisonring' : G.stage === 2 ? 'steamring' : 'ring'); }
+        G.stage === 7 ? 'eaglering' : G.stage === 6 ? 'sunring' : G.stage === 5 ? 'honeyring' : G.stage === 4 ? 'icering' : G.stage === 3 ? 'poisonring' : G.stage === 2 ? 'steamring' : 'ring'); }
     // 放技能无声
   } else { summonMinions(2); bossState.summonCD = 40; }
 }
@@ -1980,7 +2245,7 @@ function updateBoss(dt) {
   if (bossState.dead) { bossState.deathT -= dt; // 专属结束动画（各关不同）
     boss.update(G.time, { dead:true, phase2:bossState.phase2 });
     if (Math.random() < dt*7) burst(bp.clone().add(new THREE.Vector3(0,4,0)),
-      G.stage === 6 ? 0xe8b07a : G.stage === 5 ? 0xf2c86a : G.stage === 4 ? 0xd8f0fa : G.stage === 3 ? 0x9ae04a : G.stage === 2 ? 0xe8f0f2 : 0xcccccc, 9, 3.4); // 六关热气/五关蜂蜜/四关雪尘/三关毒液/二关蒸汽/一关冒烟
+      G.stage === 7 ? 0xcfe4f2 : G.stage === 6 ? 0xe8b07a : G.stage === 5 ? 0xf2c86a : G.stage === 4 ? 0xd8f0fa : G.stage === 3 ? 0x9ae04a : G.stage === 2 ? 0xe8f0f2 : 0xcccccc, 9, 3.4); // 六关热气/五关蜂蜜/四关雪尘/三关毒液/二关蒸汽/一关冒烟
     if (G.stage === 2 && Math.random() < dt*4)
       burst(bp.clone().add(new THREE.Vector3(0,6.5,0)), 0x3d2412, 10, 5); // 咖啡泼洒
     if (G.stage === 3 && Math.random() < dt*5)
@@ -1991,6 +2256,8 @@ function updateBoss(dt) {
       burst(bp.clone().add(new THREE.Vector3(0,3.6,0)), 0xe8a81c, 14, 6); // 肚皮蜜罐打翻蜂蜜流淌
     if (G.stage === 6 && Math.random() < dt*6)
       burst(bp.clone().add(new THREE.Vector3(0,4.2,0)), 0xff8a2a, 14, 6); // 太阳徽熄灭余烬+热气蒸腾
+    if (G.stage === 7 && Math.random() < dt*6)
+      burst(bp.clone().add(new THREE.Vector3(0,4.6,0)), 0xa8dcf0, 14, 6); // 双头鹰徽熄灭+冰晶崩碎
     if (bossState.deathT <= 0 && G.state === 'fight') endStage(true);
     return; }
   const toPlayer = new THREE.Vector3().subVectors(G.pos, bp); toPlayer.y = 0;
@@ -2005,7 +2272,19 @@ function updateBoss(dt) {
     const prev = bossState.entranceT; bossState.entranceT -= dt;
     const dur = bossState.entranceDur || 2.4;
     const k = 1 - Math.max(bossState.entranceT, 0) / dur; // 0..1
-    if (G.stage === 6) { // 太阳肥猪：从行宫台阶跃下砸裂焦土，权杖插地光环展开怒吼
+    if (G.stage === 7) { // 钢铁沙皇：从宫殿台阶跃下砸裂冰面，巨剑插地暴风雪怒吼
+      const kk = Math.min(k / 0.55, 1);
+      bp.z = -55 + 17 * kk;
+      boss.group.position.y = k < 0.55 ? Math.sin(kk * Math.PI) * 7.5 + (1 - kk) * 6 : 0;
+      if (Math.random() < dt * 30) burst(bp.clone().add(new THREE.Vector3(
+        (Math.random()-.5)*8, Math.max(boss.group.position.y, 0.4), (Math.random()-.5)*8)), 0xe8f4fa, 7, 6);
+      if (prev > dur * 0.45 && bossState.entranceT <= dur * 0.45) {
+        bp.z = -38; boss.group.position.y = 0; G.shake = Math.max(G.shake, 0.68);
+        skillImpactSound(bp.x, bp.z, 1.5, 'eagle'); bossRoar('entrance');
+        banner(stageDef().lines[lang].entrance, 2200);
+        burst(bp.clone().add(new THREE.Vector3(0,0.6,0)), 0xffffff, 64, 12);
+        burst(bp.clone().add(new THREE.Vector3(0,0.6,0)), 0xa8dcf0, 42, 9); }
+    } else if (G.stage === 6) { // 太阳肥猪：从行宫台阶跃下砸裂焦土，权杖插地光环展开怒吼
       const kk = Math.min(k / 0.55, 1);
       bp.z = -54 + 16 * kk; // 行宫台阶(z=-54)跃向焦土竞技场(z=-38)
       boss.group.position.y = k < 0.55 ? Math.sin(kk * Math.PI) * 7.0 + (1 - kk) * 5.5 : 0;
@@ -2070,7 +2349,7 @@ function updateBoss(dt) {
     }
     bossState.attackT = Math.max(bossState.attackT, 0.4);
   }
-  else if (G.stage === 6 && (bossState.jumping || dist > 4.4)) { // 太阳肥猪：真迈步追近 + 周期举权杖怒吼后烈日重压砸地（红圈预警+近身冲击）
+  else if ((G.stage === 6 || G.stage === 7) && (bossState.jumping || dist > 4.4)) { // 六关举权杖砸地 / 七关举巨剑重劈（红圈预警+近身冲击+震屏碎地）
     const sp = bossState.speed * (bossState.phase2 ? 1.15 : 1);
     bossState.pounceCD = Math.max(0, (bossState.pounceCD ?? 5) - dt);
     if (bossState.jumping) { // 权杖砸地跃砸：短距前扑，权杖砸裂焦土
@@ -2086,12 +2365,12 @@ function updateBoss(dt) {
         bossState.crouch = 0;
         collide(bp, 2.6, true);
         bossStepSound(dist);
-        skillImpactSound(bp.x, bp.z, 0.95, 'sun');
-        spawnZone(bp.x, bp.z, 9.5, 26, 0.55, 'sun'); // 烈日冲击红圈预警
-        burst(bp.clone().add(new THREE.Vector3(0,0.5,0)), 0xff8a2a, 38, 9);
-        burst(bp.clone().add(new THREE.Vector3(0,0.5,0)), 0xe8b07a, 22, 7);
-        if (dist < 32) G.shake = Math.max(G.shake, 0.26 * (1 - dist/32));
-        if (dist < 8) hurtPlayer(25, bp.x, bp.z); // 权杖砸地近身冲击
+        skillImpactSound(bp.x, bp.z, G.stage === 7 ? 1.15 : 0.95, G.stage === 7 ? 'eagle' : 'sun');
+        spawnZone(bp.x, bp.z, 9.5, 26, 0.55, G.stage === 7 ? 'eagle' : 'sun'); // 重击冲击红圈预警
+        burst(bp.clone().add(new THREE.Vector3(0,0.5,0)), G.stage === 7 ? 0xa8dcf0 : 0xff8a2a, 42, 10);
+        burst(bp.clone().add(new THREE.Vector3(0,0.5,0)), G.stage === 7 ? 0xffffff : 0xe8b07a, 26, 8);
+        if (dist < 36) G.shake = Math.max(G.shake, (G.stage === 7 ? 0.34 : 0.26) * (1 - dist/36)); // 重击镜头震动
+        if (dist < 8) hurtPlayer(G.stage === 7 ? 27 : 25, bp.x, bp.z); // 重劈/砸地近身冲击
       }
     } else if (dist >= 10 && dist <= 30 && bossState.pounceCD <= 0) { // 举权杖怒吼蓄力后砸地
       bossState.crouch = clamp((bossState.crouch || 0) + dt * 1.9, 0, 1);
@@ -2112,9 +2391,9 @@ function updateBoss(dt) {
         bossState.hopT = 0; bossState.jumping = true; bossState.jumpK = 0;
         bossState.crouch = 0; bossState.hopCount = (bossState.hopCount || 0) + 1;
         bossRoar('weak');
-        burst(bp.clone().add(new THREE.Vector3(0,0.4,0)), 0xe8b07a, 16, 6);
+        burst(bp.clone().add(new THREE.Vector3(0,0.4,0)), G.stage === 7 ? 0xe8f4fa : 0xe8b07a, 16, 6);
       }
-    } else { // 真迈步追近（肥猪步幅大、摇摆）
+    } else { // 真迈步追近（步幅大、甲胄沉重）
       bossState.crouch = Math.max(0, (bossState.crouch || 0) - dt * 3);
       const stepLen = Math.min(sp*dt, Math.max(dist-4.2, 0));
       const beforeX = bp.x, beforeZ = bp.z;
@@ -2310,7 +2589,7 @@ function updateBoss(dt) {
   if (bossState.skillCD <= 0 && bossState.entranceT <= 0) {
     bossSkill(); bossState.skillCD = 3.4 + Math.random()*1.6; }
   bossState.attackT = Math.max(0, bossState.attackT - dt);
-  if (((G.stage === 3 || G.stage === 4) && dist <= 6.6 || (G.stage === 5 || G.stage === 6) && dist <= 4.4) && !bossState.jumping) bossState.crouch = 0;
+  if (((G.stage === 3 || G.stage === 4) && dist <= 6.6 || (G.stage === 5 || G.stage === 6 || G.stage === 7) && dist <= 4.4) && !bossState.jumping) bossState.crouch = 0;
   boss.update(G.time, { speed:moving, attacking:bossState.attackT > 0,
     phase2:bossState.phase2, weakExposed:bossState.weakT > 0,
     jumping:!!bossState.jumping, jumpK:bossState.jumpK || 0, crouch:bossState.crouch || 0 });
@@ -2358,7 +2637,7 @@ function endStage(win) {
   else if (G.snapshot) { G.mag = [...G.snapshot.mag]; G.reserve = [...G.snapshot.reserve]; }
   persist(); save = JSON.parse(localStorage.getItem(SAVE_KEY));
   $('result-title').textContent = win ? stageDef().win[lang] : t('lose');
-  $('btn-next').classList.toggle('hidden', !(win && G.stage < 6));
+  $('btn-next').classList.toggle('hidden', !(win && G.stage < 7));
   applyLang();
   $('result-text').textContent = (win ? t('winText') : t('loseText')) +
     ` ${t('gold')} ${G.gold} · ${t('combo')} ${G.combo}`;
@@ -2486,7 +2765,7 @@ $('btn-restart').addEventListener('click', () => { G.freshRun = false;
   buildStage(); });
 $('btn-quit').addEventListener('click', () => { G.state='menu'; show('menu'); persist(); });
 $('btn-again').addEventListener('click', () => { G.freshRun = true; buildStage(); });
-$('btn-next').addEventListener('click', () => { G.freshRun = false; buildStage(Math.min(6, G.stage + 1)); });
+$('btn-next').addEventListener('click', () => { G.freshRun = false; buildStage(Math.min(7, G.stage + 1)); });
 $('btn-result-menu').addEventListener('click', () => { G.state='menu'; show('menu'); });
 document.querySelectorAll('[data-q]').forEach(b =>
   b.addEventListener('click', () => applyQuality(b.dataset.q)));
@@ -2583,7 +2862,7 @@ function frame() {
     for (let i=zones.length-1;i>=0;i--) { const z = zones[i]; z.t -= dt;
       z.mesh.material.opacity = 0.3 + 0.25*Math.abs(Math.sin(G.time*12));
       if (z.t <= 0) { scene.remove(z.mesh, z.ring); zones.splice(i,1);
-        burst(new THREE.Vector3(z.x, 0.5, z.z), (z.kind === 'sun' || z.kind === 'sunring') ? 0xff8a2a : (z.kind === 'honey' || z.kind === 'honeyring') ? 0xe8a81c : (z.kind === 'ice' || z.kind === 'frost' || z.kind === 'icering') ? 0x9fd8ee : (z.kind === 'venom' || z.kind === 'poison' || z.kind === 'poisonring') ? 0x7ab83a : 0xff5522, 34, 10);
+        burst(new THREE.Vector3(z.x, 0.5, z.z), (z.kind === 'eagle' || z.kind === 'eaglering') ? 0xa8dcf0 : (z.kind === 'sun' || z.kind === 'sunring') ? 0xff8a2a : (z.kind === 'honey' || z.kind === 'honeyring') ? 0xe8a81c : (z.kind === 'ice' || z.kind === 'frost' || z.kind === 'icering') ? 0x9fd8ee : (z.kind === 'venom' || z.kind === 'poison' || z.kind === 'poisonring') ? 0x7ab83a : 0xff5522, 34, 10);
         explosionFx(new THREE.Vector3(z.x, 0.7, z.z), Math.max(0.8, z.r / 6));
         skillImpactSound(z.x, z.z, Math.max(0.8, z.r / 7), z.kind); // 技能落地专属声
         if (Math.hypot(G.pos.x-z.x, G.pos.z-z.z) < z.r && G.pos.y < 3) hurtPlayer(z.dmg, z.x, z.z); } }
@@ -2594,9 +2873,9 @@ function frame() {
         p.mesh.position.lerpVectors(p.from, p.to, k);
         p.mesh.position.y += Math.sin(k * Math.PI) * 9.5; // 抛物线弧高
         p.mesh.rotation.x += p.spin * dt; p.mesh.rotation.z += p.spin * 0.6 * dt;
-        if (Math.random() < dt * 22) burst(p.mesh.position.clone(), p.sun ? 0xffa03a : p.honey ? 0xf2c86a : p.ice ? 0xe8f4fa : p.venom ? 0x9ae04a : p.coffee ? 0xdfe8ea : 0xff8a2a, 2, 1.2);
-        if (k >= 1) { burst(p.to.clone().add(new THREE.Vector3(0,0.5,0)), p.sun ? 0xc85a06 : p.honey ? 0x9a5a34 : p.ice ? 0xffffff : p.venom ? 0x5a9a22 : p.coffee ? 0x3d2412 : 0x8a3a1e, 22, 8);
-          burst(p.to.clone().add(new THREE.Vector3(0,0.5,0)), p.sun ? 0xffc23a : p.honey ? 0xe8a81c : p.ice ? 0x9fd8ee : p.venom ? 0xc8ff5a : p.coffee ? 0xe8f0f2 : 0xffa03a, 18, 10);
+        if (Math.random() < dt * 22) burst(p.mesh.position.clone(), p.eagle ? 0xcfeaff : p.sun ? 0xffa03a : p.honey ? 0xf2c86a : p.ice ? 0xe8f4fa : p.venom ? 0x9ae04a : p.coffee ? 0xdfe8ea : 0xff8a2a, 2, 1.2);
+        if (k >= 1) { burst(p.to.clone().add(new THREE.Vector3(0,0.5,0)), p.eagle ? 0x5c7a8a : p.sun ? 0xc85a06 : p.honey ? 0x9a5a34 : p.ice ? 0xffffff : p.venom ? 0x5a9a22 : p.coffee ? 0x3d2412 : 0x8a3a1e, 22, 8);
+          burst(p.to.clone().add(new THREE.Vector3(0,0.5,0)), p.eagle ? 0xa8dcf0 : p.sun ? 0xffc23a : p.honey ? 0xe8a81c : p.ice ? 0x9fd8ee : p.venom ? 0xc8ff5a : p.coffee ? 0xe8f0f2 : 0xffa03a, 18, 10);
           scene.remove(p.mesh); projectiles.splice(i,1); } // 爆炸声/伤害由同步红圈结算
         continue; }
       p.mesh.position.add(p.vel.clone().multiplyScalar(dt)); p.life -= dt;
@@ -2877,6 +3156,7 @@ const ACH = [
   ['stage4','推翻雪域猛虎','Overthrow the Frost Tiger', () => (save.unlockedStage || 1) >= 5 || G.bossKills >= 4],
   ['stage5','推翻蜂蜜暴君','Overthrow the Honey Tyrant', () => (save.unlockedStage || 1) >= 6 || G.bossKills >= 5],
   ['stage6','推翻太阳肥猪独裁者','Overthrow the Sun Pig Dictator', () => (save.unlockedStage || 1) >= 7 || G.bossKills >= 6],
+  ['stage7','推翻钢铁沙皇','Overthrow the Iron Tsar', () => G.bossKills >= 7],
   ['combo50','50连击','50 combo', () => G.combo >= 50],
   ['rich','金币1000','1000 gold', () => G.gold >= 1000],
 ];
@@ -2889,7 +3169,7 @@ function renderCodex() {
        雪域猛虎：雪域森林与山地的领主，速度极快、会扑击、甩冰锥，怕火不怕冰，弱点在胸口冰晶发光核心，暴露时×4。激光枪本关解锁。<br>
        蜂蜜暴君：蜂蜜城的黄色巨熊，会站立怒吼拍胸、熊掌拍地、甩蜜罐，惧冰，弱点在肚皮蜜罐发光核心，暴露时×4。冷冻枪本关解锁。<br>
        太阳肥猪独裁者：烈日焦土行宫里的肥猪，自封太阳、红制服金肩章、皇冠光环太阳权杖，会举权杖砸地、甩旋转太阳盘，惧冰，弱点在巨肚太阳徽发光核心，暴露时×4。五把枪全部解锁。<br>
-       最后一位暴君随关卡迁移解锁：钢铁沙皇。<br>
+       钢铁沙皇：冰封帝国北境都城的最后暴君，黑钢铠甲深红披风虎纹肩甲，会举巨剑重劈砸裂冰面、甩旋转双头鹰钢刃，弱点在胸口双头鹰徽章发光核心，暴露时×4。推翻他，七位暴君全部倒下。<br>
        白纸革命者：主角，红围巾、白袖标。打发光弱点×4 推翻暴君。<br><br>成就：<br>`
     : `General Cured-Meat: weak point is the glowing navel core, x4 while exposed.<br>
        Dr. Coffee: weak point is the glowing pressure gauge on his chest, x4 while exposed.<br>
@@ -2897,7 +3177,7 @@ function renderCodex() {
        The Frost Tiger: lord of the snowy forest, blindingly fast, pounces and hurls ice shards; fears fire, not ice. Weak point is the glowing chest ice crystal, x4 while exposed. Laser gun unlocks here.<br>
        The Honey Tyrant: giant yellow bear of Honey City; rears up roaring, slams its paws and hurls honey pots; fears ice. Weak point is the glowing belly honey-pot core, x4 while exposed. Freeze gun unlocks here.<br>
        The Sun Pig Dictator: a fat pig in a red uniform with gold epaulettes, crown, sun halo and scepter, ruling the scorched earth from its palace; slams its scepter and hurls spinning sun discs; fears ice. Weak point is the glowing sun-emblem core on its giant belly, x4 while exposed. All five guns unlocked.<br>
-       One last tyrant unlocks as the final stage migrates.<br><br>Achievements:<br>`)
+       The Iron Tsar: last tyrant of the frozen northern capital, black steel armor, crimson cape and tiger-stripe pauldrons; slams his greatsword through the ice and hurls spinning double-headed eagle blades. Weak point is the glowing eagle core on his chest, x4 while exposed. Overthrow him and all seven tyrants fall.<br><br>Achievements:<br>`)
     + ACH.map(a => `${a[3]() ? '✅' : '⬜'} ${lang==='zh' ? a[1] : a[2]}`).join('<br>');
 }
 let codexReturn = 'menu';
@@ -2996,11 +3276,11 @@ window.__game = { G, get bossState(){return bossState}, get stage(){return stage
   gunSound, bossStepSound, skillImpactSound, bossSkill, endStage, STAGES, stageDef, switchWeapon, toggleAds, minionScreech, muzzleFlash, get weaponModels(){return weaponModels}, ensureAudio, get audioState(){return AC?.state},
   get holeTotal(){return holeTotal}, get holeCount(){return bulletHoles.count},
   get projectiles(){return projectiles}, get zones(){return zones}, get SET(){return SET},
-  get boss(){return boss}, get player(){return player}, setThird(v){thirdPerson=v}, weather, setWeather, pickWeather, updateWeather, strikeLightning, get ambientGain(){return weatherAudio ? {rain:weatherAudio.rainGain.gain.value, wind:weatherAudio.windGain.gain.value} : null}, applyQuality, autoQualityStep, pauseGame, resumeGame, persist, loadSaveData, parseSave, get quality(){return quality}, get saveRecovered(){return saveRecovered}, wallHitSound, isIndoor, hurtPlayer };
+  get boss(){return boss}, get player(){return player}, setThird(v){thirdPerson=v}, weather, setWeather, pickWeather, updateWeather, strikeLightning, get ambientGain(){return weatherAudio ? {rain:weatherAudio.rainGain.gain.value, wind:weatherAudio.windGain.gain.value} : null}, applyQuality, autoQualityStep, get composer(){return composer}, get gradePass(){return gradePass}, get ssaoPass(){return ssaoPass}, QUALITY, pauseGame, resumeGame, persist, loadSaveData, parseSave, get quality(){return quality}, get saveRecovered(){return saveRecovered}, wallHitSound, isIndoor, hurtPlayer };
 if (SHOT === 'loading') { show('loading'); setLoad(0.63, t('building')); }
 else if (['fight','boss','fx','ads','hands','feet','third','lookdown','entrance','midfield','jump'].includes(SHOT)) {
   const shotStage = parseInt(params.get('stage') || '1', 10);
-  buildStage(Math.min(6, Math.max(1, shotStage))).then(() => {
+  buildStage(Math.min(7, Math.max(1, shotStage))).then(() => {
     const wIdx = parseInt(params.get('w') || '0', 10);
     if (wIdx >= 0 && wIdx < 5) switchWeapon(wIdx, true);
     if (SHOT === 'boss' || SHOT === 'fx') { G.pos.set(6, 1.72, -18); G.yaw = 0.28; G.pitch = 0.10; }
