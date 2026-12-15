@@ -14,21 +14,21 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 // Stage modules load on demand (only current stage parsed, not all 7):
 // cuts ~450KB JS parse from first load; idle-preloaded after menu shows.
 const STAGE_MODS = {
-  1: () => Promise.all([import('./models/scene1.js?v=20261215-2310'), import('./models/boss.js?v=20261215-2310'), import('./models/minion.js?v=20261215-2310')]),
-  2: () => Promise.all([import('./models/scene2.js?v=20261215-2310'), import('./models/boss2.js?v=20261215-2310'), import('./models/minion2.js?v=20261215-2310')]),
-  3: () => Promise.all([import('./models/scene3.js?v=20261215-2310'), import('./models/boss3.js?v=20261215-2310'), import('./models/minion3.js?v=20261215-2310')]),
-  4: () => Promise.all([import('./models/scene4.js?v=20261215-2310'), import('./models/boss4.js?v=20261215-2310'), import('./models/minion4.js?v=20261215-2310')]),
-  5: () => Promise.all([import('./models/scene5.js?v=20261215-2310'), import('./models/boss5.js?v=20261215-2310'), import('./models/minion5.js?v=20261215-2310')]),
-  6: () => Promise.all([import('./models/scene6.js?v=20261215-2310'), import('./models/boss6.js?v=20261215-2310'), import('./models/minion6.js?v=20261215-2310')]),
-  7: () => Promise.all([import('./models/scene7.js?v=20261215-2310'), import('./models/boss7.js?v=20261215-2310'), import('./models/minion7.js?v=20261215-2310')]),
+  1: () => Promise.all([import('./models/scene1.js?v=20261215-2312'), import('./models/boss.js?v=20261215-2312'), import('./models/minion.js?v=20261215-2312')]),
+  2: () => Promise.all([import('./models/scene2.js?v=20261215-2312'), import('./models/boss2.js?v=20261215-2312'), import('./models/minion2.js?v=20261215-2312')]),
+  3: () => Promise.all([import('./models/scene3.js?v=20261215-2312'), import('./models/boss3.js?v=20261215-2312'), import('./models/minion3.js?v=20261215-2312')]),
+  4: () => Promise.all([import('./models/scene4.js?v=20261215-2312'), import('./models/boss4.js?v=20261215-2312'), import('./models/minion4.js?v=20261215-2312')]),
+  5: () => Promise.all([import('./models/scene5.js?v=20261215-2312'), import('./models/boss5.js?v=20261215-2312'), import('./models/minion5.js?v=20261215-2312')]),
+  6: () => Promise.all([import('./models/scene6.js?v=20261215-2312'), import('./models/boss6.js?v=20261215-2312'), import('./models/minion6.js?v=20261215-2312')]),
+  7: () => Promise.all([import('./models/scene7.js?v=20261215-2312'), import('./models/boss7.js?v=20261215-2312'), import('./models/minion7.js?v=20261215-2312')]),
 };
 const stageModCache = {};
 let curMinionBuilder = null;
 async function loadStageMods(n) {
   if (!stageModCache[n]) {
     const [[sc, bo, mi], mat, wep, pla] = await Promise.all([STAGE_MODS[n](),
-      import('./materials.js?v=20261215-2310'), import('./models/weapons.js?v=20261215-2310'),
-      import('./models/player.js?v=20261215-2310')]);
+      import('./materials.js?v=20261215-2312'), import('./models/weapons.js?v=20261215-2312'),
+      import('./models/player.js?v=20261215-2312')]);
     tex = mat.tex; MAT = mat.MAT; buildWeapon = wep.buildWeapon;
     buildPlayer = pla.buildPlayer; buildFirstPersonBody = pla.buildFirstPersonBody;
     if (sky && !sky.material.map) { sky.material.map = tex('sky'); sky.material.needsUpdate = true; }
@@ -40,12 +40,12 @@ async function loadStageMods(n) {
 }
 let tex, MAT, buildWeapon, buildPlayer, buildFirstPersonBody;
 let fxDetail=null, sceneDetail=null, sceneDetailMod=null; // 3A阶段4/5细节层(动态加载,不拖菜单) // lazy: textures 1.1MB parse deferred past menu
-import { grimify } from './models/helpers.js?v=20261215-2310';
-import { setMaxAnisotropy, charTexInfo, loadPolyhavenTex, setTextureStage, polyhavenTexReady } from './materials.js?v=20261215-2310';
+import { grimify } from './models/helpers.js?v=20261215-2312';
+import { setMaxAnisotropy, charTexInfo, loadPolyhavenTex, setTextureStage, polyhavenTexReady } from './materials.js?v=20261215-2312';
 import { WEAPONS, INIT_RESERVE, RESERVE_MAX, AMMO_PICKUP, AMMO_CRATE_PICKUP,
   UPG_LINES, normalizeUpg, effectiveStats, upgradePrice, falloffMul, shotDamage,
-  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261215-2310';
-import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261215-2310';
+  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261215-2312';
+import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261215-2312';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -265,7 +265,7 @@ async function applyPolyhavenEnv() {
   if (key === _envKey && scene.environment) return;
   try {
     if (!_envCache[key]) {
-      const { PH_HDRI } = await import('./ph-env.js?v=20261215-2310');
+      const { PH_HDRI } = await import('./ph-env.js?v=20261215-2312');
       const tex = await new THREE.TextureLoader().loadAsync(PH_HDRI[key]);
       tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace;
       const pmrem = new THREE.PMREMGenerator(renderer);
@@ -1186,20 +1186,20 @@ async function buildStage(stageNum) {
   resetBulletHoles(); fxDetail?.clear(); fxDetail?.resetBulletHoles();
   await setLoad(0.18, t('loadingTex'));
   const mods = await loadStageMods(G.stage); curMinionBuilder = mods.minion;
-  if (!fxDetail) { const fxm = await import('./fx-detail.js?v=20261215-2310');
+  if (!fxDetail) { const fxm = await import('./fx-detail.js?v=20261215-2312');
     fxDetail = fxm.createFxDetail({ scene, camera, quality, particleScale: (currentCfg||QUALITY[quality]).particles, maxLights: 3 });
     fxDetail.setViewport(innerHeight, renderer.getPixelRatio()); }
   fxDetail.setQuality(quality); fxDetail.setAmbient({ stage:G.stage, weather:weather.type });
-  sceneDetailMod ||= await import('./models/scene-detail.js?v=20261215-2310');
+  sceneDetailMod ||= await import('./models/scene-detail.js?v=20261215-2312');
   // Poly Haven CC0: real-sky HDRI environment (background stays game sky),
   // picked by weather/stage; RoomEnvironment fallback if module fails.
   await applyPolyhavenEnv();
-  await loadPolyhavenTex('20261215-2310'); setTextureStage(G.stage);
+  await loadPolyhavenTex('20261215-2312'); setTextureStage(G.stage);
   await setLoad(0.3, t('building'));
   stage = mods.scene(); await setLoad(0.42, t('building'));
   sceneDetail = sceneDetailMod.enhanceSceneDetail(G.stage, stage.group, stage.colliders, { quality }); // 3A阶段4:立面/地面/残骸/远景/尘烟,不挡路不改碰撞
-  try { const ph = await import('./polyhaven.js?v=20261215-2310');
-    window.__phProps = await ph.addPolyhavenProps(G.stage, stage.group, stage.colliders, '20261215-2310');
+  try { const ph = await import('./polyhaven.js?v=20261215-2312');
+    window.__phProps = await ph.addPolyhavenProps(G.stage, stage.group, stage.colliders, '20261215-2312');
   } catch (e) { console.warn('polyhaven props fail', e); window.__phProps = 0; }
   if (G.stage <= 5) grimify(stage.group, { dark: 0.78, desat: 0.4, noise: 0, seed: 3, maxL: 0.56 });
   else if (G.stage === 7) grimify(stage.group, { dark: 0.9, desat: 0.22, noise: 0, seed: 7, maxL: 0.72 }); // 冰封帝国暗沉但雪面保持白天亮度 // 地图去卡通: 建筑地面暗沉去饱和
@@ -3756,7 +3756,7 @@ function stopPreview() { if (preview) { cancelAnimationFrame(preview.raf); previ
 async function mountPreview(canvas, wi) {
   stopPreview();
   try {
-    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261215-2310');
+    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261215-2312');
       buildWeapon = wep.buildWeapon; }
     if (!canvas.isConnected) return;
     const renderer2 = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });

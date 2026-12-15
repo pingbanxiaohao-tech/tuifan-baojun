@@ -5,7 +5,7 @@
 // footprint so player/Boss/minions path around them (no clipping).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { pbr } from './materials.js?v=20261215-2310';
+import { pbr } from './materials.js?v=20261215-2312';
 
 const PACK_A = ['Barrel_01','barrel_03','wooden_crate_01','old_military_crate','cardboard_box_01',
   'industrial_storage_cart','metal_tool_chest','cement_bag','hanging_industrial_lamp'];
