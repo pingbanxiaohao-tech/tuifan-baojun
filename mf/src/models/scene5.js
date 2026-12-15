@@ -14,9 +14,9 @@
 // Deterministic (seeded scatter).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr, wetSurface } from '../materials.js?v=20261215-2045';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-2045';
-import { buildAmmoCrate } from './scene1.js?v=20261215-2045';
+import { MAT, pbr, wetSurface } from '../materials.js?v=20261215-2115';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-2115';
+import { buildAmmoCrate } from './scene1.js?v=20261215-2115';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.85 || Math.max(w, h, d) > 7) ? 1 : 2, r), mat, x, y, z);
@@ -612,7 +612,6 @@ export function buildScene5() {
     for (const s of [-1, 1]) g.add(cyl(0.14, 0.18, 7.5, M.rust, 3.4 * s, 3.75, 0, 9));
     g.add(rbox(9.6, 2.6, 0.3, 0.06, M.concDark, 0, 8.2, -0.1));
     segColliders(x, z, ry, 7.2, 0.5, 7.5);
-    if (!fallen) slogan(text, x + Math.sin(ry) * 0.12, 8.2, z + Math.cos(ry) * 0.12, 9.2, ry, 'banner', 0.03);
     return g;
   }
 
@@ -698,7 +697,6 @@ export function buildScene5() {
     for (const s of [-1, 1]) g.add(rbox(0.35, 1.0, 5.5, 0.06, M.rust, 2.45 * s, 0.8, 0.6));
     hiveMass(g, 2.9, 0.2, -1.6, 1.15, 2.5, 0.6);
     box(-24, 55, 3.4, 3.0, 3.2);
-    slogan('蜂蜜城站', -23.3, 2.15, 52.6, 5.6, 0.35 + Math.PI, 'sign', -0.04);
   }
   billboard(-27, 50, 0.4, '蜂蜜归公');
   wreckCar(11, 45, -0.7, M.rust);
@@ -717,7 +715,6 @@ export function buildScene5() {
   smashedApiary(-19, 42, 0.45);
   rubblePile(-9, 28, 2.6, 1.5); rubblePile(11, 34, 2.4, 1.4);
   potStack(14, 12, -0.5);
-  slogan('甜蜜属于人民', -48.2, 7.2, 59.9, 11, 0.3, 'wall', 0.04);
   bentLamp(-8, 30, 0.2, false);
 
   // Midfield ruins (narrowing the boulevard, never sealing it)
@@ -731,7 +728,6 @@ export function buildScene5() {
   rubblePile(-12, -13, 2.8, 1.6); rubblePile(13, -20, 2.5, 1.45);
   potStack(-15, -5, 0.7);
   deadTree(10, 17, 1.1, 0.9, true); deadTree(-10, -18, 1.0, -0.7);
-  slogan('革命无罪造反有理', -16.7, 5.2, 26.1, 8.5, 0.5, 'wall', -0.05);
   bentLamp(8, 10, Math.PI, true); bentLamp(-8, -6, 0, false);
 
   // West wing + behind-wing rear
@@ -744,7 +740,6 @@ export function buildScene5() {
   potStack(-40, -27, 0.4);
   crateStack(-38, -34, 0.6); crateStack(-56, 8, -0.4); crateStack(-54, 52, 0.8);
   deadTree(-38, 44, 1.15, 0.4, true); deadTree(-56, -14, 1.05, -0.9);
-  slogan('蜂蜜归公', -39.9, 8.2, -34.7, 11, Math.PI / 2 - 0.2, 'banner', 0.05);
   bentLamp(-37, 24, 0.8, false); bentLamp(-37, -18, 0.8, true);
 
   // East wing + behind-wing rear (under / beside the overpass)
@@ -756,7 +751,6 @@ export function buildScene5() {
   potStack(38, 50, -0.7);
   crateStack(38, 22, -0.5); crateStack(56, -16, 0.7); crateStack(54, 62, -0.3);
   deadTree(38, 44, 1.1, -0.4); deadTree(56, -28, 1.0, 0.8, true);
-  slogan('一勺蜜也不多给', 42.0, 8.0, -42.7, 11, -Math.PI / 2 + 0.2, 'banner', -0.05);
   bentLamp(37, 26, Math.PI - 0.8, false); bentLamp(37, -14, Math.PI - 0.8, true);
 
   // North: leaning pair framing the crater, corner towers, fallen billboard
@@ -771,8 +765,6 @@ export function buildScene5() {
   sandbagWall(-11, -25, 0.4, 5); sandbagWall(11.5, -26, -0.35, 5);
   sandbagWall(-13, -50, -0.4, 5); sandbagWall(13, -51, 0.35, 5);
   crateStack(-17, -38, 0.7); crateStack(17.5, -37, -0.6);
-  slogan('打倒黄色巨熊', -26.1, 10.5, -60.3, 12, 0.15, 'banner', 0.06);
-  slogan('养蜂为人民', 28.3, 11.5, -61.3, 11, -0.12, 'wall', -0.07);
   bentLamp(-15, -56, 0.5, false);
   // giant hive crown on the NE north tower, honey waterfall down its face
   hiveMass(st, 29, 25.5, -67, 3.4, 6.5, 0);

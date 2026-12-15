@@ -13,9 +13,9 @@
 // and ammo crates stay separate. Deterministic (seeded scatter).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr, snowMat, wetIce } from '../materials.js?v=20261215-2045';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-2045';
-import { buildAmmoCrate } from './scene1.js?v=20261215-2045';
+import { MAT, pbr, snowMat, wetIce } from '../materials.js?v=20261215-2115';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-2115';
+import { buildAmmoCrate } from './scene1.js?v=20261215-2115';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.85 || Math.max(w, h, d) > 7) ? 1 : 2, r), mat, x, y, z);
@@ -564,8 +564,6 @@ export function buildScene4() {
     circ(7.2 * s, 63, 0.4, 6.4);
   }
   st.add(rbox(15.4, 0.28, 0.28, 0.06, M.woodDark, 0, 6.1, 63));
-  slogan('雪域哨卡', 0, 5.1, 62.8, 12.5, Math.PI, 'sign');
-  slogan('深挖洞广积粮', -16, 2.6, 60.9, 9, 0.25, 'banner', -0.03);
   lampPost(-7, 47, 0.4, true); lampPost(8, 52, Math.PI - 0.4, false);
 
   // Dense grove chokepoint (z 26..40): pillbox west, tower east, trench
@@ -576,7 +574,6 @@ export function buildScene4() {
   hedgehog(-7.5, 33, 0.4); hedgehog(8, 38, -0.3);
   snowHill(-26, 40, 3.4, 1.8); rockCluster(21, 41, 1.1);
   shrub(-9, 27, 1.3); shrub(10, 24, 1.2);
-  slogan('备战备荒为人民', -17, 2.1, 32.35, 7.5, 0.15, 'wall');
   lampPost(-8, 31, 0.2, false);
 
   // River crossing checkpoint (centre trail crosses ice at z~9)
@@ -587,8 +584,6 @@ export function buildScene4() {
   sandbagWall(-7, 20, 0.35, 5); sandbagWall(8, -3, -0.3, 5);
   crateStack(-15, 12, 0.8); crateStack(17, 5, -0.7);
   iceCluster(-13, 6, 1.15); iceCluster(14, 15, 1.05);
-  slogan('提高警惕保卫祖国', -9.9, 2.0, 18.25, 6.2, 0.45, 'banner');
-  slogan('军民团结如一人', 25, 2.1, 7.8, 7.5, Math.PI + 0.3, 'wall');
   lampPost(7.5, 12, Math.PI, true); lampPost(-8, 4, 0, false);
 
   // Open killing-ground snowfield (z -24..-2): zigzag trenches, wire, traps
@@ -606,7 +601,6 @@ export function buildScene4() {
   shrub(-6.5, -13, 1.25); shrub(6.5, -16, 1.2);
   for (const [px, pz] of [[-19.8, -9.0], [-11.2, -11.8]])
     st.add(cyl(0.07, 0.09, 2.6, M.bark, px, 1.3, pz, 8));
-  slogan('深挖洞广积粮不称霸', -15.5, 1.9, -10.4, 9.5, 0.32, 'banner', 0.02);
   lampPost(-7, -8, 0.3, false); lampPost(7, -19, Math.PI - 0.3, true);
 
   // West wing + behind-wing rear (x -34 trail, x -60 loop)
@@ -619,7 +613,6 @@ export function buildScene4() {
   sandbagWall(-41, 30, 1.1, 5); wireCoil(-45, -2, 1.3, 7);
   snowHill(-50, -44, 3.6, 1.9); rockCluster(-40, 42, 1.15);
   iceCluster(-47, 6, 1.2); fallenLog(-55, 12, 1.4, 6.5);
-  slogan('抓革命促生产', -49.5, 1.7, 20.7, 7, 0.5 + Math.PI / 2, 'wall');
   lampPost(-37, 24, 0.8, false); lampPost(-37, -18, 0.8, false);
 
   // East wing + behind-wing rear (x +34 trail, x +60 loop)
@@ -633,14 +626,12 @@ export function buildScene4() {
   sandbagWall(41, -6, -1.05, 5); wireCoil(46, 12, -1.35, 7);
   snowHill(51, -48, 3.4, 1.8); rockCluster(41, 54, 1.1);
   iceCluster(48, -30, 1.15); fallenLog(56, 16, -1.2, 6);
-  slogan('自力更生艰苦奋斗', 52, 2.2, 7.35, 9, 0, 'banner');
   lampPost(37, 26, Math.PI - 0.8, false); lampPost(37, -14, Math.PI - 0.8, true);
 
   // North corners: radio mast NW, depot tents NE — loops stay open round them
   radioMast(-50, -56);
   tent(50, -58, 0.4); crateStack(60, -56, 0.5); crateStack(42, -62, -0.6);
   watchTower(-68, -62, 10.5, 0.9); watchTower(69, -60, 10, -0.9);
-  slogan('星星之火可以燎原', -50, 2.0, -54.1, 8, 0, 'wall');
 
   // Boss arena ring: ice shards + pines at r~20-23, gaps south / wings / north
   for (let i = 0; i < 16; i++) {
@@ -700,8 +691,6 @@ export function buildScene4() {
     }
     tg.add(ell(sphere(1.2, M.snow, 0, 3.85, -0.65, 12, 9), 1.15, 0.42, 1.1));
     circ(8, -63.5, 2.5, 5.2);
-    slogan('打倒雪域猛虎', -2, 9.6, -66.9, 19, 0, 'banner', -0.015);
-    slogan('人民万岁', 22, 7.8, -67.2, 12, -0.12, 'wall');
     lampPost(-16, -58, 0.5, false);
   }
 

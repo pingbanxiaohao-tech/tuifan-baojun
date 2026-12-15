@@ -7,8 +7,8 @@
 // gun (userData.noMerge) so reload can move the support hand; each hand
 // is merged by material internally (~4 draw calls per hand).
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-2045';
-import { mesh, sphere, capsule, torus, rbox, ell, group, mergeByMaterial, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261215-2045';
+import { MAT } from '../materials.js?v=20261215-2115';
+import { mesh, sphere, capsule, torus, rbox, ell, group, mergeByMaterial, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261215-2115';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 

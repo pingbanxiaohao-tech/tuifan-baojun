@@ -13,9 +13,9 @@
 // pressurized coffee tanks stay separate for gameplay. Deterministic layout.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr } from '../materials.js?v=20261215-2045';
-import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-2045';
-import { buildAmmoCrate } from './scene1.js?v=20261215-2045';
+import { MAT, pbr } from '../materials.js?v=20261215-2115';
+import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-2115';
+import { buildAmmoCrate } from './scene1.js?v=20261215-2115';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.4 || Math.max(w, h, d) > 20) ? 1 : 2, r), mat, x, y, z);
@@ -404,8 +404,6 @@ export function buildScene2() {
         if (face === 'W') stripe.rotation.z = 0.42;
         g.add(stripe);
       }
-      if (opts.sign) sloganOnFace(opts.sign, x, z, w, d, face, 4.75,
-        Math.min(shopW, 11), opts.signStyle || 'sign');
       if (opts.neon) { // neon tube sign beside the shopfront
         const [nx, nz] = facePoint(0, 0, w, d, face, shopW / 2 + 0.9, 0.35);
         const tubeM = cyl(0.07, 0.07, 3.4, opts.neon, nx, 3.4, nz, 8);
@@ -484,16 +482,6 @@ export function buildScene2() {
   tower(-15, -52, 10, 8, 7, 'S', M.plasterB, {});
   tower(14, -55, 12, 8, 8, 'S', M.brickB, { chimney: true });
   // 文革标语 on tower facades (朝向街道/广场)
-  sloganOnFace('打倒咖啡博士', 18, -68, 30, 18, 'S', 12.5, 24, 'banner');
-  sloganOnFace('人民万岁', -38, -70, 26, 16, 'S', 16, 20, 'wall');
-  sloganOnFace('抓革命促生产', -56, 12, 20, 22, 'E', 15, 18, 'wall');
-  sloganOnFace('为人民服务', 58, 6, 22, 20, 'W', 16, 18, 'banner');
-  sloganOnFace('星星之火可以燎原', -54, 44, 22, 18, 'E', 13, 16, 'wall');
-  sloganOnFace('革命无罪造反有理', 56, 38, 20, 24, 'W', 12, 20, 'wall');
-  sloganOnFace('自力更生艰苦奋斗', -52, -18, 24, 18, 'E', 11.5, 16, 'banner');
-  sloganOnFace('打倒一切牛鬼蛇神', 52, -18, 18, 16, 'W', 11, 14, 'wall');
-  sloganOnFace('革命到底', 64, -52, 18, 20, 'W', 15, 16, 'banner');
-  sloganOnFace('打倒暴君', -55, -48, 22, 16, 'E', 10.5, 13, 'wall');
 
   // giant coffee cup sign on the roastery roof + steam curls (static)
   {
@@ -565,8 +553,6 @@ export function buildScene2() {
       tube(24.2, deckY - 0.3, zc - 4.4 + i * 1.45, 23.4 - rnd() * 0.8,
         5.6 - rnd() * 1.2, zc - 4.4 + i * 1.45, 0.045, M.rust, 6);
     colBox(20.5, zc, 4.6, 5.3, 5.2); // 断板整块 footprint: 玩家/小弟/Boss 都不能穿
-    slogan('咖啡街', 40, deckY - 1.9, zc - 5.35, 12, Math.PI, 'sign');
-    slogan('打倒咖啡博士', 66, deckY - 1.9, zc + 5.35, 16, 0, 'banner');
   }
 
   // ---------- perimeter: construction hoarding + poster boards ----------
@@ -588,11 +574,6 @@ export function buildScene2() {
   hoarding(-84.5, 84.5, -84.5, -84.5);
   hoarding(84.5, -84.5, 84.5, 84.5);
   hoarding(-84.5, 84.5, -13, 84.5); hoarding(15, 84.5, 84.5, 84.5); // south entrance gap
-  slogan('人民咖啡店', 1, 5.6, 84.2, 17, Math.PI, 'sign');
-  slogan('打倒暴君', -34, 2.1, 84.25, 14, Math.PI, 'banner');
-  slogan('为人民服务', 44, 2.1, 84.25, 14, Math.PI, 'wall');
-  slogan('抓革命促生产', -84.25, 2.1, -6, 15, Math.PI / 2, 'wall');
-  slogan('星星之火可以燎原', 84.25, 2.1, -34, 15, -Math.PI / 2, 'banner');
 
   // ---------- backdrop skyline beyond the hoarding (no colliders) ----------
   function backdropTower(x, z, w, d, h, mat, face) {
@@ -782,7 +763,6 @@ export function buildScene2() {
     const mx = cx + Math.cos(ry) * n * 1.7, mz = cz - Math.sin(ry) * n * 1.7;
     const board = bbox(0.95, 1.35, 0.07, M.woodDark, mx, 0.68, mz);
     board.rotation.set(0.22, ry, 0); st.add(board);
-    slogan('今日浓缩', mx, 0.72, mz, 0.85, ry, 'board');
     colCirc(mx, mz, 0.55, 1.35);
   }
   terrace(-10.5, 54, 3, Math.PI / 2);
@@ -819,7 +799,6 @@ export function buildScene2() {
       g.add(rbox(0.34, 0.5, 0.1, 0.02, i % 2 ? M.stripeRed : M.paper,
         -1.15 + i * 0.58, 1.34, 1.55));
     colBox(x, z, 1.95, 1.6, 3.0);
-    slogan(sign, x + Math.sin(ry) * 1.38, 2.62, z + Math.cos(ry) * 1.38, 3.2, ry, 'sign');
   }
   kiosk(-13, 8, 0.35, '香烟报刊');
   kiosk(16, 26, -0.5, '咖啡外卖');
@@ -855,7 +834,6 @@ export function buildScene2() {
     g.add(bbox(4.6, 0.12, 0.55, M.wood, 0, 0.62, -0.45));              // bench
     g.add(rbox(1.15, 1.7, 0.1, 0.03, M.paper, -1.9, 1.6, -0.72));       // poster
     colChain(x, z, ry + Math.PI / 2, 3.6, 0.62, 1.1, 3);
-    slogan('咖啡街站', x + Math.sin(ry) * 0.2, 3.35, z + Math.cos(ry) * 0.2, 3.4, ry, 'sign');
   }
   busStop(-9, 32, 0.5); busStop(15, 15.5, Math.PI);
   busStop(-38, 18, Math.PI / 2);
@@ -864,10 +842,6 @@ export function buildScene2() {
     st.add(cyl(0.95, 1.05, 3.6, M.plasterB, x, 1.8, z, 18));
     st.add(mesh(new THREE.ConeGeometry(1.25, 0.85, 18), M.rust, x, 4.0, z));
     st.add(cyl(1.12, 1.2, 0.4, M.conc, x, 0.2, z, 18));
-    slogan('香烟广告', x, 2.75, z + 1.02, 1.9, 0, 'banner');
-    slogan('咖啡博士', x + 1.02, 1.7, z, 1.9, Math.PI / 2, 'sign');
-    slogan('人民万岁', x, 2.75, z - 1.02, 1.9, Math.PI, 'wall');
-    slogan('打倒暴君', x - 1.02, 1.7, z, 1.9, -Math.PI / 2, 'banner');
     colCirc(x, z, 1.22, 3.8);
   }
   posterColumn(-8, 40); posterColumn(14, 2);

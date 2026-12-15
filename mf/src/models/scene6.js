@@ -18,9 +18,9 @@
 // Static geometry merged by material; ammo crates + sun oil tanks separate.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr } from '../materials.js?v=20261215-2045';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-2045';
-import { buildAmmoCrate } from './scene1.js?v=20261215-2045';
+import { MAT, pbr } from '../materials.js?v=20261215-2115';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-2115';
+import { buildAmmoCrate } from './scene1.js?v=20261215-2115';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.4 || Math.max(w, h, d) > 20) ? 1 : 2, r), mat, x, y, z);
@@ -199,7 +199,6 @@ export function buildScene6() {
     c.fillStyle = '#f2e4c8'; c.textAlign = 'center'; c.textBaseline = 'middle';
     const chars = [...text];
     c.font = `900 ${Math.min(88, 460 / chars.length * 1.35)}px "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif`;
-    c.fillText(text, 256, 316);
     c.strokeStyle = 'rgba(232,184,77,.8)'; c.lineWidth = 5; c.strokeRect(10, 10, 492, 364);
     const t = new THREE.CanvasTexture(cv);
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
@@ -362,9 +361,6 @@ export function buildScene6() {
       colliders.push({ x: 25.5 * s, z: -70, r: 2.0, h: 16 });
     }
     colliders.push({ x: 0, z: -72, hw: 23.4, hd: 9.2, h: 20 });
-    slogan('永恒太阳城', 0, 11.2, -66.2, 19, 0, 'sign');
-    slogan('太阳永不落', -15.5, 5.4, -63.2, 14, 0, 'banner');
-    slogan('领袖万岁', 15.5, 5.4, -63.2, 14, 0, 'banner');
   }
   // diagonal palace wings (angled, symmetric) — not side sheds
   function palaceWing(s) {
@@ -554,12 +550,6 @@ export function buildScene6() {
   house(38, 73, 17, 11, 9, Math.PI - 0.1, M.houseA, 2);
   house(-62, 74, 15, 10, 6.5, Math.PI - 0.06, M.houseB, 0);
   house(62, 75, 15, 10, 7, Math.PI + 0.07, M.houseB, 1);
-  slogan('太阳照耀万家', -46.5, 6.8, 1, 15, Math.PI / 2, 'wall');
-  slogan('家家户户忠于领袖', 47.6, 6.4, 20, 15, -Math.PI / 2, 'banner');
-  slogan('打倒暴君', -53.0, 5.2, -20, 11, Math.PI / 2, 'banner');
-  slogan('人民万岁', 52.5, 5.6, -4, 11, -Math.PI / 2, 'wall');
-  slogan('星星之火可以燎原', -38, 5.6, 66.3, 15, Math.PI, 'wall');
-  slogan('革命无罪造反有理', 38, 6.0, 67.3, 15, Math.PI, 'banner');
 
   // ================= perimeter: scorched rock ridge + sun gate =================
   function ridgeRun(x, z, len, ry, gapAt = null) {
@@ -598,7 +588,6 @@ export function buildScene6() {
   }
   st.add(torus(8.5, 0.5, M.stoneDark, 0, 8.6, 85, Math.PI));
   sunEmblem(st, 0, 13.2, 84.6, 1.7).rotation.y = Math.PI;
-  slogan('永恒太阳城', 0, 10.6, 84.4, 15, Math.PI, 'sign');
 
   // distant backdrop: scorched hills + ruined sun towers
   function hill(x, z, r, h) {

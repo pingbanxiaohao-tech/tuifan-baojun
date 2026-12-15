@@ -14,9 +14,9 @@
 // separate for gameplay. Deterministic layout.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr, wetSurface } from '../materials.js?v=20261215-2045';
-import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-2045';
-import { buildAmmoCrate } from './scene1.js?v=20261215-2045';
+import { MAT, pbr, wetSurface } from '../materials.js?v=20261215-2115';
+import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-2115';
+import { buildAmmoCrate } from './scene1.js?v=20261215-2115';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.4 || Math.max(w, h, d) > 20) ? 1 : 2, r), mat, x, y, z);
@@ -207,7 +207,6 @@ export function buildScene3() {
     const board = rbox(w, w * 0.24, 0.09, 0.02, M.woodDark,
       x + Math.sin(ry) * 0.06, 2.35, z + Math.cos(ry) * 0.06);
     board.rotation.y = ry; board.rotation.z = (rnd() - 0.5) * 0.09; st.add(board);
-    slogan(text, x + Math.sin(ry) * 0.13, 2.35, z + Math.cos(ry) * 0.13, w * 0.94, ry, style);
     colCirc(x, z, 0.3, 2.7);
   }
 
@@ -483,16 +482,6 @@ export function buildScene3() {
   stiltHut(-15, -40, 8, 7, 3.9, 'E', { floorY: 1.45, roof: 'rust' });
   stiltHut(16, -46, 9, 7, 4.1, 'W', { floorY: 1.45, net: true });
   // 文革标语 on hut / longhouse walls
-  sloganOnFace('打倒蛤蟆王', 62, -52, 18, 13, 'S', 5.6, 15, 'banner');
-  sloganOnFace('人民万岁', -58, -58, 16, 13, 'S', 5.8, 13, 'wall');
-  sloganOnFace('抓革命促生产', -50, 2, 15, 12, 'E', 5.2, 11, 'wall');
-  sloganOnFace('为人民服务', 52, 16, 16, 12, 'W', 5.8, 12, 'banner');
-  sloganOnFace('星星之火可以燎原', -46, 38, 13, 10, 'E', 4.9, 10, 'wall');
-  sloganOnFace('自力更生艰苦奋斗', 47, 44, 14, 11, 'W', 5.2, 11, 'wall');
-  sloganOnFace('革命到底', 50, -18, 13, 12, 'W', 4.7, 10, 'banner');
-  sloganOnFace('打倒一切牛鬼蛇神', -48, -34, 14, 11, 'E', 5.0, 11, 'wall');
-  sloganOnFace('沼泽渔场', -26, 68, 16, 12, 'N', 5.4, 12, 'sign');
-  sloganOnFace('排灌站', 30, 70, 18, 12, 'N', 6.0, 12, 'sign');
 
   // ---------- ruined pump house NE + broken tower NW (offset, no hall) ---
   {
@@ -528,8 +517,6 @@ export function buildScene3() {
       g.add(ell(sphere(0.3, M.poison, 16.2, py - 1.7, pz, 10, 8), 0.7, 1.7, 0.7));
     }
     colBox(28, -62, 12.3, 8.3, 11);
-    sloganOnFace('沼泽排灌站', 28, -62, 24, 16, 'S', 10.6, 19, 'sign');
-    sloganOnFace('打倒蛤蟆王', 28, -62, 24, 16, 'W', 6.5, 13, 'banner');
   }
   {
     // broken round tower NW: cracked cylinder, missing cone, vine curtains
@@ -554,7 +541,6 @@ export function buildScene3() {
         0.8, 1.5, 0.8));
     }
     colCirc(-30, -64, 7.6, 15);
-    slogan('革命到底', -30, 6.2, -56.75, 7, 0, 'wall');
   }
   // frog shrine behind the boss pool: root arch + moss frog statue + banner
   {
@@ -563,7 +549,6 @@ export function buildScene3() {
       tube(-4 + 3.4 * s, 5.2, -58, -4 + 0.4 * s, 7.4, -58, 0.3, M.barkWet, 9);
       colCirc(-4 + 4.6 * s, -58, 0.85, 5.2);
     }
-    slogan('打倒蛤蟆王', -4, 6.1, -57.6, 9.5, 0, 'banner');
     const frog = group(-4, 0, -60.5); st.add(frog);
     frog.add(rbox(5.2, 1.3, 5.2, 0.12, M.conc, 0, 0.65, 0));
     frog.add(ell(sphere(2.2, M.moss, 0, 3.0, 0, 20, 14), 1.12, 0.95, 1));
@@ -881,9 +866,6 @@ export function buildScene3() {
   // south entrance: two leaning dead trees + hanging banner over the walkway
   deadTree(-7, 78, 1.35); deadTree(8, 79, 1.3);
   tube(-6.2, 7.6, 78, 7.2, 7.9, 79, 0.09, M.bark, 7);
-  slogan('沼泽渔场', 0.5, 6.5, 78.4, 11, Math.PI, 'sign');
-  slogan('打倒蛤蟆王', -38, 2.6, 84.1, 13, Math.PI, 'banner');
-  slogan('人民万岁', 46, 2.6, 84.1, 13, Math.PI, 'wall');
 
   // ---------- backdrop: dead forest ring, moss hills, far ruins ----------
   for (let i = 0; i < 30; i++) {

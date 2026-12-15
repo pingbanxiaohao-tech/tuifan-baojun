@@ -20,9 +20,9 @@
 // material; ammo crates + frozen ammo piles stay separate for gameplay.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr, snowMat, wetIce } from '../materials.js?v=20261215-2045';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-2045';
-import { buildAmmoCrate } from './scene1.js?v=20261215-2045';
+import { MAT, pbr, snowMat, wetIce } from '../materials.js?v=20261215-2115';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-2115';
+import { buildAmmoCrate } from './scene1.js?v=20261215-2115';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.5 || Math.max(w, h, d) > 5) ? 1 : 2, r), mat, x, y, z);
@@ -426,9 +426,6 @@ export function buildScene7() {
   }
   colliders.push({ x: 0, z: -72, hw: 30.6, hd: 7.2, h: 20 });
   colliders.push({ x: 0, z: -64.4, hw: 9.6, hd: 2.2, h: 17 });
-  slogan('冰封帝国', 0, 14.0, -62.4, 15, 0, 'sign');
-  slogan('沙皇万岁', -19, 14.0, -65.3, 15, 0, 'banner');
-  slogan('帝国永不落', 19, 14.0, -65.3, 15, 0, 'banner');
   // projecting side wings forming the courtyard (U plan)
   function palaceWing(s) {
     const w = group(50 * s, 0, -52); st.add(w);
@@ -472,7 +469,6 @@ export function buildScene7() {
     eagle(w, 0, 11.2, 19.8, 0.68);
     colliders.push({ x: 50 * s, z: -52, hw: 7.0, hd: 15.6, h: 14 });
     colliders.push({ x: 50 * s, z: -35.8, r: 3.9, h: 22 });
-    slogan(s < 0 ? '冬宫西翼' : '冬宫东翼', 42.9 * s, 8.6, -52, 13, -Math.PI / 2 * s, 'sign');
   }
   palaceWing(-1); palaceWing(1);
 
@@ -596,12 +592,6 @@ export function buildScene7() {
   // south street behind spawn
   cityBlock(-40, 74, 20, 12, 8.5, Math.PI + 0.07, M.rose);
   cityBlock(40, 75, 19, 12, 9, Math.PI - 0.08, M.mint);
-  slogan('北境人民万岁', -48.2, 7.4, 54, 17, Math.PI / 2, 'banner');
-  slogan('打倒沙皇', 48.2, 7.6, 46, 17, -Math.PI / 2, 'wall');
-  slogan('革命风暴席卷北境', -52.2, 8.2, 2, 19, Math.PI / 2, 'wall');
-  slogan('为帝国而战', 52.7, 6.6, 18, 16, -Math.PI / 2, 'banner');
-  slogan('星星之火可以燎原', -40, 6.2, 67.7, 16, Math.PI, 'wall');
-  slogan('严防死守', 40, 6.4, 68.7, 14, Math.PI, 'banner');
 
   // ================= fortress districts =================
   function bunker(x, z, ry) {
@@ -633,8 +623,6 @@ export function buildScene7() {
   }
   bunker(-46, 30, Math.PI / 2); bunker(46, 62, -Math.PI / 2);
   bunker(-46, -16, Math.PI / 2); bunker(45, -24, -Math.PI / 2);
-  slogan('钢铁要塞', -42.2, 4.9, 30, 9, Math.PI / 2, 'sign');
-  slogan('严防死守', 41.2, 4.9, -24, 9, -Math.PI / 2, 'banner');
 
   function watchTower(x, z, h, ry) {
     const t = group(x, 0, z); t.rotation.y = ry; st.add(t);
@@ -724,11 +712,6 @@ export function buildScene7() {
   }
   st.add(torus(8.5, 0.48, M.steelDark, 0, 8.2, 85.5, Math.PI));
   eagle(st, 0, 12.0, 85.0, 1.25, Math.PI);
-  slogan('钢铁城墙', 0, 10.2, 84.9, 15, Math.PI, 'sign');
-  slogan('帝国永不落', -44, 3.5, -84.4, 26, 0, 'banner');
-  slogan('打倒沙皇', 44, 3.5, -84.4, 26, 0, 'wall');
-  slogan('北境人民万岁', -84.4, 3.5, -24, 26, Math.PI / 2, 'wall');
-  slogan('沙皇万岁', 84.4, 3.5, 20, 26, -Math.PI / 2, 'banner');
 
   // distant backdrop: snow peaks + onion-domed cathedrals
   function peak(x, z, r, h) {
