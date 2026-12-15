@@ -1,19 +1,24 @@
-// Stage 4 full map (176x176, same size as stages 1-3): snowfield tiger
-// territory — snow pine forest, frozen lake, hunter cabins, prayer-flag
-// poles, snowdrifts, wooden fences, ice crystal clusters, north cliff with
-// tiger statues. Player spawn z=50, boss z=-38 on a frozen arena disc.
-// Static geometry merged by material; ammo crates + ice powder kegs stay
-// separate for gameplay. Midfield is themed and filled, center packed-snow
-// avenue stays readable from spawn. All daytime, reflection restrained.
+// Stage 4 — REBUILT FROM SCRATCH (2026-12-15, user: other maps must not
+// reuse the stage-1 skeleton). No north-south avenue, no symmetric shed
+// rows, no north hall, no perimeter wall/gate, no layout-overlay call.
+// This is a primeval snow-forest military base the Frost Tiger has taken
+// over: a frozen river cuts diagonally across the map, dense pine groves
+// alternate with open snowfields and a trench killing-ground, and the
+// base is scattered asymmetrically — checkpoint, pillboxes, watchtowers,
+// tents, a truck park, fuel depot, radio mast and the tiger's cliff den
+// in the north. Player spawn z=50 (staging clearing), boss z=-38 on the
+// frozen-lake arena. Centre route, both x=+-34 wing trails and the loops
+// behind the wings (x=+-60, north behind the arena) all stay passable;
+// nothing seals a route. Static geometry merged by material; explosives
+// and ammo crates stay separate. Deterministic (seeded scatter).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { MAT, pbr, snowMat, wetIce } from '../materials.js?v=20261215-1645';
 import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1645';
 import { buildAmmoCrate } from './scene1.js?v=20261215-1645';
-import { distinctLayout } from './layouts.js?v=20261215-1645';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
-  (Math.min(w, h, d) < 0.4 || Math.max(w, h, d) > 20) ? 1 : 2, r), mat, x, y, z);
+  (Math.min(w, h, d) < 0.85 || Math.max(w, h, d) > 7) ? 1 : 2, r), mat, x, y, z);
 const torus = (r, tube, mat, x, y, z, arc = Math.PI * 2) =>
   mesh(new THREE.TorusGeometry(r, tube, 8, r < 0.2 ? 14 : 22, arc), mat, x, y, z);
 function mulberry32(a) {
@@ -25,9 +30,7 @@ function mulberry32(a) {
   };
 }
 
-// ice powder keg explosive: wooden keg, red hazard band, glowing ice
-// crystal cluster on top, ground ring + light pillar (visible from spawn).
-// Same gameplay contract as stage 1 barrels (hp 30, 400 center, chain).
+// ice powder keg explosive (unchanged gameplay contract: hp 30, 400 centre)
 let _kegMats = null;
 export function buildIceKeg(x, z) {
   if (!_kegMats) _kegMats = {
@@ -50,8 +53,8 @@ export function buildIceKeg(x, z) {
     const rib = torus(0.6, 0.035, MAT.darkMetal, 0, y, 0);
     rib.rotation.x = Math.PI / 2; g.add(rib);
   }
-  g.add(ell(sphere(0.42, _kegMats.snow, 0, 1.52, 0, 16, 11), 1, 0.42, 1)); // snow cap
-  for (let i = 0; i < 5; i++) { // ice crystal cluster bursting from top
+  g.add(ell(sphere(0.42, _kegMats.snow, 0, 1.52, 0, 16, 11), 1, 0.42, 1));
+  for (let i = 0; i < 5; i++) {
     const a = i / 5 * Math.PI * 2 + 0.5;
     const sh = mesh(new THREE.ConeGeometry(0.11 - (i % 2) * 0.03, 0.72 - (i % 3) * 0.14, 7),
       _kegMats.ice, Math.cos(a) * 0.2, 1.82, Math.sin(a) * 0.2);
@@ -74,64 +77,83 @@ export function buildScene4() {
   const root = group();
   const st = group(); root.add(st);
   const colliders = [];
-  const rnd = mulberry32(20261217);
+  const rnd = mulberry32(20261221);
   const M = {
-    ground: pbr('ground', { rx: 22, ry: 22, bump: 0.7, env: 0.2, color: 0xeaf3f9 }),
-    apron: pbr('ground', { rx: 40, ry: 40, bump: 0.5, env: 0.14, color: 0xcddce6 }),
-    packed: pbr('ground', { rx: 14, ry: 14, bump: 0.6, env: 0.22, color: 0xc9dde9 }),
-    brick: pbr('brick', { rx: 8, ry: 2.4, bump: 1.1, color: 0xb4bcc2 }),
-    brickBig: pbr('brick', { rx: 16, ry: 3.2, bump: 0.9, color: 0x9d9a92 }),
-    brickWall: pbr('brick', { rx: 28, ry: 1.6, bump: 0.8, color: 0x93908a }),
+    ground: pbr('ground', { rx: 22, ry: 22, bump: 0.7, env: 0.18, color: 0xdfe9f0 }),
+    apron: pbr('ground', { rx: 40, ry: 40, bump: 0.5, env: 0.12, color: 0xb9c9d4 }),
+    needle: pbr('ground', { rx: 8, ry: 8, bump: 0.8, env: 0.12, color: 0x5a5c48 }),
+    trail: pbr('ground', { rx: 6, ry: 6, bump: 0.6, env: 0.2, color: 0xb7c9d6 }),
     conc: MAT.concrete,
+    concDark: pbr('concrete', { rx: 3, ry: 1.6, bump: 1.0, color: 0x8d9296 }),
     rust: MAT.rustMetal,
     wood: MAT.wood,
-    woodDark: pbr('wood', { rx: 2, ry: 2, bump: 0.8, color: 0x8a7458 }),
+    woodDark: pbr('wood', { rx: 2, ry: 2, bump: 0.8, color: 0x7a6248 }),
     glass: MAT.glassDark,
     darkMetal: MAT.darkMetal,
     sandbag: MAT.sandbag,
-    bulb: new THREE.MeshStandardMaterial({ color: 0xffe2b8, emissive: 0xffb45e, emissiveIntensity: 0.9 }),
+    tent: new THREE.MeshStandardMaterial({ color: 0x5c6148, roughness: 0.95, envMapIntensity: 0.14 }),
+    tentDark: new THREE.MeshStandardMaterial({ color: 0x454a38, roughness: 0.97, envMapIntensity: 0.12 }),
+    armyGreen: new THREE.MeshStandardMaterial({ color: 0x4a563e, roughness: 0.72, metalness: 0.25, envMapIntensity: 0.35 }),
+    bulb: new THREE.MeshStandardMaterial({ color: 0xd8ecff, emissive: 0x9ac8f2, emissiveIntensity: 1.1 }),
+    search: new THREE.MeshStandardMaterial({ color: 0xfff2d8, emissive: 0xffd9a0, emissiveIntensity: 1.8 }),
     snow: snowMat(),
-    snowBlue: snowMat(0xbdd4e6),
-    ice: wetIce({ opacity: 0.92, env: 0.42 }), // clearcoat 湿润冰面,反光克制不刺眼
-    iceDeep: wetIce({ color: 0x7ab4d4, opacity: 0.95, roughness: 0.3, env: 0.45 }),
-    crystal: wetIce({ opacity: 0.88, emissive: 0x2a7aa8, emissiveIntensity: 0.7, env: 0.85 }),
-    pine: new THREE.MeshStandardMaterial({ color: 0x2e4a38, roughness: 0.92, envMapIntensity: 0.16 }),
-    pineDark: new THREE.MeshStandardMaterial({ color: 0x243c2e, roughness: 0.95, envMapIntensity: 0.14 }),
-    bark: pbr('wood', { rx: 1.5, ry: 3, bump: 1.1, color: 0x6a5644 }),
-    rock: new THREE.MeshStandardMaterial({ color: 0x767c84, roughness: 0.95, envMapIntensity: 0.2 }),
-    dark: new THREE.MeshStandardMaterial({ color: 0x141a20, roughness: 1 }),
+    snowBlue: snowMat(0xaec6da),
+    ice: wetIce({ opacity: 0.94, env: 0.4 }),
+    iceDeep: wetIce({ color: 0x6fa8c8, opacity: 0.96, roughness: 0.32, env: 0.42 }),
+    crystal: wetIce({ opacity: 0.88, emissive: 0x2a7aa8, emissiveIntensity: 0.65, env: 0.8 }),
+    pine: new THREE.MeshStandardMaterial({ color: 0x274434, roughness: 0.94, envMapIntensity: 0.14 }),
+    pineDark: new THREE.MeshStandardMaterial({ color: 0x1d3529, roughness: 0.96, envMapIntensity: 0.12 }),
+    shrub: new THREE.MeshStandardMaterial({ color: 0x3a5240, roughness: 0.95, envMapIntensity: 0.14 }),
+    bark: pbr('wood', { rx: 1.5, ry: 3, bump: 1.1, color: 0x5e4c3a }),
+    rock: new THREE.MeshStandardMaterial({ color: 0x6a7078, roughness: 0.96, envMapIntensity: 0.18 }),
+    rockDark: new THREE.MeshStandardMaterial({ color: 0x4c5258, roughness: 0.97, envMapIntensity: 0.15 }),
+    dark: new THREE.MeshStandardMaterial({ color: 0x0e1418, roughness: 1 }),
+    dug: new THREE.MeshStandardMaterial({ color: 0x3e3a30, roughness: 1, envMapIntensity: 0.08 }),
+    red: new THREE.MeshStandardMaterial({ color: 0xa82418, roughness: 0.7, envMapIntensity: 0.25 }),
+    white: new THREE.MeshStandardMaterial({ color: 0xe8e4d8, roughness: 0.8, envMapIntensity: 0.2 }),
+    tiger: new THREE.MeshStandardMaterial({ color: 0xc9742e, roughness: 0.85, envMapIntensity: 0.22 }),
+    stripe: new THREE.MeshStandardMaterial({ color: 0x1c1410, roughness: 0.88, envMapIntensity: 0.15 }),
     glow: new THREE.MeshBasicMaterial({ color: 0x7ad4f2, transparent: true,
-      opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false }),
+      opacity: 0.09, blending: THREE.AdditiveBlending, depthWrite: false }),
     lineY: new THREE.MeshBasicMaterial({ color: 0xd8a83a, transparent: true,
       opacity: 0.35, depthWrite: false }),
-    arenaRing: new THREE.MeshBasicMaterial({ color: 0x5aa8cc, transparent: true,
-      opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }),
-    tiger: new THREE.MeshStandardMaterial({ color: 0xd97e36, roughness: 0.8, envMapIntensity: 0.25 }),
-    stripe: new THREE.MeshStandardMaterial({ color: 0x201612, roughness: 0.85, envMapIntensity: 0.18 }),
   };
-  const flagMats = [0x2a5aa8, 0xf0ead8, 0xc03028, 0x3a8a4a, 0xe8b83a].map(col =>
-    new THREE.MeshStandardMaterial({ color: col, roughness: 0.9, envMapIntensity: 0.2, side: THREE.DoubleSide }));
   const flat = m => { m.castShadow = false; return m; };
+  const box = (x, z, hw, hd, h = 4) => colliders.push({ x, z, hw, hd, h });
+  const circ = (x, z, r, h = 4) => colliders.push({ x, z, r, h });
+  // circle colliders along a rotated segment (trenches, wire, fallen logs)
+  function segColliders(x, z, ry, len, r, h = 1.4) {
+    const n = Math.max(2, Math.round(len / (r * 1.7)));
+    for (let i = 0; i < n; i++) {
+      const t = n === 1 ? 0 : (i / (n - 1) - 0.5) * len;
+      circ(x + Math.cos(ry) * t, z - Math.sin(ry) * t, r, h);
+    }
+  }
 
   // 文革标语（场景美术，中英模式保留中文）
-  function slogan(text, x, y, z, w, ry, style) {
+  function slogan(text, x, y, z, w, ry, style, tilt = 0) {
     const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 192;
     const c = cv.getContext('2d');
-    const red = style === 'banner', rusty = style === 'sign';
-    c.fillStyle = red ? '#a81e12' : rusty ? '#3c4a54' : '#e4e0d2'; c.fillRect(0, 0, 1024, 192);
+    const red = style === 'banner', sign = style === 'sign';
+    c.fillStyle = red ? '#a81e12' : sign ? '#33424c' : '#e0dccb'; c.fillRect(0, 0, 1024, 192);
     let seed = text.length * 7919 + Math.round(x * 13 + z * 7);
     const rnd2 = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
-    for (let i = 0; i < 320; i++) { // frost / snow stains
-      c.fillStyle = `rgba(${rusty ? '220,235,245' : red ? '60,18,10' : '150,175,195'},${0.05 + rnd2() * 0.2})`;
+    for (let i = 0; i < 320; i++) {
+      c.fillStyle = `rgba(${sign ? '220,235,245' : red ? '60,18,10' : '140,165,185'},${0.05 + rnd2() * 0.2})`;
       c.fillRect(rnd2() * 1024, rnd2() * 192, 8 + rnd2() * 100, 3 + rnd2() * 26);
     }
-    for (let i = 0; i < 30; i++) { // icicle streaks from top
+    for (let i = 0; i < 30; i++) { // icicle streaks
       c.fillStyle = `rgba(235,245,250,${0.1 + rnd2() * 0.25})`;
-      const sx = rnd2() * 1024; c.fillRect(sx, 0, 2 + rnd2() * 5, 40 + rnd2() * 110);
+      c.fillRect(rnd2() * 1024, 0, 2 + rnd2() * 5, 40 + rnd2() * 110);
     }
-    if (red || rusty) { c.strokeStyle = rusty ? 'rgba(220,238,248,.55)' : 'rgba(255,230,190,.75)';
+    // tiger claw slashes torn across the board
+    c.strokeStyle = 'rgba(24,16,12,.55)'; c.lineWidth = 7; c.lineCap = 'round';
+    for (let i = 0; i < 3; i++) {
+      c.beginPath(); c.moveTo(760 + i * 46, 18); c.lineTo(700 + i * 46, 176); c.stroke();
+    }
+    if (red || sign) { c.strokeStyle = sign ? 'rgba(220,238,248,.55)' : 'rgba(255,230,190,.75)';
       c.lineWidth = 5; c.strokeRect(12, 12, 1000, 168); }
-    c.fillStyle = red ? '#f6ecd8' : rusty ? '#e8f2f8' : '#b02318';
+    c.fillStyle = red ? '#f6ecd8' : sign ? '#e8f2f8' : '#b02318';
     c.textAlign = 'center'; c.textBaseline = 'middle';
     const chars = [...text.replace(/ /g, '')];
     const fs = Math.min(150, 940 / Math.max(chars.length, 1) * 1.45);
@@ -142,490 +164,647 @@ export function buildScene4() {
     texS.colorSpace = THREE.SRGBColorSpace; texS.anisotropy = 8;
     const m = mesh(new THREE.PlaneGeometry(w, w * 192 / 1024),
       new THREE.MeshStandardMaterial({ map: texS, roughness: 0.92 }), x, y, z);
-    m.rotation.y = ry; m.castShadow = false; m.receiveShadow = true;
+    m.rotation.y = ry; m.rotation.z = tilt;
+    m.castShadow = false; m.receiveShadow = true;
     st.add(m); return m;
   }
 
-  // ground 176x176 snowfield + apron + packed-snow avenues + frozen arena
+  // ---------- terrain: snowfield, needle-floor clearings, winding trails,
+  // diagonal frozen river, boss frozen lake. No avenue anywhere. ----------
   const ground = flat(mesh(new THREE.PlaneGeometry(176, 176), M.ground, 0, 0, 0));
   ground.rotation.x = -Math.PI / 2; st.add(ground);
-  const apron = flat(mesh(new THREE.CircleGeometry(175, 48), M.apron, 0, -0.04, 0));
+  const apron = flat(mesh(new THREE.CircleGeometry(185, 44), M.apron, 0, -0.05, 0));
   apron.rotation.x = -Math.PI / 2; st.add(apron);
-  st.add(flat(rbox(16, 0.04, 144, 0.02, M.packed, 0, 0.01, 14)));
-  for (const z of [10, -24]) st.add(flat(rbox(124, 0.03, 13, 0.02, M.packed, 0, 0.008, z)));
-  // sled-track grooves down the center avenue
-  for (const s of [-1, 1]) st.add(flat(rbox(0.5, 0.05, 96, 0.02, M.snowBlue, 1.6 * s, 0.03, 12)));
-  // boss arena: frozen lake disc the Frost Tiger guards
-  const arena = flat(mesh(new THREE.CircleGeometry(17, 44), M.ice, 0, 0.028, -38));
-  arena.rotation.x = -Math.PI / 2; st.add(arena);
-  const ar = flat(mesh(new THREE.RingGeometry(16.4, 17, 56), M.arenaRing, 0, 0.04, -38));
-  ar.rotation.x = -Math.PI / 2; ar.receiveShadow = false; st.add(ar);
-  const lake = flat(mesh(new THREE.CircleGeometry(8.5, 40), M.iceDeep, 0, 0.05, -38));
-  lake.rotation.x = -Math.PI / 2; lake.scale.y = 0.82; st.add(lake);
-  for (let i = 0; i < 9; i++) { // ice cracks radiating on the lake
-    const a = i / 9 * Math.PI * 2 + 0.4;
-    const crack = flat(rbox(5.5, 0.02, 0.14, 0.01, M.snow, Math.cos(a) * 4.6, 0.065,
-      -38 + Math.sin(a) * 3.8));
-    crack.rotation.y = -a; crack.receiveShadow = false; st.add(crack);
+  function patch(x, z, r, mat, sy = 0.72) {
+    const p = flat(mesh(new THREE.CircleGeometry(r, 26), mat, x, 0.025, z));
+    p.rotation.x = -Math.PI / 2; p.rotation.z = rnd() * 3; p.scale.y = sy;
+    st.add(p); return p;
   }
-  const lakeRim = torus(8.5, 0.34, M.snow, 0, 0.1, -38);
-  lakeRim.rotation.x = Math.PI / 2; lakeRim.scale.set(1, 0.82, 0.5); st.add(lakeRim);
-  const sr = flat(mesh(new THREE.RingGeometry(1.7, 2.0, 40), M.lineY, 0, 0.06, 50));
+  // pine-needle forest floor patches (dark, under groves) + snow clearings
+  for (const [x, z, r] of [[-24, 34, 15], [22, 40, 13], [-30, 6, 16], [30, -4, 14],
+    [-26, -24, 13], [28, -28, 12], [-52, 30, 15], [54, 22, 14], [-56, -18, 15],
+    [56, -34, 13], [0, 66, 14], [-44, 58, 12], [46, 60, 12], [-58, -52, 13], [58, -54, 12]])
+    patch(x, z, r, M.needle);
+  patch(0, 50, 11, M.trail, 0.8);            // spawn staging clearing
+  patch(0, -14, 17, M.trail, 0.62);          // open killing-ground snowfield
+  // winding packed-snow trails: centre route + both wings + behind wings.
+  // Overlapping ellipses, centre line wanders — a forest path, not a road.
+  function trail(pts, wdt) {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [x1, z1] = pts[i], [x2, z2] = pts[i + 1];
+      const steps = Math.max(2, Math.round(Math.hypot(x2 - x1, z2 - z1) / 3.2));
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        const p = flat(mesh(new THREE.CircleGeometry(wdt * (0.85 + rnd() * 0.3), 18),
+          M.trail, x1 + (x2 - x1) * t, 0.03, z1 + (z2 - z1) * t));
+        p.rotation.x = -Math.PI / 2; p.scale.y = 0.78; p.rotation.z = rnd() * 3;
+        st.add(p);
+      }
+    }
+  }
+  trail([[0, 62], [1.5, 44], [-2, 30], [2, 16], [-1, 2], [1.5, -12], [0, -26]], 3.4);
+  trail([[-34, 58], [-36, 38], [-33, 18], [-35, -2], [-33, -22], [-35, -42], [-32, -58]], 2.9);
+  trail([[34, 58], [36, 40], [33, 20], [35, 0], [33, -20], [35, -40], [32, -58]], 2.9);
+  trail([[-60, 52], [-62, 30], [-59, 8], [-61, -14], [-59, -36], [-56, -54]], 2.7);
+  trail([[60, 54], [62, 32], [59, 10], [61, -12], [59, -34], [56, -52]], 2.7);
+  trail([[-34, 44], [-18, 48], [0, 50], [18, 46], [34, 44]], 2.6);   // south cross-link
+  trail([[-35, -42], [-18, -52], [0, -56], [18, -52], [35, -42]], 2.6); // behind boss
+  const sr = flat(mesh(new THREE.RingGeometry(1.7, 2.0, 36), M.lineY, 0, 0.06, 50));
   sr.rotation.x = -Math.PI / 2; sr.receiveShadow = false; st.add(sr);
 
-  // frozen ponds scattered, kept off the center avenue
-  function frozenPond(x, z, r, deep) {
-    const p = flat(mesh(new THREE.CircleGeometry(r, 30), deep ? M.iceDeep : M.ice, x, 0.035, z));
-    p.rotation.x = -Math.PI / 2; p.scale.y = 0.68 + rnd() * 0.25; p.rotation.z = rnd() * 3;
-    st.add(p);
-    const rim = torus(r, 0.24, M.snow, x, 0.06, z);
-    rim.rotation.x = Math.PI / 2; rim.scale.set(1, p.scale.y, 0.45); st.add(rim);
-    for (let i = 0; i < 3; i++) { // crack lines
-      const a = rnd() * Math.PI;
-      const crack = flat(rbox(r * 1.1, 0.02, 0.1, 0.01, M.snow,
-        x + (rnd() - 0.5) * r, 0.055, z + (rnd() - 0.5) * r * 0.6));
-      crack.rotation.y = a; crack.receiveShadow = false; st.add(crack);
-    }
-  }
-  frozenPond(-24, 34, 7, true); frozenPond(26, 22, 6.5, false);
-  frozenPond(-30, -2, 8, true); frozenPond(32, -14, 7, false);
-  frozenPond(-20, -30, 6, false); frozenPond(22, -36, 6.5, true);
-  frozenPond(-46, 52, 8, false); frozenPond(48, 48, 7.5, true);
-  frozenPond(-52, -38, 8.5, true); frozenPond(54, -44, 8, false);
-  frozenPond(-14, 62, 5.5, false); frozenPond(16, 64, 6, true);
-  frozenPond(-64, 8, 9, false); frozenPond(66, 2, 9, true);
-
-  // snow pine trees: trunk + layered cones + snow caps
-  function pine(x, z, s, ry, collide = true) {
-    const t = group(x, 0, z); t.rotation.y = ry; st.add(t);
-    t.add(cyl(0.26 * s, 0.44 * s, 2.6 * s, M.bark, 0, 1.3 * s, 0, 11));
-    t.add(ell(sphere(0.95 * s, M.snow, 0, 0.3, 0, 12, 9), 1.3, 0.45, 1.3));
-    const layers = [[2.5, 3.4, 2.4], [2.0, 2.9, 4.1], [1.45, 2.4, 5.7], [0.9, 1.9, 7.1]];
-    layers.forEach(([r, h, y], i) => {
-      const cone = mesh(new THREE.ConeGeometry(r * s, h * s, 13),
-        i % 2 ? M.pineDark : M.pine, 0, y * s, 0);
-      t.add(cone);
-      const cap = mesh(new THREE.ConeGeometry(r * 0.62 * s, h * 0.42 * s, 13), M.snow,
-        0, (y + h * 0.3) * s, 0);
-      cap.castShadow = false; t.add(cap);
-    });
-    if (collide) colliders.push({ x, z, r: 0.8 * s, h: 8.5 * s });
-  }
-  const pineSpots = [[-17, 36, 1.15], [18, 30, 1.0], [-21, 8, 1.25], [22, -4, 1.1],
-    [-18, -18, 1.05], [19, -24, 1.2], [-33, 50, 1.3], [35, 46, 1.15],
-    [-39, -32, 1.25], [41, -36, 1.1], [-50, 18, 1.35], [52, 14, 1.3],
-    [-27, -48, 1.2], [29, -50, 1.25], [-62, -22, 1.4], [64, -18, 1.35],
-    [-45, 64, 1.3], [47, 66, 1.25], [-13, 54, 0.95], [14, 56, 1.0],
-    [-44, -52, 1.3], [46, -54, 1.25], [-70, 44, 1.4], [71, 40, 1.35]];
-  for (const [x, z, s] of pineSpots) pine(x, z, s, rnd() * 3);
-
-  // hunter cabins / brick buildings with snow roofs
-  function building(x, z, w, d, h, ry, mat, roofKind) {
-    const b = group(x, 0, z); b.rotation.y = ry; st.add(b);
-    b.add(rbox(w, h, d, 0.1, mat, 0, h / 2, 0));
-    b.add(rbox(w + 0.35, 0.9, d + 0.35, 0.08, M.conc, 0, 0.45, 0));
-    b.add(rbox(w + 0.45, 0.38, d + 0.45, 0.08, M.conc, 0, h - 0.05, 0));
-    for (let i = 0; i < 4; i++) // snow drifts against walls
-      b.add(ell(sphere(0.9 + rnd() * 0.8, M.snow, (rnd() - 0.5) * w * 0.85,
-        0.35, d / 2 + 0.5, 11, 8), 1.4, 0.55, 0.8));
-    if (roofKind === 'vault') {
-      const roof = cyl(d / 2 + 0.35, d / 2 + 0.35, w + 0.7, M.rust, 0, h, 0, 20);
-      roof.rotation.z = Math.PI / 2; roof.scale.set(0.34, 1, 1); b.add(roof);
-      const snowTop = cyl(d / 2 + 0.4, d / 2 + 0.4, w + 0.75, M.snow, 0, h + 0.32, 0, 20);
-      snowTop.rotation.z = Math.PI / 2; snowTop.scale.set(0.2, 1, 1); b.add(snowTop);
-    } else {
-      for (const s of [-1, 1]) {
-        const slab = rbox(w + 0.9, 0.18, d / 2 + 1.0, 0.08, M.woodDark, 0, h + d * 0.115, (d / 4) * s);
-        slab.rotation.x = 0.42 * s; b.add(slab);
-        const snowSlab = rbox(w + 0.95, 0.16, d / 2 + 1.05, 0.08, M.snow, 0,
-          h + d * 0.115 + 0.16, (d / 4) * s - 0.06 * s);
-        snowSlab.rotation.x = 0.42 * s; b.add(snowSlab);
-        for (let i = 0; i < 5; i++) // icicles under eaves
-          b.add(mesh(new THREE.ConeGeometry(0.06, 0.55 + rnd() * 0.4, 7), M.crystal,
-            -w / 2 + (i + 0.5) * w / 5, h - 0.25, (d / 2 + 0.55) * s));
+  // frozen river: diagonal band SW->NE crossing the centre route at z~8.
+  // Walkable ice; plank bridge + checkpoint where the centre trail crosses.
+  const riverPts = [[-84, 38], [-62, 31], [-42, 25], [-24, 19], [-8, 13],
+    [6, 6], [22, -1], [40, -9], [60, -17], [84, -26]];
+  for (let i = 0; i < riverPts.length - 1; i++) {
+    const [x1, z1] = riverPts[i], [x2, z2] = riverPts[i + 1];
+    const steps = Math.round(Math.hypot(x2 - x1, z2 - z1) / 3.4);
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps, x = x1 + (x2 - x1) * t, z = z1 + (z2 - z1) * t;
+      const p = flat(mesh(new THREE.CircleGeometry(5.6 + rnd() * 1.6, 20),
+        rnd() < 0.4 ? M.iceDeep : M.ice, x, 0.045, z));
+      p.rotation.x = -Math.PI / 2; p.scale.y = 0.8; p.rotation.z = rnd() * 3;
+      st.add(p);
+      if (rnd() < 0.5) { // crack line on the ice
+        const cr = flat(rbox(2.6 + rnd() * 2.4, 0.02, 0.12, 0.01, M.snow,
+          x + (rnd() - 0.5) * 4, 0.065, z + (rnd() - 0.5) * 4));
+        cr.rotation.y = rnd() * 3; cr.receiveShadow = false; st.add(cr);
       }
-      const ridge = cyl(0.24, 0.24, w + 0.9, M.snow, 0, h + d * 0.23 + 0.14, 0, 12);
-      ridge.rotation.z = Math.PI / 2; b.add(ridge);
-      // chimney with snow cap
-      b.add(rbox(0.8, 1.8, 0.8, 0.06, M.brick, w * 0.3, h + d * 0.2 + 0.6, 0));
-      b.add(rbox(1.0, 0.22, 1.0, 0.06, M.snow, w * 0.3, h + d * 0.2 + 1.55, 0));
     }
-    const nWin = Math.max(2, Math.floor(w / 4.2));
-    for (let i = 0; i < nWin; i++) {
-      const wx = -w / 2 + (i + 0.5) * (w / nWin);
-      if (Math.abs(wx - w * 0.3) < 1.6) continue;
-      b.add(flat(rbox(1.3, 2.0, 0.14, 0.45, M.glass, wx, h * 0.62, d / 2 + 0.05)));
-      b.add(torus(0.68, 0.1, M.conc, wx, h * 0.62 + 0.95, d / 2 + 0.07, Math.PI));
-      b.add(rbox(1.5, 0.16, 0.3, 0.05, M.snow, wx, h * 0.62 - 1.05, d / 2 + 0.12));
-    }
-    b.add(rbox(1.9, 3.1, 0.16, 0.6, M.wood, w * 0.3, 1.55, d / 2 + 0.06));
-    const side = Math.abs(Math.sin(ry)) > 0.5;
-    colliders.push({ x, z, hw: (side ? d : w) / 2 + 0.2, hd: (side ? w : d) / 2 + 0.2, h: h + 2 });
-    return b;
   }
+  // tilted broken ice slabs along the banks (cover, off the centre route)
+  for (const [x, z, ry] of [[-30, 15.5, 0.5], [-16, 21, -0.4], [14, 0.5, 0.7],
+    [32, -10, -0.6], [-48, 30, 0.3], [48, -5, -0.3], [-38, 28.5, 0.9], [24, -6.5, 0.2]]) {
+    const slab = rbox(3.2, 0.35, 2.4, 0.08, M.ice, x, 0.55, z);
+    slab.rotation.set(0.32, ry, 0.18); st.add(slab);
+    st.add(ell(sphere(1.1, M.snow, x, 0.22, z + 1.2, 11, 8), 1.5, 0.45, 0.9));
+    circ(x, z, 1.7, 1.3);
+  }
+  // plank bridge over the river on the centre route (flat, no collider)
+  {
+    const b = group(0, 0, 9.5); b.rotation.y = 0.42; st.add(b);
+    for (let i = 0; i < 9; i++)
+      b.add(rbox(4.6, 0.16, 1.05, 0.04, i % 2 ? M.woodDark : M.wood, 0, 0.22, -5 + i * 1.25));
+    for (const s of [-1, 1]) {
+      b.add(rbox(0.22, 0.5, 11.5, 0.05, M.woodDark, 2.35 * s, 0.35, 0));
+      for (let i = 0; i < 4; i++) b.add(cyl(0.09, 0.11, 1.1, M.bark, 2.35 * s, 0.75, -4.5 + i * 3, 8));
+      const rail = cyl(0.05, 0.05, 10.5, M.bark, 2.35 * s, 1.28, 0, 7);
+      rail.rotation.x = Math.PI / 2; b.add(rail);
+    }
+  }
+  // boss arena: frozen lake the tiger guards, claw-scored ice
+  const arena = flat(mesh(new THREE.CircleGeometry(16.5, 40), M.ice, 0, 0.04, -38));
+  arena.rotation.x = -Math.PI / 2; st.add(arena);
+  const lake = flat(mesh(new THREE.CircleGeometry(9, 34), M.iceDeep, 0, 0.055, -38));
+  lake.rotation.x = -Math.PI / 2; lake.scale.y = 0.85; st.add(lake);
+  for (let i = 0; i < 10; i++) {
+    const a = i / 10 * Math.PI * 2 + 0.35;
+    const cr = flat(rbox(6, 0.02, 0.15, 0.01, M.snow, Math.cos(a) * 5, 0.07, -38 + Math.sin(a) * 4.2));
+    cr.rotation.y = -a; cr.receiveShadow = false; st.add(cr);
+  }
+  for (let i = 0; i < 5; i++) { // claw gouges in the snow south of the lake
+    const gouge = flat(rbox(0.32, 0.03, 4.6, 0.01, M.snowBlue, -2.4 + i * 1.2, 0.05, -20.5));
+    gouge.rotation.y = 0.16; gouge.receiveShadow = false; st.add(gouge);
+  }
+  // secondary frozen ponds in the wings / rear (flat, walkable)
+  for (const [x, z, r] of [[-52, 44, 7], [52, -24, 6.5], [-48, -40, 6], [48, 38, 6]])
+    patch(x, z, r, M.iceDeep, 0.75);
 
-  // north cliff hall: stone facade + tiger statues (boss leaps from here)
-  const hall = group(0, 0, -64); st.add(hall);
-  hall.add(rbox(52, 11, 12, 0.12, M.brickBig, 0, 5.5, 0));
-  hall.add(rbox(52.5, 1.0, 12.5, 0.08, M.conc, 0, 0.5, 0));
-  hall.add(rbox(52.6, 0.55, 12.6, 0.1, M.snow, 0, 11.05, 0));
-  for (const s of [-1, 1]) {
-    const slab = rbox(53.5, 0.2, 7.6, 0.09, M.woodDark, 0, 12.35, 3.1 * s);
-    slab.rotation.x = 0.42 * s; hall.add(slab);
-    const snowSlab = rbox(53.6, 0.18, 7.7, 0.09, M.snow, 0, 12.55, 3.05 * s);
-    snowSlab.rotation.x = 0.42 * s; hall.add(snowSlab);
-    hall.add(cyl(3.0, 3.3, 14, M.brick, 25.5 * s, 7, 5.2, 20));
-    hall.add(mesh(new THREE.ConeGeometry(3.6, 2.6, 20), M.snow, 25.5 * s, 15.2, 5.2));
-    for (const wx of [6.5, 10, 13.5, 17, 20.5]) {
-      hall.add(flat(rbox(1.6, 3.0, 0.15, 0.55, M.glass, wx * s, 6.8, 6.05)));
-      hall.add(torus(0.85, 0.13, M.conc, wx * s, 8.25, 6.08, Math.PI));
-    }
-    // giant tiger statue flanking the door (theme marker)
-    const tg = group(9.5 * s, 0, 7.6); hall.add(tg);
-    tg.add(rbox(3.2, 1.1, 3.2, 0.1, M.conc, 0, 0.55, 0));
-    tg.add(ell(sphere(1.35, M.tiger, 0, 2.0, -0.2, 18, 13), 0.95, 1.0, 1.25)); // body
-    tg.add(ell(sphere(0.85, M.tiger, 0, 3.3, 0.55, 16, 12), 1.05, 0.95, 1));   // head
-    for (const e of [-1, 1]) {
-      tg.add(ell(sphere(0.3, M.tiger, 0.55 * e, 4.05, 0.35, 11, 8), 1, 1, 0.55)); // ears
-      const eye = sphere(0.15, M.crystal, 0.38 * e, 3.45, 1.32, 11, 8);
-      eye.castShadow = false; tg.add(eye);
-      tg.add(ell(sphere(0.42, M.tiger, 0.95 * e, 1.5, 0.75, 12, 9), 0.75, 1.25, 0.9)); // front legs
-      const fang = mesh(new THREE.ConeGeometry(0.09, 0.62, 8), M.snow, 0.42 * e, 2.72, 1.25);
-      fang.rotation.x = Math.PI; tg.add(fang);
-    }
-    for (let i = 0; i < 3; i++) { // statue stripes
-      const band = torus(1.18 - i * 0.12, 0.09, M.stripe, 0, 2.5 - i * 0.55, -0.35 - i * 0.3);
-      band.rotation.x = Math.PI / 2 - 0.5; tg.add(band);
-    }
-    tg.add(ell(sphere(1.1, M.snow, 0, 3.15, -0.55, 14, 10), 1.15, 0.42, 1.1)); // snow on back
-    colliders.push({ x: 9.5 * s, z: -56.4, r: 2.0, h: 4.4 });
-  }
-  const hRidge = cyl(0.3, 0.3, 53.5, M.snow, 0, 13.95, 0, 12);
-  hRidge.rotation.z = Math.PI / 2; hall.add(hRidge);
-  hall.add(flat(mesh(new THREE.PlaneGeometry(7, 6.6), M.dark, 0, 3.3, 6.04)));
-  hall.add(torus(3.55, 0.38, M.conc, 0, 6.55, 6.1, Math.PI));
-  const hGlow = flat(mesh(new THREE.PlaneGeometry(6.4, 6.0), M.glow, 0, 3.1, 6.12));
-  hGlow.receiveShadow = false; hall.add(hGlow);
-  for (const s of [-1, 1]) hall.add(rbox(0.5, 6.6, 0.5, 0.12, M.conc, 3.75 * s, 3.3, 6.1));
-  colliders.push({ x: 0, z: -64, hw: 26.4, hd: 6.4, h: 13 });
-  slogan('雪域猎场', 0, 12.6, -57.75, 26, 0, 'sign');
-  slogan('打倒雪域猛虎', -14, 9.85, -57.8, 17, 0, 'banner');
-  slogan('人民万岁', 14, 9.85, -57.8, 17, 0, 'banner');
-
-  building(-50, -54, 26, 16, 8.5, 0, M.brickBig, 'gable');
-  building(50, -54, 26, 16, 8.5, 0, M.brickBig, 'vault');
-  building(-64, -4, 38, 18, 9, Math.PI / 2, M.brickBig, 'vault');
-  building(64, 10, 34, 18, 8.5, -Math.PI / 2, M.brickBig, 'gable');
-  building(-58, 40, 24, 18, 6, Math.PI / 2, M.woodDark, 'gable');
-  building(58, 40, 24, 18, 6, -Math.PI / 2, M.woodDark, 'gable');
-  building(-45, 18, 13, 10, 4.6, Math.PI / 2, M.woodDark, 'gable');
-  building(47, -2, 13, 10, 4.6, -Math.PI / 2, M.woodDark, 'gable');
-  building(-47, -30, 14, 10, 5.5, Math.PI / 2, M.brick, 'vault');
-  building(47, -30, 14, 10, 5.5, -Math.PI / 2, M.brick, 'gable');
-  building(-42, 68, 16, 10, 5, Math.PI, M.brick, 'gable');
-  building(42, 68, 16, 10, 5, Math.PI, M.brick, 'vault');
-  slogan('抓革命促生产', -50, 6.6, -45.85, 20, 0, 'wall');
-  slogan('打倒一切牛鬼蛇神', 50, 6.6, -45.85, 20, 0, 'banner');
-  slogan('为人民服务', -54.85, 7.0, -4, 18, Math.PI / 2, 'banner');
-  slogan('自力更生艰苦奋斗', 54.85, 6.6, 10, 20, -Math.PI / 2, 'wall');
-  slogan('星星之火可以燎原', -48.85, 6.4, 40, 18, Math.PI / 2, 'wall');
-  slogan('革命无罪造反有理', 48.85, 6.4, 40, 18, -Math.PI / 2, 'wall');
-  slogan('猎人小屋', -39.85, 5.2, 18, 11, Math.PI / 2, 'sign');
-  slogan('林场工棚', 41.85, 5.2, -2, 11, -Math.PI / 2, 'sign');
-  slogan('革命到底', -41.85, 4.2, -30, 11, Math.PI / 2, 'wall');
-  slogan('打倒暴君', 41.85, 4.2, -30, 11, -Math.PI / 2, 'banner');
-
-  // watchtowers + silos with snow caps at edges
-  function watchTower(x, z, h) {
-    const t = group(x, 0, z); st.add(t);
-    for (const [px, pz] of [[-2.2, -2.2], [2.2, -2.2], [-2.2, 2.2], [2.2, 2.2]]) {
-      const leg = cyl(0.18, 0.24, h, M.bark, px * 0.82, h / 2, pz * 0.82, 10);
-      leg.rotation.set(pz * 0.028, 0, -px * 0.028); t.add(leg);
-    }
-    t.add(rbox(5.6, 3.4, 5.6, 0.1, M.woodDark, 0, h + 1.7, 0));
-    t.add(mesh(new THREE.ConeGeometry(4.6, 2.4, 4), M.snow, 0, h + 4.6, 0)).children;
-    t.children[t.children.length - 1].rotation.y = Math.PI / 4;
-    t.add(flat(rbox(1.4, 1.6, 0.14, 0.4, M.glass, 0, h + 1.9, 2.85)));
-    colliders.push({ x, z, r: 3.2, h: h + 6 });
-  }
-  watchTower(-76, -66, 11); watchTower(76, -66, 10);
-  watchTower(-77, 73, 10); watchTower(77, 73, 11);
-  function silo(x, z, r, h) {
-    st.add(cyl(r, r + 0.25, h, M.rust, x, h / 2, z, 20));
-    st.add(mesh(new THREE.ConeGeometry(r + 0.35, r * 0.85, 20), M.snow, x, h + r * 0.42, z));
-    for (const f of [0.25, 0.5, 0.75]) {
-      const rib = torus(r + 0.06, 0.08, M.darkMetal, x, h * f, z);
-      rib.rotation.x = Math.PI / 2; st.add(rib);
-    }
-    colliders.push({ x, z, r: r + 0.3, h: h + r });
-  }
-  silo(-67, -73, 3.6, 16); silo(67, -73, 3.6, 15);
-  silo(-52, 62, 3.2, 14); silo(52, -62, 3.2, 14);
-
-  // perimeter stone wall + snow cap + south gate
-  function wallRun(x, z, len, ry) {
-    const w = group(x, 0, z); w.rotation.y = ry; st.add(w);
-    w.add(rbox(len, 4.6, 1.2, 0.08, M.brickWall, 0, 2.3, 0));
-    w.add(rbox(len, 0.45, 1.6, 0.1, M.snow, 0, 4.85, 0));
-    const n = Math.floor(len / 16);
-    for (let i = 0; i <= n; i++) {
-      const px = -len / 2 + i * (len / n);
-      w.add(rbox(1.7, 5.5, 1.7, 0.1, M.brick, px, 2.75, 0));
-      w.add(mesh(new THREE.ConeGeometry(1.45, 1.1, 4), M.snow, px, 6.05, 0));
-      if (i % 2 === 0) w.add(flat(sphere(0.17, M.bulb, px, 4.55, 0.95, 12, 9)));
-    }
-  }
-  wallRun(0, -86, 173, 0); wallRun(-86, 0, 173, Math.PI / 2);
-  wallRun(86, 0, 173, Math.PI / 2);
-  wallRun(-45.5, 86, 81, 0); wallRun(45.5, 86, 81, 0);
-  for (const s of [-1, 1]) {
-    st.add(rbox(2.0, 6.8, 2.0, 0.12, M.brick, 5.6 * s, 3.4, 86));
-    st.add(mesh(new THREE.ConeGeometry(1.7, 1.4, 4), M.snow, 5.6 * s, 7.5, 86));
-    st.add(flat(sphere(0.22, M.bulb, 5.6 * s, 5.9, 84.9, 12, 9)));
-    st.add(rbox(4.9, 4.4, 0.28, 0.08, M.wood, 2.55 * s, 2.2, 86));
-    st.add(rbox(4.9, 0.3, 0.34, 0.06, M.darkMetal, 2.55 * s, 3.6, 86));
-  }
-  st.add(torus(5.6, 0.34, M.conc, 0, 6.2, 86, Math.PI));
-  slogan('雪域猎场', 0, 7.6, 85.3, 13, Math.PI, 'sign');
-
-  // distant backdrop: snow mountains + pine forest beyond walls
-  function mountain(x, z, r, h) {
-    const m = mesh(new THREE.ConeGeometry(r, h, 9), M.rock, x, h / 2 - 1, z);
-    m.rotation.y = rnd() * 3; st.add(m);
-    const cap = mesh(new THREE.ConeGeometry(r * 0.45, h * 0.42, 9), M.snow, x, h * 0.79 - 1, z);
-    cap.rotation.y = m.rotation.y; st.add(cap);
-  }
-  mountain(-70, -128, 46, 44); mountain(10, -140, 56, 54); mountain(82, -124, 42, 40);
-  mountain(-128, -40, 44, 42); mountain(-124, 52, 40, 36);
-  mountain(128, -28, 46, 44); mountain(124, 60, 40, 38);
-  mountain(-64, 128, 44, 40); mountain(70, 130, 48, 42);
-  for (let i = 0; i < 30; i++) { // pine silhouettes outside walls
-    const a = i / 30 * Math.PI * 2 + rnd() * 0.18;
-    const d = 100 + rnd() * 24;
-    pine(Math.cos(a) * d, Math.sin(a) * d, 1.5 + rnd() * 0.7, rnd() * 3, false);
-  }
-
-  // ---------- midfield themed cover ----------
-  function prayerFlags(x, z, ry) { // 经幡杆: pole + radiating colored flag strings
-    const g = group(x, 0, z); g.rotation.y = ry; st.add(g);
-    g.add(cyl(0.09, 0.14, 6.4, M.bark, 0, 3.2, 0, 10));
-    g.add(mesh(new THREE.ConeGeometry(0.22, 0.7, 8), M.crystal, 0, 6.7, 0));
-    g.add(ell(sphere(0.85, M.snow, 0, 0.28, 0, 12, 9), 1.3, 0.5, 1.3));
-    for (let k = 0; k < 5; k++) {
-      const a = k / 5 * Math.PI * 2;
-      const ex = Math.cos(a) * 3.4, ez = Math.sin(a) * 3.4;
-      const rope = cyl(0.018, 0.018, 4.6, M.stripe, ex / 2, 4.6, ez / 2, 5);
-      rope.rotation.set(Math.sin(a) * 0.98, 0, -Math.cos(a) * 0.98);
-      rope.castShadow = false; g.add(rope);
+  // ---------- vegetation: three pine kinds, shrubs, fallen logs ----------
+  function pine(x, z, s, ry, kind = 0, collide = true) {
+    const t = group(x, 0, z); t.rotation.y = ry;
+    if (kind === 2) t.rotation.z = 0.09; // leaning survivor
+    st.add(t);
+    t.add(cyl(0.24 * s, 0.46 * s, 3.0 * s, M.bark, 0, 1.5 * s, 0, 10));
+    t.add(ell(sphere(0.95 * s, M.snow, 0, 0.26, 0, 11, 8), 1.35, 0.42, 1.35));
+    if (kind === 1) { // dead snag: bare claw branches, no needles
       for (let i = 0; i < 6; i++) {
-        const f = i / 6;
-        const flag = mesh(new THREE.PlaneGeometry(0.42, 0.55), flagMats[(i + k) % 5],
-          ex * f, 6.05 - f * 2.9, ez * f);
-        flag.rotation.y = -a + Math.PI / 2; flag.rotation.z = 0.12;
-        flag.castShadow = false; g.add(flag);
+        const a = i / 6 * Math.PI * 2 + rnd();
+        const br = cyl(0.035 * s, 0.11 * s, (2.2 - i * 0.22) * s, M.bark,
+          Math.cos(a) * 0.8 * s, (3.4 + i * 0.75) * s, Math.sin(a) * 0.8 * s, 7);
+        br.rotation.set(Math.sin(a) * 0.95, 0, -Math.cos(a) * 0.95);
+        t.add(br);
       }
-      g.add(cyl(0.05, 0.07, 1.6, M.bark, ex, 0.8, ez, 8));
+      const top = mesh(new THREE.ConeGeometry(0.16 * s, 1.6 * s, 8), M.bark, 0, 7.6 * s, 0);
+      t.add(top);
+    } else {
+      const layers = kind === 2
+        ? [[2.3, 3.0, 2.6], [1.8, 2.6, 4.3], [1.25, 2.2, 5.9], [0.75, 1.7, 7.3]]
+        : [[2.6, 3.6, 2.5], [2.05, 3.1, 4.3], [1.45, 2.6, 6.0], [0.85, 2.0, 7.5]];
+      layers.forEach(([r, h, y], i) => {
+        t.add(mesh(new THREE.ConeGeometry(r * s, h * s, 10),
+          i % 2 ? M.pineDark : M.pine, 0, y * s, 0));
+        const cap = mesh(new THREE.ConeGeometry(r * 0.6 * s, h * 0.4 * s, 10), M.snow,
+          0, (y + h * 0.32) * s, 0);
+        cap.castShadow = false; t.add(cap);
+      });
     }
-    colliders.push({ x, z, r: 0.5, h: 6.4 });
+    if (collide) circ(x, z, 0.8 * s, 8.5 * s);
   }
-  prayerFlags(-14, 34, 0.4); prayerFlags(15, 28, -0.5); prayerFlags(-18, 6, 0.9);
-  prayerFlags(19, -12, -0.7); prayerFlags(-16, -22, 0.3); prayerFlags(17, -32, -0.3);
-  prayerFlags(-30, 50, 1.1); prayerFlags(31, 46, -0.9);
-
-  function fence(x, z, ry, len = 5) { // wooden fence with snow rail
+  function shrub(x, z, s) {
+    const g = group(x, 0, z); st.add(g);
+    for (let i = 0; i < 3; i++)
+      g.add(ell(sphere((0.55 - i * 0.1) * s, i % 2 ? M.shrub : M.pine,
+        (i - 1) * 0.45 * s, 0.42 * s, (i % 2) * 0.3 * s, 10, 7), 1.15, 0.75, 1.05));
+    g.add(ell(sphere(0.55 * s, M.snow, 0, 0.78 * s, 0.1, 10, 7), 1.25, 0.4, 1.1));
+    circ(x, z, 0.75 * s, 1.1);
+  }
+  function fallenLog(x, z, ry, len = 5) {
     const g = group(x, 0, z); g.rotation.y = ry; st.add(g);
-    const n = Math.floor(len / 1.25);
-    for (let i = 0; i <= n; i++) {
-      const px = -len / 2 + i * (len / n);
-      g.add(rbox(0.16, 1.35, 0.16, 0.04, M.bark, px, 0.67, 0));
-      g.add(rbox(0.24, 0.12, 0.24, 0.04, M.snow, px, 1.4, 0));
+    const log = cyl(0.34, 0.42, len, M.bark, 0, 0.38, 0, 11);
+    log.rotation.z = Math.PI / 2; g.add(log);
+    const snowTop = cyl(0.36, 0.36, len * 0.92, M.snow, 0, 0.62, 0, 11);
+    snowTop.rotation.z = Math.PI / 2; snowTop.scale.set(1, 1, 0.5); g.add(snowTop);
+    for (let i = 0; i < 3; i++) { // broken branch stubs
+      const stub = cyl(0.04, 0.09, 0.9, M.bark, -len / 3 + i * len / 3, 0.75, 0.2, 7);
+      stub.rotation.set(0.7, 0, 0.5 - i * 0.4); g.add(stub);
     }
-    for (const y of [0.55, 1.05]) g.add(rbox(len, 0.13, 0.09, 0.03, M.woodDark, 0, y, 0.1));
-    g.add(rbox(len, 0.09, 0.16, 0.03, M.snow, 0, 1.16, 0.1));
-    for (const s of [-1, 1])
-      colliders.push({ x: x + Math.cos(ry) * len / 3 * s, z: z - Math.sin(ry) * len / 3 * s, r: 0.85, h: 1.4 });
+    segColliders(x, z, ry, len * 0.85, 0.55, 0.9);
   }
-  fence(-11, 42, 0.3); fence(12, 36, -0.4); fence(-13, 16, 0.8); fence(14, 2, -0.7);
-  fence(-12, -14, 0.2); fence(13, -26, -0.3); fence(-26, 44, 1.0); fence(27, 40, -0.9);
-  fence(-28, -20, 1.2); fence(29, -34, -1.1);
-
-  function rockCluster(x, z) {
+  function rockCluster(x, z, big = 1) {
     for (let i = 0; i < 5; i++) {
-      const s = 0.55 + rnd() * 0.85;
-      const rock = ell(sphere(s, M.rock, x + (rnd() - 0.5) * 2.4, s * 0.45,
-        z + (rnd() - 0.5) * 2.4, 11, 8), 1.15, 0.72, 0.95);
+      const s = (0.6 + rnd() * 1.0) * big;
+      const rx = x + (rnd() - 0.5) * 3.2 * big, rz = z + (rnd() - 0.5) * 3.2 * big;
+      const rock = ell(sphere(s, i % 2 ? M.rockDark : M.rock, rx, s * 0.42, rz, 10, 7),
+        1.2, 0.75, 0.95);
       rock.rotation.y = rnd() * 3; st.add(rock);
-      st.add(ell(sphere(s * 0.75, M.snow, rock.position.x, s * 0.82, rock.position.z, 10, 7),
-        1.15, 0.42, 0.95));
+      st.add(ell(sphere(s * 0.72, M.snow, rx, s * 0.8, rz, 9, 6), 1.2, 0.4, 0.95));
     }
-    colliders.push({ x, z, r: 1.7, h: 1.6 });
+    circ(x, z, 1.9 * big, 1.8 * big);
   }
-  rockCluster(-20, 44); rockCluster(21, 40); rockCluster(-24, 14);
-  rockCluster(25, -2); rockCluster(-21, -34); rockCluster(24, -30);
-  rockCluster(-38, -16); rockCluster(40, -20); rockCluster(-36, 58); rockCluster(38, 56);
-
-  function iceCluster(x, z, big = 1) { // ice crystal cover
+  function iceCluster(x, z, big = 1) {
     const g = group(x, 0, z); st.add(g);
     for (let i = 0; i < 6; i++) {
       const a = i / 6 * Math.PI * 2 + rnd();
-      const sh = mesh(new THREE.ConeGeometry((0.24 - i * 0.02) * big, (1.9 - i * 0.18) * big, 7),
-        M.crystal, Math.cos(a) * 0.55 * big, 0.8 * big, Math.sin(a) * 0.55 * big);
-      sh.rotation.set(Math.sin(a) * 0.38, 0, -Math.cos(a) * 0.38);
+      const sh = mesh(new THREE.ConeGeometry((0.26 - i * 0.02) * big, (2.1 - i * 0.2) * big, 7),
+        M.crystal, Math.cos(a) * 0.6 * big, 0.85 * big, Math.sin(a) * 0.6 * big);
+      sh.rotation.set(Math.sin(a) * 0.4, 0, -Math.cos(a) * 0.4);
       sh.castShadow = false; g.add(sh);
     }
-    g.add(ell(sphere(0.9 * big, M.snow, 0, 0.24, 0, 12, 9), 1.3, 0.5, 1.3));
-    colliders.push({ x, z, r: 1.15 * big, h: 2.0 * big });
+    g.add(ell(sphere(0.95 * big, M.snow, 0, 0.24, 0, 11, 8), 1.35, 0.5, 1.35));
+    circ(x, z, 1.25 * big, 2.2 * big);
   }
-  iceCluster(-10, 24); iceCluster(11, 14); iceCluster(-12, -12); iceCluster(12, -22);
-  iceCluster(-26, 40, 1.2); iceCluster(27, 34, 1.1); iceCluster(-28, -36, 1.15);
-  iceCluster(29, -42, 1.1); iceCluster(-42, 8, 1.3); iceCluster(44, 2, 1.2);
+  function snowHill(x, z, r, h) { // 雪丘 cover mound, snow + ice shards on top
+    st.add(ell(sphere(r, M.snow, x, 0, z, 16, 11), 1.25, h / r, 1));
+    st.add(ell(sphere(r * 0.55, M.snowBlue, x + r * 0.4, h * 0.55, z - r * 0.2, 12, 8),
+      1.2, 0.5, 1));
+    circ(x, z, r * 0.92, h);
+  }
 
-  function barrier(x, z, ry) {
-    const b = group(x, 0, z); b.rotation.y = ry; st.add(b);
-    b.add(rbox(2.7, 1.05, 0.55, 0.16, M.conc, 0, 0.55, 0));
-    b.add(rbox(2.8, 0.16, 0.74, 0.06, M.conc, 0, 0.08, 0));
-    b.add(rbox(2.75, 0.14, 0.6, 0.06, M.snow, 0, 1.14, 0));
-    for (const s of [-1, 1])
-      colliders.push({ x: x + Math.cos(ry) * 0.95 * s, z: z - Math.sin(ry) * 0.95 * s, r: 0.78, h: 1.1 });
-  }
-  barrier(-6, 38, 0.15); barrier(6.5, 18, -0.2); barrier(-7, -12, 0.3);
-  barrier(7, -20, -0.15); barrier(-11, -43, 0.1); barrier(11, -43, -0.1);
-  barrier(-28, 38, 0.8); barrier(28, 44, -0.7); barrier(-30, -18, 1.1);
-  barrier(30, 12, 0.9);
-  function sandbags(x, z, ry) {
-    const b = group(x, 0, z); b.rotation.y = ry; st.add(b);
-    for (let row = 0; row < 3; row++)
-      for (let i = 0; i < 5 - (row === 2 ? 1 : 0); i++) {
-        const bag = ell(sphere(0.34, row === 2 ? M.snow : M.sandbag,
-          -1.15 + i * 0.58 + row * 0.14, 0.24 + row * 0.4, (i % 2) * 0.08 - 0.04, 12, 9),
-          1.05, 0.62, 0.78);
-        bag.rotation.y = ((i * 37 + row * 11) % 10 - 5) * 0.05; b.add(bag);
-      }
-    for (const s of [-1, 1])
-      colliders.push({ x: x + Math.cos(ry) * 0.9 * s, z: z - Math.sin(ry) * 0.9 * s, r: 0.72, h: 1.2 });
-  }
-  sandbags(8.5, 40, -0.3); sandbags(-9, 16, 0.25); sandbags(10, -8, -0.35);
-  sandbags(-12, -20, 0.2); sandbags(24, 26, 0.7); sandbags(-24, -36, -0.6);
-  function crateStack(x, z, ry) {
-    const c = group(x, 0, z); c.rotation.y = ry; st.add(c);
-    c.add(rbox(1.15, 1.15, 1.15, 0.05, M.wood, 0, 0.58, 0));
-    c.add(rbox(1.22, 0.14, 1.22, 0.05, M.snow, 0, 1.22, 0));
-    c.add(rbox(0.92, 0.92, 0.92, 0.05, M.wood, 0.95, 0.46, 0.35));
-    const top = rbox(0.85, 0.85, 0.85, 0.05, M.wood, -0.1, 1.68, -0.05);
-    top.rotation.y = 0.4; c.add(top);
-    c.add(rbox(0.9, 0.12, 0.9, 0.05, M.snow, -0.1, 2.16, -0.05));
-    colliders.push({ x, z, r: 1.35, h: 2.2 });
-  }
-  crateStack(-12, 48, 0.4); crateStack(12, 36, -0.3); crateStack(-27, -24, -0.6);
-  crateStack(24, -28, 0.5); crateStack(-44, 30, 1.1); crateStack(46, -36, -0.8);
-  crateStack(42, 54, -0.4); crateStack(-20, 60, 0.7);
-  function snowman(x, z, ry) { // hunter's snowman with red scarf (theme charm)
+  // ---------- military structures ----------
+  function sandbagWall(x, z, ry, len = 4.4) {
     const g = group(x, 0, z); g.rotation.y = ry; st.add(g);
-    g.add(ell(sphere(0.75, M.snow, 0, 0.55, 0, 16, 12), 1, 0.85, 1));
-    g.add(sphere(0.52, M.snow, 0, 1.45, 0, 16, 12));
-    g.add(sphere(0.36, M.snow, 0, 2.2, 0, 15, 11));
-    const scarf = torus(0.34, 0.1, flagMats[2], 0, 1.88, 0);
-    scarf.rotation.x = Math.PI / 2; g.add(scarf);
-    g.add(rbox(0.24, 0.7, 0.07, 0.03, flagMats[2], 0.3, 1.5, 0.34));
-    const nose = mesh(new THREE.ConeGeometry(0.07, 0.45, 8),
-      new THREE.MeshStandardMaterial({ color: 0xe07828, roughness: 0.7 }), 0, 2.2, 0.48);
-    nose.rotation.x = Math.PI / 2; g.add(nose);
-    for (const s of [-1, 1]) {
-      g.add(sphere(0.055, M.stripe, 0.13 * s, 2.34, 0.32, 9, 7));
-      const arm = cyl(0.035, 0.05, 1.1, M.bark, 0.72 * s, 1.75, 0, 7);
-      arm.rotation.z = 1.0 * s; g.add(arm);
-    }
-    colliders.push({ x, z, r: 0.85, h: 2.5 });
+    const n = Math.floor(len / 0.62);
+    for (let row = 0; row < 3; row++)
+      for (let i = 0; i < n - (row === 2 ? 1 : 0); i++) {
+        const bag = ell(sphere(0.36, row === 2 && i % 2 ? M.snow : M.sandbag,
+          -len / 2 + 0.35 + i * 0.62 + row * 0.16, 0.26 + row * 0.42, (i % 2) * 0.1 - 0.05, 8, 6),
+          1.05, 0.62, 0.82);
+        bag.rotation.y = ((i * 37 + row * 11) % 10 - 5) * 0.05; g.add(bag);
+      }
+    segColliders(x, z, ry, len * 0.88, 0.72, 1.3);
   }
-  snowman(-8, 30, 0.3); snowman(9, 8, -0.4); snowman(-10, -18, 0.2); snowman(26, 52, -0.6);
-
+  function trench(x, z, ry, len) { // dug strip + parapet + duckboards
+    const g = group(x, 0, z); g.rotation.y = ry; st.add(g);
+    const dug = flat(rbox(len, 0.1, 1.9, 0.04, M.dug, 0, 0.04, 0)); g.add(dug);
+    for (let i = 0; i < Math.floor(len / 1.1); i++)
+      g.add(rbox(0.85, 0.09, 1.5, 0.03, M.woodDark, -len / 2 + 0.7 + i * 1.1, 0.12, 0));
+    // parapet: snow/earth bank on the north lip, sandbags on top
+    const bank = ell(sphere(1, M.snowBlue, 0, 0.1, -1.45, 14, 9), len / 2, 0.62, 0.85);
+    g.add(bank);
+    const n = Math.floor(len / 0.85);
+    for (let i = 0; i < n; i++)
+      g.add(ell(sphere(0.34, M.sandbag, -len / 2 + 0.5 + i * 0.85, 0.78, -1.5, 8, 6),
+        1.1, 0.6, 0.8));
+    for (const s of [-1, 1]) // ammo niches / crates in the trench ends
+      g.add(rbox(0.8, 0.8, 0.8, 0.05, M.wood, (len / 2 - 0.7) * s, 0.4, 0.3));
+    segColliders(x - Math.sin(ry) * 1.5, z - Math.cos(ry) * 1.5, ry, len * 0.9, 0.8, 1.1);
+  }
+  function pillbox(x, z, ry) { // concrete bunker 碉堡 with firing slit
+    const g = group(x, 0, z); g.rotation.y = ry; st.add(g);
+    g.add(cyl(2.6, 3.0, 2.5, M.concDark, 0, 1.25, 0, 14));
+    const dome = ell(sphere(2.7, M.conc, 0, 2.5, 0, 16, 10), 1, 0.42, 1); g.add(dome);
+    g.add(ell(sphere(2.2, M.snow, 0, 3.15, 0, 14, 9), 1.1, 0.32, 1.1));
+    g.add(rbox(2.4, 0.5, 0.3, 0.06, M.dark, 0, 1.85, 2.72));       // firing slit
+    g.add(rbox(2.7, 0.22, 0.4, 0.05, M.conc, 0, 2.22, 2.66));
+    g.add(rbox(1.1, 1.9, 0.25, 0.08, M.rust, 0, 0.95, -2.85));     // rear door
+    for (let i = 0; i < 4; i++) { // icicles + claw scars on the concrete
+      const ic = mesh(new THREE.ConeGeometry(0.07, 0.7, 7), M.crystal,
+        -1.8 + i * 1.2, 2.35, 2.5);
+      ic.rotation.x = Math.PI; ic.castShadow = false; g.add(ic);
+    }
+    for (let i = 0; i < 3; i++) {
+      const scar = rbox(0.14, 1.5, 0.08, 0.03, M.dark, 1.5 + i * 0.42, 1.3, 2.62 - i * 0.14);
+      scar.rotation.z = 0.35; scar.castShadow = false; g.add(scar);
+    }
+    sandbagWall(x + Math.sin(ry) * 4.2, z + Math.cos(ry) * 4.2, ry, 5);
+    circ(x, z, 3.15, 3.6);
+  }
+  function watchTower(x, z, h, ry) { // 瞭望塔 with searchlight
+    const g = group(x, 0, z); g.rotation.y = ry; st.add(g);
+    for (const [px, pz] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) {
+      const leg = cyl(0.16, 0.24, h, M.bark, px * 0.8, h / 2, pz * 0.8, 9);
+      leg.rotation.set(pz * 0.03, 0, -px * 0.03); g.add(leg);
+    }
+    for (const yy of [h * 0.35, h * 0.7]) // cross braces
+      for (const s of [-1, 1]) {
+        const brace = rbox(4.4, 0.14, 0.14, 0.04, M.woodDark, 0, yy, 1.85 * s);
+        brace.rotation.z = 0.5 * s; g.add(brace);
+      }
+    g.add(rbox(5.2, 0.3, 5.2, 0.06, M.woodDark, 0, h, 0));
+    g.add(rbox(4.4, 2.6, 4.4, 0.08, M.woodDark, 0, h + 1.45, 0));
+    g.add(flat(rbox(3.4, 1.0, 0.14, 0.3, M.glass, 0, h + 1.9, 2.24)));
+    const roof = mesh(new THREE.ConeGeometry(4.3, 2.2, 4), M.snow, 0, h + 3.85, 0);
+    roof.rotation.y = Math.PI / 4; g.add(roof);
+    const drum = cyl(0.42, 0.42, 0.55, M.darkMetal, 1.6, h + 0.75, 2.3, 14);
+    drum.rotation.x = Math.PI / 2 - 0.35; g.add(drum);
+    const lens = flat(sphere(0.36, M.search, 1.6, h + 0.86, 2.56, 12, 9));
+    lens.scale.z = 0.4; g.add(lens);
+    circ(x, z, 2.9, h + 5);
+  }
+  function tent(x, z, ry, big = 1) { // canvas army tent, snow-loaded
+    const g = group(x, 0, z); g.rotation.y = ry; st.add(g);
+    g.add(rbox(5.4 * big, 1.5, 7 * big, 0.08, M.tent, 0, 0.75, 0));
+    for (const s of [-1, 1]) {
+      const roof = rbox(3.6 * big, 0.16, 7.4 * big, 0.06, M.tentDark, 1.45 * big * s, 2.35, 0);
+      roof.rotation.z = -0.62 * s; g.add(roof);
+      const snowRoof = rbox(3.5 * big, 0.14, 7.45 * big, 0.06, M.snow, 1.5 * big * s, 2.52, 0);
+      snowRoof.rotation.z = -0.62 * s; g.add(snowRoof);
+    }
+    g.add(rbox(1.3, 2.0, 0.14, 0.3, M.dark, 0, 1.0, 3.55 * big)); // door flap
+    g.add(cyl(0.09, 0.09, 1.6, M.darkMetal, 1.6 * big, 3.4, -2 * big, 8)); // stove pipe
+    g.add(ell(sphere(0.8, M.snow, -2.2 * big, 0.25, 3.4 * big, 10, 7), 1.4, 0.45, 1));
+    const side = Math.abs(Math.sin(ry)) > 0.5;
+    box(x, z, (side ? 7 : 5.4) * big / 2 + 0.25, (side ? 5.4 : 7) * big / 2 + 0.25, 3.4);
+  }
+  function truck(x, z, ry, tipped = false) { // army truck, one claw-flipped
+    const g = group(x, 0, z); g.rotation.y = ry;
+    if (tipped) { g.rotation.z = 1.25; g.position.y = 1.15; }
+    st.add(g);
+    g.add(rbox(2.4, 1.5, 2.2, 0.12, M.armyGreen, 0, 1.45, 2.9));       // cab
+    g.add(flat(rbox(2.1, 0.85, 0.14, 0.3, M.glass, 0, 1.85, 4.02)));
+    g.add(rbox(2.5, 0.5, 7.6, 0.08, M.darkMetal, 0, 0.85, 0));         // bed
+    for (const s of [-1, 1]) g.add(rbox(0.16, 1.15, 5.2, 0.05, M.woodDark, 1.22 * s, 1.65, -1.1));
+    const tarp = ell(sphere(1.35, M.tent, 0, 2.0, -1.1, 14, 10), 0.95, 0.62, 2.0); g.add(tarp);
+    g.add(ell(sphere(1.2, M.snow, 0, 2.55, -1.1, 12, 8), 0.9, 0.3, 1.9));
+    for (const [wx, wz] of [[-1.15, 2.9], [1.15, 2.9], [-1.15, -2.2], [1.15, -2.2]]) {
+      const wheel = cyl(0.55, 0.55, 0.4, M.dark, wx, 0.55, wz, 14);
+      wheel.rotation.z = Math.PI / 2; g.add(wheel);
+      const hub = cyl(0.22, 0.22, 0.44, M.rust, wx, 0.55, wz, 10);
+      hub.rotation.z = Math.PI / 2; g.add(hub);
+    }
+    segColliders(x, z, ry + Math.PI / 2, 6.4, 1.5, 2.8);
+  }
+  function crateStack(x, z, ry) {
+    const g = group(x, 0, z); g.rotation.y = ry; st.add(g);
+    g.add(rbox(1.3, 1.3, 1.3, 0.05, M.wood, 0, 0.65, 0));
+    g.add(rbox(1.05, 1.05, 1.05, 0.05, M.woodDark, 1.15, 0.53, 0.4));
+    const top = rbox(0.95, 0.95, 0.95, 0.05, M.wood, -0.15, 1.78, -0.1);
+    top.rotation.y = 0.45; g.add(top);
+    g.add(rbox(1.0, 0.13, 1.0, 0.05, M.snow, -0.15, 2.32, -0.1));
+    g.add(cyl(0.34, 0.34, 0.95, M.armyGreen, -1.15, 0.48, 0.55, 14)); // fuel drum
+    circ(x, z, 1.55, 2.4);
+  }
+  function hedgehog(x, z, ry) { // anti-tank obstacle
+    const g = group(x, 0, z); g.rotation.y = ry; st.add(g);
+    for (const [rx, rz] of [[0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7], [0.5, 0.5], [-0.5, -0.5]]) {
+      const beam = rbox(0.22, 2.6, 0.22, 0.04, M.rust, 0, 0.85, 0);
+      beam.rotation.set(rx, 0, rz); g.add(beam);
+    }
+    g.add(ell(sphere(0.7, M.snow, 0, 0.2, 0, 10, 7), 1.3, 0.45, 1.3));
+    circ(x, z, 1.15, 1.7);
+  }
+  function wireCoil(x, z, ry, len = 6) { // barbed-wire entanglement on stakes
+    const g = group(x, 0, z); g.rotation.y = ry; st.add(g);
+    const n = Math.floor(len / 1.5);
+    for (let i = 0; i <= n; i++) {
+      const px = -len / 2 + i * (len / n);
+      const stake = cyl(0.05, 0.07, 1.5, M.darkMetal, px, 0.7, (i % 2) * 0.5 - 0.25, 7);
+      stake.rotation.z = (i % 2 ? 0.18 : -0.18); g.add(stake);
+    }
+    for (let i = 0; i < n; i++) {
+      const coil = torus(0.52, 0.045, M.darkMetal, -len / 2 + (i + 0.5) * (len / n), 0.62, 0);
+      coil.rotation.y = Math.PI / 2; coil.castShadow = false; g.add(coil);
+      const coil2 = torus(0.4, 0.04, M.rust, -len / 2 + (i + 0.5) * (len / n), 1.0, 0.15);
+      coil2.rotation.y = Math.PI / 2; coil2.castShadow = false; g.add(coil2);
+    }
+    segColliders(x, z, ry, len * 0.9, 0.62, 1.3);
+  }
+  function checkpoint(x, z, ry) { // 检查站 booth + striped barrier arm
+    const g = group(x, 0, z); g.rotation.y = ry; st.add(g);
+    g.add(rbox(2.6, 2.9, 2.6, 0.08, M.conc, 0, 1.45, 0));
+    g.add(rbox(3.1, 0.25, 3.1, 0.06, M.snow, 0, 3.05, 0));
+    g.add(flat(rbox(1.9, 0.95, 0.14, 0.25, M.glass, 0, 2.05, 1.32)));
+    g.add(flat(rbox(0.14, 0.95, 1.9, 0.25, M.glass, 1.32, 2.05, 0)));
+    g.add(rbox(0.95, 2.0, 0.14, 0.3, M.rust, -0.6, 1.0, 1.32));
+    const pivot = cyl(0.3, 0.36, 1.1, M.red, 2.1, 0.55, 0.9, 12); g.add(pivot);
+    const arm = group(2.1, 1.05, 0.9); arm.rotation.z = 0.5; g.add(arm); // raised, snapped
+    for (let i = 0; i < 4; i++)
+      arm.add(rbox(1.05, 0.16, 0.16, 0.04, i % 2 ? M.white : M.red, 0.6 + i * 1.05, 0, 0));
+    circ(x, z, 2.0, 3.2);
+  }
+  function fuelDepot(x, z) { // horizontal tanks on saddles + drums
+    const g = group(x, 0, z); st.add(g);
+    for (let i = 0; i < 2; i++) {
+      const tank = cyl(1.7, 1.7, 8.5, i ? M.rust : M.armyGreen, 0, 2.1, -2.6 + i * 5.2, 18);
+      tank.rotation.z = Math.PI / 2; g.add(tank);
+      g.add(ell(sphere(1.55, M.snow, 0, 3.55, -2.6 + i * 5.2, 12, 8), 2.4, 0.32, 0.95));
+      for (const s of [-1, 1]) g.add(rbox(0.8, 1.1, 2.6, 0.08, M.concDark, 2.8 * s, 0.55, -2.6 + i * 5.2));
+    }
+    for (let i = 0; i < 5; i++)
+      g.add(cyl(0.36, 0.36, 1.0, i % 2 ? M.rust : M.armyGreen, -5.4 + (i % 3) * 0.85, 0.5, 3.6 + Math.floor(i / 3) * 0.85, 12));
+    box(x, z, 4.6, 5.4, 4);
+  }
+  function radioMast(x, z) {
+    const g = group(x, 0, z); st.add(g);
+    g.add(rbox(4.6, 2.8, 3.6, 0.08, M.concDark, 0, 1.4, 0)); // equipment hut
+    g.add(rbox(5.0, 0.3, 4.0, 0.06, M.snow, 0, 2.95, 0));
+    g.add(flat(rbox(1.2, 0.9, 0.14, 0.25, M.glass, -1.1, 1.8, 1.82)));
+    const mast = cyl(0.07, 0.16, 17, M.darkMetal, 3.4, 8.5, 0, 8); g.add(mast);
+    for (let i = 0; i < 4; i++) {
+      const cross = rbox(2.6 - i * 0.45, 0.09, 0.09, 0.03, M.darkMetal, 3.4, 11 + i * 1.9, 0);
+      cross.rotation.y = i * 0.7; g.add(cross);
+    }
+    const dish = ell(sphere(1.5, M.white, 3.4, 7.2, 0.9, 14, 9), 1, 1, 0.35);
+    dish.rotation.x = -0.6; g.add(dish);
+    const beacon = flat(sphere(0.17, M.red, 3.4, 17.2, 0, 10, 8)); g.add(beacon);
+    for (let i = 0; i < 3; i++) { // guy wires
+      const a = i / 3 * Math.PI * 2 + 0.5;
+      const wire = cyl(0.02, 0.02, 15.5, M.darkMetal, 3.4 + Math.cos(a) * 3.4, 7.4, Math.sin(a) * 3.4, 5);
+      wire.rotation.set(Math.sin(a) * 0.44, 0, -Math.cos(a) * 0.44);
+      wire.castShadow = false; g.add(wire);
+    }
+    box(x, z, 2.6, 2.1, 3.2); circ(x + 3.4, z, 0.7, 17);
+  }
   const lampLights = [];
-  function lamp(x, z, ry, real) {
-    const l = group(x, 0, z); l.rotation.y = ry; st.add(l);
-    l.add(cyl(0.07, 0.11, 4.4, M.bark, 0, 2.2, 0, 10));
-    const arm = cyl(0.045, 0.045, 1.2, M.bark, 0.5, 4.35, 0, 8);
-    arm.rotation.z = Math.PI / 2 - 0.22; l.add(arm);
-    l.add(mesh(new THREE.ConeGeometry(0.42, 0.38, 6), M.snow, 1.02, 4.46, 0));
-    l.add(flat(sphere(0.14, M.bulb, 1.02, 4.22, 0, 12, 9)));
-    l.add(cyl(0.16, 0.2, 0.34, M.darkMetal, 1.02, 4.22, 0, 10));
-    colliders.push({ x, z, r: 0.35, h: 4.4 });
+  function lampPost(x, z, ry, real) {
+    const g = group(x, 0, z); g.rotation.y = ry; st.add(g);
+    g.add(cyl(0.07, 0.12, 4.6, M.darkMetal, 0, 2.3, 0, 9));
+    const arm = cyl(0.045, 0.045, 1.4, M.darkMetal, 0.6, 4.55, 0, 7);
+    arm.rotation.z = Math.PI / 2 - 0.2; g.add(arm);
+    g.add(mesh(new THREE.ConeGeometry(0.44, 0.4, 8), M.snow, 1.22, 4.72, 0));
+    g.add(flat(sphere(0.15, M.bulb, 1.22, 4.48, 0, 11, 8)));
+    circ(x, z, 0.35, 4.6);
     if (real) {
-      const pl = new THREE.PointLight(0xffc98a, 10, 24, 1.9);
-      pl.position.set(x + Math.cos(ry) * 1.02, 4.2, z - Math.sin(ry) * 1.02);
+      const pl = new THREE.PointLight(0xbddcf5, 11, 26, 1.9);
+      pl.position.set(x + Math.cos(ry) * 1.22, 4.4, z - Math.sin(ry) * 1.22);
       root.add(pl); lampLights.push(pl);
     }
   }
-  lamp(-9, 46, 0, false); lamp(9, 46, Math.PI, true);
-  lamp(-9, 22, 0, true); lamp(9, 22, Math.PI, false);
-  lamp(-9, -2, 0, false); lamp(9, -2, Math.PI, true);
-  lamp(-9, -26, 0, true); lamp(9, -26, Math.PI, false);
-  lamp(-26, 34, 0, false); lamp(26, 34, Math.PI, false);
 
+  // ---------- layout: asymmetric base zones, open/narrow alternating ----------
+  // South staging clearing (spawn): tents west, truck east, sign arch behind
+  tent(-16, 57, 0.25); tent(-25, 47, Math.PI / 2, 0.9); tent(24, 58, -0.35, 0.9);
+  truck(17, 44, -0.55);
+  crateStack(-11, 43, 0.4); crateStack(12, 54, -0.5); crateStack(-20, 64, 0.9);
+  sandbagWall(-8, 60, 0.5); sandbagWall(9, 61, -0.45);
+  fallenLog(-13, 36, 0.7, 6); fallenLog(14, 34, -0.5, 5.5);
+  for (const s of [-1, 1]) {
+    st.add(cyl(0.14, 0.18, 6.4, M.bark, 7.2 * s, 3.2, 63, 9));
+    circ(7.2 * s, 63, 0.4, 6.4);
+  }
+  st.add(rbox(15.4, 0.28, 0.28, 0.06, M.woodDark, 0, 6.1, 63));
+  slogan('雪域哨卡', 0, 5.1, 62.8, 12.5, Math.PI, 'sign');
+  slogan('深挖洞广积粮', -16, 2.6, 60.9, 9, 0.25, 'banner', -0.03);
+  lampPost(-7, 47, 0.4, true); lampPost(8, 52, Math.PI - 0.4, false);
+
+  // Dense grove chokepoint (z 26..40): pillbox west, tower east, trench
+  pillbox(-17, 29, 0.15);
+  watchTower(27, 33, 10.5, -0.4);
+  trench(16, 23, 0.45, 13);
+  wireCoil(-13, 38, 0.55, 7); wireCoil(12, 29, -0.5, 6);
+  hedgehog(-7.5, 33, 0.4); hedgehog(8, 38, -0.3);
+  snowHill(-26, 40, 3.4, 1.8); rockCluster(21, 41, 1.1);
+  shrub(-9, 27, 1.3); shrub(10, 24, 1.2);
+  slogan('备战备荒为人民', -17, 2.1, 32.35, 7.5, 0.15, 'wall');
+  lampPost(-8, 31, 0.2, false);
+
+  // River crossing checkpoint (centre trail crosses ice at z~9)
+  checkpoint(-10.5, 17, 0.45);
+  checkpoint(11.5, 0.5, Math.PI - 0.5);
+  watchTower(-27, 3, 11.5, 0.7);
+  pillbox(25, 11, Math.PI + 0.3);
+  sandbagWall(-7, 20, 0.35, 5); sandbagWall(8, -3, -0.3, 5);
+  crateStack(-15, 12, 0.8); crateStack(17, 5, -0.7);
+  iceCluster(-13, 6, 1.15); iceCluster(14, 15, 1.05);
+  slogan('提高警惕保卫祖国', -9.9, 2.0, 18.25, 6.2, 0.45, 'banner');
+  slogan('军民团结如一人', 25, 2.1, 7.8, 7.5, Math.PI + 0.3, 'wall');
+  lampPost(7.5, 12, Math.PI, true); lampPost(-8, 4, 0, false);
+
+  // Open killing-ground snowfield (z -24..-2): zigzag trenches, wire, traps
+  trench(-15, -9, 0.32, 17);
+  trench(16, -15, -0.28, 17);
+  trench(-14, -21, -0.2, 13);
+  hedgehog(-7, -5, 0.2); hedgehog(7.5, -11, -0.4);
+  hedgehog(-8, -17, 0.5); hedgehog(21, -7, 0.1);
+  wireCoil(-20, -3, 0.45, 8); wireCoil(20, -22, -0.4, 8);
+  wireCoil(9, -20, 0.15, 6);
+  snowHill(-25, -26, 3.2, 1.7); snowHill(27, -25, 3.0, 1.6);
+  rockCluster(-11, -14, 0.95); rockCluster(12, -5, 0.9);
+  fallenLog(18, -19, 1.1, 6); fallenLog(-19, -18, -0.8, 5.5);
+  iceCluster(-10, -25, 1.1); iceCluster(11, -26, 1.0);
+  shrub(-6.5, -13, 1.25); shrub(6.5, -16, 1.2);
+  for (const [px, pz] of [[-19.8, -9.0], [-11.2, -11.8]])
+    st.add(cyl(0.07, 0.09, 2.6, M.bark, px, 1.3, pz, 8));
+  slogan('深挖洞广积粮不称霸', -15.5, 1.9, -10.4, 9.5, 0.32, 'banner', 0.02);
+  lampPost(-7, -8, 0.3, false); lampPost(7, -19, Math.PI - 0.3, true);
+
+  // West wing + behind-wing rear (x -34 trail, x -60 loop)
+  pillbox(-43, 11, Math.PI / 2);
+  tent(-52, 22, 0.5); tent(-56, 34, Math.PI / 2, 0.9);
+  truck(-52, -27, 0.85, true); // claw-flipped wreck
+  crateStack(-44, -16, 0.6); crateStack(-58, -6, -0.4); crateStack(-46, 52, 0.3);
+  trench(-44, -38, 1.25, 12);
+  watchTower(-62, 48, 10, 0.5);
+  sandbagWall(-41, 30, 1.1, 5); wireCoil(-45, -2, 1.3, 7);
+  snowHill(-50, -44, 3.6, 1.9); rockCluster(-40, 42, 1.15);
+  iceCluster(-47, 6, 1.2); fallenLog(-55, 12, 1.4, 6.5);
+  slogan('抓革命促生产', -49.5, 1.7, 20.7, 7, 0.5 + Math.PI / 2, 'wall');
+  lampPost(-37, 24, 0.8, false); lampPost(-37, -18, 0.8, false);
+
+  // East wing + behind-wing rear (x +34 trail, x +60 loop)
+  pillbox(43, -18, -Math.PI / 2);
+  fuelDepot(52, 3);
+  tent(52, 30, -0.6); tent(58, 44, Math.PI / 2, 0.9);
+  truck(50, 52, 2.6);
+  crateStack(44, 20, -0.5); crateStack(58, -18, 0.7); crateStack(46, -44, -0.3);
+  trench(45, 40, -1.2, 12);
+  watchTower(63, -34, 11, -0.6);
+  sandbagWall(41, -6, -1.05, 5); wireCoil(46, 12, -1.35, 7);
+  snowHill(51, -48, 3.4, 1.8); rockCluster(41, 54, 1.1);
+  iceCluster(48, -30, 1.15); fallenLog(56, 16, -1.2, 6);
+  slogan('自力更生艰苦奋斗', 52, 2.2, 7.35, 9, 0, 'banner');
+  lampPost(37, 26, Math.PI - 0.8, false); lampPost(37, -14, Math.PI - 0.8, true);
+
+  // North corners: radio mast NW, depot tents NE — loops stay open round them
+  radioMast(-50, -56);
+  tent(50, -58, 0.4); crateStack(60, -56, 0.5); crateStack(42, -62, -0.6);
+  watchTower(-68, -62, 10.5, 0.9); watchTower(69, -60, 10, -0.9);
+  slogan('星星之火可以燎原', -50, 2.0, -54.1, 8, 0, 'wall');
+
+  // Boss arena ring: ice shards + pines at r~20-23, gaps south / wings / north
+  for (let i = 0; i < 16; i++) {
+    const a = i / 16 * Math.PI * 2 + 0.2;
+    const x = Math.cos(a) * 21.5, z = -38 + Math.sin(a) * 21.5;
+    if (z > -30 && Math.abs(x) < 9) continue;          // south entrance
+    if (Math.abs(z + 38) < 6.5 && Math.abs(x) > 16) continue; // wing entries
+    if (z < -56 && Math.abs(x) < 10) continue;         // north loop gap
+    if (i % 2) iceCluster(x, z, 1.25); else pine(x, z, 1.25, rnd() * 3, i % 4 === 0 ? 1 : 0);
+  }
+  sandbagWall(-12, -27, 0.4, 5); sandbagWall(12.5, -28, -0.35, 5);
+  sandbagWall(-13, -49, -0.4, 5); sandbagWall(13, -50, 0.35, 5);
+  crateStack(-17, -38, 0.7); crateStack(17.5, -37, -0.6);
+
+  // Tiger cliff den across the north (not a hall): jagged rock face,
+  // cave mouth, carved tiger, icefall. Wings pass round both ends.
+  {
+    for (let i = 0; i < 11; i++) {
+      const x = -33 + i * 6.6, h = 10 + ((i * 37) % 5) * 1.7;
+      const crag = ell(sphere(4.6, i % 2 ? M.rockDark : M.rock, x, h * 0.32, -71 - (i % 3), 12, 9),
+        1.05, h / 7.2, 0.85);
+      crag.rotation.y = i * 0.7; st.add(crag);
+      st.add(ell(sphere(3.4, M.snow, x, h * 0.78, -70.5 - (i % 3), 11, 8), 1.15, 0.4, 0.8));
+      box(x, -71, 3.6, 3.4, h);
+    }
+    // cave mouth west of centre + glow deep inside
+    const cave = flat(mesh(new THREE.CircleGeometry(3.6, 22), M.dark, -9, 3.1, -66.8));
+    cave.scale.y = 1.15; st.add(cave);
+    const caveGlow = flat(mesh(new THREE.CircleGeometry(2.5, 20), M.glow, -9, 2.7, -66.6));
+    caveGlow.scale.y = 1.1; caveGlow.receiveShadow = false; st.add(caveGlow);
+    for (let i = 0; i < 7; i++) { // fangs of ice over the cave mouth
+      const fang = mesh(new THREE.ConeGeometry(0.32, 2.2 - (i % 3) * 0.5, 8), M.crystal,
+        -12.4 + i * 1.15, 6.6 - Math.abs(i - 3) * 0.35, -66.4);
+      fang.rotation.x = Math.PI; fang.castShadow = false; st.add(fang);
+    }
+    // frozen waterfall east of the cave
+    const fall = rbox(3.4, 11, 0.7, 0.2, M.ice, 17, 5.5, -67.5);
+    fall.rotation.x = 0.1; st.add(fall);
+    for (let i = 0; i < 5; i++)
+      st.add(ell(sphere(0.8, M.snow, 15.6 + i * 0.75, 0.35, -65.9, 10, 7), 1.1, 0.55, 1));
+    // carved tiger guardian on a rock plinth, east of the den
+    const tg = group(8, 0, -63.5); tg.rotation.y = 0.25; st.add(tg);
+    tg.add(ell(sphere(2.1, M.rock, 0, 0.7, 0, 13, 9), 1.25, 0.55, 1.1));
+    tg.add(ell(sphere(1.45, M.tiger, 0, 2.6, -0.3, 16, 12), 0.95, 1.0, 1.3));
+    tg.add(ell(sphere(0.92, M.tiger, 0, 4.0, 0.65, 15, 11), 1.05, 0.95, 1));
+    for (const e of [-1, 1]) {
+      tg.add(ell(sphere(0.32, M.tiger, 0.6 * e, 4.8, 0.4, 10, 8), 1, 1, 0.55));
+      const eye = sphere(0.16, M.crystal, 0.4 * e, 4.15, 1.45, 10, 8);
+      eye.castShadow = false; tg.add(eye);
+      tg.add(ell(sphere(0.45, M.tiger, 1.0 * e, 2.0, 0.85, 11, 8), 0.75, 1.3, 0.9));
+      const fang = mesh(new THREE.ConeGeometry(0.1, 0.7, 8), M.snow, 0.45 * e, 3.35, 1.4);
+      fang.rotation.x = Math.PI; tg.add(fang);
+    }
+    for (let i = 0; i < 3; i++) {
+      const band = torus(1.28 - i * 0.13, 0.1, M.stripe, 0, 3.2 - i * 0.6, -0.45 - i * 0.32);
+      band.rotation.x = Math.PI / 2 - 0.5; tg.add(band);
+    }
+    tg.add(ell(sphere(1.2, M.snow, 0, 3.85, -0.65, 12, 9), 1.15, 0.42, 1.1));
+    circ(8, -63.5, 2.5, 5.2);
+    slogan('打倒雪域猛虎', -2, 9.6, -66.9, 19, 0, 'banner', -0.015);
+    slogan('人民万岁', 22, 7.8, -67.2, 12, -0.12, 'wall');
+    lampPost(-16, -58, 0.5, false);
+  }
+
+  // ---------- gameplay pickups (new positions, on the routes) ----------
   const ammoCrates = [
-    buildAmmoCrate(-9, 44, 0.5), buildAmmoCrate(9, 44, -0.5),
-    buildAmmoCrate(-15, 4, 0.9), buildAmmoCrate(15, -2, -0.9),
-    buildAmmoCrate(-13, -31, 0.4), buildAmmoCrate(13, -31, -0.4),
+    buildAmmoCrate(-13, 47, 0.6),     // spawn clearing west
+    buildAmmoCrate(-34, 15, 1.2),     // west wing trail
+    buildAmmoCrate(34, 7, -1.1),      // east wing trail
+    buildAmmoCrate(-57, -34, 0.4),    // behind west wing
+    buildAmmoCrate(57, -42, -0.5),    // behind east wing
+    buildAmmoCrate(15, -55, 0.2),     // behind the boss, north loop
   ];
   const explosives = [
-    buildIceKeg(0, 27),               // straight ahead of spawn
-    buildIceKeg(-25, 10),
-    buildIceKeg(25, -8),
-    buildIceKeg(-8, -25),
+    buildIceKeg(6.5, 35),             // grove chokepoint edge
+    buildIceKeg(-29, 1),              // west of river checkpoint
+    buildIceKeg(29, -21),             // east killing-ground
+    buildIceKeg(-9, -26),             // arena approach
   ];
   ammoCrates.forEach(c => root.add(c));
   explosives.forEach(e => root.add(e));
 
-  const keepOut = [[0, 50, 6], [0, -38, 11],
-    ...ammoCrates.map(c => [c.position.x, c.position.z, 3.5]),
-    ...explosives.map(e => [e.position.x, e.position.z, 3.5])];
+  // ---------- seeded forest scatter (keeps every route clear) ----------
+  const keepOut = [[0, 50, 8], [0, -38, 18.5],
+    [-23, 36, 5], [23, 28, 5], [-24, 14, 5], [24, 4, 5],
+    [-23, -8, 5], [23, -18, 5], [-25, -28, 5], [25, -32, 5],
+    ...ammoCrates.map(c => [c.position.x, c.position.z, 3.6]),
+    ...explosives.map(e => [e.position.x, e.position.z, 3.6])];
   const hitsCollider = (x, z, pad) => colliders.some(c => c.r !== undefined
     ? Math.hypot(x - c.x, z - c.z) < c.r + pad
     : Math.abs(x - c.x) < c.hw + pad && Math.abs(z - c.z) < c.hd + pad);
+  const onRoute = (x, z) =>
+    (Math.abs(x) < 6.2 && z > -58 && z < 64) ||                       // centre
+    (Math.abs(Math.abs(x) - 34) < 4.4 && z > -62 && z < 62) ||        // wings
+    (Math.abs(Math.abs(x) - 60) < 3.8 && z > -60 && z < 60) ||        // behind wings
+    Math.abs(z - (8 - 0.38 * x)) < 6.8 ||                             // river
+    (Math.abs(z + 50) < 4.5 && Math.abs(x) < 36 && z < -44) ||        // north loop
+    (Math.abs(z - 47) < 4 && Math.abs(x) < 36);                       // south link
   const clearSpot = (x, z, pad) =>
-    !(Math.abs(x) < 8.5 && z > -50 && z < 58) &&
+    !onRoute(x, z) &&
     !keepOut.some(([kx, kz, kr]) => Math.hypot(x - kx, z - kz) < kr) &&
     !hitsCollider(x, z, pad);
-  for (let i = 0, placed = 0; i < 340 && placed < 110; i++) { // snowdrifts / rocks / shards
-    const x = (rnd() * 2 - 1) * 80, z = (rnd() * 2 - 1) * 80;
-    if (!clearSpot(x, z, 0.4)) continue;
-    const r = rnd();
-    if (r < 0.45) { // snowdrift
-      st.add(ell(sphere(0.5 + rnd() * 0.8, rnd() < 0.5 ? M.snow : M.snowBlue, x, 0.14, z, 11, 8),
-        1.35, 0.45, 1));
-    } else if (r < 0.68) {
-      const s = 0.14 + rnd() * 0.34;
-      const rock = ell(sphere(s, M.rock, x, s * 0.45, z, 9, 7), 1, 0.6, 0.8);
-      rock.rotation.y = rnd() * 3; st.add(rock);
-      st.add(ell(sphere(s * 0.8, M.snow, x, s * 0.78, z, 9, 7), 1, 0.4, 0.8));
-    } else if (r < 0.86) { // small ice shards
-      const sh = mesh(new THREE.ConeGeometry(0.12, 0.55 + rnd() * 0.5, 7), M.crystal, x, 0.3, z);
-      sh.rotation.set((rnd() - 0.5) * 0.5, 0, (rnd() - 0.5) * 0.5);
-      sh.castShadow = false; st.add(sh);
-    } else { // fallen log with snow
-      const log = cyl(0.16, 0.2, 1.4 + rnd(), M.bark, x, 0.18, z, 9);
-      log.rotation.set(0, rnd() * Math.PI, Math.PI / 2); st.add(log);
-      const snowTop = cyl(0.17, 0.17, 1.2, M.snow, x, 0.34, z, 9);
-      snowTop.rotation.copy(log.rotation); snowTop.scale.set(1, 1, 0.45); st.add(snowTop);
-    }
+  // dense primeval forest; thinner on the killing-ground and clearings
+  for (let i = 0, placed = 0; i < 900 && placed < 165; i++) {
+    const x = (rnd() * 2 - 1) * 81, z = (rnd() * 2 - 1) * 81;
+    if (!clearSpot(x, z, 1.5)) continue;
+    const openField = (x / 21) ** 2 + ((z + 14) / 12) ** 2 < 1;
+    const clearing = Math.hypot(x, z - 50) < 14 || Math.hypot(x, z + 38) < 24;
+    if (openField && rnd() < 0.88) continue;
+    if (clearing && rnd() < 0.75) continue;
+    const kind = rnd() < 0.14 ? 1 : rnd() < 0.3 ? 2 : 0;
+    pine(x, z, 0.85 + rnd() * 0.65, rnd() * 3, kind);
     placed++;
   }
-  // drifting snow motes (static points, 1 draw call, restrained)
+  for (let i = 0, placed = 0; i < 520 && placed < 150; i++) {
+    const x = (rnd() * 2 - 1) * 80, z = (rnd() * 2 - 1) * 80;
+    if (!clearSpot(x, z, 0.35)) continue;
+    const r = rnd();
+    if (r < 0.3) shrub(x, z, 0.8 + rnd() * 0.7);
+    else if (r < 0.55) st.add(ell(sphere(0.55 + rnd() * 0.9, rnd() < 0.5 ? M.snow : M.snowBlue,
+      x, 0.15, z, 10, 7), 1.4, 0.45, 1.05));
+    else if (r < 0.72) {
+      const s = 0.16 + rnd() * 0.4;
+      const rock = ell(sphere(s, M.rock, x, s * 0.45, z, 9, 7), 1.1, 0.65, 0.85);
+      rock.rotation.y = rnd() * 3; st.add(rock);
+      st.add(ell(sphere(s * 0.8, M.snow, x, s * 0.8, z, 8, 6), 1.1, 0.4, 0.85));
+    } else if (r < 0.86) {
+      const sh = mesh(new THREE.ConeGeometry(0.13, 0.6 + rnd() * 0.6, 7), M.crystal, x, 0.32, z);
+      sh.rotation.set((rnd() - 0.5) * 0.5, 0, (rnd() - 0.5) * 0.5);
+      sh.castShadow = false; st.add(sh);
+    } else fallenLog(x, z, rnd() * Math.PI, 3.6 + rnd() * 2.2);
+    placed++;
+  }
+  // edge forest + mountains beyond the bounds (no wall: the forest is the wall)
+  for (let i = 0; i < 44; i++) {
+    const a = i / 44 * Math.PI * 2 + rnd() * 0.12;
+    const d = 94 + rnd() * 26;
+    pine(Math.cos(a) * d, Math.sin(a) * d, 1.6 + rnd() * 0.8, rnd() * 3, i % 5 === 4 ? 1 : 0, false);
+  }
+  function mountain(x, z, r, h) {
+    const m = mesh(new THREE.ConeGeometry(r, h, 9), M.rockDark, x, h / 2 - 1, z);
+    m.rotation.y = rnd() * 3; st.add(m);
+    const cap = mesh(new THREE.ConeGeometry(r * 0.44, h * 0.42, 9), M.snow, x, h * 0.79 - 1, z);
+    cap.rotation.y = m.rotation.y; st.add(cap);
+  }
+  mountain(-72, -132, 48, 46); mountain(14, -144, 58, 56); mountain(86, -126, 44, 42);
+  mountain(-132, -42, 46, 44); mountain(-126, 54, 42, 38);
+  mountain(132, -30, 48, 46); mountain(126, 62, 42, 40);
+  mountain(-66, 132, 46, 42); mountain(74, 134, 50, 44);
+  // drifting snow motes (1 draw call)
   {
-    const n = 140, pos = new Float32Array(n * 3);
+    const n = 150, pos = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
-      pos[i * 3] = (rnd() - 0.5) * 150;
-      pos[i * 3 + 1] = 0.5 + rnd() * 3.4;
-      pos[i * 3 + 2] = (rnd() - 0.5) * 150;
+      pos[i * 3] = (rnd() - 0.5) * 155;
+      pos[i * 3 + 1] = 0.5 + rnd() * 3.6;
+      pos[i * 3 + 2] = (rnd() - 0.5) * 155;
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff,
-      size: 0.13, transparent: true, opacity: 0.6, depthWrite: false }));
+      size: 0.13, transparent: true, opacity: 0.55, depthWrite: false }));
     pts.frustumCulled = false; pts.userData.noMerge = true; st.add(pts);
   }
-
   st.traverse(o => { if (o.isMesh) o.receiveShadow = true; });
-  distinctLayout(4, st, colliders); // distinct layout layer
   mergeByMaterial(st);
   return { group: root, explosives, ammoCrates, lampLights, colliders, bounds: 83.5 };
 }

@@ -1,20 +1,28 @@
-// Stage 7 full map (176x176): frozen empire — endless snow plain, Winter-
-// Palace style imperial palace (classical facade, colonnade, gilded dome)
-// to the north, palace plaza with a giant tsar statue, a frozen river with
-// cracked ice crossing midfield, steel city wall + gate, fortress bunkers,
-// sandbags, watchtowers and searchlights, dark-red / ice-blue lamps in
-// daytime blizzard (visible, never night), imperial + 文革 slogans, dead
-// pines, snowdrifts and ice crystals. Player spawn z=50, boss z=-38.
-// Buildings pushed out to |x|>=46 so the x=+/-34 flank corridors and the
-// center avenue stay passable; every solid prop pushes a collider.
-// Static geometry merged by material; ammo crates + frozen ammo piles
-// stay separate for gameplay.
+// Stage 7 — 冰封帝国 · 北境沙皇都城 (rebuilt from scratch, 2026-12-15).
+// User feedback: other maps were built on the stage-1 skeleton (north-south
+// avenue, side sheds at the same coords, north hall) with a themed overlay.
+// This file shares NOTHING with stage 1's layout: no avenue, no shed rows,
+// no north hall, no distinctLayout overlay. Independent topology, and
+// deliberately unlike stage 6's circular sun plaza:
+//   * a frozen river running DIAGONALLY (NW->SE) across the whole map,
+//     crossed by three arched stone bridges (centre + both flanks);
+//   * a U-shaped Winter-Palace: central block with colonnade, pediment and
+//     three onion domes, two wings projecting south to form a courtyard,
+//     giant tsar statue on the courtyard axis behind the boss;
+//   * a riveted steel city wall with bastion towers and a south gate;
+//   * military fortress districts: bunkers, cannon batteries, hedgehogs,
+//     watchtowers with searchlight beams; pastel classical city blocks in
+//     asymmetric crescents split by the river; dead-pine forest clusters.
+// Palette: dark red / ice blue lamps, snow plain, daytime blizzard.
+// Movement: centre lane spawn z=50 -> boss z=-38 clear (bridge deck);
+// flank corridors x=+/-34 clear (flank bridges); alleys lead behind the
+// city/fortress wings to x=+/-74 lanes. Static geometry merged by
+// material; ammo crates + frozen ammo piles stay separate for gameplay.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { MAT, pbr, snowMat, wetIce } from '../materials.js?v=20261215-1645';
 import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1645';
 import { buildAmmoCrate } from './scene1.js?v=20261215-1645';
-import { distinctLayout } from './layouts.js?v=20261215-1645';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.5 || Math.max(w, h, d) > 5) ? 1 : 2, r), mat, x, y, z);
@@ -29,9 +37,8 @@ function mulberry32(a) {
   };
 }
 
-// frozen ammo pile explosive: crated shells encased in ice, red hazard
-// band, imperial emblem, ground ring + ice-blue pillar (visible from
-// spawn). Same gameplay contract as stage 1 barrels (hp 30, 400 center).
+// Frozen ammo pile explosive (stage-7 themed): crated shells encased in
+// ice, red hazard band, ring + ice-blue pillar. hp 30, 400 centre damage.
 let _pileMats = null;
 export function buildFrozenAmmoPile(x, z) {
   if (!_pileMats) _pileMats = {
@@ -53,13 +60,12 @@ export function buildFrozenAmmoPile(x, z) {
   g.add(rbox(1.56, 0.2, 1.16, 0.05, _pileMats.band, 0, 0.5, 0));
   const top = rbox(1.15, 0.7, 0.95, 0.06, _pileMats.wood, -0.14, 1.2, -0.05);
   top.rotation.y = 0.22; g.add(top);
-  for (let i = 0; i < 4; i++) { // artillery shells leaning on the crates
+  for (let i = 0; i < 4; i++) {
     const sx = -0.55 + i * 0.37, sh = group(sx, 0, 0.72); sh.rotation.x = -0.32; g.add(sh);
     sh.add(cyl(0.13, 0.15, 0.95, _pileMats.shell, 0, 0.5, 0, 14));
     sh.add(mesh(new THREE.ConeGeometry(0.13, 0.34, 14), _pileMats.band, 0, 1.14, 0));
     sh.add(cyl(0.16, 0.16, 0.1, MAT.darkMetal, 0, 0.06, 0, 14));
   }
-  // ice shell encasing the pile + crystal shards bursting through
   const shellIce = ell(sphere(0.95, _pileMats.ice, 0, 0.72, 0, 18, 13), 1.05, 0.95, 0.85);
   shellIce.castShadow = false; g.add(shellIce);
   for (let i = 0; i < 6; i++) {
@@ -85,9 +91,9 @@ export function buildScene7() {
   const root = group();
   const st = group(); root.add(st);
   const colliders = [];
-  const rnd = mulberry32(20261220);
-  // cracked river-ice texture (canvas, original): pale ice, white fracture
-  // webs, dark fissures, trapped bubbles — readable from spawn in daylight
+  const lampLights = [];
+  const rnd = mulberry32(20261222);
+  // cracked river-ice texture (canvas, original)
   const iceTex = (() => {
     const cv = document.createElement('canvas'); cv.width = cv.height = 512;
     const c = cv.getContext('2d');
@@ -98,7 +104,7 @@ export function buildScene7() {
       c.fillStyle = `rgba(${r2() < 0.5 ? '225,242,250' : '110,165,195'},${0.06 + r2() * 0.2})`;
       c.beginPath(); c.ellipse(r2() * 512, r2() * 512, 14 + r2() * 70, 7 + r2() * 30, r2() * 3, 0, 7); c.fill();
     }
-    for (let i = 0; i < 46; i++) { // fracture polylines
+    for (let i = 0; i < 46; i++) {
       let x = r2() * 512, y = r2() * 512, a = r2() * Math.PI * 2;
       c.strokeStyle = i % 4 === 0 ? 'rgba(38,74,96,.75)' : 'rgba(240,250,255,.85)';
       c.lineWidth = i % 4 === 0 ? 2.6 : 1.5;
@@ -106,113 +112,109 @@ export function buildScene7() {
       for (let k = 0; k < 7; k++) { a += (r2() - 0.5) * 1.1; x += Math.cos(a) * (22 + r2() * 46); y += Math.sin(a) * (22 + r2() * 46); c.lineTo(x, y); }
       c.stroke();
     }
-    for (let i = 0; i < 420; i++) { // bubbles / frost specks
+    for (let i = 0; i < 420; i++) {
       c.fillStyle = `rgba(245,252,255,${0.15 + r2() * 0.4})`;
       c.beginPath(); c.arc(r2() * 512, r2() * 512, 0.8 + r2() * 2.4, 0, 7); c.fill();
     }
     const t = new THREE.CanvasTexture(cv);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(16, 1.6);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(18, 1.7);
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     return t;
   })();
   const M = {
-    ground: pbr('ground', { rx: 22, ry: 22, bump: 0.7, env: 0.2, color: 0xe4eef6 }),
-    apron: pbr('ground', { rx: 40, ry: 40, bump: 0.5, env: 0.14, color: 0xc7d8e6 }),
-    packed: pbr('ground', { rx: 14, ry: 14, bump: 0.55, env: 0.22, color: 0xcbdcea }),
-    plaza: pbr('concrete', { rx: 18, ry: 10, bump: 0.7, env: 0.2, color: 0xaebfcc }),
-    mint: pbr('concrete', { rx: 8, ry: 2.4, bump: 0.55, env: 0.24, color: 0x8fb8a8 }),
-    ochre: pbr('concrete', { rx: 8, ry: 2.4, bump: 0.55, env: 0.24, color: 0xc4a878 }),
-    rose: pbr('concrete', { rx: 8, ry: 2.4, bump: 0.55, env: 0.24, color: 0xb99084 }),
-    stoneBlue: pbr('concrete', { rx: 8, ry: 2.4, bump: 0.6, env: 0.22, color: 0x93a8b8 }),
-    brick: pbr('brick', { rx: 8, ry: 2.4, bump: 1.0, color: 0xa8a4a0 }),
+    snowGround: snowMat(0xd6e4f0),
+    apron: snowMat(0xbccfe2),
+    packed: pbr('ground', { rx: 16, ry: 16, bump: 0.5, env: 0.2, color: 0xc3d4e4 }),
+    plaza: pbr('concrete', { rx: 16, ry: 12, bump: 0.7, env: 0.2, color: 0xa9bccb }),
+    mint: pbr('concrete', { rx: 9, ry: 2.6, bump: 0.55, env: 0.24, color: 0x87b3a2 }),
+    ochre: pbr('concrete', { rx: 7, ry: 2.4, bump: 0.55, env: 0.24, color: 0xbea075 }),
+    rose: pbr('concrete', { rx: 7, ry: 2.4, bump: 0.55, env: 0.24, color: 0xb38b7e }),
+    stoneBlue: pbr('concrete', { rx: 7, ry: 2.4, bump: 0.6, env: 0.22, color: 0x8ea5b6 }),
+    brick: pbr('brick', { rx: 6, ry: 2.2, bump: 1.0, color: 0xa39d98 }),
     conc: MAT.concrete,
-    bunker: pbr('concrete', { rx: 3, ry: 1.4, bump: 0.9, env: 0.18, color: 0x8d9296 }),
-    steel: pbr('gunmetal', { rx: 10, ry: 1.6, metalness: 0.7, bump: 0.35, env: 0.7, color: 0x8fa4b4 }),
-    steelDark: pbr('gunmetal', { rx: 2, ry: 2, metalness: 0.75, bump: 0.3, env: 0.7, color: 0x5e6e7a }),
+    bunker: pbr('concrete', { rx: 3, ry: 1.4, bump: 0.9, env: 0.18, color: 0x878e94 }),
+    steel: pbr('gunmetal', { rx: 12, ry: 1.6, metalness: 0.7, bump: 0.35, env: 0.7, color: 0x8ba2b2 }),
+    steelDark: pbr('gunmetal', { rx: 2, ry: 2, metalness: 0.75, bump: 0.3, env: 0.7, color: 0x5a6a76 }),
     rust: MAT.rustMetal,
     wood: MAT.wood,
-    woodDark: pbr('wood', { rx: 2, ry: 2, bump: 0.8, color: 0x6e5a44 }),
-    glass: new THREE.MeshStandardMaterial({ color: 0x24384a, metalness: 0.35, roughness: 0.16,
-      emissive: 0x1a3a52, emissiveIntensity: 0.35, envMapIntensity: 0.9 }),
+    woodDark: pbr('wood', { rx: 2, ry: 2, bump: 0.8, color: 0x695741 }),
+    glass: new THREE.MeshStandardMaterial({ color: 0x22384c, metalness: 0.35, roughness: 0.16,
+      emissive: 0x183850, emissiveIntensity: 0.35, envMapIntensity: 0.9 }),
     glassWarm: new THREE.MeshStandardMaterial({ color: 0x5a2a1a, roughness: 0.3,
       emissive: 0xa83a10, emissiveIntensity: 0.75, envMapIntensity: 0.5 }),
     darkMetal: MAT.darkMetal,
     sandbag: MAT.sandbag,
-    white: new THREE.MeshStandardMaterial({ color: 0xe9efec, roughness: 0.72, envMapIntensity: 0.32 }),
+    white: new THREE.MeshStandardMaterial({ color: 0xe6edeb, roughness: 0.72, envMapIntensity: 0.32 }),
     gold: MAT.gold,
-    slate: new THREE.MeshStandardMaterial({ color: 0x36464f, roughness: 0.82, envMapIntensity: 0.3 }),
-    tealRoof: new THREE.MeshStandardMaterial({ color: 0x2e6a62, roughness: 0.55, metalness: 0.25, envMapIntensity: 0.55 }),
+    slate: new THREE.MeshStandardMaterial({ color: 0x34454f, roughness: 0.82, envMapIntensity: 0.3 }),
+    tealRoof: new THREE.MeshStandardMaterial({ color: 0x2c675e, roughness: 0.55, metalness: 0.25, envMapIntensity: 0.55 }),
     snow: snowMat(),
-    snowBlue: snowMat(0xbdd4e6),
-    ice: wetIce({ map: iceTex, color: 0xd6e6f0, env: 0.42 }), // 河冰 clearcoat 湿面+裂纹法线
-    iceDeep: wetIce({ color: 0x5e96bc, opacity: 0.95, roughness: 0.3, env: 0.45 }),
+    snowBlue: snowMat(0xb9d2e6),
+    ice: wetIce({ map: iceTex, color: 0xd4e6f2, env: 0.42 }),
+    iceDeep: wetIce({ color: 0x5c94ba, opacity: 0.95, roughness: 0.3, env: 0.45 }),
     crystal: wetIce({ opacity: 0.88, emissive: 0x2a7aa8, emissiveIntensity: 0.7, env: 0.85 }),
-    redCloth: new THREE.MeshStandardMaterial({ color: 0x8e1a12, roughness: 0.9, envMapIntensity: 0.16 }),
+    redCloth: new THREE.MeshStandardMaterial({ color: 0x8a1810, roughness: 0.9, envMapIntensity: 0.16 }),
     redGlow: new THREE.MeshStandardMaterial({ color: 0xd83828, roughness: 0.35,
       emissive: 0xa81608, emissiveIntensity: 1.35, envMapIntensity: 0.4 }),
     blueGlow: new THREE.MeshStandardMaterial({ color: 0x9fe0f8, roughness: 0.3,
       emissive: 0x2a8ac8, emissiveIntensity: 1.25, envMapIntensity: 0.5 }),
-    beamBlue: new THREE.MeshBasicMaterial({ color: 0x9fe0f8, transparent: true, opacity: 0.09,
+    beamBlue: new THREE.MeshBasicMaterial({ color: 0x9fe0f8, transparent: true, opacity: 0.085,
       blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }),
-    beamRed: new THREE.MeshBasicMaterial({ color: 0xff6a4a, transparent: true, opacity: 0.07,
-      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }),
-    bronze: new THREE.MeshStandardMaterial({ color: 0x55483a, metalness: 0.65, roughness: 0.5, envMapIntensity: 0.7 }),
-    statueStone: new THREE.MeshStandardMaterial({ color: 0x9aa4ac, roughness: 0.85, envMapIntensity: 0.22 }),
-    bark: pbr('wood', { rx: 1.5, ry: 3, bump: 1.1, color: 0x55463a }),
-    needle: new THREE.MeshStandardMaterial({ color: 0x2c4234, roughness: 0.95, envMapIntensity: 0.14 }),
-    rock: new THREE.MeshStandardMaterial({ color: 0x767e88, roughness: 0.95, envMapIntensity: 0.2 }),
-    dark: new THREE.MeshStandardMaterial({ color: 0x12181f, roughness: 1 }),
+    bronze: new THREE.MeshStandardMaterial({ color: 0x52463a, metalness: 0.65, roughness: 0.5, envMapIntensity: 0.7 }),
+    statueStone: new THREE.MeshStandardMaterial({ color: 0x97a1a9, roughness: 0.85, envMapIntensity: 0.22 }),
+    bark: pbr('wood', { rx: 1.5, ry: 3, bump: 1.1, color: 0x52453a }),
+    needle: new THREE.MeshStandardMaterial({ color: 0x2a4034, roughness: 0.95, envMapIntensity: 0.14 }),
+    rock: new THREE.MeshStandardMaterial({ color: 0x727c86, roughness: 0.95, envMapIntensity: 0.2 }),
+    dark: new THREE.MeshStandardMaterial({ color: 0x11181f, roughness: 1 }),
     glowRed: new THREE.MeshBasicMaterial({ color: 0xc03020, transparent: true, opacity: 0.12,
       blending: THREE.AdditiveBlending, depthWrite: false }),
-    glowBlue: new THREE.MeshBasicMaterial({ color: 0x5ab8e8, transparent: true, opacity: 0.1,
-      blending: THREE.AdditiveBlending, depthWrite: false }),
-    lineY: new THREE.MeshBasicMaterial({ color: 0xd8a83a, transparent: true, opacity: 0.35, depthWrite: false }),
+    lineY: new THREE.MeshBasicMaterial({ color: 0xd8a83a, transparent: true, opacity: 0.4, depthWrite: false }),
     arenaRing: new THREE.MeshBasicMaterial({ color: 0xb02318, transparent: true, opacity: 0.5,
       side: THREE.DoubleSide, depthWrite: false }),
-    far: new THREE.MeshStandardMaterial({ color: 0xb9c9d8, roughness: 0.95, envMapIntensity: 0.14 }),
-    farDark: new THREE.MeshStandardMaterial({ color: 0x7e93a8, roughness: 0.95, envMapIntensity: 0.12 }),
+    far: new THREE.MeshStandardMaterial({ color: 0xb6c7d7, roughness: 0.95, envMapIntensity: 0.14 }),
+    farDark: new THREE.MeshStandardMaterial({ color: 0x7c92a7, roughness: 0.95, envMapIntensity: 0.12 }),
   };
   const flat = m => { m.castShadow = false; return m; };
+  const box = (parent, w, h, d, mat, x, y, z) => { const m = rbox(w, h, d, 0.05, mat, x, y, z); parent.add(m); return m; };
 
-  // 帝国/文革标语（场景美术，中英模式保留中文；反讽向）
-  function slogan(text, x, y, z, w, ry, style) {
+  function slogan(text, x, y, z, w, ry, style = 'banner') {
     const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 192;
     const c = cv.getContext('2d');
     const red = style === 'banner', sign = style === 'sign';
-    c.fillStyle = red ? '#8e1a12' : sign ? '#2e3e4a' : '#e6e2d4'; c.fillRect(0, 0, 1024, 192);
+    c.fillStyle = red ? '#8a1810' : sign ? '#2c3c48' : '#e2ded0'; c.fillRect(0, 0, 1024, 192);
     let seed = text.length * 7919 + Math.round(x * 13 + z * 7);
-    const rnd2 = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
-    for (let i = 0; i < 320; i++) { // frost / snow stains
-      c.fillStyle = `rgba(${sign ? '220,238,248' : red ? '50,14,8' : '140,170,195'},${0.05 + rnd2() * 0.2})`;
-      c.fillRect(rnd2() * 1024, rnd2() * 192, 8 + rnd2() * 100, 3 + rnd2() * 26);
+    const r2 = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    for (let i = 0; i < 320; i++) {
+      c.fillStyle = `rgba(${sign ? '220,238,248' : red ? '48,13,8' : '140,170,195'},${0.05 + r2() * 0.2})`;
+      c.fillRect(r2() * 1024, r2() * 192, 8 + r2() * 100, 3 + r2() * 26);
     }
-    for (let i = 0; i < 26; i++) { // icicle streaks from the top
-      c.fillStyle = `rgba(235,245,250,${0.1 + rnd2() * 0.25})`;
-      c.fillRect(rnd2() * 1024, 0, 2 + rnd2() * 5, 40 + rnd2() * 110);
+    for (let i = 0; i < 26; i++) {
+      c.fillStyle = `rgba(235,245,250,${0.1 + r2() * 0.25})`;
+      c.fillRect(r2() * 1024, 0, 2 + r2() * 5, 40 + r2() * 110);
     }
     if (red || sign) { c.strokeStyle = sign ? 'rgba(216,168,58,.8)' : 'rgba(255,230,190,.75)';
       c.lineWidth = 5; c.strokeRect(12, 12, 1000, 168); }
-    c.fillStyle = red ? '#f6ecd8' : sign ? '#f2d98a' : '#a81e12';
+    c.fillStyle = red ? '#f2e6cc' : sign ? '#f0d98a' : '#a01c12';
     c.textAlign = 'center'; c.textBaseline = 'middle';
     const chars = [...text.replace(/ /g, '')];
     const fs = Math.min(150, 940 / Math.max(chars.length, 1) * 1.45);
     c.font = `900 ${fs}px "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif`;
     const step = 940 / chars.length;
-    chars.forEach((ch, i) => c.fillText(ch, 42 + step * (i + 0.5), 100 + (rnd2() - 0.5) * 5));
-    const texS = new THREE.CanvasTexture(cv);
-    texS.colorSpace = THREE.SRGBColorSpace; texS.anisotropy = 8;
+    chars.forEach((ch, i) => c.fillText(ch, 42 + step * (i + 0.5), 100 + (r2() - 0.5) * 5));
+    const t = new THREE.CanvasTexture(cv);
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     const m = mesh(new THREE.PlaneGeometry(w, w * 192 / 1024),
-      new THREE.MeshStandardMaterial({ map: texS, roughness: 0.92 }), x, y, z);
+      new THREE.MeshStandardMaterial({ map: t, roughness: 0.92 }), x, y, z);
     m.rotation.y = ry; m.castShadow = false; m.receiveShadow = true;
     st.add(m); return m;
   }
-  // imperial double-headed eagle emblem (simplified, facing +Z of its group)
+  // imperial double-headed eagle emblem (simplified, facing local +Z)
   function eagle(parent, x, y, z, R, ry = 0) {
     const g = group(x, y, z); g.rotation.y = ry; parent.add(g);
     const disc = cyl(R, R, R * 0.24, M.gold, 0, 0, 0, 16);
     disc.rotation.x = Math.PI / 2; g.add(disc);
-    g.add(mesh(new THREE.TorusGeometry(R, R * 0.11, 6, 16), M.gold, 0, 0, R * 0.08));
-    for (const s of [-1, 1]) { // wings + twin heads with beaks
+    g.add(torus(R, R * 0.11, M.gold, 0, 0, R * 0.08));
+    for (const s of [-1, 1]) {
       const wing = ell(sphere(R * 0.78, M.gold, R * 1.02 * s, R * 0.22, -R * 0.05, 10, 7), 1.25, 0.5, 0.28);
       wing.rotation.z = 0.5 * s; g.add(wing);
       g.add(sphere(R * 0.3, M.gold, R * 0.42 * s, R * 0.78, R * 0.1, 9, 7));
@@ -222,23 +224,20 @@ export function buildScene7() {
       const tail = ell(sphere(R * 0.4, M.gold, R * 0.3 * s, -R * 0.85, 0, 8, 6), 0.55, 1.15, 0.3);
       tail.rotation.z = -0.35 * s; g.add(tail);
     }
-    const crown = mesh(new THREE.ConeGeometry(R * 0.34, R * 0.55, 10), M.gold, 0, R * 1.08, R * 0.05);
-    g.add(crown);
+    g.add(mesh(new THREE.ConeGeometry(R * 0.34, R * 0.55, 10), M.gold, 0, R * 1.08, R * 0.05));
     const core = sphere(R * 0.4, M.redGlow, 0, 0, R * 0.18, 10, 8);
     core.castShadow = false; g.add(core);
     return g;
   }
-  // searchlight beam: translucent cone from lens toward a ground point
   function beam(fx, fy, fz, tx, ty, tz, r, mat) {
     const from = new THREE.Vector3(fx, fy, fz), to = new THREE.Vector3(tx, ty, tz);
     const len = from.distanceTo(to);
     const m = mesh(new THREE.ConeGeometry(r, len, 18, 1, true), mat);
     m.position.copy(from).add(to).multiplyScalar(0.5);
-    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0),
-      to.clone().sub(from).normalize());
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), to.clone().sub(from).normalize());
     m.castShadow = false; m.receiveShadow = false; st.add(m); return m;
   }
-  function icicles(parent, x0, x1, y, z, n) { // ice teeth under an eave
+  function icicles(parent, x0, x1, y, z, n) {
     for (let i = 0; i < n; i++) {
       const h = 0.35 + ((i * 37) % 5) * 0.13;
       const ic = mesh(new THREE.ConeGeometry(0.055, h, 7), M.crystal,
@@ -247,239 +246,269 @@ export function buildScene7() {
     }
   }
 
-  // ---------- ground: endless snow plain, plaza, avenue, flank lanes ----------
-  const ground = flat(mesh(new THREE.PlaneGeometry(176, 176), M.ground, 0, 0, 0));
+  // ================= snow plain + diagonal frozen river =================
+  const ground = flat(mesh(new THREE.PlaneGeometry(176, 176), M.snowGround, 0, 0, 0));
   ground.rotation.x = -Math.PI / 2; st.add(ground);
-  const apron = flat(mesh(new THREE.CircleGeometry(210, 48), M.apron, 0, -0.05, 0));
+  const apron = flat(mesh(new THREE.CircleGeometry(215, 48), M.apron, 0, -0.05, 0));
   apron.rotation.x = -Math.PI / 2; st.add(apron);
-  st.add(flat(rbox(84, 0.05, 40, 0.02, M.plaza, 0, 0.012, -42)));       // palace plaza
-  st.add(flat(rbox(15, 0.045, 112, 0.02, M.packed, 0, 0.01, 8)));       // center avenue
-  for (const s of [-1, 1]) { // flank bypass lanes x=+/-34 (kept clear of solids)
-    st.add(flat(rbox(13, 0.04, 132, 0.02, M.packed, 34 * s, 0.008, 2)));
-    st.add(flat(rbox(0.5, 0.05, 132, 0.02, M.redCloth, 27.2 * s, 0.02, 2)));
-  }
-  for (const z of [26, -18]) st.add(flat(rbox(96, 0.035, 11, 0.02, M.packed, 0, 0.007, z)));
-  st.add(flat(rbox(5, 0.03, 92, 0.01, M.redCloth, 0, 0.035, 6)));       // imperial carpet
-  for (const s of [-1, 1]) st.add(flat(rbox(0.4, 0.04, 92, 0.01, M.gold, 2.9 * s, 0.04, 6)));
-  // boss arena: stone disc, red ring, gilded emblem inlay, ice cracks
-  const arena = flat(mesh(new THREE.CircleGeometry(17, 44), M.plaza, 0, 0.045, -38));
+  // packed-snow aprons where fighting concentrates (no avenue strips)
+  const court = flat(rbox(92, 0.05, 46, 0.02, M.plaza, 0, 0.012, -44)); st.add(court);   // palace courtyard
+  const southYard = flat(mesh(new THREE.CircleGeometry(30, 44), M.packed, 0, 0.02, 46));
+  southYard.rotation.x = -Math.PI / 2; st.add(southYard);
+  const carpet = flat(rbox(5, 0.03, 44, 0.01, M.redCloth, 0, 0.04, -41)); st.add(carpet);
+  for (const s of [-1, 1]) st.add(flat(rbox(0.4, 0.04, 44, 0.01, M.gold, 2.9 * s, 0.045, -41)));
+  // boss arena disc in the courtyard
+  const arena = flat(mesh(new THREE.CircleGeometry(16.5, 48), M.plaza, 0, 0.05, -38));
   arena.rotation.x = -Math.PI / 2; st.add(arena);
-  const ar = flat(mesh(new THREE.RingGeometry(16.3, 17, 56), M.arenaRing, 0, 0.06, -38));
+  const ar = flat(mesh(new THREE.RingGeometry(15.9, 16.5, 56), M.arenaRing, 0, 0.065, -38));
   ar.rotation.x = -Math.PI / 2; ar.receiveShadow = false; st.add(ar);
-  const inlay = flat(mesh(new THREE.RingGeometry(4.6, 5.4, 44), M.gold, 0, 0.055, -38));
+  const inlay = flat(mesh(new THREE.RingGeometry(4.6, 5.4, 44), M.gold, 0, 0.06, -38));
   inlay.rotation.x = -Math.PI / 2; inlay.receiveShadow = false; st.add(inlay);
-  const inlayCore = flat(mesh(new THREE.CircleGeometry(2.2, 32), M.redCloth, 0, 0.055, -38));
-  inlayCore.rotation.x = -Math.PI / 2; st.add(inlayCore);
-  for (let i = 0; i < 10; i++) {
-    const a = i / 10 * Math.PI * 2 + 0.35;
-    const crack = flat(rbox(6.5 + (i % 3) * 1.6, 0.025, 0.3, 0.01, M.snowBlue,
-      Math.cos(a) * 10.5, 0.065, -38 + Math.sin(a) * 10.5));
-    crack.rotation.y = -a; crack.receiveShadow = false; st.add(crack);
-  }
-  const sr = flat(mesh(new THREE.RingGeometry(1.7, 2.0, 40), M.lineY, 0, 0.06, 50));
+  const sr = flat(mesh(new THREE.RingGeometry(1.7, 2.0, 40), M.lineY, 0, 0.05, 50));
   sr.rotation.x = -Math.PI / 2; sr.receiveShadow = false; st.add(sr);
 
-  // ---------- frozen river crossing midfield (z=6, walkable ice) ----------
+  // frozen river: centre line z = 6 - 0.35x, width 15, walkable ice
+  const RIVER_RY = Math.atan(0.35);
+  const riverZ = x => 6 - 0.35 * x;
   {
-    const river = flat(mesh(new THREE.PlaneGeometry(176, 15), M.ice, 0, 0.05, 6));
-    river.rotation.x = -Math.PI / 2; st.add(river);
-    const channel = flat(rbox(176, 0.03, 5.5, 0.01, M.iceDeep, 0, 0.065, 6));
-    channel.receiveShadow = false; st.add(channel);
-    for (let i = 0; i < 26; i++) { // snow patches + ice floes on the river
-      const x = -82 + i * 6.6 + (rnd() - 0.5) * 3, z = 6 + (rnd() - 0.5) * 11;
-      if (Math.abs(x) < 7 || Math.abs(Math.abs(x) - 34) < 6) continue; // bridge lanes
+    const river = flat(rbox(196, 0.09, 15, 0.02, M.ice, 0, 0.045, 6));
+    river.rotation.y = RIVER_RY; st.add(river);
+    const channel = flat(rbox(196, 0.04, 5.5, 0.01, M.iceDeep, 0, 0.075, 6));
+    channel.rotation.y = RIVER_RY; channel.receiveShadow = false; st.add(channel);
+    for (let i = 0; i < 30; i++) { // floes + snow patches on the ice
+      const x = -84 + i * 5.8 + (rnd() - 0.5) * 3;
+      if (Math.abs(x) < 8 || Math.abs(Math.abs(x) - 34) < 7) continue;
+      const z = riverZ(x) + (rnd() - 0.5) * 10;
       if (i % 2) {
-        const patch = flat(ell(sphere(1.6 + rnd() * 1.6, M.snow, x, 0.07, z, 13, 9), 1.4, 0.1, 0.9));
+        const patch = flat(ell(sphere(1.5 + rnd() * 1.6, M.snow, x, 0.08, z, 13, 9), 1.4, 0.1, 0.9));
         patch.rotation.y = rnd() * 3; st.add(patch);
       } else {
-        const floe = flat(cyl(1.1 + rnd(), 1.3 + rnd(), 0.22, M.snowBlue, x, 0.12, z, 8));
+        const floe = flat(cyl(1.0 + rnd(), 1.25 + rnd(), 0.24, M.snowBlue, x, 0.13, z, 8));
         floe.rotation.y = rnd() * 3; st.add(floe);
       }
     }
-    for (let i = 0; i < 18; i++) { // extra dark fissure lines over the texture
-      const x = -78 + i * 9 + (rnd() - 0.5) * 4;
-      if (Math.abs(x) < 8 || Math.abs(Math.abs(x) - 34) < 7) continue;
-      const fiss = flat(rbox(4.5 + rnd() * 3.5, 0.02, 0.22, 0.01, M.iceDeep, x, 0.085, 6 + (rnd() - 0.5) * 10));
-      fiss.rotation.y = rnd() * 3; fiss.receiveShadow = false; st.add(fiss);
-    }
-    // snow banks along both shores, gaps at center + flank bridges
-    for (const bz of [-2.6, 14.6])
-      for (let x = -84; x <= 84; x += 7) {
-        if (Math.abs(x) < 9 || Math.abs(Math.abs(x) - 34) < 8) continue;
-        const drift = ell(sphere(2.6, M.snow, x + (rnd() - 0.5) * 2, 0.1, bz + (rnd() - 0.5), 10, 7), 1.5, 0.34, 0.62);
-        drift.rotation.y = rnd() * 0.6; st.add(drift);
+    // snow banks on both shores, gaps at the three bridges
+    for (const sideSign of [-1, 1])
+      for (let x = -86; x <= 86; x += 6.5) {
+        if (Math.abs(x) < 10 || Math.abs(Math.abs(x) - 34) < 9) continue;
+        const nx = Math.sin(RIVER_RY) * 8.6 * sideSign, nz = Math.cos(RIVER_RY) * 8.6 * sideSign;
+        const drift = ell(sphere(2.5, M.snow, x + nx + (rnd() - 0.5) * 2, 0.1,
+          riverZ(x) + nz + (rnd() - 0.5), 10, 7), 1.5, 0.34, 0.62);
+        drift.rotation.y = RIVER_RY + (rnd() - 0.5) * 0.5; st.add(drift);
       }
-    // stone bridges: center avenue + both flank lanes
+    // arched stone bridges: centre + both flank corridors
     for (const bx of [0, -34, 34]) {
-      const br = group(bx, 0, 6); st.add(br);
-      br.add(rbox(9, 0.4, 19, 0.08, M.plaza, 0, 0.2, 0));
-      br.add(flat(rbox(5, 0.06, 19, 0.02, M.redCloth, 0, 0.43, 0)));
+      const br = group(bx, 0, riverZ(bx)); br.rotation.y = RIVER_RY; st.add(br);
+      box(br, 9.4, 0.45, 21, M.plaza, 0, 0.22, 0);
+      const deckCarpet = flat(rbox(4.6, 0.06, 21, 0.02, M.redCloth, 0, 0.48, 0));
+      br.add(deckCarpet);
       for (const s of [-1, 1]) {
-        br.add(rbox(0.55, 0.85, 19, 0.1, M.white, 4.2 * s, 0.82, 0));
-        br.add(rbox(0.75, 0.22, 19.2, 0.08, M.snow, 4.2 * s, 1.32, 0));
-        for (const pz of [-8, 0, 8]) {
-          br.add(cyl(0.34, 0.42, 1.7, M.white, 4.2 * s, 1.1, pz, 12));
-          const globe = sphere(0.3, (pz === 0) ? M.redGlow : M.blueGlow, 4.2 * s, 2.2, pz, 13, 10);
+        box(br, 0.55, 0.9, 21, M.white, 4.35 * s, 0.9, 0);
+        box(br, 0.8, 0.24, 21.2, M.snow, 4.35 * s, 1.45, 0);
+        for (const pz of [-9, 0, 9]) {
+          br.add(cyl(0.36, 0.44, 1.9, M.white, 4.35 * s, 1.25, pz, 12));
+          const globe = sphere(0.32, pz === 0 ? M.redGlow : M.blueGlow, 4.35 * s, 2.5, pz, 13, 10);
           globe.castShadow = false; br.add(globe);
+          br.add(mesh(new THREE.ConeGeometry(0.5, 0.45, 12), M.slate, 4.35 * s, 2.95, pz));
         }
-        colliders.push({ x: bx + 4.2 * s, z: 6, hw: 0.55, hd: 9.6, h: 1.6 });
+        // world-space rail collider (rotated offset, lane stays ~5 m wide)
+        colliders.push({ x: bx + Math.cos(RIVER_RY) * 4.35 * s,
+          z: riverZ(bx) - Math.sin(RIVER_RY) * 4.35 * s, hw: 1.5, hd: 10, h: 1.7 });
       }
-      for (const s of [-1, 1]) { // bridge abutments (side blocks, lane stays open)
-        for (const sd of [-1, 1]) {
-          br.add(rbox(2.6, 1.1, 1.6, 0.1, M.bunker, 3.9 * sd, 0.4, 9.6 * s));
-          colliders.push({ x: bx + 3.9 * sd, z: 6 + 9.6 * s, hw: 1.4, hd: 0.9, h: 1.1 });
-        }
+      for (const s of [-1, 1]) for (const sd of [-1, 1]) { // abutments, clear of the deck lane
+        box(br, 2.6, 1.2, 1.8, M.bunker, 5.9 * sd, 0.45, 10.6 * s);
+        colliders.push({ x: bx + Math.cos(RIVER_RY) * 5.9 * sd + Math.sin(RIVER_RY) * 10.6 * s,
+          z: riverZ(bx) - Math.sin(RIVER_RY) * 5.9 * sd + Math.cos(RIVER_RY) * 10.6 * s,
+          hw: 1.1, hd: 1.1, h: 1.2 });
+      }
+      for (const sd of [-1, 1]) {
+        eagle(br, 4.35 * sd, 1.15, 10.65, 0.5);
+        eagle(br, 4.35 * sd, 1.15, -10.65, 0.5, Math.PI);
       }
     }
   }
 
-  // ---------- imperial palace (Winter-Palace facade, colonnade, dome) ----------
-  const palace = group(0, 0, -68); st.add(palace);
-  palace.add(rbox(66, 15, 14, 0.12, M.mint, 0, 7.5, 0));
-  palace.add(rbox(66.6, 1.1, 14.6, 0.08, M.white, 0, 0.55, 0));
-  for (const y of [5.1, 10.1, 14.9]) palace.add(rbox(66.5, 0.55, 14.5, 0.09, M.white, 0, y, 0));
-  palace.add(rbox(66.7, 0.4, 14.7, 0.08, M.gold, 0, 15.45, 0));
-  for (const s of [-1, 1]) { // mansard roof slabs + snow cap
-    const slab = rbox(67, 0.22, 8.6, 0.09, M.slate, 0, 16.6, 3.4 * s);
+  // ================= U-shaped Winter Palace =================
+  const palace = group(0, 0, -72); st.add(palace);
+  box(palace, 60, 15, 13, M.mint, 0, 7.5, 0);
+  box(palace, 60.6, 1.1, 13.6, M.white, 0, 0.55, 0);
+  for (const y of [5.1, 10.1, 14.9]) box(palace, 60.5, 0.55, 13.5, M.white, 0, y, 0);
+  box(palace, 60.7, 0.4, 13.7, M.gold, 0, 15.45, 0);
+  for (const s of [-1, 1]) {
+    const slab = rbox(61, 0.22, 8.2, 0.09, M.slate, 0, 16.6, 3.2 * s);
     slab.rotation.x = 0.44 * s; palace.add(slab);
-    const cap = rbox(67, 0.16, 5.2, 0.07, M.snow, 0, 17.35, 1.7 * s);
+    const cap = rbox(61, 0.16, 4.8, 0.07, M.snow, 0, 17.3, 1.6 * s);
     cap.rotation.x = 0.44 * s; palace.add(cap);
   }
-  palace.add(rbox(67, 0.5, 2.2, 0.12, M.snow, 0, 18.05, 0));
-  for (const cx of [-24, -12, 12, 24]) { // chimneys with static smoke puffs
-    palace.add(rbox(1.1, 2.4, 1.1, 0.08, M.brick, cx, 18.6, -1.5));
-    palace.add(rbox(1.4, 0.3, 1.4, 0.06, M.snow, cx, 19.9, -1.5));
-    const puff = ell(sphere(1.15, M.snowBlue, cx + 1.6, 21.2, -1.8, 12, 9), 1.7, 0.62, 1);
+  box(palace, 61, 0.5, 2.0, M.snow, 0, 18.0, 0);
+  for (const cx of [-22, -11, 11, 22]) {
+    box(palace, 1.1, 2.4, 1.1, M.brick, cx, 18.5, -1.5);
+    box(palace, 1.4, 0.3, 1.4, M.snow, cx, 19.8, -1.5);
+    const puff = ell(sphere(1.1, M.snowBlue, cx + 1.7, 21.0, -1.9, 12, 9), 1.7, 0.62, 1);
     puff.castShadow = false; palace.add(puff);
   }
-  // central portico + pediment + gilded onion dome behind
-  palace.add(rbox(19, 16.4, 3.4, 0.1, M.mint, 0, 8.2, 7.6));
-  palace.add(rbox(19.6, 0.6, 4.0, 0.09, M.white, 0, 16.2, 7.6));
+  // central portico + pediment
+  box(palace, 18, 16.4, 3.2, M.mint, 0, 8.2, 7.4);
+  box(palace, 18.6, 0.6, 3.8, M.white, 0, 16.2, 7.4);
   {
     const tri = new THREE.Shape();
-    tri.moveTo(-10.4, 0); tri.lineTo(10.4, 0); tri.lineTo(0, 3.6); tri.closePath();
-    const ped = mesh(new THREE.ExtrudeGeometry(tri, { depth: 1.4, bevelEnabled: false }),
-      M.white, 0, 16.5, 8.4);
-    palace.add(ped);
-    eagle(palace, 0, 17.9, 10.0, 1.05);
+    tri.moveTo(-9.8, 0); tri.lineTo(9.8, 0); tri.lineTo(0, 3.4); tri.closePath();
+    palace.add(mesh(new THREE.ExtrudeGeometry(tri, { depth: 1.4, bevelEnabled: false }),
+      M.white, 0, 16.5, 8.1));
+    eagle(palace, 0, 17.7, 9.7, 1.0);
   }
-  palace.add(cyl(6.4, 7.0, 4.2, M.white, 0, 19.6, -1, 24)); // dome drum
-  for (let i = 0; i < 12; i++) {
-    const a = i / 12 * Math.PI * 2;
-    palace.add(flat(rbox(0.9, 2.6, 0.14, 0.4, i % 3 ? M.glass : M.glassWarm,
-      Math.sin(a) * 6.55, 19.6, -1 + Math.cos(a) * 6.55)));
-    palace.children[palace.children.length - 1].rotation.y = a;
+  // three onion domes (centre tall, sides smaller)
+  function onionDome(parent, x, y, z, s) {
+    parent.add(cyl(4.6 * s, 5.0 * s, 3.4 * s, M.white, x, y + 1.7 * s, z, 20));
+    for (let i = 0; i < 10; i++) {
+      const a = i / 10 * Math.PI * 2;
+      const win = flat(rbox(0.8 * s, 2.1 * s, 0.14, 0.35, i % 3 ? M.glass : M.glassWarm,
+        x + Math.sin(a) * 4.72 * s, y + 1.7 * s, z + Math.cos(a) * 4.72 * s));
+      win.rotation.y = a; parent.add(win);
+    }
+    parent.add(lathe([[4.8, 0], [4.5, 1.0], [3.3, 2.9], [1.9, 4.8], [1.05, 6.6],
+      [0.6, 8.2], [0.2, 9.8], [0.02, 10.6]].map(([r, yy]) => [r * s, yy * s]),
+      M.tealRoof, x, y + 3.4 * s, z, 24));
+    const ring = torus(4.72 * s, 0.22 * s, M.gold, x, y + 3.55 * s, z);
+    ring.rotation.x = Math.PI / 2; parent.add(ring);
+    const ball = sphere(0.42 * s, M.redGlow, x, y + 14.4 * s, z, 13, 10);
+    ball.castShadow = false; parent.add(ball);
+    eagle(parent, x, y + 15.6 * s, z, 0.62 * s);
   }
-  palace.add(lathe([[6.6, 0], [6.2, 1.2], [4.6, 3.4], [2.6, 5.6], [1.5, 7.6],
-    [0.85, 9.4], [0.3, 11.2], [0.02, 12.2]], M.tealRoof, 0, 21.6, -1, 28));
-  palace.add(torus(6.55, 0.28, M.gold, 0, 21.8, -1)).children;
-  palace.children[palace.children.length - 1].rotation.x = Math.PI / 2;
-  const spireBall = sphere(0.55, M.redGlow, 0, 34.3, -1, 14, 11);
-  spireBall.castShadow = false; palace.add(spireBall);
-  eagle(palace, 0, 35.6, -1, 0.8);
-  // colonnade: white columns across the facade, taller at the portico
+  onionDome(palace, 0, 17.6, -1, 1.18);
+  onionDome(palace, -21, 16.4, -1, 0.72);
+  onionDome(palace, 21, 16.4, -1, 0.72);
+  // facade colonnade + windows + banners
   for (let i = 0; i <= 12; i++) {
-    const x = -30 + i * 5, central = Math.abs(x) <= 7.5;
-    const h = central ? 14.6 : 13.4, z = central ? 9.9 : 7.7;
-    palace.add(cyl(0.52, 0.6, h, M.white, x, h / 2 + 0.7, z, 12));
-    palace.add(rbox(1.5, 0.7, 1.5, 0.1, M.white, x, 0.35, z));
-    palace.add(rbox(1.45, 0.6, 1.45, 0.1, M.gold, x, h + 0.95, z));
-    palace.add(ell(sphere(0.72, M.snow, x, h + 1.3, z, 12, 9), 1.15, 0.4, 1.15));
+    const x = -28.8 + i * 4.8, central = Math.abs(x) <= 7.2;
+    const h = central ? 14.6 : 13.4, z = central ? 9.6 : 7.3;
+    palace.add(cyl(0.5, 0.58, h, M.white, x, h / 2 + 0.7, z, 12));
+    box(palace, 1.45, 0.7, 1.45, M.white, x, 0.35, z);
+    box(palace, 1.4, 0.6, 1.4, M.gold, x, h + 0.95, z);
+    palace.add(ell(sphere(0.7, M.snow, x, h + 1.3, z, 12, 9), 1.15, 0.4, 1.15));
   }
-  // arched windows, two floors, between columns; red banners + eagles
   for (let i = 0; i < 12; i++) {
-    const x = -27.5 + i * 5;
+    const x = -26.4 + i * 4.8;
     if (Math.abs(x) < 4) continue;
     for (const wy of [3.1, 8.2, 12.6]) {
       const lit = (i + Math.round(wy)) % 4 === 0;
-      palace.add(flat(rbox(1.7, wy > 11 ? 2.2 : 3.0, 0.15, 0.6, lit ? M.glassWarm : M.glass,
-        x, wy, Math.abs(x) <= 9.5 ? 9.35 : 7.08)));
-      palace.add(torus(0.9, 0.14, M.white, x, wy + (wy > 11 ? 1.05 : 1.45),
-        Math.abs(x) <= 9.5 ? 9.38 : 7.11, Math.PI));
+      palace.add(flat(rbox(1.65, wy > 11 ? 2.2 : 3.0, 0.15, 0.6,
+        lit ? M.glassWarm : M.glass, x, wy, Math.abs(x) <= 9 ? 9.05 : 6.56)));
+      palace.add(torus(0.88, 0.14, M.white, x, wy + (wy > 11 ? 1.05 : 1.45),
+        Math.abs(x) <= 9 ? 9.08 : 6.59, Math.PI));
     }
-    if (i % 2 === 0 && Math.abs(x) > 9.5) {
-      const banner = rbox(1.9, 9.2, 0.12, 0.05, M.redCloth, x, 8.6, 7.35);
-      banner.castShadow = false; palace.add(banner);
-      eagle(palace, x, 11.9, 7.55, 0.55);
-      palace.add(rbox(2.0, 0.35, 0.16, 0.05, M.gold, x, 4.1, 7.38));
+    if (i % 2 === 0 && Math.abs(x) > 9) {
+      const banner = box(palace, 1.85, 9.0, 0.12, M.redCloth, x, 8.6, 6.85);
+      banner.castShadow = false;
+      eagle(palace, x, 11.9, 7.05, 0.52);
+      box(palace, 1.95, 0.35, 0.16, M.gold, x, 4.1, 6.88);
     }
   }
-  icicles(palace, -32, 32, 14.6, 7.45, 25);
-  // grand door: dark arch, red glow, gilded leaves ajar
-  palace.add(flat(mesh(new THREE.PlaneGeometry(6.4, 7.6), M.dark, 0, 3.8, 9.36)));
-  palace.add(torus(3.3, 0.42, M.white, 0, 7.55, 9.42, Math.PI));
-  const doorGlow = flat(mesh(new THREE.PlaneGeometry(5.6, 7.0), M.glowRed, 0, 3.6, 9.44));
+  icicles(palace, -29, 29, 14.6, 6.9, 25);
+  // grand door + steps + braziers
+  palace.add(flat(mesh(new THREE.PlaneGeometry(6.2, 7.6), M.dark, 0, 3.8, 9.06)));
+  palace.add(torus(3.2, 0.42, M.white, 0, 7.55, 9.12, Math.PI));
+  const doorGlow = flat(mesh(new THREE.PlaneGeometry(5.4, 7.0), M.glowRed, 0, 3.6, 9.14));
   doorGlow.receiveShadow = false; palace.add(doorGlow);
   for (const s of [-1, 1]) {
-    const leaf = rbox(2.6, 6.8, 0.22, 0.06, M.gold, 3.1 * s, 3.4, 9.7);
-    leaf.rotation.y = -0.55 * s; palace.add(leaf);
-    palace.add(rbox(0.6, 7.6, 0.6, 0.12, M.white, 3.6 * s, 3.8, 9.45));
+    const leaf = box(palace, 2.5, 6.8, 0.22, M.gold, 3.0 * s, 3.4, 9.4);
+    leaf.rotation.y = -0.55 * s;
+    box(palace, 0.6, 7.6, 0.6, M.white, 3.5 * s, 3.8, 9.15);
   }
-  // corner turrets with onion roofs + red beacons
-  for (const s of [-1, 1]) {
-    palace.add(cyl(3.3, 3.7, 17.5, M.mint, 32.5 * s, 8.75, 5.6, 20));
-    palace.add(cyl(3.75, 3.75, 0.55, M.white, 32.5 * s, 17.6, 5.6, 20));
-    palace.add(lathe([[3.7, 0], [3.1, 1.1], [1.9, 2.9], [0.9, 4.6], [0.35, 6.0], [0.02, 6.9]],
-      M.tealRoof, 32.5 * s, 17.85, 5.6, 22));
-    const beacon = sphere(0.34, M.redGlow, 32.5 * s, 25.1, 5.6, 12, 9);
-    beacon.castShadow = false; palace.add(beacon);
-    for (const wy of [5, 10, 14.5])
-      palace.add(flat(rbox(1.0, 2.4, 0.15, 0.45, M.glass, 32.5 * s, wy, 9.15)));
-    eagle(palace, 32.5 * s, 12.6, 9.3, 0.7);
-    colliders.push({ x: 32.5 * s, z: -62.4, r: 3.9, h: 25 });
-  }
-  // palace steps to the plaza + braziers (red / ice-blue flame)
   for (let i = 0; i < 5; i++)
-    palace.add(rbox(26 - i * 1.2, 0.42, 1.6, 0.06, i % 2 ? M.white : M.plaza,
-      0, 0.21 + i * 0.42, 13.4 - i * 1.45));
-  colliders.push({ x: 0, z: -57.2, hw: 13, hd: 3.6, h: 2.2 });
-  for (const s of [-1, 1]) for (const [bx, bz, mat] of [[14.5, 12.6, M.redGlow], [11, 10.2, M.blueGlow]]) {
+    box(palace, 24 - i * 1.2, 0.42, 1.6, i % 2 ? M.white : M.plaza, 0, 0.21 + i * 0.42, 12.6 - i * 1.45);
+  colliders.push({ x: 0, z: -60.6, hw: 12, hd: 3.4, h: 2.2 });
+  for (const s of [-1, 1]) for (const [bx, bz, mat] of [[13.5, 11.8, M.redGlow], [10.5, 9.6, M.blueGlow]]) {
     palace.add(cyl(0.36, 0.55, 1.45, M.darkMetal, bx * s, 0.72, bz, 12));
     const flame = ell(sphere(0.46, mat, bx * s, 1.85, bz, 13, 10), 1, 1.4, 1);
     flame.castShadow = false; palace.add(flame);
-    colliders.push({ x: bx * s, z: -68 + bz, r: 0.85, h: 2.2 });
+    colliders.push({ x: bx * s, z: -72 + bz, r: 0.85, h: 2.2 });
   }
-  colliders.push({ x: 0, z: -68, hw: 33.6, hd: 7.6, h: 20 });
-  colliders.push({ x: 0, z: -60.4, hw: 10, hd: 2.2, h: 17 });
-  slogan('冰封帝国', 0, 14.1, -58.55, 16, 0, 'sign');
-  slogan('沙皇万岁', -20, 14.1, -60.85, 16, 0, 'banner');
-  slogan('帝国永不落', 20, 14.1, -60.85, 16, 0, 'banner');
+  colliders.push({ x: 0, z: -72, hw: 30.6, hd: 7.2, h: 20 });
+  colliders.push({ x: 0, z: -64.4, hw: 9.6, hd: 2.2, h: 17 });
+  slogan('冰封帝国', 0, 14.0, -62.4, 15, 0, 'sign');
+  slogan('沙皇万岁', -19, 14.0, -65.3, 15, 0, 'banner');
+  slogan('帝国永不落', 19, 14.0, -65.3, 15, 0, 'banner');
+  // projecting side wings forming the courtyard (U plan)
+  function palaceWing(s) {
+    const w = group(50 * s, 0, -52); st.add(w);
+    box(w, 13, 11, 30, M.mint, 0, 5.5, 0);
+    box(w, 13.6, 1.0, 30.6, M.white, 0, 0.5, 0);
+    box(w, 13.6, 0.55, 30.6, M.white, 0, 10.9, 0);
+    box(w, 13.7, 0.38, 30.7, M.gold, 0, 11.5, 0);
+    for (const sd of [-1, 1]) {
+      const slab = rbox(8.4, 0.22, 31, 0.09, M.slate, 3.1 * sd, 12.7, 0);
+      slab.rotation.z = -0.44 * sd; w.add(slab);
+      const cap = rbox(4.9, 0.16, 31, 0.07, M.snow, 1.5 * sd, 13.4, 0);
+      cap.rotation.z = -0.44 * sd; w.add(cap);
+    }
+    box(w, 2.0, 0.5, 31, M.snow, 0, 14.05, 0);
+    // courtyard facade (inner face): pilasters, windows, banners
+    for (let i = 0; i < 6; i++) {
+      const z = -12.5 + i * 5;
+      w.add(cyl(0.4, 0.48, 9.2, M.white, -6.85 * s, 5.3, z, 11));
+      box(w, 1.1, 0.55, 1.1, M.gold, -6.85 * s, 10.2, z);
+      for (const wy of [3.6, 7.6]) {
+        const lit = (i + Math.round(wy)) % 4 === 0;
+        const win = flat(rbox(0.15, 2.7, 1.55, 0.55, lit ? M.glassWarm : M.glass, -6.56 * s, wy, z + 2.5));
+        w.add(win);
+      }
+      if (i % 2 === 0) {
+        const banner = box(w, 0.12, 7.2, 1.8, M.redCloth, -6.75 * s, 6.2, z + 2.5);
+        banner.castShadow = false;
+        eagle(w, -6.95 * s, 8.9, z + 2.5, 0.5, -Math.PI / 2 * s);
+      }
+    }
+    icicles(w, -6.9 * s, -6.9 * s, 10.6, 0, 1);
+    // south turret with onion roof + beacon (courtyard corner)
+    w.add(cyl(3.2, 3.6, 14, M.mint, 0, 7, 16.2, 18));
+    w.add(cyl(3.65, 3.65, 0.55, M.white, 0, 14.2, 16.2, 18));
+    w.add(lathe([[3.6, 0], [3.0, 1.1], [1.85, 2.9], [0.9, 4.6], [0.35, 6.0], [0.02, 6.9]],
+      M.tealRoof, 0, 14.45, 16.2, 20));
+    const beacon = sphere(0.34, M.redGlow, 0, 21.7, 16.2, 12, 9);
+    beacon.castShadow = false; w.add(beacon);
+    for (const wy of [4.5, 9, 12.5])
+      w.add(flat(rbox(1.0, 2.4, 0.15, 0.45, M.glass, 0, wy, 19.65)));
+    eagle(w, 0, 11.2, 19.8, 0.68);
+    colliders.push({ x: 50 * s, z: -52, hw: 7.0, hd: 15.6, h: 14 });
+    colliders.push({ x: 50 * s, z: -35.8, r: 3.9, h: 22 });
+    slogan(s < 0 ? '冬宫西翼' : '冬宫东翼', 42.9 * s, 8.6, -52, 13, -Math.PI / 2 * s, 'sign');
+  }
+  palaceWing(-1); palaceWing(1);
 
-  // ---------- giant tsar statue before the palace (backdrop to boss) ----------
+  // ---- giant tsar statue on the courtyard axis (behind boss) ----
   {
-    const g = group(0, 0, -51); st.add(g);
-    g.add(rbox(9.5, 1.1, 9.5, 0.1, M.plaza, 0, 0.55, 0));
-    g.add(rbox(7.4, 1.1, 7.4, 0.1, M.statueStone, 0, 1.65, 0));
-    g.add(rbox(5.2, 2.6, 5.2, 0.12, M.plaza, 0, 3.5, 0));
-    g.add(rbox(5.7, 0.45, 5.7, 0.08, M.gold, 0, 4.95, 0));
+    const g = group(0, 0, -51.5); st.add(g);
+    box(g, 9.5, 1.1, 9.5, M.plaza, 0, 0.55, 0);
+    box(g, 7.4, 1.1, 7.4, M.statueStone, 0, 1.65, 0);
+    box(g, 5.2, 2.6, 5.2, M.plaza, 0, 3.5, 0);
+    box(g, 5.7, 0.45, 5.7, M.gold, 0, 4.95, 0);
     eagle(g, 0, 3.6, 2.75, 0.95);
-    for (const s of [-1, 1]) { // lion-ish guardian beasts on the plinth corners
+    for (const s of [-1, 1]) { // guardian beasts
       const beast = group(3.6 * s, 1.1, 3.6); beast.rotation.y = -0.3 * s; g.add(beast);
       beast.add(ell(sphere(0.72, M.statueStone, 0, 0.85, -0.2, 15, 11), 0.9, 0.95, 1.35));
       beast.add(sphere(0.52, M.statueStone, 0, 1.55, 0.72, 14, 11));
-      beast.add(ell(sphere(0.62, M.bronze, 0, 1.5, 0.45, 13, 10), 1.05, 1.05, 0.7)); // mane
+      beast.add(ell(sphere(0.62, M.bronze, 0, 1.5, 0.45, 13, 10), 1.05, 1.05, 0.7));
       for (const sd of [-1, 1]) {
         beast.add(capsule(0.17, 0.6, M.statueStone, 0.34 * sd, 0.45, 0.55));
         beast.add(sphere(0.09, M.redGlow, 0.2 * sd, 1.66, 1.18, 9, 7));
       }
       beast.add(ell(sphere(0.5, M.snow, 0, 1.32, -0.25, 12, 9), 1, 0.42, 1.3));
     }
-    const fig = group(0, 5.15, 0); g.add(fig); // the tsar, ~12 m of bronze
-    fig.add(lathe([[2.15, 0], [1.95, 1.4], [1.45, 3.6], [1.25, 5.2], [1.35, 6.4]],
-      M.bronze, 0, 0, 0, 22)); // fur-coat skirt
-    fig.add(ell(sphere(1.42, M.bronze, 0, 6.9, 0, 20, 15), 1.02, 1.18, 0.86)); // torso
+    const fig = group(0, 5.15, 0); g.add(fig);
+    fig.add(lathe([[2.15, 0], [1.95, 1.4], [1.45, 3.6], [1.25, 5.2], [1.35, 6.4]], M.bronze, 0, 0, 0, 22));
+    fig.add(ell(sphere(1.42, M.bronze, 0, 6.9, 0, 20, 15), 1.02, 1.18, 0.86));
     const cape = rbox(3.1, 7.6, 0.5, 0.18, M.redCloth, 0, 4.4, -1.55);
     cape.rotation.x = 0.1; fig.add(cape);
-    fig.add(torus(1.28, 0.2, M.gold, 0, 5.6, 0)).children;
-    fig.children[fig.children.length - 1].rotation.x = Math.PI / 2;
-    for (let i = 0; i < 5; i++) { // medal row + sash
+    const belt = torus(1.28, 0.2, M.gold, 0, 5.6, 0);
+    belt.rotation.x = Math.PI / 2; fig.add(belt);
+    for (let i = 0; i < 5; i++) {
       const medal = cyl(0.19, 0.19, 0.1, i % 2 ? M.gold : M.redGlow, -0.72 + i * 0.36, 7.55, 1.18, 12);
       medal.rotation.x = Math.PI / 2 - 0.25; medal.castShadow = false; fig.add(medal);
     }
     const sash = rbox(0.62, 3.4, 0.16, 0.06, M.redCloth, 0.15, 6.9, 1.24);
     sash.rotation.z = 0.62; sash.castShadow = false; fig.add(sash);
     eagle(fig, 0, 8.15, 1.32, 0.5);
-    // right arm raised with sword, left arm holding orb + scepter
     const armR = capsule(0.42, 2.3, M.bronze, 2.15, 8.6, 0.15);
     armR.rotation.z = -0.85; fig.add(armR);
     fig.add(sphere(0.46, M.bronze, 3.35, 10.05, 0.15, 13, 10));
@@ -487,14 +516,14 @@ export function buildScene7() {
     blade.rotation.z = -0.18; fig.add(blade);
     const tip = mesh(new THREE.ConeGeometry(0.13, 0.8, 8), MAT.blade, 4.17, 15.25, 0.15);
     tip.rotation.z = -0.18; tip.scale.z = 0.35; fig.add(tip);
-    fig.add(rbox(1.15, 0.18, 0.18, 0.05, M.gold, 3.42, 10.5, 0.15));
+    box(fig, 1.15, 0.18, 0.18, M.gold, 3.42, 10.5, 0.15);
     const armL = capsule(0.42, 2.1, M.bronze, -2.0, 7.3, 0.5);
     armL.rotation.set(-0.55, 0, 0.75); fig.add(armL);
-    fig.add(sphere(0.52, M.gold, -2.95, 6.55, 1.35, 15, 12)); // orb
+    fig.add(sphere(0.52, M.gold, -2.95, 6.55, 1.35, 15, 12));
     fig.add(mesh(new THREE.ConeGeometry(0.2, 0.62, 10), M.gold, -2.95, 7.35, 1.35));
-    fig.add(cyl(0.07, 0.07, 3.6, M.gold, -3.35, 6.2, 0.9, 10)); // scepter
+    fig.add(cyl(0.07, 0.07, 3.6, M.gold, -3.35, 6.2, 0.9, 10));
     fig.add(sphere(0.24, M.redGlow, -3.35, 8.25, 0.9, 12, 9));
-    fig.add(sphere(0.98, M.bronze, 0, 9.35, 0.08, 20, 15)); // head
+    fig.add(sphere(0.98, M.bronze, 0, 9.35, 0.08, 20, 15));
     const beard = mesh(new THREE.ConeGeometry(0.72, 2.3, 14), M.statueStone, 0, 7.95, 0.62);
     beard.rotation.x = Math.PI - 0.22; beard.scale.z = 0.62; fig.add(beard);
     for (const s of [-1, 1]) {
@@ -503,8 +532,8 @@ export function buildScene7() {
       const brow = rbox(0.52, 0.16, 0.16, 0.06, M.statueStone, 0.38 * s, 9.86, 0.92);
       brow.rotation.z = -0.3 * s; fig.add(brow);
     }
-    fig.add(ell(sphere(0.34, M.bronze, 0, 9.22, 1.0, 12, 9), 0.8, 1.15, 0.8)); // nose
-    fig.add(cyl(0.78, 0.88, 0.62, M.gold, 0, 10.42, 0, 18)); // crown
+    fig.add(ell(sphere(0.34, M.bronze, 0, 9.22, 1.0, 12, 9), 0.8, 1.15, 0.8));
+    fig.add(cyl(0.78, 0.88, 0.62, M.gold, 0, 10.42, 0, 18));
     for (let i = 0; i < 8; i++) {
       const a = i / 8 * Math.PI * 2;
       const spike = mesh(new THREE.ConeGeometry(0.15, i % 2 ? 0.6 : 0.92, 8), M.gold,
@@ -512,84 +541,81 @@ export function buildScene7() {
       spike.rotation.set(Math.cos(a) * 0.2, 0, -Math.sin(a) * 0.2); fig.add(spike);
     }
     fig.add(sphere(0.3, M.redGlow, 0, 11.0, 0.82, 12, 9));
-    fig.add(ell(sphere(1.0, M.snow, -0.9, 8.55, -0.2, 13, 9), 1.25, 0.4, 1)); // snow on shoulder
-    colliders.push({ x: 0, z: -51, r: 4.4, h: 22 });
+    fig.add(ell(sphere(1.0, M.snow, -0.9, 8.55, -0.2, 13, 9), 1.25, 0.4, 1));
+    colliders.push({ x: 0, z: -51.5, r: 4.4, h: 22 });
   }
 
-  // ---------- classical city blocks, pushed out to |x|>=46 ----------
-  function building(x, z, w, d, h, ry, mat) {
+  // ================= classical city blocks (asymmetric crescents) =================
+  function cityBlock(x, z, w, d, h, ry, mat) {
     const b = group(x, 0, z); b.rotation.y = ry; st.add(b);
-    b.add(rbox(w, h, d, 0.1, mat, 0, h / 2, 0));
-    b.add(rbox(w + 0.4, 1.0, d + 0.4, 0.08, M.white, 0, 0.5, 0));
-    b.add(rbox(w + 0.5, 0.5, d + 0.5, 0.09, M.white, 0, h - 0.1, 0));
-    b.add(rbox(w + 0.55, 0.32, d + 0.55, 0.07, M.gold, 0, h + 0.32, 0));
+    box(b, w, h, d, mat, 0, h / 2, 0);
+    box(b, w + 0.4, 1.0, d + 0.4, M.white, 0, 0.5, 0);
+    box(b, w + 0.5, 0.5, d + 0.5, M.white, 0, h - 0.1, 0);
+    box(b, w + 0.55, 0.32, d + 0.55, M.gold, 0, h + 0.32, 0);
     for (const s of [-1, 1]) {
       const slab = rbox(w + 0.9, 0.2, d / 2 + 1.1, 0.08, M.slate, 0, h + d * 0.13, (d / 4) * s);
       slab.rotation.x = 0.44 * s; b.add(slab);
       const cap = rbox(w + 0.9, 0.15, d / 3.4, 0.06, M.snow, 0, h + d * 0.21, (d / 6.5) * s);
       cap.rotation.x = 0.44 * s; b.add(cap);
     }
-    b.add(cyl(0.22, 0.22, w + 0.9, M.snow, 0, h + d * 0.27, 0, 12)).children;
-    b.children[b.children.length - 1].rotation.z = Math.PI / 2;
-    b.add(rbox(0.85, 1.9, 0.85, 0.06, M.brick, w * 0.3, h + d * 0.22 + 0.6, 0));
-    b.add(rbox(1.05, 0.24, 1.05, 0.06, M.snow, w * 0.3, h + d * 0.22 + 1.6, 0));
+    const ridge = cyl(0.22, 0.22, w + 0.9, M.snow, 0, h + d * 0.27, 0, 12);
+    ridge.rotation.z = Math.PI / 2; b.add(ridge);
+    box(b, 0.85, 1.9, 0.85, M.brick, w * 0.3, h + d * 0.22 + 0.6, 0);
+    box(b, 1.05, 0.24, 1.05, M.snow, w * 0.3, h + d * 0.22 + 1.6, 0);
     const nWin = Math.max(3, Math.floor(w / 4.4));
     for (let i = 0; i < nWin; i++) {
       const wx = -w / 2 + (i + 0.5) * (w / nWin);
-      b.add(cyl(0.3, 0.34, h - 1.6, M.white, wx - w / nWin / 2, h / 2 + 0.3, d / 2 + 0.18, 9)); // pilaster
+      b.add(cyl(0.3, 0.34, h - 1.6, M.white, wx - w / nWin / 2, h / 2 + 0.3, d / 2 + 0.18, 9));
       for (const wy of [h * 0.34, h * 0.68]) {
         const lit = (i * 3 + Math.round(wy)) % 5 === 0;
         b.add(flat(rbox(1.35, 2.3, 0.14, 0.5, lit ? M.glassWarm : M.glass, wx, wy, d / 2 + 0.06)));
         b.add(torus(0.72, 0.11, M.white, wx, wy + 1.12, d / 2 + 0.09, Math.PI));
-        b.add(rbox(1.6, 0.18, 0.34, 0.05, M.snow, wx, wy - 1.28, d / 2 + 0.14));
+        box(b, 1.6, 0.18, 0.34, M.snow, wx, wy - 1.28, d / 2 + 0.14);
       }
     }
-    b.add(rbox(2.0, 3.4, 0.18, 0.7, M.woodDark, w * 0.28, 1.7, d / 2 + 0.07));
+    box(b, 2.0, 3.4, 0.18, M.woodDark, w * 0.28, 1.7, d / 2 + 0.07);
     b.add(torus(1.05, 0.16, M.white, w * 0.28, 3.35, d / 2 + 0.1, Math.PI));
-    const banner = rbox(1.7, h * 0.6, 0.11, 0.04, M.redCloth, -w * 0.36, h * 0.58, d / 2 + 0.16);
-    banner.castShadow = false; b.add(banner);
+    const banner = box(b, 1.7, h * 0.6, 0.11, M.redCloth, -w * 0.36, h * 0.58, d / 2 + 0.16);
+    banner.castShadow = false;
     eagle(b, -w * 0.36, h * 0.8, d / 2 + 0.3, 0.46);
     icicles(b, -w / 2 + 1, w / 2 - 1, h - 0.35, d / 2 + 0.3, Math.floor(w / 2.2));
-    // snowdrift banked against the facade
-    const drift = ell(sphere(w * 0.34, M.snow, 0, 0.05, d / 2 + 1.1, 11, 7), 1.5, 0.3, 0.55);
-    b.add(drift);
+    b.add(ell(sphere(w * 0.34, M.snow, 0, 0.05, d / 2 + 1.1, 11, 7), 1.5, 0.3, 0.55));
     const side = Math.abs(Math.sin(ry)) > 0.5;
-    colliders.push({ x, z, hw: (side ? d : w) / 2 + 0.3, hd: (side ? w : d) / 2 + 0.3, h: h + 3 });
+    const grow = Math.abs(Math.sin(ry % (Math.PI / 2))) * 2.0;
+    colliders.push({ x, z, hw: (side ? d : w) / 2 + 0.3 + grow, hd: (side ? w : d) / 2 + 0.3 + grow, h: h + 3 });
     return b;
   }
-  building(-56, 38, 26, 16, 10, Math.PI / 2, M.ochre);
-  building(-58, 4, 28, 16, 11.5, Math.PI / 2, M.rose);
-  building(-60, -46, 24, 16, 9.5, Math.PI / 2, M.stoneBlue);
-  building(56, 30, 28, 16, 10.5, -Math.PI / 2, M.mint);
-  building(58, -6, 26, 16, 9, -Math.PI / 2, M.ochre);
-  building(60, -46, 22, 16, 11, -Math.PI / 2, M.rose);
-  building(-54, -64, 24, 14, 10, 0, M.stoneBlue);
-  building(54, -64, 24, 14, 10, 0, M.ochre);
-  building(-46, 70, 20, 12, 8, Math.PI, M.rose);
-  building(46, 70, 20, 12, 8, Math.PI, M.mint);
-  slogan('北境人民万岁', -47.85, 7.6, 38, 18, Math.PI / 2, 'banner');
-  slogan('打倒沙皇', 47.85, 7.8, 30, 18, -Math.PI / 2, 'wall');
-  slogan('革命风暴席卷北境', -49.85, 8.4, 4, 20, Math.PI / 2, 'wall');
-  slogan('为帝国而战', 49.85, 6.8, -6, 18, -Math.PI / 2, 'banner');
-  slogan('星星之火可以燎原', -51.85, 7.0, -46, 18, Math.PI / 2, 'wall');
-  slogan('冬宫', 47.85, 8.2, -36, 13, -Math.PI / 2, 'sign');
-  slogan('严防死守', -54, 7.4, -56.85, 16, 0, 'banner');
-  slogan('帝国军火库', 54, 7.4, -56.85, 16, 0, 'sign');
+  // west: one block south of the river, one on the north bank, one far NW
+  cityBlock(-56, 54, 24, 15, 10, Math.PI / 2 + 0.1, M.ochre);
+  cityBlock(-60, 2, 26, 15, 11, Math.PI / 2 - 0.08, M.rose);
+  cityBlock(-68, -30, 20, 12, 9, Math.PI / 2 + 0.14, M.stoneBlue);
+  // east: crescent south of the river (river runs further south here)
+  cityBlock(56, 46, 25, 15, 10.5, -Math.PI / 2 - 0.09, M.mint);
+  cityBlock(60, 18, 23, 14, 9, -Math.PI / 2 + 0.12, M.ochre);
+  cityBlock(63, -14, 21, 14, 10, -Math.PI / 2 - 0.06, M.rose);
+  // south street behind spawn
+  cityBlock(-40, 74, 20, 12, 8.5, Math.PI + 0.07, M.rose);
+  cityBlock(40, 75, 19, 12, 9, Math.PI - 0.08, M.mint);
+  slogan('北境人民万岁', -48.2, 7.4, 54, 17, Math.PI / 2, 'banner');
+  slogan('打倒沙皇', 48.2, 7.6, 46, 17, -Math.PI / 2, 'wall');
+  slogan('革命风暴席卷北境', -52.2, 8.2, 2, 19, Math.PI / 2, 'wall');
+  slogan('为帝国而战', 52.7, 6.6, 18, 16, -Math.PI / 2, 'banner');
+  slogan('星星之火可以燎原', -40, 6.2, 67.7, 16, Math.PI, 'wall');
+  slogan('严防死守', 40, 6.4, 68.7, 14, Math.PI, 'banner');
 
-  // ---------- fortress bunkers, watchtowers, searchlights ----------
-  function bunker(x, z, ry) { // concrete pillbox, slit, snow roof, searchlight
+  // ================= fortress districts =================
+  function bunker(x, z, ry) {
     const b = group(x, 0, z); b.rotation.y = ry; st.add(b);
-    b.add(rbox(7.5, 3.4, 6, 0.35, M.bunker, 0, 1.7, 0));
-    b.add(rbox(8.1, 0.7, 6.6, 0.2, M.bunker, 0, 3.65, 0));
+    box(b, 7.5, 3.4, 6, M.bunker, 0, 1.7, 0);
+    box(b, 8.1, 0.7, 6.6, M.bunker, 0, 3.65, 0);
     b.add(ell(sphere(3.4, M.snow, 0, 3.95, 0, 15, 10), 1.25, 0.3, 1));
-    b.add(flat(rbox(5.2, 0.75, 0.18, 0.3, M.dark, 0, 2.35, 3.04))); // firing slit
+    b.add(flat(rbox(5.2, 0.75, 0.18, 0.3, M.dark, 0, 2.35, 3.04)));
     const slitGlow = flat(rbox(4.6, 0.3, 0.1, 0.12, M.redGlow, 0, 2.35, 3.12));
     slitGlow.receiveShadow = false; b.add(slitGlow);
-    b.add(rbox(1.5, 2.5, 0.18, 0.5, M.steelDark, -2.4, 1.25, 3.05));
+    box(b, 1.5, 2.5, 0.18, M.steelDark, -2.4, 1.25, 3.05);
     for (const s of [-1, 1]) {
-      b.add(cyl(0.09, 0.09, 3.2, M.steelDark, 2.9 * s, 5.2, -1.6, 8)); // antenna / vent
-      const drift = ell(sphere(2.2, M.snow, 3.4 * s, 0.05, 2.6, 13, 9), 1.2, 0.36, 0.8);
-      b.add(drift);
+      b.add(cyl(0.09, 0.09, 3.2, M.steelDark, 2.9 * s, 5.2, -1.6, 8));
+      b.add(ell(sphere(2.2, M.snow, 3.4 * s, 0.05, 2.6, 13, 9), 1.2, 0.36, 0.8));
     }
     const lampMesh = cyl(0.55, 0.68, 0.8, M.steelDark, 2.2, 4.6, 1.8, 14);
     lampMesh.rotation.x = Math.PI / 2 - 0.5; b.add(lampMesh);
@@ -597,40 +623,38 @@ export function buildScene7() {
     lens.castShadow = false; b.add(lens);
     const dir = new THREE.Vector3(Math.sin(ry), 0, Math.cos(ry));
     const lx = x + dir.x * 2.25 + Math.cos(ry) * 2.2, lz = z + dir.z * 2.25 - Math.sin(ry) * 2.2;
-    beam(lx, 4.85, lz, lx + dir.x * 26, 0.4, lz + dir.z * 26, 4.2, M.beamBlue);
-    const banner = rbox(1.5, 3.4, 0.1, 0.04, M.redCloth, -3.1, 2.0, 3.12);
-    banner.castShadow = false; b.add(banner);
+    beam(lx, 4.85, lz, lx + dir.x * 24, 0.4, lz + dir.z * 24, 4.0, M.beamBlue);
+    const banner = box(b, 1.5, 3.4, 0.1, M.redCloth, -3.1, 2.0, 3.12);
+    banner.castShadow = false;
     eagle(b, -3.1, 3.1, 3.28, 0.4);
     icicles(b, -3.4, 3.4, 3.35, 3.25, 9);
     const side = Math.abs(Math.sin(ry)) > 0.5;
     colliders.push({ x, z, hw: (side ? 6 : 7.5) / 2 + 0.3, hd: (side ? 7.5 : 6) / 2 + 0.3, h: 4.6 });
   }
-  bunker(-46, 46, Math.PI / 2); bunker(46, 48, -Math.PI / 2);
-  bunker(-46, -14, Math.PI / 2); bunker(46, -44, -Math.PI / 2);
-  slogan('钢铁要塞', -42.2, 4.9, 46, 9, Math.PI / 2, 'sign');
-  slogan('严防死守', 42.2, 4.9, -44, 9, -Math.PI / 2, 'banner');
+  bunker(-46, 30, Math.PI / 2); bunker(46, 62, -Math.PI / 2);
+  bunker(-46, -16, Math.PI / 2); bunker(45, -24, -Math.PI / 2);
+  slogan('钢铁要塞', -42.2, 4.9, 30, 9, Math.PI / 2, 'sign');
+  slogan('严防死守', 41.2, 4.9, -24, 9, -Math.PI / 2, 'banner');
 
-  function watchTower(x, z, h, ry) { // steel tower, cabin, searchlight + beam
+  function watchTower(x, z, h, ry) {
     const t = group(x, 0, z); t.rotation.y = ry; st.add(t);
     for (const [px, pz] of [[-2.1, -2.1], [2.1, -2.1], [-2.1, 2.1], [2.1, 2.1]]) {
       const leg = cyl(0.15, 0.2, h, M.steelDark, px * 0.8, h / 2, pz * 0.8, 9);
       leg.rotation.set(pz * 0.03, 0, -px * 0.03); t.add(leg);
     }
-    for (const fy of [0.33, 0.66]) { // cross braces
-      for (const s of [-1, 1]) {
-        const brace = rbox(4.6, 0.16, 0.16, 0.05, M.steelDark, 0, h * fy, 1.85 * s);
-        brace.rotation.z = 0.5 * s; t.add(brace);
-      }
+    for (const fy of [0.33, 0.66]) for (const s of [-1, 1]) {
+      const brace = rbox(4.6, 0.16, 0.16, 0.05, M.steelDark, 0, h * fy, 1.85 * s);
+      brace.rotation.z = 0.5 * s; t.add(brace);
     }
-    t.add(rbox(5.4, 0.4, 5.4, 0.08, M.steelDark, 0, h + 0.2, 0));
-    t.add(rbox(4.6, 3.0, 4.6, 0.1, M.woodDark, 0, h + 1.9, 0));
+    box(t, 5.4, 0.4, 5.4, M.steelDark, 0, h + 0.2, 0);
+    box(t, 4.6, 3.0, 4.6, M.woodDark, 0, h + 1.9, 0);
     t.add(flat(rbox(3.6, 1.1, 0.14, 0.4, M.glass, 0, h + 2.5, 2.34)));
     const cap = mesh(new THREE.ConeGeometry(4.3, 2.2, 4), M.slate, 0, h + 4.5, 0);
     cap.rotation.y = Math.PI / 4; t.add(cap);
     const capSnow = mesh(new THREE.ConeGeometry(3.1, 1.5, 4), M.snow, 0, h + 4.95, 0);
     capSnow.rotation.y = Math.PI / 4; t.add(capSnow);
-    const banner = rbox(1.3, 3.6, 0.1, 0.04, M.redCloth, 1.7, h + 0.6, 2.36);
-    banner.castShadow = false; t.add(banner);
+    const banner = box(t, 1.3, 3.6, 0.1, M.redCloth, 1.7, h + 0.6, 2.36);
+    banner.castShadow = false;
     eagle(t, 1.7, h + 1.8, 2.5, 0.36);
     const drum = cyl(0.62, 0.72, 0.9, M.steelDark, -1.5, h + 0.95, 2.5, 14);
     drum.rotation.x = Math.PI / 2 - 0.42; t.add(drum);
@@ -638,127 +662,132 @@ export function buildScene7() {
     lens.castShadow = false; t.add(lens);
     const dir = new THREE.Vector3(Math.sin(ry), 0, Math.cos(ry));
     const lx = x + dir.x * 2.95 - Math.cos(ry) * 1.5, lz = z + dir.z * 2.95 + Math.sin(ry) * 1.5;
-    beam(lx, h + 1.25, lz, lx + dir.x * 34, 0.3, lz + dir.z * 34, 5.5, M.beamBlue);
+    beam(lx, h + 1.25, lz, lx + dir.x * 32, 0.3, lz + dir.z * 32, 5.2, M.beamBlue);
     colliders.push({ x, z, r: 3.0, h: h + 6 });
   }
-  watchTower(-45, 60, 10, Math.PI / 2); watchTower(45, 60, 11, -Math.PI / 2);
-  watchTower(-45, -48, 11, Math.PI / 2); watchTower(45, 10, 10, -Math.PI / 2);
-  watchTower(-77, -74, 12, Math.PI / 4); watchTower(77, -74, 12, -Math.PI / 4);
-  watchTower(-77, 74, 11, Math.PI * 0.75); watchTower(77, 74, 11, -Math.PI * 0.75);
+  watchTower(-44, 66, 10, Math.PI / 2); watchTower(44, 30, 11, -Math.PI / 2);
+  watchTower(-70, -44, 11, Math.PI / 2); watchTower(70, -52, 10, -Math.PI / 2);
+  watchTower(-76, -72, 12, Math.PI / 4); watchTower(76, -72, 12, -Math.PI / 4);
+  watchTower(-76, 72, 11, Math.PI * 0.75); watchTower(76, 72, 11, -Math.PI * 0.75);
 
-  // ---------- steel city wall + south gate ----------
-  function wallRun(x, z, len, ry) {
+  // ================= riveted steel city wall + bastions + south gate =================
+  function steelWall(x, z, len, ry) {
     const w = group(x, 0, z); w.rotation.y = ry; st.add(w);
-    w.add(rbox(len, 5.6, 1.1, 0.08, M.steel, 0, 2.8, 0));
-    w.add(rbox(len, 0.5, 1.7, 0.1, M.steelDark, 0, 5.85, 0));
-    w.add(rbox(len, 0.34, 1.5, 0.08, M.snow, 0, 6.25, 0));
-    w.add(rbox(len, 0.4, 1.3, 0.06, M.redCloth, 0, 4.7, 0));
+    box(w, len, 5.8, 1.1, M.steel, 0, 2.9, 0);
+    box(w, len, 0.5, 1.8, M.steelDark, 0, 6.05, 0);
+    box(w, len, 0.34, 1.6, M.snow, 0, 6.45, 0);
+    box(w, len, 0.42, 1.32, M.redCloth, 0, 4.85, 0);
     const n = Math.floor(len / 14);
     for (let i = 0; i <= n; i++) {
       const px = -len / 2 + i * (len / n);
-      w.add(rbox(1.5, 6.6, 1.6, 0.1, M.steelDark, px, 3.3, 0));
-      w.add(mesh(new THREE.ConeGeometry(1.35, 1.2, 4), M.slate, px, 7.2, 0));
-      const bulb = sphere(0.2, i % 2 ? M.redGlow : M.blueGlow, px, 5.5, 0.95, 11, 8);
+      if (Math.abs(px) < 9 && z > 80) continue;              // south gate gap
+      box(w, 1.6, 6.9, 1.7, M.steelDark, px, 3.45, 0);
+      const cap = mesh(new THREE.ConeGeometry(1.45, 1.3, 4), M.slate, px, 7.55, 0);
+      cap.rotation.y = Math.PI / 4; w.add(cap);
+      const bulb = sphere(0.2, i % 2 ? M.redGlow : M.blueGlow, px, 5.7, 1.0, 11, 8);
       bulb.castShadow = false; w.add(bulb);
-      if (i < n) { // vertical panel ribs between pillars
-        for (let k = 1; k <= 3; k++)
-          w.add(rbox(0.34, 5.6, 0.3, 0.06, M.steelDark, px + (len / n) * k / 4, 2.8, 0.62));
+      if (i < n) for (let k = 1; k <= 3; k++)               // panel ribs + rivet rows
+        box(w, 0.34, 5.8, 0.3, M.steelDark, px + (len / n) * k / 4, 2.9, 0.66);
+      if (i % 3 === 1) {                                     // bastion turret
+        w.add(cyl(2.3, 2.7, 8.6, M.steel, px, 4.3, 0.6, 16));
+        w.add(cyl(2.75, 2.75, 0.55, M.steelDark, px, 8.85, 0.6, 16));
+        w.add(lathe([[2.6, 0], [2.0, 0.9], [1.15, 2.2], [0.5, 3.6], [0.02, 4.4]],
+          M.tealRoof, px, 9.1, 0.6, 18));
+        const beacon = sphere(0.27, i % 2 ? M.blueGlow : M.redGlow, px, 13.8, 0.6, 11, 8);
+        beacon.castShadow = false; w.add(beacon);
+        w.add(flat(rbox(0.95, 2.3, 0.15, 0.45, M.glass, px, 6.2, 3.05)));
+        eagle(w, px, 4.2, 3.35, 0.6);
       }
     }
     const side = Math.abs(Math.sin(ry)) > 0.5;
-    colliders.push({ x, z, hw: side ? 0.9 : len / 2, hd: side ? len / 2 : 0.9, h: 6.6 });
+    colliders.push({ x, z, hw: side ? 1.7 : len / 2, hd: side ? len / 2 : 1.7, h: 9 });
   }
-  wallRun(0, -86, 173, 0); wallRun(-86, 0, 173, Math.PI / 2);
-  wallRun(86, 0, 173, Math.PI / 2);
-  wallRun(-48, 86, 76, 0); wallRun(48, 86, 76, 0);
+  steelWall(0, -85.5, 174, 0);
+  steelWall(-85.5, 0, 174, Math.PI / 2);
+  steelWall(85.5, 0, 174, Math.PI / 2);
+  steelWall(0, 85.5, 174, Math.PI);
   for (const s of [-1, 1]) { // south gate towers + steel doors
-    st.add(cyl(2.6, 3.0, 11, M.steel, 7.5 * s, 5.5, 86, 18));
-    st.add(cyl(3.1, 3.1, 0.6, M.steelDark, 7.5 * s, 11.2, 86, 18));
-    st.add(lathe([[3.0, 0], [2.4, 1.0], [1.4, 2.6], [0.6, 4.2], [0.02, 5.2]],
-      M.tealRoof, 7.5 * s, 11.5, 86, 20));
-    const beacon = sphere(0.3, s < 0 ? M.redGlow : M.blueGlow, 7.5 * s, 17.0, 86, 12, 9);
+    st.add(cyl(2.7, 3.1, 11.5, M.steel, 8.5 * s, 5.75, 85.5, 18));
+    st.add(cyl(3.2, 3.2, 0.6, M.steelDark, 8.5 * s, 11.8, 85.5, 18));
+    st.add(lathe([[3.1, 0], [2.5, 1.0], [1.45, 2.7], [0.6, 4.4], [0.02, 5.4]],
+      M.tealRoof, 8.5 * s, 12.1, 85.5, 20));
+    const beacon = sphere(0.32, s < 0 ? M.redGlow : M.blueGlow, 8.5 * s, 17.9, 85.5, 12, 9);
     beacon.castShadow = false; st.add(beacon);
-    st.add(flat(rbox(1.1, 2.6, 0.15, 0.5, M.glass, 7.5 * s, 7.5, 83.15)));
-    const door = rbox(4.9, 6.2, 0.4, 0.08, M.steelDark, 2.55 * s, 3.1, 86);
-    st.add(door);
-    st.add(rbox(4.9, 0.5, 0.46, 0.06, M.redCloth, 2.55 * s, 4.9, 86));
-    eagle(st, 2.55 * s, 3.4, 85.7, 0.85, Math.PI);
-    const banner = rbox(1.6, 6.4, 0.12, 0.05, M.redCloth, 7.5 * s, 6.2, 82.95);
-    banner.castShadow = false; st.add(banner);
-    colliders.push({ x: 7.5 * s, z: 86, r: 3.2, h: 17 });
-    colliders.push({ x: 2.55 * s, z: 86, hw: 2.6, hd: 0.5, h: 6.4 });
+    st.add(flat(rbox(1.1, 2.6, 0.15, 0.5, M.glass, 8.5 * s, 7.8, 82.55)));
+    box(st, 5.6, 6.6, 0.42, M.steelDark, 2.9 * s, 3.3, 85.5);
+    box(st, 5.6, 0.55, 0.5, M.redCloth, 2.9 * s, 5.3, 85.5);
+    eagle(st, 2.9 * s, 3.6, 85.15, 0.85, Math.PI);
+    const banner = box(st, 1.6, 6.6, 0.12, M.redCloth, 8.5 * s, 6.4, 82.3);
+    banner.castShadow = false;
+    colliders.push({ x: 8.5 * s, z: 85.5, r: 3.4, h: 18 });
+    colliders.push({ x: 2.9 * s, z: 85.5, hw: 3.0, hd: 0.6, h: 6.8 });
   }
-  st.add(torus(7.5, 0.45, M.steelDark, 0, 7.6, 86, Math.PI));
-  eagle(st, 0, 11.4, 85.5, 1.25, Math.PI);
-  slogan('钢铁城墙', 0, 9.6, 85.35, 15, Math.PI, 'sign');
-  slogan('帝国永不落', -44, 3.4, -85.3, 26, 0, 'banner');
-  slogan('打倒沙皇', 44, 3.4, -85.3, 26, 0, 'wall');
-  slogan('北境人民万岁', -85.3, 3.4, -20, 26, Math.PI / 2, 'wall');
-  slogan('沙皇万岁', 85.3, 3.4, 16, 26, -Math.PI / 2, 'banner');
+  st.add(torus(8.5, 0.48, M.steelDark, 0, 8.2, 85.5, Math.PI));
+  eagle(st, 0, 12.0, 85.0, 1.25, Math.PI);
+  slogan('钢铁城墙', 0, 10.2, 84.9, 15, Math.PI, 'sign');
+  slogan('帝国永不落', -44, 3.5, -84.4, 26, 0, 'banner');
+  slogan('打倒沙皇', 44, 3.5, -84.4, 26, 0, 'wall');
+  slogan('北境人民万岁', -84.4, 3.5, -24, 26, Math.PI / 2, 'wall');
+  slogan('沙皇万岁', 84.4, 3.5, 20, 26, -Math.PI / 2, 'banner');
 
-  // ---------- distant backdrop: snow peaks, cathedrals, pine ring ----------
+  // distant backdrop: snow peaks + onion-domed cathedrals
   function peak(x, z, r, h) {
     const m = mesh(new THREE.ConeGeometry(r, h, 9), M.far, x, h / 2 - 2, z);
     m.rotation.y = rnd() * 3; st.add(m);
     const top = mesh(new THREE.ConeGeometry(r * 0.45, h * 0.42, 9), M.snow, x, h * 0.79 - 2, z);
     top.rotation.y = m.rotation.y; st.add(top);
   }
-  peak(-80, -140, 52, 52); peak(6, -155, 64, 62); peak(92, -132, 48, 46);
-  peak(-140, -46, 50, 48); peak(-134, 58, 46, 40);
-  peak(140, -34, 52, 50); peak(134, 66, 46, 42);
-  peak(-72, 140, 50, 44); peak(78, 142, 54, 48);
-  function farCathedral(x, z, s, ry) { // onion-domed silhouettes beyond the wall
+  peak(-84, -142, 54, 54); peak(8, -158, 66, 64); peak(96, -134, 50, 48);
+  peak(-144, -48, 52, 50); peak(-138, 60, 48, 42);
+  peak(144, -36, 54, 52); peak(138, 68, 48, 44);
+  peak(-76, 144, 52, 46); peak(82, 146, 56, 50);
+  function farCathedral(x, z, s, ry) {
     const b = group(x, 0, z); b.rotation.y = ry; st.add(b);
-    b.add(rbox(16 * s, 13 * s, 13 * s, 0.1, M.far, 0, 6.5 * s, 0));
+    box(b, 16 * s, 13 * s, 13 * s, M.far, 0, 6.5 * s, 0);
     for (const [dx, dz, hs] of [[0, 0, 1.5], [-6.5, -4, 1], [6.5, -4, 1], [-6.5, 4.5, 0.85], [6.5, 4.5, 0.85]]) {
       b.add(cyl(2.1 * s * hs, 2.4 * s * hs, 7 * s * hs, M.far, dx * s, (13 + 3.5 * hs) * s, dz * s, 14));
       b.add(lathe([[2.5, 0], [2.1, 1.2], [1.2, 3.2], [0.5, 5.0], [0.02, 6.2]]
         .map(([r, y]) => [r * s * hs, y * s * hs]), M.farDark, dx * s, (13 + 7 * hs) * s, dz * s, 16));
     }
   }
-  farCathedral(-118, -84, 1.15, 0.4); farCathedral(114, -90, 1.3, -0.3);
-  farCathedral(-122, 36, 1.0, 1.2); farCathedral(120, 52, 1.1, -1.1);
-  farCathedral(-46, -128, 1.2, 0.1); farCathedral(58, 126, 1.05, 3.0);
+  farCathedral(-120, -86, 1.15, 0.4); farCathedral(116, -92, 1.3, -0.3);
+  farCathedral(-124, 38, 1.0, 1.2); farCathedral(122, 54, 1.1, -1.1);
+  farCathedral(-48, -130, 1.2, 0.1); farCathedral(60, 128, 1.05, 3.0);
 
-  // dead pines: bare trunk, sparse dark needle fans, snow loads
+  // dead pines in forest clusters (NW / SE / behind wings)
   function deadPine(x, z, s, ry, collide = true) {
     const t = group(x, 0, z); t.rotation.y = ry; st.add(t);
     t.add(cyl(0.16 * s, 0.42 * s, 5.6 * s, M.bark, 0, 2.8 * s, 0, 10));
     t.add(ell(sphere(0.9 * s, M.snow, 0, 0.16, 0, 12, 9), 1.35, 0.38, 1.35));
     for (let i = 0; i < 7; i++) {
-      const fy = (2.6 + i * 0.52) * s, a = i * 2.4 + 0.5;
-      const len = (2.5 - i * 0.26) * s;
+      const fy = (2.6 + i * 0.52) * s, a = i * 2.4 + 0.5, len = (2.5 - i * 0.26) * s;
       const br = cyl(0.035 * s, 0.1 * s, len, M.bark,
         Math.cos(a) * len * 0.36, fy, Math.sin(a) * len * 0.36, 7);
-      br.rotation.set(Math.sin(a) * 1.05, 0, -Math.cos(a) * 1.05);
-      t.add(br);
-      if (i % 2 === 0) { // surviving needle fan + snow on top
-        const fan = ell(sphere(0.85 * s, M.needle,
-          Math.cos(a) * len * 0.72, fy + 0.35 * s, Math.sin(a) * len * 0.72, 9, 6), 1.25, 0.42, 1.25);
-        t.add(fan);
+      br.rotation.set(Math.sin(a) * 1.05, 0, -Math.cos(a) * 1.05); t.add(br);
+      if (i % 2 === 0) {
+        t.add(ell(sphere(0.85 * s, M.needle,
+          Math.cos(a) * len * 0.72, fy + 0.35 * s, Math.sin(a) * len * 0.72, 9, 6), 1.25, 0.42, 1.25));
         t.add(ell(sphere(0.62 * s, M.snow,
           Math.cos(a) * len * 0.72, fy + 0.62 * s, Math.sin(a) * len * 0.72, 9, 6), 1.2, 0.3, 1.2));
       }
     }
-    const top = mesh(new THREE.ConeGeometry(0.5 * s, 1.6 * s, 9), M.needle, 0, 6.2 * s, 0);
-    t.add(top);
+    t.add(mesh(new THREE.ConeGeometry(0.5 * s, 1.6 * s, 9), M.needle, 0, 6.2 * s, 0));
     t.add(ell(sphere(0.34 * s, M.snow, 0, 6.75 * s, 0, 10, 8), 1, 0.5, 1));
     if (collide) colliders.push({ x, z, r: 0.75 * s, h: 7 * s });
   }
-  const pineSpots = [[-17, 42, 1.15], [18, 36, 1.0], [-21, 24, 1.25], [22, 20, 1.1],
-    [-19, -10, 1.05], [20, -14, 1.2], [-24, -26, 1.15], [25, -30, 1.05],
-    [-13, 58, 1.0], [14, 60, 1.1], [-26, 52, 1.3], [27, 48, 1.2],
-    [-44, 24, 1.3], [44, -24, 1.25], [-44, -38, 1.2], [44, 36, 1.3],
-    [-62, 62, 1.35], [63, 58, 1.3], [-66, -48, 1.35], [66, -52, 1.3],
-    [-24, 68, 1.2], [25, 70, 1.15], [-70, 8, 1.4], [71, -14, 1.35]];
-  pineSpots.forEach(([x, z, s]) => deadPine(x, z, s, rnd() * 3, true));
+  [[-16, 40, 1.1], [17, 34, 1.0], [-20, 24, 1.2], [21, 22, 1.05],
+   [-18, -12, 1.0], [19, -16, 1.15], [-13, 60, 1.0], [14, 62, 1.05],
+   [-70, -52, 1.35], [-73, -40, 1.25], [-68, 34, 1.3], [-72, 46, 1.2],
+   [70, 58, 1.3], [73, 34, 1.25], [69, -38, 1.3], [72, -58, 1.2],
+   [-26, 66, 1.15], [27, 68, 1.1], [-24, -34, 1.1], [25, -36, 1.05],
+   [-44, 48, 1.25], [44, 8, 1.2],
+  ].forEach(([x, z, s]) => deadPine(x, z, s, rnd() * 3));
   for (let i = 0; i < 34; i++) { // forest ring beyond the wall
-    const a = i / 34 * Math.PI * 2 + rnd() * 0.16;
-    const d = 104 + rnd() * 30;
+    const a = i / 34 * Math.PI * 2 + rnd() * 0.16, d = 106 + rnd() * 30;
     deadPine(Math.cos(a) * d, Math.sin(a) * d, 1.6 + rnd() * 0.8, rnd() * 3, false);
   }
 
-  // ---------- midfield themed cover (center + flank lanes stay open) ----------
+  // ================= midfield cover =================
   function sandbags(x, z, ry) {
     const b = group(x, 0, z); b.rotation.y = ry; st.add(b);
     for (let row = 0; row < 3; row++)
@@ -772,25 +801,25 @@ export function buildScene7() {
     for (const s of [-1, 1])
       colliders.push({ x: x + Math.cos(ry) * 0.9 * s, z: z - Math.sin(ry) * 0.9 * s, r: 0.72, h: 1.35 });
   }
-  sandbags(9, 40, -0.3); sandbags(-9.5, 32, 0.25); sandbags(10, 18, -0.35);
-  sandbags(-10.5, -14, 0.2); sandbags(11, -24, -0.25); sandbags(-12, -28, 0.3);
-  sandbags(-24, 34, 0.8); sandbags(24, 28, -0.7); sandbags(-25, -18, 1.0);
-  sandbags(25, -34, -0.9); sandbags(-18, 16.5, 0.1); sandbags(18, -3.5, -0.15);
+  sandbags(9, 38, -0.3); sandbags(-9.5, 30, 0.25); sandbags(10, 16, -0.35);
+  sandbags(-10.5, -16, 0.2); sandbags(11, -26, -0.25); sandbags(-12, -30, 0.3);
+  sandbags(-23, 36, 0.8); sandbags(23, 30, -0.7); sandbags(-24, -20, 1.0);
+  sandbags(24, -34, -0.9); sandbags(-18, 18, 0.1); sandbags(18, -6, -0.15);
 
-  function barrier(x, z, ry) { // steel/concrete road block, red-white band
+  function barrier(x, z, ry) {
     const b = group(x, 0, z); b.rotation.y = ry; st.add(b);
-    b.add(rbox(2.8, 1.05, 0.6, 0.14, M.bunker, 0, 0.55, 0));
-    b.add(rbox(2.9, 0.16, 0.8, 0.06, M.bunker, 0, 0.08, 0));
-    b.add(rbox(2.82, 0.24, 0.64, 0.05, M.redCloth, 0, 0.9, 0));
-    b.add(rbox(2.82, 0.14, 0.64, 0.04, M.snow, 0, 1.14, 0));
+    box(b, 2.8, 1.05, 0.6, M.bunker, 0, 0.55, 0);
+    box(b, 2.9, 0.16, 0.8, M.bunker, 0, 0.08, 0);
+    box(b, 2.82, 0.24, 0.64, M.redCloth, 0, 0.9, 0);
+    box(b, 2.82, 0.14, 0.64, M.snow, 0, 1.14, 0);
     for (const s of [-1, 1])
       colliders.push({ x: x + Math.cos(ry) * 0.95 * s, z: z - Math.sin(ry) * 0.95 * s, r: 0.78, h: 1.2 });
   }
-  barrier(-7, 36, 0.15); barrier(7.5, 24, -0.2); barrier(-8, -18, 0.3);
-  barrier(8, -22, -0.15); barrier(-13, -42, 0.1); barrier(13, -42, -0.1);
-  barrier(-22, 44, 0.8); barrier(22, 40, -0.7); barrier(-26, -8, 1.1); barrier(26, 16, 0.9);
+  barrier(-7, 34, 0.15); barrier(7.5, 22, -0.2); barrier(-8, -20, 0.3);
+  barrier(8, -24, -0.15); barrier(-13, -44, 0.1); barrier(13, -44, -0.1);
+  barrier(-21, 46, 0.8); barrier(21, 42, -0.7); barrier(-25, -8, 1.1); barrier(25, 14, 0.9);
 
-  function hedgehog(x, z, ry) { // anti-tank steel cross
+  function hedgehog(x, z, ry) {
     const g = group(x, 0, z); g.rotation.y = ry; st.add(g);
     for (let i = 0; i < 3; i++) {
       const beamM = rbox(2.5, 0.24, 0.24, 0.05, M.steelDark, 0, 0.85, 0);
@@ -800,47 +829,47 @@ export function buildScene7() {
     g.add(ell(sphere(0.55, M.snow, 0, 1.35, 0, 11, 8), 1.2, 0.4, 1.2));
     colliders.push({ x, z, r: 1.15, h: 1.7 });
   }
-  hedgehog(-11, 44, 0.4); hedgehog(12, 30, -0.5); hedgehog(-13, 20, 0.9);
-  hedgehog(13.5, -12, -0.7); hedgehog(-15, -22, 0.3); hedgehog(16, -32, -0.4);
-  hedgehog(-27, 24, 1.1); hedgehog(27, -20, -1.0);
+  hedgehog(-11, 42, 0.4); hedgehog(12, 28, -0.5); hedgehog(-13, 18, 0.9);
+  hedgehog(13.5, -14, -0.7); hedgehog(-15, -24, 0.3); hedgehog(16, -34, -0.4);
+  hedgehog(-26, 26, 1.1); hedgehog(26, -18, -1.0);
 
-  function cannon(x, z, ry) { // imperial field gun, snow on the shield
+  function cannon(x, z, ry) {
     const g = group(x, 0, z); g.rotation.y = ry; st.add(g);
     const barrel = cyl(0.14, 0.22, 3.6, M.steelDark, 0, 1.35, 1.1, 14);
     barrel.rotation.x = Math.PI / 2 - 0.16; g.add(barrel);
-    g.add(cyl(0.26, 0.3, 0.7, M.steelDark, 0, 1.18, -0.55, 14)).children;
-    g.children[g.children.length - 1].rotation.x = Math.PI / 2 - 0.16;
-    g.add(rbox(2.3, 1.5, 0.18, 0.08, M.steel, 0, 1.05, 0.25));
-    g.add(rbox(2.35, 0.2, 0.3, 0.06, M.snow, 0, 1.88, 0.25));
+    const breech = cyl(0.26, 0.3, 0.7, M.steelDark, 0, 1.18, -0.55, 14);
+    breech.rotation.x = Math.PI / 2 - 0.16; g.add(breech);
+    box(g, 2.3, 1.5, 0.18, M.steel, 0, 1.05, 0.25);
+    box(g, 2.35, 0.2, 0.3, M.snow, 0, 1.88, 0.25);
     eagle(g, 0, 1.15, 0.42, 0.42);
     for (const s of [-1, 1]) {
       const wheel = torus(0.78, 0.13, M.woodDark, 1.25 * s, 0.8, -0.1);
       wheel.rotation.y = Math.PI / 2; g.add(wheel);
-      g.add(cyl(0.16, 0.16, 0.3, M.gold, 1.25 * s, 0.8, -0.1, 10)).children;
-      g.children[g.children.length - 1].rotation.z = Math.PI / 2;
+      const hub = cyl(0.16, 0.16, 0.3, M.gold, 1.25 * s, 0.8, -0.1, 10);
+      hub.rotation.z = Math.PI / 2; g.add(hub);
       const trail = rbox(0.22, 0.3, 2.6, 0.06, M.steelDark, 0.55 * s, 0.42, -1.7);
       trail.rotation.x = 0.24; g.add(trail);
     }
-    for (let i = 0; i < 3; i++) { // shell stack beside the gun
+    for (let i = 0; i < 3; i++) {
       g.add(cyl(0.13, 0.15, 0.8, M.steelDark, 1.7, 0.42, -0.9 + i * 0.42, 12));
       g.add(mesh(new THREE.ConeGeometry(0.13, 0.3, 12), M.redCloth, 1.7, 0.97, -0.9 + i * 0.42));
     }
     colliders.push({ x, z, r: 1.9, h: 2.1 });
   }
-  cannon(-19, -16, 0.25); cannon(19, -16, -0.25);
-  cannon(-21, 28, Math.PI - 0.3); cannon(21, 28, Math.PI + 0.3);
+  cannon(-19, -18, 0.25); cannon(19, -18, -0.25);
+  cannon(-21, 30, Math.PI - 0.3); cannon(21, 30, Math.PI + 0.3);
 
   function fountain(x, z) { // frozen imperial fountain
     const g = group(x, 0, z); st.add(g);
     g.add(cyl(2.9, 3.2, 0.95, M.plaza, 0, 0.48, 0, 22));
-    g.add(torus(2.95, 0.22, M.white, 0, 0.98, 0)).children;
-    g.children[g.children.length - 1].rotation.x = Math.PI / 2;
+    const rim = torus(2.95, 0.22, M.white, 0, 0.98, 0);
+    rim.rotation.x = Math.PI / 2; g.add(rim);
     const iceTop = flat(mesh(new THREE.CircleGeometry(2.75, 26), M.iceDeep, 0, 0.92, 0));
     iceTop.rotation.x = -Math.PI / 2; g.add(iceTop);
     g.add(cyl(0.34, 0.55, 2.6, M.white, 0, 2.0, 0, 14));
     g.add(cyl(1.25, 0.7, 0.5, M.plaza, 0, 3.35, 0, 18));
     eagle(g, 0, 4.35, 0, 0.62);
-    for (let i = 0; i < 8; i++) { // icicle curtain from the upper bowl
+    for (let i = 0; i < 8; i++) {
       const a = i / 8 * Math.PI * 2;
       const ic = mesh(new THREE.ConeGeometry(0.07, 0.85, 7), M.crystal,
         Math.cos(a) * 1.15, 2.75, Math.sin(a) * 1.15);
@@ -848,28 +877,27 @@ export function buildScene7() {
     }
     colliders.push({ x, z, r: 3.3, h: 5.2 });
   }
-  fountain(-22, 40); fountain(22, 40); fountain(-23, -34); fountain(23, -34);
+  fountain(-22, 42); fountain(22, 42); fountain(-23, -36); fountain(23, -36);
 
-  function obelisk(x, z) { // triumphal column with eagle + banner
+  function obelisk(x, z) {
     const g = group(x, 0, z); st.add(g);
-    g.add(rbox(2.6, 1.2, 2.6, 0.1, M.plaza, 0, 0.6, 0));
+    box(g, 2.6, 1.2, 2.6, M.plaza, 0, 0.6, 0);
     g.add(cyl(0.62, 0.85, 8.6, M.white, 0, 5.5, 0, 16));
-    g.add(torus(0.78, 0.14, M.gold, 0, 9.6, 0)).children;
-    g.children[g.children.length - 1].rotation.x = Math.PI / 2;
+    const ring = torus(0.78, 0.14, M.gold, 0, 9.6, 0);
+    ring.rotation.x = Math.PI / 2; g.add(ring);
     eagle(g, 0, 10.7, 0, 0.72);
-    const banner = rbox(1.15, 4.6, 0.1, 0.04, M.redCloth, 0, 6.4, 0.95);
-    banner.castShadow = false; g.add(banner);
+    const banner = box(g, 1.15, 4.6, 0.1, M.redCloth, 0, 6.4, 0.95);
+    banner.castShadow = false;
     g.add(ell(sphere(0.9, M.snow, 0, 1.28, 0, 12, 9), 1.4, 0.35, 1.4));
     colliders.push({ x, z, r: 1.55, h: 11.5 });
   }
-  obelisk(-15, 46); obelisk(15, 46); obelisk(-15, -20); obelisk(15, -20);
+  obelisk(-15, 46); obelisk(15, 46); obelisk(-15, -22); obelisk(15, -22);
 
-  function iceCluster(x, z, big = 1) { // ice crystal cover
+  function iceCluster(x, z, big = 1) {
     const g = group(x, 0, z); st.add(g);
     g.add(ell(sphere(1.05 * big, M.snowBlue, 0, 0.16, 0, 13, 9), 1.3, 0.42, 1.15));
     for (let i = 0; i < 6; i++) {
-      const a = i / 6 * Math.PI * 2 + 0.4;
-      const h = (1.5 - (i % 3) * 0.35) * big;
+      const a = i / 6 * Math.PI * 2 + 0.4, h = (1.5 - (i % 3) * 0.35) * big;
       const sh = mesh(new THREE.ConeGeometry(0.3 * big, h, 7), M.crystal,
         Math.cos(a) * 0.5 * big, h / 2 + 0.1, Math.sin(a) * 0.5 * big);
       sh.rotation.set(Math.sin(a) * 0.38, 0, -Math.cos(a) * 0.38);
@@ -879,129 +907,103 @@ export function buildScene7() {
     core.scale.set(0.85, 1.5, 0.85); core.castShadow = false; g.add(core);
     colliders.push({ x, z, r: 1.2 * big, h: 2.2 * big });
   }
-  iceCluster(-14, 26, 1.1); iceCluster(14.5, 14, 1.0); iceCluster(-16, -6, 1.2);
-  iceCluster(17, -26, 1.05); iceCluster(-26, 8, 1.25); iceCluster(26, -6, 1.15);
-  iceCluster(-20, -42, 1.0); iceCluster(20, 52, 0.95); iceCluster(-27, -34, 1.1);
+  iceCluster(-14, 24, 1.1); iceCluster(14.5, 12, 1.0); iceCluster(-16, -8, 1.2);
+  iceCluster(17, -28, 1.05); iceCluster(-26, 10, 1.25); iceCluster(26, -4, 1.15);
+  iceCluster(-20, -44, 1.0); iceCluster(20, 54, 0.95); iceCluster(-27, -36, 1.1);
 
   function crateStack(x, z, ry) {
     const c = group(x, 0, z); c.rotation.y = ry; st.add(c);
-    c.add(rbox(1.15, 1.15, 1.15, 0.05, M.wood, 0, 0.58, 0));
-    c.add(rbox(1.22, 0.14, 1.22, 0.05, M.snow, 0, 1.22, 0));
-    c.add(rbox(0.92, 0.92, 0.92, 0.05, M.wood, 0.95, 0.46, 0.35));
-    const top = rbox(0.85, 0.85, 0.85, 0.05, M.wood, -0.1, 1.68, -0.05);
-    top.rotation.y = 0.4; c.add(top);
-    c.add(cyl(0.36, 0.4, 1.05, M.steel, -1.05, 0.53, 0.5, 16)); // steel drum, snow lid
-    c.add(ell(sphere(0.38, M.snow, -1.05, 1.08, 0.5, 12, 9), 1, 0.4, 1));
-    colliders.push({ x, z, r: 1.5, h: 2.2 });
+    box(c, 1.15, 1.15, 1.15, M.wood, 0, 0.58, 0);
+    box(c, 1.22, 0.14, 1.22, M.snow, 0, 1.22, 0);
+    box(c, 0.92, 0.92, 0.92, M.wood, 0.95, 0.46, 0.35);
+    const top = box(c, 0.85, 0.85, 0.85, M.wood, -0.1, 1.68, -0.05);
+    top.rotation.y = 0.4;
+    colliders.push({ x, z, r: 1.35, h: 2.2 });
   }
-  crateStack(-12, 50, 0.4); crateStack(12, 38, -0.3); crateStack(-24, 18, -0.6);
-  crateStack(24, -12, 0.5); crateStack(-26, -24, 1.1); crateStack(26, 24, -0.8);
-  crateStack(-18, 62, 0.7); crateStack(19, -44, -0.4);
+  crateStack(-12, 52, 0.4); crateStack(12, 38, -0.3); crateStack(-24, 20, 0.9);
+  crateStack(24, -12, 0.2); crateStack(-26, -26, 1.1); crateStack(26, 24, -0.8);
+  crateStack(-18, 64, 0.7); crateStack(19, -46, -0.4);
 
-  function rockCluster(x, z) {
-    for (let i = 0; i < 5; i++) {
-      const s = 0.55 + rnd() * 0.85;
-      const rock = ell(sphere(s, i % 2 ? M.rock : M.snowBlue,
-        x + (rnd() - 0.5) * 2.4, s * 0.42, z + (rnd() - 0.5) * 2.4, 11, 8), 1.15, 0.7, 0.95);
-      rock.rotation.y = rnd() * 3; st.add(rock);
-    }
-    st.add(ell(sphere(1.1, M.snow, x, 0.85, z, 12, 9), 1.5, 0.4, 1.2));
-    colliders.push({ x, z, r: 1.7, h: 1.6 });
-  }
-  rockCluster(-20, 54); rockCluster(23, 48); rockCluster(-25, 30);
-  rockCluster(26, 34); rockCluster(-22, -20); rockCluster(24, -40);
-  rockCluster(-44, 14); rockCluster(44, -14); rockCluster(-43, 62); rockCluster(43, -52);
-
-  // imperial lamps: dark-red / ice-blue globes, 4 real lights (daytime)
-  const lampLights = [];
+  // red / ice-blue lamps (4 real lights)
   function lamp(x, z, ry, real, red) {
     const l = group(x, 0, z); l.rotation.y = ry; st.add(l);
-    l.add(cyl(0.3, 0.42, 0.7, M.darkMetal, 0, 0.35, 0, 12));
-    l.add(cyl(0.07, 0.11, 4.6, M.darkMetal, 0, 2.6, 0, 10));
-    l.add(torus(0.2, 0.06, M.gold, 0, 3.6, 0)).children;
-    l.children[l.children.length - 1].rotation.x = Math.PI / 2;
-    for (const s of [-1, 1]) {
-      const arm = cyl(0.04, 0.04, 1.05, M.darkMetal, 0.48 * s, 4.85, 0, 8);
-      arm.rotation.z = Math.PI / 2 - 0.3 * s; l.add(arm);
-      const globe = sphere(0.27, red ? M.redGlow : M.blueGlow, 0.92 * s, 4.72, 0, 13, 10);
-      globe.castShadow = false; l.add(globe);
-      l.add(mesh(new THREE.ConeGeometry(0.4, 0.34, 10), M.slate, 0.92 * s, 5.12, 0));
-      l.add(ell(sphere(0.3, M.snow, 0.92 * s, 5.32, 0, 11, 8), 1.1, 0.42, 1.1));
-    }
-    const pool = flat(mesh(new THREE.CircleGeometry(2.6, 24), red ? M.glowRed : M.glowBlue, 0, 0.07, 0));
-    pool.rotation.x = -Math.PI / 2; pool.receiveShadow = false; l.add(pool);
+    l.add(cyl(0.3, 0.45, 0.7, M.plaza, 0, 0.35, 0, 12));
+    l.add(cyl(0.07, 0.11, 4.8, M.steelDark, 0, 2.7, 0, 10));
+    const arm = cyl(0.045, 0.045, 1.3, M.steelDark, 0.55, 5.0, 0, 8);
+    arm.rotation.z = Math.PI / 2 - 0.2; l.add(arm);
+    l.add(mesh(new THREE.ConeGeometry(0.48, 0.42, 14), M.slate, 1.12, 5.28, 0));
+    const globe = sphere(0.27, red ? M.redGlow : M.blueGlow, 1.12, 4.92, 0, 14, 11);
+    globe.castShadow = false; l.add(globe);
+    l.add(ell(sphere(0.4, M.snow, 0, 0.78, 0, 11, 8), 1.3, 0.4, 1.3));
     colliders.push({ x, z, r: 0.42, h: 5.4 });
     if (real) {
-      const pl = new THREE.PointLight(red ? 0xc83828 : 0x6ac0e8, 12, 26, 1.9);
-      pl.position.set(x, 4.7, z);
+      const pl = new THREE.PointLight(red ? 0xff8a6a : 0x9ad4f2, 11, 26, 1.9);
+      pl.position.set(x + Math.cos(ry) * 1.12, 4.9, z - Math.sin(ry) * 1.12);
       root.add(pl); lampLights.push(pl);
     }
   }
-  lamp(-9, 46, 0, false, true); lamp(9, 46, 0, true, false);
-  lamp(-9, 28, 0, true, true); lamp(9, 28, 0, false, false);
-  lamp(-9, 17, 0, false, false); lamp(9, 17, 0, false, true);
-  lamp(-9, -5, 0, false, true); lamp(9, -5, 0, true, false);
-  lamp(-9, -26, 0, true, true); lamp(9, -26, 0, false, false);
-  lamp(-20, -46, 0, false, false); lamp(20, -46, 0, false, true);
-  lamp(-27, 38, 0, false, false); lamp(27, 38, 0, false, true);
+  lamp(-11, 44, 0.3, true, true); lamp(11, 44, Math.PI - 0.3, false, false);
+  lamp(-11, 20, 0.3, false, false); lamp(11, 20, Math.PI - 0.3, true, true);
+  lamp(-11, -14, 0.3, true, false); lamp(11, -14, Math.PI - 0.3, false, true);
+  lamp(-20, -44, 0.2, false, true); lamp(20, -44, Math.PI - 0.2, true, false);
+  lamp(-28, 40, 0.4, false, false); lamp(28, 34, Math.PI - 0.4, false, true);
+  lamp(-28, -28, 0.4, false, true); lamp(28, -30, Math.PI - 0.4, false, false);
 
+  // ================= pickups =================
   const ammoCrates = [
-    buildAmmoCrate(-9, 44, 0.5), buildAmmoCrate(9, 44, -0.5),      // spawn
-    buildAmmoCrate(-17, 22, 0.9), buildAmmoCrate(17, 19, -0.9),    // river north bank
-    buildAmmoCrate(-14, -28, 0.4), buildAmmoCrate(14, -28, -0.4),  // boss approach
+    buildAmmoCrate(-10, 44, 0.5), buildAmmoCrate(10, 44, -0.5),    // spawn
+    buildAmmoCrate(-20, 32, 0.9), buildAmmoCrate(20, 14, -0.9),    // river south bank
+    buildAmmoCrate(-16, -27, 0.4), buildAmmoCrate(16, -27, -0.4),  // courtyard approach
   ];
   const explosives = [
-    buildFrozenAmmoPile(6.5, 34),      // ahead of spawn, off the carpet
-    buildFrozenAmmoPile(-23, 20),      // west midfield, river bank
-    buildFrozenAmmoPile(24, -14),      // east midfield
-    buildFrozenAmmoPile(-9, -24),      // boss-area approach
+    buildFrozenAmmoPile(13, 36),       // ahead-right of spawn
+    buildFrozenAmmoPile(-24, 28),      // west, south bank
+    buildFrozenAmmoPile(24, -24),      // east, north bank
+    buildFrozenAmmoPile(-13, -32),     // courtyard approach
   ];
   ammoCrates.forEach(c => root.add(c));
   explosives.forEach(e => root.add(e));
 
-  // scatter: snow rocks / ice shards / frozen tufts / shell casings,
-  // kept out of the center avenue, flank lanes, spawn and boss arena
+  // deterministic scatter, kept out of centre + flank corridors
+  const keepOut = [[0, 50, 6], [0, -38, 11],
+    ...ammoCrates.map(c => [c.position.x, c.position.z, 3.5]),
+    ...explosives.map(e => [e.position.x, e.position.z, 3.5])];
   const hitsCollider = (x, z, pad) => colliders.some(c => c.r !== undefined
     ? Math.hypot(x - c.x, z - c.z) < c.r + pad
     : Math.abs(x - c.x) < c.hw + pad && Math.abs(z - c.z) < c.hd + pad);
-  const keepOut = [[0, 50, 6], [0, -38, 11], [0, -51, 7],
-    ...ammoCrates.map(c => [c.position.x, c.position.z, 3.5]),
-    ...explosives.map(e => [e.position.x, e.position.z, 3.5])];
   const clearSpot = (x, z, pad) =>
-    !(Math.abs(x) < 8.5 && z > -50 && z < 58) &&
-    !(Math.abs(Math.abs(x) - 34) < 6.5 && z > -54 && z < 62) &&
+    !(Math.abs(x) < 7 && z > -52 && z < 58) &&
+    !(Math.abs(Math.abs(x) - 34) < 4.6 && z > -64 && z < 72) &&
     !keepOut.some(([kx, kz, kr]) => Math.hypot(x - kx, z - kz) < kr) &&
     !hitsCollider(x, z, pad);
   for (let i = 0, placed = 0; i < 420 && placed < 130; i++) {
     const x = (rnd() * 2 - 1) * 80, z = (rnd() * 2 - 1) * 80;
     if (!clearSpot(x, z, 0.4)) continue;
     const r = rnd();
-    if (r < 0.34) { // snow mound
-      const s = 0.5 + rnd() * 1.1;
-      const mound = ell(sphere(s, rnd() < 0.5 ? M.snow : M.snowBlue, x, s * 0.18, z, 9, 6), 1.4, 0.42, 1.1);
-      mound.rotation.y = rnd() * 3; mound.castShadow = false; st.add(mound);
-    } else if (r < 0.56) { // ice shard
-      const sh = mesh(new THREE.ConeGeometry(0.16 + rnd() * 0.2, 0.7 + rnd() * 0.9, 7),
-        M.crystal, x, 0.4, z);
-      sh.rotation.set((rnd() - 0.5) * 0.7, rnd() * 3, (rnd() - 0.5) * 0.7);
-      sh.castShadow = false; st.add(sh);
-    } else if (r < 0.76) { // frozen grass tuft
-      const tuft = mesh(new THREE.ConeGeometry(0.3 + rnd() * 0.22, 0.55 + rnd() * 0.4, 8),
-        M.needle, x, 0.28, z);
-      tuft.castShadow = false; st.add(tuft);
-    } else if (r < 0.9) { // grey rock with snow cap
+    if (r < 0.34) { // snowdrift
+      const drift = ell(sphere(0.8 + rnd() * 1.3, M.snow, x, 0.06, z, 11, 8), 1.45, 0.34, 0.95);
+      drift.rotation.y = rnd() * 3; st.add(drift);
+    } else if (r < 0.56) { // grey rock with snow cap
       const s = 0.2 + rnd() * 0.42;
       const rock = ell(sphere(s, M.rock, x, s * 0.45, z, 9, 7), 1, 0.62, 0.85);
       rock.rotation.y = rnd() * 3; st.add(rock);
       st.add(ell(sphere(s * 0.8, M.snow, x, s * 0.78, z, 9, 7), 1, 0.4, 0.85));
+    } else if (r < 0.74) { // ice shard
+      const h = 0.5 + rnd() * 0.8;
+      const sh = mesh(new THREE.ConeGeometry(0.16 + rnd() * 0.14, h, 7), M.crystal, x, h / 2, z);
+      sh.rotation.set((rnd() - 0.5) * 0.5, 0, (rnd() - 0.5) * 0.5);
+      sh.castShadow = false; st.add(sh);
+    } else if (r < 0.88) { // frozen puddle / ice sheet
+      const sheet = flat(mesh(new THREE.CircleGeometry(0.9 + rnd() * 1.7, 22), M.iceDeep, x, 0.035, z));
+      sheet.rotation.x = -Math.PI / 2; sheet.scale.y = 0.65 + rnd() * 0.3;
+      sheet.receiveShadow = false; st.add(sheet);
     } else { // spent shell casing
       const casing = cyl(0.07, 0.08, 0.55, M.gold, x, 0.1, z, 9);
       casing.rotation.set(Math.PI / 2, 0, rnd() * 3); casing.castShadow = false; st.add(casing);
     }
     placed++;
   }
-  // blizzard: dense static snowfall points + slanted wind streaks,
-  // heavy atmosphere but the avenue / palace stay readable (daytime)
+  // daytime blizzard: dense static snowfall + slanted wind streaks
   {
     const n = 850, pos = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
@@ -1015,17 +1017,17 @@ export function buildScene7() {
       size: 0.17, transparent: true, opacity: 0.55, depthWrite: false }));
     pts.frustumCulled = false; pts.userData.noMerge = true; st.add(pts);
     const streakMat = new THREE.MeshBasicMaterial({ color: 0xeaf4fa, transparent: true,
-      opacity: 0.16, depthWrite: false });
+      opacity: 0.15, depthWrite: false });
+    const streaks = group(); streaks.userData.noMerge = true; st.add(streaks);
     for (let i = 0; i < 70; i++) {
       const streak = mesh(new THREE.BoxGeometry(2.6 + rnd() * 2.6, 0.035, 0.035), streakMat,
         (rnd() - 0.5) * 150, 0.6 + rnd() * 5.5, (rnd() - 0.5) * 150);
       streak.rotation.set(0, 0.5 + (rnd() - 0.5) * 0.3, -0.32);
-      streak.castShadow = false; streak.receiveShadow = false; st.add(streak);
+      streak.castShadow = false; streak.receiveShadow = false; streaks.add(streak);
     }
   }
 
   st.traverse(o => { if (o.isMesh) o.receiveShadow = true; });
-  distinctLayout(7, st, colliders); // distinct layout layer (stage 7 in layouts.js)
   mergeByMaterial(st);
   return { group: root, explosives, ammoCrates, lampLights, colliders, bounds: 83.5 };
 }
