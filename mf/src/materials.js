@@ -4,7 +4,7 @@
 // roughness maps + metalness maps for metals. Normal replaces the old
 // bump-from-roughness trick (one less texture fetch, correct lighting).
 import * as THREE from 'three';
-import { TEX_DATA } from './textures-data.js?v=20261215-2312'; // 内联贴图：线上 mf/ 无 assets 目录，必须走 data URL，否则贴图404全黑
+import { TEX_DATA } from './textures-data.js?v=20261216-0055'; // 内联贴图：线上 mf/ 无 assets 目录，必须走 data URL，否则贴图404全黑
 
 const loader = new THREE.TextureLoader();
 const cache = new Map();

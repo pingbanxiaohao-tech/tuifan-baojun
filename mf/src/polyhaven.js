@@ -5,7 +5,7 @@
 // footprint so player/Boss/minions path around them (no clipping).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { pbr } from './materials.js?v=20261215-2312';
+import { pbr } from './materials.js?v=20261216-0055';
 
 const PACK_A = ['Barrel_01','barrel_03','wooden_crate_01','old_military_crate','cardboard_box_01',
   'industrial_storage_cart','metal_tool_chest','cement_bag','hanging_industrial_lamp'];
@@ -67,11 +67,11 @@ async function loadTemplate(slug, version) {
     loader ||= new GLTFLoader();
     const gltf = await loader.parseAsync(b64ToBuffer(mod.PH_PROPS[slug]), '');
     const root = gltf.scene;
-    root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true;
+    root.traverse(o => { if (o.isMesh) { o.castShadow = !(slug.includes('fence')||slug.includes('lamp')); o.receiveShadow = true; // 镂空围栏不投实心黑影, 悬灯不投
       if (o.material) { o.material.envMapIntensity = 0.55; } } });
     return root;
   })();
-  cache.set(slug, p);
+  cache.set(slug, p); p.catch(()=>cache.delete(slug)); // 失败可重试不永久缓存
   return p;
 }
 // Returns count placed. Failures are non-fatal (dressing only).
@@ -92,7 +92,8 @@ export async function addPolyhavenProps(stage, group, colliders, version) {
     obj.position.set(x, y, z); obj.rotation.y = ry; obj.scale.setScalar(sc);
     group.add(obj); placed++;
     const m = META[slug];
-    if (m && m.hw > 0 && y === 0) {
+    if (slug === 'marble_bust_01') colliders.push({ x, z, hw: 0.62, hd: 0.62 }); // 底座碰撞防穿模
+    else if (m && m.hw > 0 && y === 0) {
       const c = Math.abs(Math.cos(ry)), s = Math.abs(Math.sin(ry));
       colliders.push({ x, z, hw: (m.hw * c + m.hd * s) * sc, hd: (m.hw * s + m.hd * c) * sc });
     }

@@ -680,7 +680,7 @@ export function createAudioManager(opts = {}) {
     const target = weatherGainTarget({ type: amb.weather, ambVol: 1, inFight: true });
     amb.eventScale = target.eventIntervalScale; // 暴雨时环境事件降频
     if (amb.rainGain && ctx) {
-      amb.rainGain.gain.setTargetAtTime(target.rain, now(), offline ? 0.01 : 0.4);
+      amb.rainGain.gain.setTargetAtTime(0, now(), offline ? 0.01 : 0.4); // 雨声只用game层一套, 防双套叠加过响
     }
     return amb.weather;
   }

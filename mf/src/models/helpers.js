@@ -187,7 +187,7 @@ export function grimify(root, { dark = 0.6, desat = 0.45, noise = 1, seed = 7, m
       else c.color.setHSL(hsl.h, hsl.s * (1 - ds), Math.min(ml, hsl.l * dk));
     }
     if ('roughness' in c) c.roughness = Math.min(1, c.roughness + (bright ? 0.05 : 0.28));
-    if ('envMapIntensity' in c) c.envMapIntensity *= bright ? 0.9 : 0.4;
+    if ('envMapIntensity' in c) c.envMapIntensity *= bright ? 0.9 : 0.75; // HDRI反射不被三重衰减吃掉
     if (c.bumpMap) c.bumpScale = (c.bumpScale || 0.5) * 2.1;
     if (c.normalMap && c.normalScale) { // phase 3: relief reads at boss distance
       c.normalScale.set(Math.min(c.normalScale.x * 1.3, 1.25), Math.min(c.normalScale.y * 1.3, 1.25)); }
