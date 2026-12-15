@@ -14,21 +14,21 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 // Stage modules load on demand (only current stage parsed, not all 7):
 // cuts ~450KB JS parse from first load; idle-preloaded after menu shows.
 const STAGE_MODS = {
-  1: () => Promise.all([import('./models/scene1.js?v=20261215-2225'), import('./models/boss.js?v=20261215-2225'), import('./models/minion.js?v=20261215-2225')]),
-  2: () => Promise.all([import('./models/scene2.js?v=20261215-2225'), import('./models/boss2.js?v=20261215-2225'), import('./models/minion2.js?v=20261215-2225')]),
-  3: () => Promise.all([import('./models/scene3.js?v=20261215-2225'), import('./models/boss3.js?v=20261215-2225'), import('./models/minion3.js?v=20261215-2225')]),
-  4: () => Promise.all([import('./models/scene4.js?v=20261215-2225'), import('./models/boss4.js?v=20261215-2225'), import('./models/minion4.js?v=20261215-2225')]),
-  5: () => Promise.all([import('./models/scene5.js?v=20261215-2225'), import('./models/boss5.js?v=20261215-2225'), import('./models/minion5.js?v=20261215-2225')]),
-  6: () => Promise.all([import('./models/scene6.js?v=20261215-2225'), import('./models/boss6.js?v=20261215-2225'), import('./models/minion6.js?v=20261215-2225')]),
-  7: () => Promise.all([import('./models/scene7.js?v=20261215-2225'), import('./models/boss7.js?v=20261215-2225'), import('./models/minion7.js?v=20261215-2225')]),
+  1: () => Promise.all([import('./models/scene1.js?v=20261215-2310'), import('./models/boss.js?v=20261215-2310'), import('./models/minion.js?v=20261215-2310')]),
+  2: () => Promise.all([import('./models/scene2.js?v=20261215-2310'), import('./models/boss2.js?v=20261215-2310'), import('./models/minion2.js?v=20261215-2310')]),
+  3: () => Promise.all([import('./models/scene3.js?v=20261215-2310'), import('./models/boss3.js?v=20261215-2310'), import('./models/minion3.js?v=20261215-2310')]),
+  4: () => Promise.all([import('./models/scene4.js?v=20261215-2310'), import('./models/boss4.js?v=20261215-2310'), import('./models/minion4.js?v=20261215-2310')]),
+  5: () => Promise.all([import('./models/scene5.js?v=20261215-2310'), import('./models/boss5.js?v=20261215-2310'), import('./models/minion5.js?v=20261215-2310')]),
+  6: () => Promise.all([import('./models/scene6.js?v=20261215-2310'), import('./models/boss6.js?v=20261215-2310'), import('./models/minion6.js?v=20261215-2310')]),
+  7: () => Promise.all([import('./models/scene7.js?v=20261215-2310'), import('./models/boss7.js?v=20261215-2310'), import('./models/minion7.js?v=20261215-2310')]),
 };
 const stageModCache = {};
 let curMinionBuilder = null;
 async function loadStageMods(n) {
   if (!stageModCache[n]) {
     const [[sc, bo, mi], mat, wep, pla] = await Promise.all([STAGE_MODS[n](),
-      import('./materials.js?v=20261215-2225'), import('./models/weapons.js?v=20261215-2225'),
-      import('./models/player.js?v=20261215-2225')]);
+      import('./materials.js?v=20261215-2310'), import('./models/weapons.js?v=20261215-2310'),
+      import('./models/player.js?v=20261215-2310')]);
     tex = mat.tex; MAT = mat.MAT; buildWeapon = wep.buildWeapon;
     buildPlayer = pla.buildPlayer; buildFirstPersonBody = pla.buildFirstPersonBody;
     if (sky && !sky.material.map) { sky.material.map = tex('sky'); sky.material.needsUpdate = true; }
@@ -40,12 +40,12 @@ async function loadStageMods(n) {
 }
 let tex, MAT, buildWeapon, buildPlayer, buildFirstPersonBody;
 let fxDetail=null, sceneDetail=null, sceneDetailMod=null; // 3A阶段4/5细节层(动态加载,不拖菜单) // lazy: textures 1.1MB parse deferred past menu
-import { grimify } from './models/helpers.js?v=20261215-2225';
-import { setMaxAnisotropy, charTexInfo, loadPolyhavenTex, setTextureStage, polyhavenTexReady } from './materials.js?v=20261215-2225';
+import { grimify } from './models/helpers.js?v=20261215-2310';
+import { setMaxAnisotropy, charTexInfo, loadPolyhavenTex, setTextureStage, polyhavenTexReady } from './materials.js?v=20261215-2310';
 import { WEAPONS, INIT_RESERVE, RESERVE_MAX, AMMO_PICKUP, AMMO_CRATE_PICKUP,
   UPG_LINES, normalizeUpg, effectiveStats, upgradePrice, falloffMul, shotDamage,
-  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261215-2225';
-import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261215-2225';
+  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261215-2310';
+import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261215-2310';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -200,7 +200,6 @@ function applyLang() {
   $('btn-fire').textContent = t('fire'); $('btn-aim').textContent = t('aim');
   $('btn-roll').textContent = t('roll'); $('btn-jump').textContent = t('jump');
   $('btn-reload').textContent = t('reload'); $('btn-weapon').textContent = t('swap');
-  const bt = $('btn-third'); if (bt) bt.textContent = lang === 'zh' ? '视角' : 'View';
   updateBest(); updateHUD();
 }
 document.querySelectorAll('#langseg-menu button,#langseg-set button').forEach(b =>
@@ -266,7 +265,7 @@ async function applyPolyhavenEnv() {
   if (key === _envKey && scene.environment) return;
   try {
     if (!_envCache[key]) {
-      const { PH_HDRI } = await import('./ph-env.js?v=20261215-2225');
+      const { PH_HDRI } = await import('./ph-env.js?v=20261215-2310');
       const tex = await new THREE.TextureLoader().loadAsync(PH_HDRI[key]);
       tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace;
       const pmrem = new THREE.PMREMGenerator(renderer);
@@ -1096,7 +1095,7 @@ const G = { state:'menu', stage: Math.min(7, Math.max(1, save.stage || 1)), fres
   yaw:0, pitch:0, bloom:0, recoilPitch:0, recoilYaw:0, recoilGun:0, nextShotAt:0, hurtT:0, pos:new THREE.Vector3(0, 1.72, 50), vy:0, rollT:0, rollCD:0, shake:0,
   snapshot:null, time:0 };
 let drops = [];
-let stage = null, boss = null, midGroup = null, bossState = null, player = null, fpBody = null, thirdPerson = false,
+let stage = null, boss = null, midGroup = null, bossState = null, player = null, fpBody = null,
     moveSpeed = 0, minions = [], zones = [], projectiles = [],
     particles = [], weaponModels = [], sens = 1;
 const raycaster = new THREE.Raycaster();
@@ -1187,20 +1186,20 @@ async function buildStage(stageNum) {
   resetBulletHoles(); fxDetail?.clear(); fxDetail?.resetBulletHoles();
   await setLoad(0.18, t('loadingTex'));
   const mods = await loadStageMods(G.stage); curMinionBuilder = mods.minion;
-  if (!fxDetail) { const fxm = await import('./fx-detail.js?v=20261215-2225');
+  if (!fxDetail) { const fxm = await import('./fx-detail.js?v=20261215-2310');
     fxDetail = fxm.createFxDetail({ scene, camera, quality, particleScale: (currentCfg||QUALITY[quality]).particles, maxLights: 3 });
     fxDetail.setViewport(innerHeight, renderer.getPixelRatio()); }
   fxDetail.setQuality(quality); fxDetail.setAmbient({ stage:G.stage, weather:weather.type });
-  sceneDetailMod ||= await import('./models/scene-detail.js?v=20261215-2225');
+  sceneDetailMod ||= await import('./models/scene-detail.js?v=20261215-2310');
   // Poly Haven CC0: real-sky HDRI environment (background stays game sky),
   // picked by weather/stage; RoomEnvironment fallback if module fails.
   await applyPolyhavenEnv();
-  await loadPolyhavenTex('20261215-2225'); setTextureStage(G.stage);
+  await loadPolyhavenTex('20261215-2310'); setTextureStage(G.stage);
   await setLoad(0.3, t('building'));
   stage = mods.scene(); await setLoad(0.42, t('building'));
   sceneDetail = sceneDetailMod.enhanceSceneDetail(G.stage, stage.group, stage.colliders, { quality }); // 3A阶段4:立面/地面/残骸/远景/尘烟,不挡路不改碰撞
-  try { const ph = await import('./polyhaven.js?v=20261215-2225');
-    window.__phProps = await ph.addPolyhavenProps(G.stage, stage.group, stage.colliders, '20261215-2225');
+  try { const ph = await import('./polyhaven.js?v=20261215-2310');
+    window.__phProps = await ph.addPolyhavenProps(G.stage, stage.group, stage.colliders, '20261215-2310');
   } catch (e) { console.warn('polyhaven props fail', e); window.__phProps = 0; }
   if (G.stage <= 5) grimify(stage.group, { dark: 0.78, desat: 0.4, noise: 0, seed: 3, maxL: 0.56 });
   else if (G.stage === 7) grimify(stage.group, { dark: 0.9, desat: 0.22, noise: 0, seed: 7, maxL: 0.72 }); // 冰封帝国暗沉但雪面保持白天亮度 // 地图去卡通: 建筑地面暗沉去饱和
@@ -3137,15 +3136,13 @@ function endStage(win) {
 // ---------------- input ----------------
 const keys = {}; let firing = false, joyVec = { x:0, y:0 },
   KEYBINDS = { forward:'KeyW', back:'KeyS', left:'KeyA', right:'KeyD', reload:'KeyR',
-    aim:'KeyQ', roll:'KeyE', jump:'Space', third:'KeyV' };
-try { KEYBINDS = { ...KEYBINDS, ...JSON.parse(localStorage.getItem('tyrant_mf_keybinds')||'{}') }; delete KEYBINDS.paper; } catch {} joyVec = { x:0, y:0 };
+    aim:'KeyQ', roll:'KeyE', jump:'Space' };
+try { KEYBINDS = { ...KEYBINDS, ...JSON.parse(localStorage.getItem('tyrant_mf_keybinds')||'{}') }; delete KEYBINDS.paper; delete KEYBINDS.third; } catch {} joyVec = { x:0, y:0 };
 addEventListener('keydown', e => { keys[e.code] = true;
   if (G.state === 'fight') {
     if (e.code.startsWith('Digit')) { const i = +e.code.slice(5)-1; if (i>=0 && i<5) switchWeapon(i); }
     if (e.code === KEYBINDS.reload) startReload();
     if (e.code === KEYBINDS.aim) toggleAds();
-    if (e.code === KEYBINDS.third) { thirdPerson = !thirdPerson;
-      $('btn-third')?.classList.toggle('on', thirdPerson); }
     if (e.code === KEYBINDS.roll || e.code === 'ShiftLeft' && e.repeat === false && keys._shiftTap) doRoll();
     if (e.code === KEYBINDS.jump) { jump(); e.preventDefault(); }
     if (e.code === 'Escape' || e.code === 'KeyP') pauseGame();
@@ -3205,8 +3202,6 @@ bindBtn('btn-weapon', () => { let n = G.weapon;
   do { n = (n+1)%5; } while (G.stage < WEAPONS[n].unlock && n !== G.weapon);
   switchWeapon(n); });
 bindBtn('btn-pause', () => pauseGame());
-bindBtn('btn-third', () => { thirdPerson = !thirdPerson;
-  $('btn-third').classList.toggle('on', thirdPerson); }); // 手机也能看全身步态
 
 // ---------------- fullscreen ----------------
 async function goFullscreen() {
@@ -3605,7 +3600,7 @@ function frame() {
   camera.fov += ((G.ads ? (G.weapon===2 ? 30 : 55) : (SET?.fov || 72)) - camera.fov) // 狙击倍镜视野扩大（约2.5倍） * Math.min(1, dt*10);
   camera.updateProjectionMatrix();
   const wm = updateWeaponView(dt);
-  // protagonist model: full body in third person, legs/torso looking down
+  // protagonist model kept for co-op teammate/death; own view is first-person only (fpBody legs/torso looking down)
   if (player) {
     const pState = { speed: moveSpeed, dirF: G.moveDirF, dirS: G.moveDirS,
       ads: G.ads, paper: false, weapon: G.weapon,
@@ -3615,21 +3610,17 @@ function frame() {
       reloading: G.reloadT > 0 ? 1 - G.reloadT / (G.reloadDur || stats(G.weapon).rl) : 0,
       roll: G.rollT > 0, airborne: G.pos.y > 1.74 };
     player.group.position.set(G.pos.x, G.pos.y - 1.72, G.pos.z);
-    player.group.rotation.y = G.yaw + (SHOT === 'third' ? 2.75 : 0);
+    player.group.rotation.y = G.yaw;
     player.group.rotation.x = G.rollT > 0 ? Math.sin((0.45-G.rollT)/0.45*Math.PI) * -1.9 : 0;
-    player.group.visible = thirdPerson;
+    player.group.visible = false; // first-person only: full body never shown to self
     player.update(G.time, pState);
     fpBody.group.position.set(G.pos.x, G.pos.y - 1.72, G.pos.z);
     fpBody.group.rotation.y = G.yaw;
-    fpBody.group.visible = !thirdPerson && G.state === 'fight';
+    fpBody.group.visible = G.state === 'fight';
     fpBody.update(G.time, pState);
-    if (wm) wm.visible = !thirdPerson && SHOT !== 'feet';
-    if (thirdPerson) weaponModels.forEach(w => w.visible = false);
-    if (thirdPerson) { const cd = SHOT === 'third' ? 2.7 : 4.4;
-      camera.position.add(new THREE.Vector3(
-        Math.sin(G.yaw) * cd, cd * 0.28, Math.cos(G.yaw) * cd)); }
+    if (wm) wm.visible = SHOT !== 'feet';
   }
-  const scoped = G.ads && G.weapon === 2 && G.state === 'fight' && !thirdPerson;
+  const scoped = G.ads && G.weapon === 2 && G.state === 'fight';
   $('scope').style.display = scoped ? 'block' : 'none';
   $('crosshair').style.opacity = G.ads ? 0 : 1; // ADS 用红点/十字线，不叠准星
   if (wm && scoped) wm.visible = false; // 倍镜内不挡目标
@@ -3765,7 +3756,7 @@ function stopPreview() { if (preview) { cancelAnimationFrame(preview.raf); previ
 async function mountPreview(canvas, wi) {
   stopPreview();
   try {
-    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261215-2225');
+    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261215-2310');
       buildWeapon = wep.buildWeapon; }
     if (!canvas.isConnected) return;
     const renderer2 = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
@@ -3899,8 +3890,8 @@ $('btn-codex-pause').addEventListener('click', () => { codexReturn='pause'; rend
 $('btn-codex-back').addEventListener('click', () => show(codexReturn));
 $('btn-char-menu').addEventListener('click', () => {
   $('menu-note').textContent = lang==='zh'
-    ? '白纸革命者：红围巾、白袖标、背包。战斗中按 V 看第三人称全身。'
-    : 'The White-Paper Revolutionary: red scarf, white armband, backpack. Press V in battle for third person.'; });
+    ? '白纸革命者：红围巾、白袖标、背包。第一人称战斗，低头可见双腿。'
+    : 'The White-Paper Revolutionary: red scarf, white armband, backpack. First-person combat; look down to see your legs.'; });
 // save export/import
 $('btn-save-export').addEventListener('click', () => {
   persist(); const blob = new Blob([localStorage.getItem(SAVE_KEY) || '{}'], { type:'application/json' });
@@ -3923,7 +3914,7 @@ $('btn-save-load')?.addEventListener('click', () => { const ok = loadSaveData();
     : (lang==='zh' ? '无可用存档' : 'No save found'); });
 // keybind UI: click action then press key
 const KB_LABELS = { forward:'前进',back:'后退',left:'左移',right:'右移',reload:'换弹',
-  aim:'瞄准',roll:'翻滚',jump:'跳',third:'第三人称' };
+  aim:'瞄准',roll:'翻滚',jump:'跳' };
 let kbWaiting = null;
 function renderKeybinds() { const row = $('keybind-row'); row.innerHTML = '';
   for (const [act, code] of Object.entries(KEYBINDS)) { const b = document.createElement('button');
@@ -3992,16 +3983,16 @@ window.__game = { G, get bossState(){return bossState}, get stage(){return stage
   gunSound, bossStepSound, skillImpactSound, bossSkill, MELEE_MOVES, MELEE_POSES, applyBossSkillPose, startMelee, endStage, STAGES, stageDef, switchWeapon, toggleAds, minionScreech, muzzleFlash, get weaponModels(){return weaponModels}, ensureAudio, get audioState(){return AC?.state}, get audio(){return getAudio()}, MUZZLE_ATTACHMENTS,
   get holeTotal(){return fxDetail?.decalCount ?? holeTotal}, get holeCount(){return fxDetail?.decalCount ?? bulletHoles.count},
   envHit, spawnBulletHole, advanceWeaponTimers, updateWeaponView,
-  stepWeaponAnim(dt){ G.time+=dt; advanceWeaponTimers(dt); return updateWeaponView(dt); }, get fpBody(){return fpBody}, get thirdPerson(){return thirdPerson},
+  stepWeaponAnim(dt){ G.time+=dt; advanceWeaponTimers(dt); return updateWeaponView(dt); }, get fpBody(){return fpBody}, get thirdPerson(){return false},
   get animState(){ return { switchT:G.switchT, switchDur:G.switchDur, dispW:(G.switchT>0&&!G.switchSwapped)?G.switchFrom:G.weapon,
     reloadP:G.reloadT>0?1-G.reloadT/(G.reloadDur||1):0, gaitPhase:G.gaitPhase,
     playerGait:player?.parts?.gait||null, fpGait:fpBody?.group?.userData?.gait||null,
     hurtOpacity:parseFloat($('hurtflash').style.opacity||'0'), filter:renderer.domElement.style.filter,
     wmPos:weaponModels[G.weapon]?.position.toArray(), wmRot:weaponModels[G.weapon]?.rotation.toArray() }; },
   get projectiles(){return projectiles}, get zones(){return zones}, get SET(){return SET},
-  get boss(){return boss}, get fxDetail(){return fxDetail}, get sceneDetail(){return sceneDetail}, get player(){return player}, setThird(v){thirdPerson=v}, weather, setWeather, pickWeather, updateWeather, strikeLightning, get ambientGain(){return weatherAudio ? {rain:weatherAudio.rainGain.gain.value, patter:weatherAudio.patterGain?.gain.value ?? 0, wind:weatherAudio.windGain.gain.value} : null}, get rainInfo(){return {active:rainActiveCount, layers:rainLayers.map(l=>({visible:l.visible,draw:l.geometry.drawRange.count/2,opacity:+l.material.opacity.toFixed(3)})), ripples:rippleActiveCount, wet:+wetSheen.material.opacity.toFixed(3), mist:mistSprites.map(m=>+m.material.opacity.toFixed(3)), wind:{...rainWind}}}, applyQuality, autoQualityStep, setResMode, effectiveCfg, deviceClass, get resMode(){return resMode}, get currentCfg(){return currentCfg}, charTexInfo, findPath, navDir, lineClear, collide, renderer, disposeObject, get ctxLost(){return ctxLost}, get composer(){return composer}, get gradePass(){return gradePass}, get ssaoPass(){return ssaoPass}, QUALITY, pauseGame, resumeGame, persist, loadSaveData, parseSave, get quality(){return quality}, get saveRecovered(){return saveRecovered}, wallHitSound, isIndoor, hurtPlayer };
+  get boss(){return boss}, get fxDetail(){return fxDetail}, get sceneDetail(){return sceneDetail}, get player(){return player}, weather, setWeather, pickWeather, updateWeather, strikeLightning, get ambientGain(){return weatherAudio ? {rain:weatherAudio.rainGain.gain.value, patter:weatherAudio.patterGain?.gain.value ?? 0, wind:weatherAudio.windGain.gain.value} : null}, get rainInfo(){return {active:rainActiveCount, layers:rainLayers.map(l=>({visible:l.visible,draw:l.geometry.drawRange.count/2,opacity:+l.material.opacity.toFixed(3)})), ripples:rippleActiveCount, wet:+wetSheen.material.opacity.toFixed(3), mist:mistSprites.map(m=>+m.material.opacity.toFixed(3)), wind:{...rainWind}}}, applyQuality, autoQualityStep, setResMode, effectiveCfg, deviceClass, get resMode(){return resMode}, get currentCfg(){return currentCfg}, charTexInfo, findPath, navDir, lineClear, collide, renderer, disposeObject, get ctxLost(){return ctxLost}, get composer(){return composer}, get gradePass(){return gradePass}, get ssaoPass(){return ssaoPass}, QUALITY, pauseGame, resumeGame, persist, loadSaveData, parseSave, get quality(){return quality}, get saveRecovered(){return saveRecovered}, wallHitSound, isIndoor, hurtPlayer };
 if (SHOT === 'loading') { show('loading'); setLoad(0.63, t('building')); }
-else if (['fight','boss','fx','ads','hands','feet','third','lookdown','entrance','midfield','jump'].includes(SHOT)) {
+else if (['fight','boss','fx','ads','hands','feet','lookdown','entrance','midfield','jump'].includes(SHOT)) {
   const shotStage = parseInt(params.get('stage') || '1', 10);
   buildStage(Math.min(7, Math.max(1, shotStage))).then(() => {
     const wIdx = parseInt(params.get('w') || '0', 10);
@@ -4010,8 +4001,6 @@ else if (['fight','boss','fx','ads','hands','feet','third','lookdown','entrance'
     if (SHOT === 'ads') { G.pos.set(0, 1.72, 20); G.ads = true;
       weaponModels[G.weapon].position.set(0, WEAPONS[G.weapon].adsY, -0.58); }
     if (SHOT === 'hands') { G.pos.set(0, 1.72, 26); G.pitch = -0.06; }
-    if (SHOT === 'third') { G.pos.set(-3, 1.72, 18); G.yaw = 0.38; G.pitch = -0.05;
-      thirdPerson = true; }
     if (SHOT === 'lookdown') { G.pos.set(0, 1.72, 26); G.pitch = -0.95; }
     if (SHOT === 'feet') { G.pos.set(3.1, 0.95, -30.2); G.yaw = 0.34; G.pitch = -0.14;
       weaponModels.forEach(w => w.visible = false);
