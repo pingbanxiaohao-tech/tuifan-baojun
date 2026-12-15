@@ -51,7 +51,7 @@ let lang = localStorage.getItem('tyrant_lang') || 'zh';
 const T = {
   zh: { title:'推翻暴君', start:'开始游戏', coop:'邀请码联机', settings:'设置', best:'最高分',
     menuNote:'多文件版 · 七关完整可玩', coopNote:'联机将在后续阶段迁入（邀请码 WebRTC，架构已预留）',
-    diff:'选择难度', easy:'简单', normal:'普通', hard:'困难', stage1:'第一关 · 腊味将军', cont:'继续', back:'返回',
+    diff:'选择难度', easy:'简单', normal:'普通', hard:'困难', stage1:'第一关 · 腊味将军', cont:'继续游戏', restartGame:'重新开始', restartConfirm:'重新开始会清除关卡进度、金币、武器强化和子弹，确定吗？', back:'返回',
     intro:'废弃工业屠宰场里，腊味将军把整座城的肉都腌成了它的军粮。白纸革命者，举起你的枪——打碎它的肚脐弱点，推翻这个暴君。',
     fight:'开始战斗', pause:'暂停', quality:'画质', low:'低', medium:'中', high:'高', ultra:'极高', sens:'灵敏度', vol:'音量',
     resume:'继续战斗', restart:'重开本关', quit:'返回标题', again:'再玩一次',
@@ -64,7 +64,7 @@ const T = {
     fullscreen:'⛶ 全屏', fsTitle:'iOS 全屏方法', fsText:'iPhone Safari 不支持网页全屏。点浏览器「分享」→「添加到主屏幕」，再从桌面图标打开，就是全屏横屏。', fsOk:'知道了', entrance:'腊 味 将 军', phase2:'它发狂了！', ammoFull:'备弹已满', ammoCrate:'弹药箱：每把已解锁枪备弹 +50', noAmmo:'没子弹了，找子弹箱！', locked:(n,st)=>`${n} 第${st}关解锁` },
   en: { title:'OVERTHROW THE TYRANTS', start:'Start Game', coop:'Invite-Code Co-op', settings:'Settings', best:'Best Score',
     menuNote:'Multi-file edition · All 7 stages fully playable', coopNote:'Co-op arrives in a later phase (invite-code WebRTC, architecture reserved)',
-    diff:'Select Difficulty', easy:'Easy', normal:'Normal', hard:'Hard', stage1:'Stage 1 · General Cured-Meat', cont:'Continue', back:'Back',
+    diff:'Select Difficulty', easy:'Easy', normal:'Normal', hard:'Hard', stage1:'Stage 1 · General Cured-Meat', cont:'Continue', restartGame:'Restart', restartConfirm:'Restart clears stage progress, gold, weapon upgrades and ammo. Are you sure?', back:'Back',
     intro:'In the abandoned slaughterhouse, General Cured-Meat has cured the whole city\'s meat into its army rations. White-Paper Revolutionary, raise your gun — shatter its navel weak point and overthrow the tyrant.',
     fight:'Start Battle', pause:'Paused', quality:'Quality', low:'Low', medium:'Med', high:'High', ultra:'Ultra', sens:'Sensitivity', vol:'Volume',
     resume:'Resume', restart:'Restart Stage', quit:'Back to Title', again:'Play Again',
@@ -147,6 +147,11 @@ function applyLang() {
     .forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
   $('game-title').textContent = t('title'); $('load-title').textContent = t('title');
   $('btn-start').textContent = t('start'); $('btn-coop').textContent = t('coop');
+  { const hasSave = (save.bossKills > 0 || (save.unlockedStage || 1) > 1 || (save.score|0) > 0);
+    const cm = $('btn-continue-menu'), rm = $('btn-restart-menu');
+    if (cm) { cm.classList.toggle('hidden', !hasSave);
+      cm.textContent = t('cont') + ' · ' + STAGES[progressStage()].name[lang] + ' · ' + t('gold') + ' ' + (save.score|0); }
+    if (rm) rm.textContent = t('restartGame'); }
   $('btn-settings-menu').textContent = t('settings'); $('btn-fullscreen').textContent=t('fullscreen'); $('btn-fullscreen-pause').textContent=t('fullscreen'); $('fs-guide-title').textContent=t('fsTitle'); $('fs-guide-text').textContent=t('fsText'); $('btn-fs-guide-ok').textContent=t('fsOk'); $('menu-note').textContent = t('menuNote');
   $('diff-title').textContent = t('diff');
   $('btn-to-intro').textContent = STAGES[progressStage()].name[lang];
@@ -476,18 +481,155 @@ function makeWeatherPoints(n, color, size, opacity) {
   const pts = new THREE.Points(geo, mat); pts.frustumCulled = false;
   pts.userData.baseOpacity = opacity; scene.add(pts); return pts;
 }
-const rainPts = makeWeatherPoints(850, 0xbdd3e2, 0.14, 0.55);
 const dustPts = makeWeatherPoints(380, 0xc9a878, 0.22, 0.35);
-const snowPts = makeWeatherPoints(900, 0xffffff, 0.17, 0.85); // 第四关雪粒子（池化，1 draw call）
-// 雨滴落地水花：地面涟漪点池（1 draw call）+ 湿地反光面
-const splashPts = makeWeatherPoints(300, 0xd6e6f2, 0.34, 0.7);
-{ const a = splashPts.geometry.attributes.position.array;
-  for (let i = 0; i < a.length; i += 3) a[i+1] = 0.06; }
+const snowPts = makeWeatherPoints(900, 0xffffff, 0.17, 0.85); // 第四/七关雪粒子（池化，1 draw call）
+// 真实雨效（用户2026-12-15：雨太假）：旧版是圆点粒子+点状水花+几乎不可见的湿面。
+// 现改为三层斜落雨丝（近细密/中层/远层雾化，风偏+阵风，顶点渐隐尾迹）、
+// 环形涟漪实例池（扩散+淡出）+落点水花、程序化水洼 alpha 的湿润反光面、
+// 地面雾气片。全部池化：雨丝3 draw call + 涟漪1 + 水花1 + 湿面1 + 雾气6，
+// 画质档 particles 系数控制绘制数量，安卓保帧。
+function makeRainLayer(count, radius, height, opacity, lenMin, lenMax) {
+  const pos = new Float32Array(count * 6), col = new Float32Array(count * 6);
+  const seed = new Float32Array(count * 5); // x,y,z,speedMul,len
+  for (let i = 0; i < count; i++) {
+    const r = radius * Math.sqrt(Math.random()), a = Math.random() * Math.PI * 2;
+    seed[i*5] = Math.cos(a) * r; seed[i*5+1] = Math.random() * height;
+    seed[i*5+2] = Math.sin(a) * r; seed[i*5+3] = 0.72 + Math.random() * 0.55;
+    seed[i*5+4] = lenMin + Math.random() * (lenMax - lenMin);
+    col.set([0.82,0.90,0.97, 0.10,0.14,0.18], i*6); // 头亮尾淡
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const mat = new THREE.LineBasicMaterial({ vertexColors:true, transparent:true,
+    opacity:0, depthWrite:false, fog:true });
+  const lines = new THREE.LineSegments(geo, mat);
+  lines.frustumCulled = false; lines.visible = false; lines.renderOrder = 8;
+  lines.userData = { count, radius, height, baseOpacity:opacity, seed };
+  scene.add(lines); return lines;
+}
+const rainLayers = [
+  makeRainLayer(720, 34, 26, 0.58, 0.8, 1.5),  // 近层：细密短丝
+  makeRainLayer(1150, 58, 34, 0.42, 1.1, 1.9),  // 中层
+  makeRainLayer(1350, 88, 44, 0.26, 1.4, 2.4),  // 远层：雾中长丝
+];
+let rainWind = { x:0, z:0 }, rainActiveCount = 0;
+function updateRain(dt, active, storm, k, cx, cz) {
+  const gust = Math.sin(G.time * 0.63) * 0.55 + Math.sin(G.time * 1.71 + 1.3) * 0.30;
+  rainWind.x = (storm ? 6.8 : 2.4) * (1 + gust * (storm ? 0.55 : 0.35));
+  rainWind.z = (storm ? 1.9 : 0.8) * (1 + gust * 0.4);
+  const vy = storm ? -35 : -25;
+  const qFrac = QUALITY[quality]?.particles ?? 1;
+  const frac = Math.min(1, qFrac) * (storm ? 1 : 0.46);
+  rainActiveCount = 0;
+  for (const layer of rainLayers) {
+    layer.visible = active && k > 0.02;
+    if (!layer.visible) continue;
+    const u = layer.userData, seed = u.seed;
+    const pos = layer.geometry.attributes.position.array;
+    const draw = Math.floor(u.count * frac);
+    rainActiveCount += draw;
+    layer.geometry.setDrawRange(0, draw * 2);
+    layer.material.opacity = u.baseOpacity * k * (storm ? 1 : 0.8);
+    const vx = rainWind.x, vz = rainWind.z;
+    for (let i = 0; i < u.count; i++) {
+      let x = seed[i*5], y = seed[i*5+1], z = seed[i*5+2];
+      const sm = seed[i*5+3];
+      x += vx * sm * dt; y += vy * sm * dt; z += vz * sm * dt;
+      // 以玩家为中心环绕回收（池化，不新建）
+      if (y < 0) { y = u.height * (0.82 + Math.random() * 0.18);
+        const r = u.radius * Math.sqrt(Math.random()), a = Math.random() * Math.PI * 2;
+        x = cx + Math.cos(a) * r; z = cz + Math.sin(a) * r; }
+      if (x - cx > u.radius) x -= u.radius * 2; if (x - cx < -u.radius) x += u.radius * 2;
+      if (z - cz > u.radius) z -= u.radius * 2; if (z - cz < -u.radius) z += u.radius * 2;
+      seed[i*5] = x; seed[i*5+1] = y; seed[i*5+2] = z;
+      if (i >= draw) continue;
+      const len = seed[i*5+4] * (storm ? 1.18 : 0.9);
+      const inv = len / Math.hypot(vx, vy, vz);
+      const o = i * 6;
+      pos[o] = x; pos[o+1] = y; pos[o+2] = z;
+      pos[o+3] = x - vx * inv; pos[o+4] = y - vy * inv; pos[o+5] = z - vz * inv;
+    }
+    layer.geometry.attributes.position.needsUpdate = true;
+  }
+}
+// 地面涟漪：实例化圆环池，扩散+淡出；落点水花点同步
+const RIPPLE_N = 260;
+const rippleFade = new Float32Array(RIPPLE_N);
+const rippleGeo = new THREE.RingGeometry(0.455, 0.50, 22);
+rippleGeo.setAttribute('aFade', new THREE.InstancedBufferAttribute(rippleFade, 1));
+const rippleMat = new THREE.ShaderMaterial({
+  transparent:true, depthWrite:false,
+  uniforms:{ uColor:{ value:new THREE.Color(0xd9e9f4) }, uOpacity:{ value:0 } },
+  vertexShader:`attribute float aFade; varying float vFade;
+    void main(){ vFade=aFade;
+      gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.0); }`,
+  fragmentShader:`uniform vec3 uColor; uniform float uOpacity; varying float vFade;
+    void main(){ gl_FragColor=vec4(uColor, uOpacity*vFade); }` });
+const ripples = new THREE.InstancedMesh(rippleGeo, rippleMat, RIPPLE_N);
+ripples.frustumCulled = false; ripples.visible = false; ripples.renderOrder = 3;
+scene.add(ripples);
+const rippleState = Array.from({ length:RIPPLE_N }, () =>
+  ({ x:0, z:0, age:Math.random(), life:0.55 + Math.random() * 0.5, maxR:0.16 + Math.random() * 0.26 }));
+const _ripM = new THREE.Matrix4(), _ripQ = new THREE.Quaternion()
+  .setFromEuler(new THREE.Euler(-Math.PI/2, 0, 0)), _ripV = new THREE.Vector3(), _ripS = new THREE.Vector3();
+const splashPts = makeWeatherPoints(RIPPLE_N, 0xe2eef7, 0.13, 0.55);
+let rippleActiveCount = 0;
+function respawnRipple(r, cx, cz) {
+  const dist = 3 + 33 * Math.pow(Math.random(), 1.6), a = Math.random() * Math.PI * 2; // 近处密远处疏
+  r.x = cx + Math.cos(a) * dist; r.z = cz + Math.sin(a) * dist;
+  r.age = 0; r.life = 0.5 + Math.random() * 0.55; r.maxR = 0.16 + Math.random() * 0.28;
+}
+function updateRipples(dt, active, storm, k, cx, cz) {
+  ripples.visible = splashPts.visible = active && k > 0.02;
+  if (!ripples.visible) { rippleActiveCount = 0; return; }
+  const qFrac = Math.min(1, QUALITY[quality]?.particles ?? 1);
+  rippleActiveCount = Math.floor(RIPPLE_N * qFrac * (storm ? 1 : 0.5));
+  ripples.count = rippleActiveCount;
+  rippleMat.uniforms.uOpacity.value = (storm ? 0.30 : 0.22) * k;
+  splashPts.material.opacity = 0.55 * k;
+  splashPts.geometry.setDrawRange(0, rippleActiveCount);
+  const sp = splashPts.geometry.attributes.position.array;
+  for (let i = 0; i < rippleActiveCount; i++) {
+    const r = rippleState[i]; r.age += dt;
+    if (r.age >= r.life) respawnRipple(r, cx, cz);
+    const t = r.age / r.life, rad = 0.08 + r.maxR * (1 - Math.pow(1 - t, 2));
+    _ripV.set(r.x, 0.055, r.z); _ripS.set(rad * 2, rad * 2, 1);
+    _ripM.compose(_ripV, _ripQ, _ripS); ripples.setMatrixAt(i, _ripM);
+    const dx = r.x - cx, dz = r.z - cz, distFade = Math.max(0, 1 - Math.hypot(dx, dz) / 42);
+    rippleFade[i] = Math.sin(Math.min(1, t) * Math.PI) * distFade;
+    sp[i*3] = r.x; sp[i*3+1] = 0.07 + Math.sin(Math.min(1, t * 2.2) * Math.PI) * 0.16;
+    sp[i*3+2] = r.z;
+  }
+  ripples.instanceMatrix.needsUpdate = true;
+  rippleGeo.attributes.aFade.needsUpdate = true;
+  splashPts.geometry.attributes.position.needsUpdate = true;
+}
+// 湿润反光：程序化水洼 alpha（斑块状，不是整片塑料膜）+ clearcoat 湿膜
+const wetAlphaTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 512;
+  const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0,0,512,512);
+  for (let i = 0; i < 72; i++) { const x = Math.random()*512, y = Math.random()*512,
+      rx = 10 + Math.random()*34, ry = rx * (0.35 + Math.random()*0.4);
+    const gr = g.createRadialGradient(x,y,0,x,y,rx);
+    const a = 0.18 + Math.random()*0.5;
+    gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.save(); g.translate(x,y); g.scale(1, ry/rx); g.translate(-x,-y);
+    g.fillStyle = gr; g.beginPath(); g.arc(x,y,rx,0,7); g.fill(); g.restore(); }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(6,6); return tex; })();
 const wetSheen = new THREE.Mesh(new THREE.PlaneGeometry(150, 150),
-  new THREE.MeshStandardMaterial({ color:0x4a443c, roughness:0.45, metalness:0.0,
-    transparent:true, opacity:0, depthWrite:false, envMapIntensity:0.25 })); // 湿地反光收敛不刺眼
-wetSheen.rotation.x = -Math.PI/2; wetSheen.position.y = 0.045;
-wetSheen.receiveShadow = true; scene.add(wetSheen);
+  new THREE.MeshPhysicalMaterial({ color:0x39424a, roughness:0.16, metalness:0.0,
+    clearcoat:1, clearcoatRoughness:0.16, transparent:true, opacity:0,
+    alphaMap:wetAlphaTex, depthWrite:false, envMapIntensity:0.85 }));
+wetSheen.rotation.x = -Math.PI/2; wetSheen.position.y = 0.04;
+wetSheen.receiveShadow = true; wetSheen.renderOrder = 2; scene.add(wetSheen);
+// 地面雾气片（雨天水汽，6 个软精灵环绕玩家回收）
+const mistSprites = [];
+for (let i = 0; i < 6; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({
+    map:softDotTex, color:0xc4d2da, transparent:true, opacity:0, depthWrite:false, fog:true }));
+  m.scale.set(34 + i * 5, 7 + i, 1); m.position.y = 2.2 + i * 0.7;
+  m.userData = { a:i / 6 * Math.PI * 2, r:26 + i * 7, sp:0.008 + i * 0.002 };
+  m.renderOrder = 7; scene.add(m); mistSprites.push(m); }
 let weatherAudio = null; // {rainGain, windGain} 在 ensureAudio 里建
 function updateWeather(dt) {
   const on = typeof SET === 'undefined' || SET.weather !== false;
@@ -550,23 +692,21 @@ function updateWeather(dt) {
   };
   const isSnowStage = typeof G !== 'undefined' && (G.stage === 4 || G.stage === 7);
   const isScorchStage = typeof G !== 'undefined' && G.stage === 6; // 焦土：热浪/沙尘暴代替雨
-  drift(rainPts, ty === 'storm' ? -38 : -26, ty === 'storm' ? 8 : 3.5, 1.2,
-    !isSnowStage && !isScorchStage && (ty === 'drizzle' || ty === 'storm'));
+  const rainActive = on && !isSnowStage && !isScorchStage && (ty === 'drizzle' || ty === 'storm');
+  updateRain(dt, rainActive, ty === 'storm', k, cx, cz);
   // 第四关：小雪慢飘 / 暴风雪斜吹（雪花横移+下坠，池化守帧率）
   drift(snowPts, ty === 'storm' ? -13 : -4.5, ty === 'storm' ? 11 : 2.2, 1.6,
     isSnowStage && (ty === 'drizzle' || ty === 'storm'));
   dustPts.material.color.set(isSnowStage ? 0xe8f2f8 : isScorchStage ? 0xe0aa6a : (typeof G !== 'undefined' && G.stage === 5) ? 0xf2dc9a : 0xc9a878); // 雪原吹雪尘/焦土沙尘热浪/蜂蜜城花粉飞絮
-  // 地面水花：随机重生在玩家周围地面，涟漪闪烁
-  splashPts.visible = !isSnowStage && !isScorchStage && (ty === 'drizzle' || ty === 'storm') && k > 0.02;
-  splashPts.material.opacity = 0.7 * k;
-  splashPts.material.size = 0.26 + Math.abs(Math.sin(G.time * 9)) * 0.18;
-  if (splashPts.visible) { const a = splashPts.geometry.attributes.position.array;
-    for (let i = 0; i < a.length; i += 3) if (Math.random() < dt * 2.2) {
-      a[i] = cx + (Math.random()-.5) * 56; a[i+1] = 0.06; a[i+2] = cz + (Math.random()-.5) * 56; }
-    splashPts.geometry.attributes.position.needsUpdate = true; }
-  wetSheen.material.opacity += ((((ty === 'drizzle' || ty === 'storm') && on && !isSnowStage && !isScorchStage) ? 0.006 * k : 0)
+  updateRipples(dt, rainActive, ty === 'storm', k, cx, cz);
+  wetSheen.material.opacity += ((rainActive ? (ty === 'storm' ? 0.20 : 0.13) * k : 0)
     - wetSheen.material.opacity) * Math.min(1, dt * .8);
-  wetSheen.position.x = cx; wetSheen.position.z = cz;
+  wetSheen.position.x = Math.round(cx / 25) * 25; // 按水洼贴图周期吸附，防游动
+  wetSheen.position.z = Math.round(cz / 25) * 25;
+  for (const m of mistSprites) { const u = m.userData; u.a += u.sp * dt * (ty === 'storm' ? 2.2 : 1);
+    m.position.x = cx + Math.cos(u.a) * u.r; m.position.z = cz + Math.sin(u.a) * u.r;
+    m.material.opacity += ((rainActive ? (ty === 'storm' ? 0.11 : 0.07) * k : 0)
+      - m.material.opacity) * Math.min(1, dt * .8); }
   drift(dustPts, isScorchStage && ty === 'drizzle' ? 1.6 : -0.7, isScorchStage && ty === 'storm' ? 13 : 7.5, 2.4, ty === 'dust' || ty === 'overcast' || (isScorchStage && (ty === 'drizzle' || ty === 'storm' || ty === 'sunny')) || (typeof G !== 'undefined' && G.stage === 5 && ty === 'sunny')); // 焦土热浪上升尘/沙尘暴/烈日浮尘，蜂蜜城晴空飞絮
   if (weatherAudio && AC) {
     const amb = (typeof SET === 'undefined' ? 0.35 : (SET.ambVol ?? 0.35));
@@ -574,9 +714,10 @@ function updateWeather(dt) {
     const rainT = (inFight && on && G.stage !== 4 && G.stage !== 6 && G.stage !== 7 && (ty === 'drizzle' || ty === 'storm')) ? (ty === 'storm' ? 0.20 : 0.10) * k * volume * amb : 0; // 雨声调小；雪原/焦土无雨声
     const windT = (inFight && on) ? (ty === 'storm' ? (G.stage === 4 || G.stage === 6 || G.stage === 7 ? 0.22 : 0.16) : ty === 'dust' ? 0.13 : (G.stage === 6 && ty === 'drizzle') ? 0.09 : ty === 'overcast' ? 0.05 : 0.03) * k * volume * amb : 0; // 暴风雪/沙尘暴风声，热浪低鸣
     if (!inFight) { // 菜单/选难度/介绍：环境音立即归零，绝不下雨声
-      for (const gn of [weatherAudio.rainGain.gain, weatherAudio.windGain.gain]) {
+      for (const gn of [weatherAudio.rainGain.gain, weatherAudio.patterGain.gain, weatherAudio.windGain.gain]) {
         gn.cancelScheduledValues(AC.currentTime); gn.setValueAtTime(0, AC.currentTime); } }
     else { weatherAudio.rainGain.gain.setTargetAtTime(rainT, AC.currentTime, 0.8);
+      weatherAudio.patterGain.gain.setTargetAtTime(rainT * 0.32, AC.currentTime, 0.8);
       weatherAudio.windGain.gain.setTargetAtTime(windT, AC.currentTime, 0.8); }
   }
 }
@@ -623,11 +764,11 @@ function ensureAudio() {
       const f = AC.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
       const g = AC.createGain(); g.gain.value = 0;
       s.connect(f).connect(g).connect(masterBus); s.start(); return { g, f }; };
-    const rain = mkLoop('highpass', 1800, 0.5), wind = mkLoop('lowpass', 420, 0.8);
+    const rain = mkLoop('highpass', 1500, 0.45), patter = mkLoop('bandpass', 3400, 0.8), wind = mkLoop('lowpass', 420, 0.8); // 雨声分层：雨幕沙沙+落点噼啪，音量小
     const lfo = AC.createOscillator(), lfoG = AC.createGain();
     lfo.frequency.value = 0.13; lfoG.gain.value = 170;
     lfo.connect(lfoG).connect(wind.f.frequency); lfo.start();
-    weatherAudio = { rainGain: rain.g, windGain: wind.g };
+    weatherAudio = { rainGain: rain.g, patterGain: patter.g, windGain: wind.g };
   }
 }
 addEventListener('pointerdown', ensureAudio, { passive:true });
@@ -2766,10 +2907,27 @@ $('btn-to-intro').addEventListener('click', () => { // 顺序推进：进入存�
   G.freshRun = G.stage === 1 && !(save.bossKills > 0);
   if (!G.freshRun) { G.mag = [...save.ammo]; G.reserve = [...save.reserve]; G.gold = save.score | 0; }
   applyLang(); show('intro'); });
-$('btn-continue').addEventListener('click', () => { // 继续：保留弹药/进度
-  G.stage = progressStage();
-  G.freshRun = false; G.mag = [...save.ammo]; G.reserve = [...save.reserve];
-  G.gold = save.score | 0; applyLang(); show('intro'); });
+function restoreFromSave() { loadSaveData();
+  G.stage = progressStage(); G.freshRun = false;
+  G.mag = [...save.ammo]; G.reserve = [...save.reserve];
+  G.gold = save.score | 0; G.bossKills = save.bossKills | 0;
+  G.runT = save.runT || 0; G.armor = save.armor ?? 100;
+  G.diff = [0,1,2].includes(save.diff) ? save.diff : 1;
+  G.weapon = Math.min(4, Math.max(0, save.weapon | 0));
+  document.querySelectorAll('[data-diff]').forEach(x =>
+    x.classList.toggle('on', +x.dataset.diff === G.diff));
+  applyLang(); }
+$('btn-continue').addEventListener('click', () => { restoreFromSave(); show('intro'); });
+$('btn-continue-menu')?.addEventListener('click', () => { restoreFromSave(); show('intro'); });
+$('btn-restart-menu')?.addEventListener('click', () => { // 重新开始：确认后清进度新战役
+  if (!confirm(t('restartConfirm'))) return;
+  save = { ammo: WEAPONS.map(w=>w.mag), reserve:[...INIT_RESERVE], armor:100,
+    score:0, bossKills:0, runT:0, unlockedStage:1, stage:1, upg:null, ach:[], cycle:0 };
+  G.stage = 1; G.freshRun = true; G.gold = 0; G.bossKills = 0; G.runT = 0;
+  G.armor = 100; G.weapon = 0; G.combo = 0;
+  G.mag = WEAPONS.map(w=>w.mag); G.reserve = [...INIT_RESERVE]; // 子弹重置
+  persist(); applyLang(); show('diff');
+  $('btn-continue').classList.add('hidden'); });
 $('btn-intro-back').addEventListener('click', () => show('diff'));
 $('btn-fight').addEventListener('click', () => buildStage());
 $('btn-resume').addEventListener('click', () => { $('btn-resume').textContent = t('resume');
@@ -3292,7 +3450,7 @@ window.__game = { G, get bossState(){return bossState}, get stage(){return stage
   gunSound, bossStepSound, skillImpactSound, bossSkill, endStage, STAGES, stageDef, switchWeapon, toggleAds, minionScreech, muzzleFlash, get weaponModels(){return weaponModels}, ensureAudio, get audioState(){return AC?.state},
   get holeTotal(){return holeTotal}, get holeCount(){return bulletHoles.count},
   get projectiles(){return projectiles}, get zones(){return zones}, get SET(){return SET},
-  get boss(){return boss}, get player(){return player}, setThird(v){thirdPerson=v}, weather, setWeather, pickWeather, updateWeather, strikeLightning, get ambientGain(){return weatherAudio ? {rain:weatherAudio.rainGain.gain.value, wind:weatherAudio.windGain.gain.value} : null}, applyQuality, autoQualityStep, get composer(){return composer}, get gradePass(){return gradePass}, get ssaoPass(){return ssaoPass}, QUALITY, pauseGame, resumeGame, persist, loadSaveData, parseSave, get quality(){return quality}, get saveRecovered(){return saveRecovered}, wallHitSound, isIndoor, hurtPlayer };
+  get boss(){return boss}, get player(){return player}, setThird(v){thirdPerson=v}, weather, setWeather, pickWeather, updateWeather, strikeLightning, get ambientGain(){return weatherAudio ? {rain:weatherAudio.rainGain.gain.value, patter:weatherAudio.patterGain?.gain.value ?? 0, wind:weatherAudio.windGain.gain.value} : null}, get rainInfo(){return {active:rainActiveCount, layers:rainLayers.map(l=>({visible:l.visible,draw:l.geometry.drawRange.count/2,opacity:+l.material.opacity.toFixed(3)})), ripples:rippleActiveCount, wet:+wetSheen.material.opacity.toFixed(3), mist:mistSprites.map(m=>+m.material.opacity.toFixed(3)), wind:{...rainWind}}}, applyQuality, autoQualityStep, get composer(){return composer}, get gradePass(){return gradePass}, get ssaoPass(){return ssaoPass}, QUALITY, pauseGame, resumeGame, persist, loadSaveData, parseSave, get quality(){return quality}, get saveRecovered(){return saveRecovered}, wallHitSound, isIndoor, hurtPlayer };
 if (SHOT === 'loading') { show('loading'); setLoad(0.63, t('building')); }
 else if (['fight','boss','fx','ads','hands','feet','third','lookdown','entrance','midfield','jump'].includes(SHOT)) {
   const shotStage = parseInt(params.get('stage') || '1', 10);
