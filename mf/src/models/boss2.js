@@ -7,12 +7,12 @@
 // Exclusive death: slumps forward face-down, gauge needle spins, steam vents.
 // update(t,{speed,attacking,phase2,dead,weakExposed}) mirrors boss.js.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-1400';
-import { mesh, sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1400';
+import { MAT, normalFromTex } from '../materials.js?v=20261215-1515';
+import { mesh, sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1515';
 
 function beanTexture() {
-  const c = document.createElement('canvas'); c.width = c.height = 256;
-  const x = c.getContext('2d');
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const x = c.getContext('2d'); x.scale(2, 2); // 3A phase2: 512 canvas
   x.fillStyle = '#2c180a'; x.fillRect(0, 0, 256, 256); // roast-brown base
   let seed = 987654;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -43,7 +43,7 @@ function beanTexture() {
 export function buildBoss2() {
   const beanTex = beanTexture();
   const bean = new THREE.MeshStandardMaterial({ map: beanTex, roughness: 0.38,
-    bumpMap: beanTex, bumpScale: 0.5, envMapIntensity: 0.55 });
+    normalMap: normalFromTex(beanTex), normalScale: new THREE.Vector2(0.57, 0.57), envMapIntensity: 0.55 });
   const beanDark = new THREE.MeshStandardMaterial({ map: beanTex, color: 0x9a7a5e,
     roughness: 0.45, envMapIntensity: 0.45 });
   const coat = new THREE.MeshStandardMaterial({ color: 0x6a5f4c, roughness: 0.92, envMapIntensity: 0.15 });

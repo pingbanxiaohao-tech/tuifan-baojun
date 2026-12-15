@@ -12,12 +12,12 @@
 // sword raised overhead, shield up, roaring); jumping/jumpK = overhead
 // heavy cleave: raise (k<0.35) -> smash down (0.35-0.58) -> recover.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-1400';
-import { mesh, sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1400';
+import { MAT, normalFromTex } from '../materials.js?v=20261215-1515';
+import { mesh, sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1515';
 
 function canvasTex(draw) {
-  const c = document.createElement('canvas'); c.width = c.height = 256;
-  draw(c.getContext('2d'));
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const cx = c.getContext('2d'); cx.scale(2, 2); draw(cx); // 3A phase2: 512 canvas
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8; return t;
@@ -109,15 +109,15 @@ export function buildBoss7() {
   const steelTex = steelTexture(), tigerTex = tigerTexture();
   const capeTex = capeTexture(), skinTex = skinTexture();
   const steel = new THREE.MeshStandardMaterial({ map: steelTex, metalness: 0.82,
-    roughness: 0.46, bumpMap: steelTex, bumpScale: 0.3, envMapIntensity: 0.85 });
+    roughness: 0.46, normalMap: normalFromTex(steelTex), normalScale: new THREE.Vector2(0.34, 0.34), envMapIntensity: 0.85 });
   const steelDark = new THREE.MeshStandardMaterial({ map: steelTex, color: 0x8b9099,
     metalness: 0.8, roughness: 0.56, envMapIntensity: 0.6 });
   const steelEdge = new THREE.MeshStandardMaterial({ color: 0x9aa4b2, metalness: 0.95,
     roughness: 0.28, envMapIntensity: 1.15 });
   const tiger = new THREE.MeshStandardMaterial({ map: tigerTex, roughness: 0.92,
-    bumpMap: tigerTex, bumpScale: 0.4, envMapIntensity: 0.18 });
+    normalMap: normalFromTex(tigerTex), normalScale: new THREE.Vector2(0.46, 0.46), envMapIntensity: 0.18 });
   const capeMat = new THREE.MeshStandardMaterial({ map: capeTex, roughness: 0.94,
-    bumpMap: capeTex, bumpScale: 0.25, side: THREE.DoubleSide, envMapIntensity: 0.14 });
+    normalMap: normalFromTex(capeTex), normalScale: new THREE.Vector2(0.29, 0.29), side: THREE.DoubleSide, envMapIntensity: 0.14 });
   const velvet = new THREE.MeshStandardMaterial({ color: 0x5c1114, roughness: 0.96,
     envMapIntensity: 0.12 });
   const fur = new THREE.MeshStandardMaterial({ color: 0x4c4640, roughness: 1,
@@ -125,7 +125,7 @@ export function buildBoss7() {
   const furDark = new THREE.MeshStandardMaterial({ color: 0x332e2a, roughness: 1,
     envMapIntensity: 0.08 });
   const skin = new THREE.MeshStandardMaterial({ map: skinTex, roughness: 0.62,
-    bumpMap: skinTex, bumpScale: 0.25, envMapIntensity: 0.35 });
+    normalMap: normalFromTex(skinTex), normalScale: new THREE.Vector2(0.29, 0.29), envMapIntensity: 0.35 });
   const skinDark = new THREE.MeshStandardMaterial({ map: skinTex, color: 0xa88a76,
     roughness: 0.7, envMapIntensity: 0.28 });
   const beardMat = new THREE.MeshStandardMaterial({ color: 0x5a554e, roughness: 0.98,

@@ -11,12 +11,12 @@
 // crouch = slam wind-up (squat, both paws raised overhead, roaring);
 // jumping/jumpK = paw-slam: raise (k<0.35) -> smash down (0.35-0.58) -> recover.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-1400';
-import { mesh, sphere, capsule, cyl, torus, lathe, ell, group, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1400';
+import { MAT, normalFromTex } from '../materials.js?v=20261215-1515';
+import { mesh, sphere, capsule, cyl, torus, lathe, ell, group, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1515';
 
 function furTexture() {
-  const c = document.createElement('canvas'); c.width = c.height = 256;
-  const x = c.getContext('2d');
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const x = c.getContext('2d'); x.scale(2, 2); // 3A phase2: 512 canvas
   const g = x.createLinearGradient(0, 0, 0, 256);
   g.addColorStop(0, '#5e4212'); g.addColorStop(0.55, '#6e4f16'); g.addColorStop(1, '#7a5a1e');
   x.fillStyle = g; x.fillRect(0, 0, 256, 256);
@@ -46,7 +46,7 @@ function furTexture() {
 export function buildBoss5() {
   const furTex = furTexture();
   const fur = new THREE.MeshStandardMaterial({ map: furTex, roughness: 0.7,
-    bumpMap: furTex, bumpScale: 0.45, envMapIntensity: 0.34 });
+    normalMap: normalFromTex(furTex), normalScale: new THREE.Vector2(0.52, 0.52), envMapIntensity: 0.34 });
   const furDark = new THREE.MeshStandardMaterial({ map: furTex, color: 0xa87c50,
     roughness: 0.78, envMapIntensity: 0.28 });
   const creamFur = new THREE.MeshStandardMaterial({ color: 0x8a6f46, roughness: 0.82,

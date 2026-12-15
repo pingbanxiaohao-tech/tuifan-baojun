@@ -11,12 +11,12 @@
 // crouch = scepter-slam wind-up (squat, scepter raised overhead, roaring);
 // jumping/jumpK = scepter slam: raise (k<0.35) -> smash down (0.35-0.58).
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-1400';
-import { mesh, sphere, capsule, cyl, torus, lathe, ell, group, mergeByMaterial } from './helpers.js?v=20261215-1400';
+import { MAT, normalFromTex } from '../materials.js?v=20261215-1515';
+import { mesh, sphere, capsule, cyl, torus, lathe, ell, group, mergeByMaterial } from './helpers.js?v=20261215-1515';
 
 function skinTexture() {
-  const c = document.createElement('canvas'); c.width = c.height = 256;
-  const x = c.getContext('2d');
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const x = c.getContext('2d'); x.scale(2, 2); // 3A phase2: 512 canvas
   const g = x.createLinearGradient(0, 0, 0, 256);
   g.addColorStop(0, '#c97a72'); g.addColorStop(0.55, '#d98d80'); g.addColorStop(1, '#e8a894');
   x.fillStyle = g; x.fillRect(0, 0, 256, 256);
@@ -45,8 +45,8 @@ function skinTexture() {
   t.anisotropy = 8; return t;
 }
 function clothTexture() {
-  const c = document.createElement('canvas'); c.width = c.height = 256;
-  const x = c.getContext('2d');
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const x = c.getContext('2d'); x.scale(2, 2); // 3A phase2: 512 canvas
   const g = x.createLinearGradient(0, 0, 0, 256);
   g.addColorStop(0, '#8e1a14'); g.addColorStop(0.6, '#a82218'); g.addColorStop(1, '#7c140f');
   x.fillStyle = g; x.fillRect(0, 0, 256, 256);
@@ -65,7 +65,7 @@ function clothTexture() {
 export function buildBoss6() {
   const skinTex = skinTexture(), clothTex = clothTexture();
   const skin = new THREE.MeshStandardMaterial({ map: skinTex, roughness: 0.58,
-    bumpMap: skinTex, bumpScale: 0.35, envMapIntensity: 0.4 });
+    normalMap: normalFromTex(skinTex), normalScale: new THREE.Vector2(0.4, 0.4), envMapIntensity: 0.4 });
   const skinDark = new THREE.MeshStandardMaterial({ map: skinTex, color: 0xb98a80,
     roughness: 0.66, envMapIntensity: 0.32 });
   const bellySkin = new THREE.MeshStandardMaterial({ map: skinTex, color: 0xf2c4ae,
@@ -73,7 +73,7 @@ export function buildBoss6() {
   const snoutMat = new THREE.MeshStandardMaterial({ color: 0xc46a62, roughness: 0.45,
     envMapIntensity: 0.5 });
   const uniform = new THREE.MeshStandardMaterial({ map: clothTex, roughness: 0.82,
-    bumpMap: clothTex, bumpScale: 0.25, envMapIntensity: 0.24 });
+    normalMap: normalFromTex(clothTex), normalScale: new THREE.Vector2(0.29, 0.29), envMapIntensity: 0.24 });
   const uniformDark = new THREE.MeshStandardMaterial({ map: clothTex, color: 0x9a7a72,
     roughness: 0.88, envMapIntensity: 0.18 });
   const capeMat = new THREE.MeshStandardMaterial({ color: 0x6e100c, roughness: 0.9,

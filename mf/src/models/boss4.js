@@ -9,12 +9,12 @@
 // Exclusive death: collapses onto its side, chest crystal shatters.
 // update(t,{speed,attacking,phase2,dead,weakExposed,jumping,jumpK,crouch})
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-1400';
-import { mesh, sphere, capsule, cyl, torus, ell, group, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1400';
+import { MAT, normalFromTex } from '../materials.js?v=20261215-1515';
+import { mesh, sphere, capsule, cyl, torus, ell, group, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1515';
 
 function furTexture() {
-  const c = document.createElement('canvas'); c.width = c.height = 256;
-  const x = c.getContext('2d');
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const x = c.getContext('2d'); x.scale(2, 2); // 3A phase2: 512 canvas
   const g = x.createLinearGradient(0, 0, 0, 256);
   g.addColorStop(0, '#6e3a14'); g.addColorStop(0.55, '#7d471a'); g.addColorStop(1, '#8a5624');
   x.fillStyle = g; x.fillRect(0, 0, 256, 256);
@@ -48,7 +48,7 @@ function furTexture() {
 export function buildBoss4() {
   const furTex = furTexture();
   const fur = new THREE.MeshStandardMaterial({ map: furTex, roughness: 0.72,
-    bumpMap: furTex, bumpScale: 0.45, envMapIntensity: 0.32 });
+    normalMap: normalFromTex(furTex), normalScale: new THREE.Vector2(0.52, 0.52), envMapIntensity: 0.32 });
   const furDark = new THREE.MeshStandardMaterial({ map: furTex, color: 0xb98a68,
     roughness: 0.78, envMapIntensity: 0.28 });
   const whiteFur = new THREE.MeshStandardMaterial({ color: 0x77684e, roughness: 0.8,

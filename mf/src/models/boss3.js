@@ -10,12 +10,12 @@
 // four limbs sprawling/twitching, throat sac deflates.
 // update(t,{speed,attacking,phase2,dead,weakExposed,jumping,jumpK,crouch})
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-1400';
-import { mesh, sphere, capsule, cyl, torus, ell, group, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1400';
+import { MAT, normalFromTex } from '../materials.js?v=20261215-1515';
+import { mesh, sphere, capsule, cyl, torus, ell, group, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1515';
 
 function skinTexture() {
-  const c = document.createElement('canvas'); c.width = c.height = 256;
-  const x = c.getContext('2d');
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const x = c.getContext('2d'); x.scale(2, 2); // 3A phase2: 512 canvas
   x.fillStyle = '#2b361c'; x.fillRect(0, 0, 256, 256);
   let seed = 1357911;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -47,7 +47,7 @@ function skinTexture() {
 export function buildBoss3() {
   const skinTex = skinTexture();
   const skin = new THREE.MeshStandardMaterial({ map: skinTex, roughness: 0.42,
-    bumpMap: skinTex, bumpScale: 0.7, envMapIntensity: 0.5 });
+    normalMap: normalFromTex(skinTex), normalScale: new THREE.Vector2(0.8, 0.8), envMapIntensity: 0.5 });
   const skinDark = new THREE.MeshStandardMaterial({ map: skinTex, color: 0x8a9678,
     roughness: 0.5, envMapIntensity: 0.42 });
   const bellyMat = new THREE.MeshStandardMaterial({ color: 0x5f6242, roughness: 0.55,
