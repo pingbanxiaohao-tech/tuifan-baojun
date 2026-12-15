@@ -7,8 +7,8 @@
 // group.rotation.x itself on death (it never calls update with dead), so
 // ALL hover/death motion lives on the inner `body` subgroup, never root.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-1645';
-import { sphere, capsule, cyl, torus, lathe, ell, group, mesh, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1645';
+import { MAT } from '../materials.js?v=20261215-1900';
+import { sphere, capsule, cyl, torus, lathe, ell, group, mesh, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261215-1900';
 
 export function buildMinion5() {
   const yellow = new THREE.MeshStandardMaterial({ color: 0xf0b41c, roughness: 0.52,
@@ -34,7 +34,7 @@ export function buildMinion5() {
   const body = group(0, 0.16, 0); root.add(body); // hover subgroup (see header)
   const P = { root, body, eyeMat };
   const lump = (parent, x, y, z, r, sx = 1, sy = 0.85, sz = 1, mat = yellowDark) =>
-    parent.add(ell(sphere(r, mat, x, y, z, 13, 10), sx, sy, sz));
+    parent.add(ell(sphere(r, mat, x, y, z, 15, 11), sx, sy, sz));
   const honeyDrip = (parent, x, y, z, len, r = 0.04) => {
     const d = capsule(r, len, honeyMat, x, y - len / 2, z);
     d.castShadow = false; parent.add(d);
@@ -170,6 +170,17 @@ export function buildMinion5() {
     jaw.add(lf);
   }
 
+
+  // ---- phase 3 detail: bee fuzz tufts + abdomen folds ----
+  for (const s of [-1, 1]) {
+    fold(P.head, 0.30 * s, 0.54, 0.34, 0.14, 0.032, black, { rz: s > 0 ? 2.6 : 0.55, arc: 2.1 });
+    tufts(P.shoulderL && s < 0 ? P.shoulderL : P.shoulderR, fuzz,
+      { x: 0.10 * s, y: 0.14, z: -0.08, n: 5, spread: 0.2, len: 0.3, r: 0.06, rnd: Math.random, tilt: 0.7 });
+    vein(P.torso, [[0.30 * s, 1.62, 0.34], [0.42 * s, 1.38, 0.30], [0.34 * s, 1.12, 0.22]], 0.014, black);
+  }
+  tufts(P.torso, fuzz, { x: 0, y: 1.78, z: -0.12, n: 8, spread: 0.4, len: 0.36, r: 0.07, rnd: Math.random, tilt: 0.6 });
+  fold(P.head, 0, 0.56, 0.32, 0.24, 0.032, yellowDark, { rz: 2.85, arc: 2.4 });
+  remergeJoints(P);
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   // merge per animated joint (noMerge subtrees stay articulated)
   for (const l of P.legs) { mergeByMaterial(l.foot); mergeByMaterial(l.knee); mergeByMaterial(l.hip); }
@@ -243,6 +254,7 @@ export function buildMinion5() {
     eyeMat.emissiveIntensity = (2.1 + Math.sin(t * 5.5) * 0.5 + atk * 1.2) * alive + 0.05;
   }
   update(0, {});
+  bakeVertexAO(root, { strength: 0.34, dirt: 0.5, seed: 9 }); // phase 3 AO/grime (before grimify clones)
   grimify(root, { dark: 0.6, desat: 0.45, noise: 1.2, seed: 59 });
   return { group: root, parts: P, update, height: 2.6 };
 }

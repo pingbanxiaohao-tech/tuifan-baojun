@@ -3,8 +3,8 @@
 // fangs, claw hands/feet, little steam pipe + cup cap. Faces +Z, feet y=0,
 // height ≈ 2.6 (game scales 1.45x like stage 1). update mirrors minion.js.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-1645';
-import { sphere, capsule, cyl, torus, lathe, ell, group, mesh, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1645';
+import { MAT } from '../materials.js?v=20261215-1900';
+import { sphere, capsule, cyl, torus, lathe, ell, group, mesh, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261215-1900';
 
 export function buildMinion2() {
   const bean = new THREE.MeshStandardMaterial({ color: 0x4a2c17, roughness: 0.42, envMapIntensity: 0.5 });
@@ -99,6 +99,16 @@ export function buildMinion2() {
     new THREE.MeshStandardMaterial({ color: 0xe8e0ce, roughness: 0.35 }), 0, 0, 0, 18));
   cup.add(cyl(0.26, 0.26, 0.02, new THREE.MeshStandardMaterial({ color: 0x2a1608, roughness: 0.2 }), 0, 0.25, 0, 18));
 
+
+  // ---- phase 3 detail: coat seams, bean folds ----
+  for (const s of [-1, 1]) {
+    fold(P.head, 0.22 * s, 0.02, 0.32, 0.13, 0.03, beanDark, { rz: s > 0 ? 2.5 : 0.6, arc: 2.0 });
+    stitches(P.torso, 0.58 * s, 1.30, 0.46, 5, 0.12, coat, { rz: Math.PI / 2, len: 0.07 });
+    vein(P.torso, [[0.30 * s, 1.52, 0.50], [0.42 * s, 1.24, 0.56], [0.32 * s, 0.98, 0.52]], 0.014, MAT.crackDark);
+  }
+  fold(P.head, 0, 0.48, 0.30, 0.24, 0.032, beanDark, { rz: 2.85, arc: 2.4 });
+  fold(P.torso, 0, 0.98, 0.58, 0.42, 0.048, beanDark, { rz: 2.8, arc: 2.5 });
+  remergeJoints(P);
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   mergeByMaterial(torso); mergeByMaterial(head);
   P.eyeMat = eyeMat;
@@ -154,6 +164,7 @@ export function buildMinion2() {
     eyeMat.emissiveIntensity = (1.9 + Math.sin(t * 5) * 0.5) * alive + 0.05;
   }
   update(0, {});
+  bakeVertexAO(root, { strength: 0.34, dirt: 0.5, seed: 9 }); // phase 3 AO/grime (before grimify clones)
   grimify(root, { dark: 0.6, desat: 0.45, noise: 1.2, seed: 29 });
   return { group: root, parts: P, update, height: 2.6 };
 }

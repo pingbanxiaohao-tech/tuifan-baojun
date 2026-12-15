@@ -5,8 +5,8 @@
 // length ≈ 2.7 (game scales 1.45x). Hopping gait: crouch -> airborne
 // (hind legs extend) -> land, body bounce, no glide.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-1645';
-import { sphere, capsule, cyl, ell, group, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1645';
+import { MAT } from '../materials.js?v=20261215-1900';
+import { sphere, capsule, cyl, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261215-1900';
 
 export function buildMinion3() {
   const skin = new THREE.MeshStandardMaterial({ color: 0x55663a, roughness: 0.45, envMapIntensity: 0.5 });
@@ -120,6 +120,17 @@ export function buildMinion3() {
   sprout.add(cyl(0.025, 0.04, 0.5, new THREE.MeshStandardMaterial({ color: 0x6a7a3a, roughness: 0.9 }), 0, 0.22, 0, 8));
   sprout.add(capsule(0.06, 0.18, new THREE.MeshStandardMaterial({ color: 0x5a4632, roughness: 0.9 }), 0, 0.56, 0));
 
+
+  // ---- phase 3 detail: toad folds + sac veins ----
+  for (const s of [-1, 1]) {
+    fold(P.head, 0.26 * s, 0.34, 0.36, 0.15, 0.034, skinDark, { rz: s > 0 ? 2.6 : 0.55, arc: 2.1 });
+    fold(P.head, 0.38 * s, -0.06, 0.32, 0.16, 0.034, skinDark, { rz: s > 0 ? 2.4 : 0.75, arc: 2.0 });
+    vein(P.torso, [[0.55 * s, 1.05, 0.45], [0.68 * s, 0.82, 0.05], [0.60 * s, 0.60, -0.40]], 0.018, sacMat);
+  }
+  for (let i = 0; i < 3; i++)
+    fold(P.torso, 0, 1.28 - Math.abs(i - 1) * 0.06, 0.45 - i * 0.55, 0.58, 0.05, skinDark, { rz: 2.75, arc: 2.4, rx: -0.5 });
+  fold(P.head, 0, 0.40, 0.38, 0.28, 0.036, skinDark, { rz: 2.85, arc: 2.4 });
+  remergeJoints(P);
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   throatSac.castShadow = false;
   for (const j of [P.footL, P.footR, P.kneeL, P.kneeR, P.hipL, P.hipR,
@@ -179,6 +190,7 @@ export function buildMinion3() {
     eyeMat.emissiveIntensity = (1.9 + Math.sin(t * 5) * 0.5) * alive + 0.05;
   }
   update(0, {});
+  bakeVertexAO(root, { strength: 0.34, dirt: 0.5, seed: 9 }); // phase 3 AO/grime (before grimify clones)
   grimify(root, { dark: 0.6, desat: 0.45, noise: 1.2, seed: 43 });
   return { group: root, parts: P, update, height: 1.75 };
 }

@@ -12,8 +12,8 @@
 // sword raised overhead, shield up, roaring); jumping/jumpK = overhead
 // heavy cleave: raise (k<0.35) -> smash down (0.35-0.58) -> recover.
 import * as THREE from 'three';
-import { MAT, normalFromTex } from '../materials.js?v=20261215-1645';
-import { mesh, sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1645';
+import { MAT, normalFromTex } from '../materials.js?v=20261215-1900';
+import { mesh, sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261215-1900';
 
 function canvasTex(draw) {
   const c = document.createElement('canvas'); c.width = c.height = 512;
@@ -149,7 +149,7 @@ export function buildBoss7() {
   const P = { root, body, eyeMaterial: eyeMat };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lump = (parent, x, y, z, r, sx = 1, sy = 0.85, sz = 1, mat = steelDark) =>
-    parent.add(ell(sphere(r, mat, x, y, z, 14, 10), sx, sy, sz));
+    parent.add(ell(sphere(r, mat, x, y, z, 16, 11), sx, sy, sz));
   const spike = (parent, x, y, z, r, len, mat = steelEdge, rx = 0, rz = 0) => {
     const m = mesh(new THREE.ConeGeometry(r, len, 9), mat, x, y, z);
     m.rotation.set(rx, 0, rz); parent.add(m); return m;
@@ -481,6 +481,31 @@ export function buildBoss7() {
   crown.add(rbox(0.05, 0.34, 0.05, 0.015, gold, 0, 0.76, 0));               // cross
   crown.add(rbox(0.2, 0.05, 0.05, 0.015, gold, 0, 0.8, 0));
 
+
+  // ---- phase 3 detail: armor rivets, sash stitching, beard tufts ----
+  for (const [sh, el, hip, knee, s] of [[P.shoulderL, P.elbowL, P.hipL, P.kneeL, -1],
+      [P.shoulderR, P.elbowR, P.hipR, P.kneeR, 1]]) {
+    const up = muscle(0.26, 0.46, steelDark, 0.20 * s, -0.48, 0.10); up.rotation.z = 0.15 * s; sh.add(up);
+    const fo = muscle(0.22, 0.42, steel, 0.06 * s, -0.42, 0.14); el.add(fo);
+    const thigh = muscle(0.27, 0.5, steelDark, 0.08 * s, -0.46, 0.12); hip.add(thigh);
+    const calf = muscle(0.20, 0.44, steelDark, 0.02 * s, -0.44, -0.04); knee.add(calf);
+    rivets(sh, gold, { x: 0.24 * s, y: 0.10, z: 0.58, n: 5, r: 0.04, dx: 0.16 }); // pauldron rim rivets
+    rivets(el, steelEdge, { x: 0.06 * s, y: -0.42, z: 0.36, n: 4, r: 0.035, dy: 0.16, dx: 0 });
+    fold(el, 0.06 * s, -0.80, 0.26, 0.22, 0.05, fur, { rz: 2.8, arc: 2.1 }); // fur cuff fold
+    rivets(torso, gold, { x: 0.54 * s, y: 1.86, z: 0.62, n: 4, r: 0.04, dy: 0.2, dx: 0 }); // tasset rivets
+  }
+  rivets(torso, steelEdge, { x: 0, y: 4.24, z: 0.62, n: 7, r: 0.04, dx: 0.18 }); // gorget rivets, eagle clear below
+  rivets(torso, gold, { x: 0, y: 2.34, z: 0.82, n: 9, r: 0.038, dx: 0.18 }); // belt rivets
+  stitches(torso, -0.08, 3.06, 0.80, 8, 0.19, gold, { rz: 0.58, len: 0.09 }); // sash stitching
+  stitches(P.cape, 0, -2.78, -0.86, 9, 0.24, gold, { len: 0.1 }); // cape hem
+  rivets(P.shield, gold, { x: 0, y: 0, z: 0.16, n: 10, r: 0.04, R: 0.62, a0: 0.31, a1: Math.PI * 2 + 0.31 });
+  tufts(P.jaw, beardDark, { x: 0, y: -0.88, z: 0.34, n: 9, spread: 0.20, len: 0.44, r: 0.055, rnd: Math.random, tilt: 0.12 }); // beard strands, eagle core clear
+  for (const s of [-1, 1]) {
+    fold(head, 0.22 * s, 0.40, 0.48, 0.16, 0.035, skinDark, { rz: s > 0 ? 2.6 : 0.55, arc: 2.1 }); // eyelid
+    vein(head, [[0.40 * s, 0.34, 0.28], [0.44 * s, 0.10, 0.34], [0.38 * s, -0.12, 0.38]], 0.014, skinDark); // temple vein
+  }
+  fold(head, 0, 0.52, 0.44, 0.30, 0.04, skinDark, { rz: 2.85, arc: 2.4 }); // forehead crease
+  remergeJoints(P);
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   weak.castShadow = false;
   // merge per animated joint (noMerge subtrees stay articulated)
@@ -495,6 +520,7 @@ export function buildBoss7() {
   mergeByMaterial(emblemGroup); mergeByMaterial(cape);
   mergeByMaterial(jaw); mergeByMaterial(crown);
   mergeByMaterial(torso); mergeByMaterial(head); mergeByMaterial(neck);
+  bakeVertexAO(root, { strength: 0.34, dirt: 0.5, seed: 9 }); // phase 3 AO/grime (before grimify clones)
   grimify(root, { dark: 0.78, desat: 0.32, noise: 0.75, seed: 71, maxL: 0.6 });
 
   const BASE = { hipL: 0.07, hipR: -0.07, shL: { x: -0.08, z: 0.34 }, shR: { x: -0.08, z: -0.34 },

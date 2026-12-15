@@ -10,8 +10,8 @@
 // four limbs sprawling/twitching, throat sac deflates.
 // update(t,{speed,attacking,phase2,dead,weakExposed,jumping,jumpK,crouch})
 import * as THREE from 'three';
-import { MAT, normalFromTex } from '../materials.js?v=20261215-1645';
-import { mesh, sphere, capsule, cyl, torus, ell, group, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1645';
+import { MAT, normalFromTex } from '../materials.js?v=20261215-1900';
+import { mesh, sphere, capsule, cyl, torus, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261215-1900';
 
 function skinTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 512;
@@ -66,7 +66,7 @@ export function buildBoss3() {
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lump = (parent, x, y, z, r, sx = 1, sy = 0.85, sz = 1, mat = skinDark) =>
-    parent.add(ell(sphere(r, mat, x, y, z, 14, 10), sx, sy, sz));
+    parent.add(ell(sphere(r, mat, x, y, z, 16, 11), sx, sy, sz));
   const tooth = (parent, x, y, z, r, len, down = true, rz = 0) => {
     const m = mesh(new THREE.ConeGeometry(r, len, 10), MAT.bone, x, y, z);
     m.rotation.set(down ? Math.PI : 0, 0, rz); parent.add(m); return m;
@@ -266,6 +266,28 @@ export function buildBoss3() {
       sp.rotation.set(-0.55, 0, -0.65 * s); torso.add(sp);
     }
   }
+
+  // ---- phase 3 detail: toad muscle, skin folds, throat veins ----
+  for (const [sh, el, hip, knee, s] of [[P.shoulderL, P.elbowL, P.hipL, P.kneeL, -1],
+      [P.shoulderR, P.elbowR, P.hipR, P.kneeR, 1]]) {
+    const up = muscle(0.26, 0.42, skin, 0.13 * s, -0.40, 0.10); up.rotation.z = 0.16 * s; sh.add(up);
+    const fo = muscle(0.18, 0.36, skinDark, 0.04 * s, -0.32, 0.12); el.add(fo);
+    const thigh = muscle(0.34, 0.7, skin, 0.34 * s, -0.10, 0.55); thigh.rotation.x = Math.PI / 2 - 0.15; hip.add(thigh);
+    const calf = muscle(0.20, 0.5, skinDark, 0.02 * s, -0.34, -0.26); calf.rotation.x = 0.72; knee.add(calf);
+    vein(sh, [[0.18 * s, -0.14, 0.34], [0.28 * s, -0.44, 0.36], [0.22 * s, -0.70, 0.28]], 0.02, sacMat);
+    fold(el, 0.04 * s, -0.62, 0.24, 0.18, 0.04, skinDark, { rz: 2.8, arc: 2.1 });
+  }
+  for (let i = 0; i < 4; i++) // dorsal skin folds between the sacs
+    fold(torso, 0, 2.30 - Math.abs(i - 1.5) * 0.10, 0.95 - i * 0.85, 0.95, 0.07, skinDark,
+      { rz: 2.75, arc: 2.5, rx: -0.5 });
+  for (const s of [-1, 1]) {
+    vein(P.throat, [[0.34 * s, 0.18, 0.42], [0.46 * s, -0.16, 0.52], [0.34 * s, -0.48, 0.44]], 0.028, sacMat); // sac side veins, core clear
+    fold(head, 0.42 * s, 0.52, 0.52, 0.24, 0.05, skinDark, { rz: s > 0 ? 2.6 : 0.55, arc: 2.2 }); // eyelid fold
+    fold(head, 0.58 * s, -0.10, 0.46, 0.26, 0.05, skinDark, { rz: s > 0 ? 2.4 : 0.75, arc: 2.1 }); // jaw fold
+    vein(torso, [[0.95 * s, 1.95, 0.85], [1.12 * s, 1.62, 0.35], [1.02 * s, 1.30, -0.25]], 0.026, sacMat);
+  }
+  fold(head, 0, 0.58, 0.55, 0.42, 0.05, skinDark, { rz: 2.85, arc: 2.4 }); // brow crease
+  remergeJoints(P);
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   weak.castShadow = false; sacOuter.castShadow = false;
   for (const j of [P.handL, P.handR, P.elbowL, P.elbowR, P.shoulderL, P.shoulderR,
@@ -361,6 +383,7 @@ export function buildBoss3() {
       weak.scale.setScalar((1 + pulse * 0.11) * (exposed === true ? 1.25 : 1));
     }
   }
+  bakeVertexAO(root, { strength: 0.34, dirt: 0.5, seed: 9 }); // phase 3 AO/grime (before grimify clones)
   grimify(root, { dark: 0.58, desat: 0.45, noise: 1.35, seed: 37 });
   update(0);
   return {

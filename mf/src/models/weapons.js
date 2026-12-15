@@ -6,10 +6,10 @@
 // group.userData.muzzle = THREE.Vector3 muzzle position (local space).
 // Laser/freeze also expose userData.glowMat (clone) for pulsing.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-1645';
-import { sphere, capsule, cyl, torus, rbox, ell, group, mergeByMaterial } from './helpers.js?v=20261215-1645';
-import { buildRifle } from './rifle.js?v=20261215-1645';
-import { addHands } from './hands.js?v=20261215-1645';
+import { MAT } from '../materials.js?v=20261215-1900';
+import { mesh, sphere, capsule, cyl, torus, rbox, ell, group, mergeByMaterial, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261215-1900';
+import { buildRifle } from './rifle.js?v=20261215-1900';
+import { addHands } from './hands.js?v=20261215-1900';
 
 // cylinder lying along Z (barrels, tubes, bells)
 function zcyl(rt, rb, len, mat, x, y, z, seg = 20) {
@@ -37,6 +37,10 @@ function gripTrigger(g, gripMat, dm, gripZ = 0.155) {
   guard.rotation.set(0, Math.PI / 2, Math.PI); g.add(guard);
   const trig = capsule(0.007, 0.035, dm, 0, -0.095, gripZ - 0.085);
   trig.rotation.x = 0.35; g.add(trig);
+  for (let i = 0; i < 3; i++) { // grip finger grooves
+    const gr = mesh(new THREE.TorusGeometry(0.042, 0.006, 6, 16), dm, 0, -0.115 - i * 0.042, gripZ - 0.018 + i * 0.018);
+    gr.rotation.x = Math.PI / 2 - 0.42; gr.scale.set(0.72, 1, 1); g.add(gr);
+  }
 }
 // buttstock: tapered rounded body + cheek rest + rubber pad
 function stock(g, mat, cheekMat = MAT.glove) {
@@ -45,9 +49,37 @@ function stock(g, mat, cheekMat = MAT.glove) {
   g.add(ell(sphere(0.075, cheekMat, 0, 0.035, 0.40), 0.55, 0.62, 2.1));
   const pad = rbox(0.075, 0.17, 0.045, 0.02, MAT.glove, 0, -0.03, 0.625);
   pad.rotation.x = 0.06; g.add(pad);
+  for (let i = 0; i < 4; i++) // butt-pad tread grooves
+    g.add(mesh(new THREE.BoxGeometry(0.058, 0.011, 0.010), MAT.eyeDark, 0, -0.085 + i * 0.038, 0.646));
+  const swivel = torus(0.022, 0.006, MAT.darkMetal, 0, -0.105, 0.48, Math.PI); // sling swivel
+  swivel.rotation.z = Math.PI; g.add(swivel);
+}
+// phase 3 mechanical detail: receiver screws, panel seams, wear strips,
+// barrel cooling slots, magazine ribs — all merged, zero extra draw calls.
+function screws(g, mat, x, y, z, n = 4, dz = 0.09) {
+  for (let i = 0; i < n; i++) {
+    const sc = cyl(0.009, 0.009, 0.008, mat, x, y, z + (i - (n - 1) / 2) * dz, 10);
+    sc.rotation.z = Math.PI / 2; g.add(sc);
+    const slot = mesh(new THREE.BoxGeometry(0.004, 0.003, 0.013), MAT.eyeDark, x + Math.sign(x) * 0.005, y, z + (i - (n - 1) / 2) * dz);
+    slot.rotation.x = i * 0.7; g.add(slot);
+  }
+}
+function panelSeam(g, mat, x, y, z, len, vertical = false) {
+  const seam = mesh(new THREE.BoxGeometry(0.004, vertical ? len : 0.006, vertical ? 0.006 : len), mat, x, y, z);
+  g.add(seam);
+}
+function wearStrip(g, mat, x, y, z, len) { // bright worn edge along receiver top/side
+  const w = capsule(0.006, len, mat, x, y, z); w.rotation.x = Math.PI / 2; g.add(w);
+}
+function barrelSlots(g, mat, y, z0, n, r = 0.036) { // cooling slots around barrel
+  for (let i = 0; i < n; i++) for (const a of [0.7, 2.44, 3.84, 5.58]) {
+    const slot = ell(sphere(0.011, mat, Math.cos(a) * r, y + Math.sin(a) * r, z0 - i * 0.07, 8, 6), 0.7, 0.7, 2.2);
+    g.add(slot);
+  }
 }
 function finish(g, muzzle, extra = {}) {
   mergeByMaterial(g);
+  bakeVertexAO(g, { strength: 0.26, dirt: 0.7, groundY: 0.01, seed: 5 }); // phase 3 wear/grime
   g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
   g.userData.muzzle = muzzle;
   Object.assign(g.userData, extra);
@@ -93,6 +125,11 @@ function buildShotgun() {
     g.add(cyl(0.017, 0.017, 0.02, MAT.brass, -0.068, -0.048, z, 14));
   }
 
+  screws(g, MAT.brass, 0.052, -0.02, 0.02, 4, 0.11); screws(g, MAT.brass, -0.052, -0.02, 0.02, 4, 0.11);
+  panelSeam(g, dm, 0.049, 0.055, 0.03, 0.40); panelSeam(g, dm, -0.049, 0.055, 0.03, 0.40);
+  barrelSlots(g, MAT.eyeDark, 0.045, -0.34, 5, 0.035);
+  wearStrip(g, MAT.blade, 0.048, 0.072, 0.02, 0.34); wearStrip(g, MAT.blade, -0.048, 0.072, 0.02, 0.34);
+  for (let i = 0; i < 5; i++) { const gr = torus(0.037, 0.005, dm, 0, 0.045, -0.30 - i * 0.11); g.add(gr); } // barrel rings
   gripTrigger(g, wood, dm);
   stock(g, wood, wood);
   addHands(g, { supZ:-0.44, supCY:-0.032, supR:0.056 });
@@ -153,6 +190,13 @@ function buildSniper() {
     scope.add(rbox(0.042, 0.065, 0.038, 0.01, dm, 0, -0.065, z));
   }
 
+  screws(g, MAT.brass, 0.042, -0.03, 0.02, 4, 0.11); screws(g, MAT.brass, -0.042, -0.03, 0.02, 4, 0.11);
+  panelSeam(g, dm, 0.040, 0.04, 0.04, 0.42); panelSeam(g, dm, -0.040, 0.04, 0.04, 0.42);
+  barrelSlots(g, MAT.eyeDark, 0.02, -0.62, 4, 0.020);
+  wearStrip(g, MAT.blade, 0.040, 0.056, 0.02, 0.36);
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; // scope turret knurling ticks
+    scope.add(mesh(new THREE.BoxGeometry(0.006, 0.02, 0.006), MAT.eyeDark, Math.cos(a) * 0.037, 0.098, 0.02 + Math.sin(a) * 0.037)); }
+  for (let i = 0; i < 4; i++) g.add(torus(0.023, 0.004, gm, 0, 0.02, -0.66 - i * 0.09)); // barrel step rings
   gripTrigger(g, MAT.glove, dm);
   stock(g, gm);
   addHands(g, { supZ:-0.36, supCY:0.005, supR:0.030 });
@@ -209,6 +253,11 @@ function buildLaser() {
   for (const z of [-0.13, 0.05]) g.add(torus(0.041, 0.009, dm, 0, -0.145, z));
   g.add(rbox(0.06, 0.05, 0.08, 0.015, dm, 0, -0.10, -0.04));
 
+  screws(g, MAT.brass, 0.098, -0.04, 0.02, 4, 0.11); screws(g, MAT.brass, -0.098, -0.04, 0.02, 4, 0.11);
+  panelSeam(g, dm, 0.094, 0.045, 0.02, 0.40); panelSeam(g, dm, -0.094, 0.045, 0.02, 0.40);
+  wearStrip(g, MAT.blade, 0.032, 0.104, 0.0, 0.42); wearStrip(g, MAT.blade, -0.032, 0.104, 0.0, 0.42);
+  for (let i = 0; i < 6; i++) for (const sd of [-1, 1]) // cooling fins slots on cheeks
+    g.add(ell(sphere(0.010, MAT.eyeDark, 0.095 * sd, -0.045, 0.18 - i * 0.07, 8, 6), 0.5, 1.6, 0.8));
   gripTrigger(g, MAT.glove, dm);
   stock(g, gm);
   addHands(g, { supZ:-0.30, supCY:0.010, supR:0.048 });
@@ -292,6 +341,13 @@ function buildFreeze() {
   canRing.rotation.x = Math.PI / 2; g.add(canRing);
   g.add(rbox(0.065, 0.06, 0.09, 0.016, dm, 0, -0.085, -0.05));
 
+  screws(g, MAT.brass, 0.048, -0.03, 0.02, 4, 0.11); screws(g, MAT.brass, -0.048, -0.03, 0.02, 4, 0.11);
+  panelSeam(g, dm, 0.046, 0.045, 0.03, 0.42); panelSeam(g, dm, -0.046, 0.045, 0.03, 0.42);
+  wearStrip(g, MAT.blade, 0.046, 0.066, 0.02, 0.36); wearStrip(g, MAT.blade, -0.046, 0.066, 0.02, 0.36);
+  barrelSlots(g, MAT.eyeDark, 0.015, -0.34, 4, 0.031);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; // gauge tick marks
+    const tick = mesh(new THREE.BoxGeometry(0.004, 0.012, 0.004), MAT.eyeDark, 0.070, 0.10 + Math.sin(a) * 0.015, 0.16 + Math.cos(a) * 0.015);
+    g.add(tick); }
   gripTrigger(g, MAT.glove, dm);
   stock(g, paleShell);
   addHands(g, { supZ:-0.40, supCY:0.015, supR:0.032 });

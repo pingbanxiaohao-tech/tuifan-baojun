@@ -11,8 +11,8 @@
 // crouch = scepter-slam wind-up (squat, scepter raised overhead, roaring);
 // jumping/jumpK = scepter slam: raise (k<0.35) -> smash down (0.35-0.58).
 import * as THREE from 'three';
-import { MAT, normalFromTex } from '../materials.js?v=20261215-1645';
-import { mesh, sphere, capsule, cyl, torus, lathe, ell, group, mergeByMaterial } from './helpers.js?v=20261215-1645';
+import { MAT, normalFromTex } from '../materials.js?v=20261215-1900';
+import { mesh, sphere, capsule, cyl, torus, lathe, ell, group, mergeByMaterial, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261215-1900';
 
 function skinTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 512;
@@ -94,7 +94,7 @@ export function buildBoss6() {
   const P = { root, body, eyeMaterial: eyeMat };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lump = (parent, x, y, z, r, sx = 1, sy = 0.85, sz = 1, mat = skinDark) =>
-    parent.add(ell(sphere(r, mat, x, y, z, 14, 10), sx, sy, sz));
+    parent.add(ell(sphere(r, mat, x, y, z, 16, 11), sx, sy, sz));
   const tooth = (parent, x, y, z, r, len, down = true, rz = 0) => {
     const m = mesh(new THREE.ConeGeometry(r, len, 10), MAT.bone, x, y, z);
     m.rotation.set(down ? Math.PI : 0, 0, rz); parent.add(m); return m;
@@ -341,6 +341,29 @@ export function buildBoss6() {
     ray.rotation.z = -a; ray.castShadow = false; halo.add(ray);
   }
 
+
+  // ---- phase 3 detail: uniform seams, belly folds, regalia rivets ----
+  for (const [sh, el, hip, knee, s] of [[P.shoulderL, P.elbowL, P.hipL, P.kneeL, -1],
+      [P.shoulderR, P.elbowR, P.hipR, P.kneeR, 1]]) {
+    const up = muscle(0.30, 0.52, uniform, 0.18 * s, -0.46, 0.12); up.rotation.z = 0.14 * s; sh.add(up);
+    const fo = muscle(0.22, 0.48, uniformDark, 0.06 * s, -0.42, 0.10); el.add(fo);
+    const thigh = muscle(0.27, 0.5, trouserMat, 0.08 * s, -0.46, 0.12); hip.add(thigh);
+    const calf = muscle(0.20, 0.44, trouserMat, 0.02 * s, -0.42, -0.04); knee.add(calf);
+    stitches(sh, 0.30 * s, 0.30, 0.42, 5, 0.13, sunGold, { len: 0.08 }); // epaulette braid stitching
+    fold(el, 0.06 * s, -0.80, 0.24, 0.22, 0.045, uniformDark, { rz: 2.8, arc: 2.1 });
+    stitches(torso, 0.80 * s, 3.05, 0.98, 7, 0.17, sunGold, { rz: Math.PI / 2, len: 0.09 }); // flap seam
+  }
+  for (const s of [-1, 1]) {
+    fold(torso, 0.66 * s, 2.30, 1.02, 0.40, 0.065, bellySkin, { rz: s > 0 ? 2.3 : 0.85, arc: 2.3 }); // belly rolls, emblem clear
+    fold(torso, 0.58 * s, 3.38, 0.94, 0.32, 0.05, bellySkin, { rz: s > 0 ? 2.5 : 0.65, arc: 2.1 });
+    vein(torso, [[0.48 * s, 3.55, 1.00], [0.64 * s, 3.15, 1.12], [0.52 * s, 2.72, 1.16]], 0.018, skinDark);
+    fold(head, 0.36 * s, 0.60, 0.56, 0.20, 0.042, skinDark, { rz: s > 0 ? 2.6 : 0.55, arc: 2.1 });
+    fold(head, 0.24 * s, 0.34, 0.92, 0.18, 0.04, snoutMat, { rz: s > 0 ? 2.5 : 0.65, arc: 2.0 }); // snout wrinkle
+  }
+  fold(P.neck, 0, -0.34, 0.52, 0.46, 0.08, skin, { rz: 2.75, arc: 2.7 }); // double-chin roll
+  rivets(torso, sunGold, { x: 0, y: 1.86, z: 1.10, n: 9, r: 0.04, dx: 0.19 }); // belt studs
+  stitches(P.cape, 0, -2.55, -0.80, 9, 0.22, sunGold, { len: 0.1 }); // cape hem stitching
+  remergeJoints(P);
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   weak.castShadow = false;
   // merge per animated joint (noMerge subtrees stay articulated)
@@ -475,6 +498,7 @@ export function buildBoss6() {
         + dead * 0.4);
     }
   }
+  bakeVertexAO(root, { strength: 0.30, dirt: 0.45, seed: 17 }); // phase 3 AO/grime
   update(0);
   return {
     group: root, parts: P, update, height: 6.0,

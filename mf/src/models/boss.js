@@ -8,8 +8,8 @@
 // static meshes merge by material inside each joint. weakCore + belly are
 // noMerge (they pulse / breathe).
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-1645';
-import { mesh, sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1645';
+import { MAT } from '../materials.js?v=20261215-1900';
+import { mesh, sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261215-1900';
 
 export function buildBoss() {
   // cache getter materials once (each MAT getter access mints a new material,
@@ -32,7 +32,7 @@ export function buildBoss() {
 
   // fat/muscle lump (low-poly sphere, merges into the joint's skin mesh)
   const lump = (parent, x, y, z, r, sx = 1, sy = 0.85, sz = 1, mat = skinS) =>
-    parent.add(ell(sphere(r, mat, x, y, z, 14, 10), sx, sy, sz));
+    parent.add(ell(sphere(r, mat, x, y, z, 16, 11), sx, sy, sz));
   // jagged tube along points (cracks / scars / wrinkles)
   const tube = (parent, pts, r, mat, seg = 20) => {
     const m = mesh(new THREE.TubeGeometry(
@@ -514,6 +514,30 @@ export function buildBoss() {
     tooth(torso, (0.95 + i * 0.16) * s, 3.62 - i * 0.12, -0.28 + i * 0.1,
       0.07, 0.55 - i * 0.09, false, -0.75 * s, -0.4);
   // shadows on, except embedded detail / glow / cavity pieces
+
+  // ---- phase 3 detail: muscle bellies, fat folds, veins, sewn apron ----
+  for (const [sh, el, hip, s] of [[P.shoulderL, P.elbowL, P.hipL, -1], [P.shoulderR, P.elbowR, P.hipR, 1]]) {
+    const bi = muscle(0.30, 0.42, skinS, 0.34 * s, -0.38, 0.16); bi.rotation.z = 0.30 * s; sh.add(bi);
+    const fo = muscle(0.25, 0.38, skinS, 0.13 * s, -0.32, 0.12); fo.rotation.z = 0.14 * s; el.add(fo);
+    const quad = muscle(0.32, 0.48, skinS, 0.16 * s, -0.42, 0.14); quad.rotation.z = 0.08 * s; hip.add(quad);
+    const calf = muscle(0.23, 0.40, skinS, 0.16 * s, -1.06, -0.10); hip.add(calf);
+    vein(sh, [[0.30 * s, -0.12, 0.38], [0.44 * s, -0.40, 0.40], [0.38 * s, -0.68, 0.32]], 0.022, MAT.bloodStain);
+    vein(el, [[0.10 * s, -0.10, 0.30], [0.20 * s, -0.38, 0.32], [0.16 * s, -0.62, 0.26]], 0.018, MAT.bloodStain);
+    fold(sh, 0.30 * s, -0.72, 0.30, 0.26, 0.045, skinS, { rz: 2.6, arc: 2.2 }); // armpit crease
+    fold(hip, 0.14 * s, -0.86, 0.34, 0.24, 0.04, skinS, { rz: 2.9, arc: 2.0 });  // knee-back fold
+  }
+  for (const s of [-1, 1]) {
+    fold(torso, 0.78 * s, 2.02, 0.86, 0.42, 0.07, skin, { rz: s > 0 ? 2.2 : 0.9, arc: 2.4 }); // belly side rolls
+    fold(torso, 0.62 * s, 3.02, 0.82, 0.34, 0.055, skin, { rz: s > 0 ? 2.4 : 0.7, arc: 2.2 });
+    vein(torso, [[0.55 * s, 3.30, 0.92], [0.72 * s, 2.95, 1.02], [0.60 * s, 2.62, 1.08]], 0.02, MAT.bloodStain);
+    stitches(torso, 0.86 * s, 2.62, 0.62, 6, 0.13, hempMat, { rz: 1.25 * s, len: 0.1 }); // jacket seam
+    fold(head, 0.30 * s, -0.30, 0.44, 0.17, 0.035, skinS, { rz: s > 0 ? 2.5 : 0.6, arc: 2.0 }); // jowl fold
+    vein(head, [[0.44 * s, 0.30, 0.30], [0.48 * s, 0.05, 0.36], [0.42 * s, -0.18, 0.40]], 0.016, MAT.bloodStain);
+  }
+  fold(neck, 0, -0.22, 0.30, 0.40, 0.075, skinS, { rz: 2.75, arc: 2.8 }); // throat roll
+  stitches(torso, 0.18, 1.58, 1.21, 5, 0.1, hempMat, { len: 0.08 });      // apron pocket stitching
+  rivets(P.cap, MAT.brass, { x: 0, y: -0.11, z: 0.55, n: 7, r: 0.028, dx: 0.13 });
+  remergeJoints(P);
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   root.traverse(o => {
     if (o.isMesh && [MAT.crackDark, MAT.socketDark, MAT.mouthDark, eyeMat].includes(o.material))
@@ -646,6 +670,7 @@ export function buildBoss() {
       weak.scale.setScalar((1 + pulse * 0.10) * (exposed === true ? 1.18 : 1));
     }
   }
+  bakeVertexAO(root, { strength: 0.34, dirt: 0.5, seed: 9 }); // phase 3 AO/grime (before grimify clones)
   grimify(root, { dark: 0.66, desat: 0.4, noise: 1.15, seed: 11 });
   update(0);
 

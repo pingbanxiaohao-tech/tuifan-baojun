@@ -32,6 +32,136 @@ export function group(x = 0, y = 0, z = 0) {
   const g = new THREE.Group(); g.position.set(x, y, z); return g;
 }
 
+
+// ---- 3A phase 3: pure-code model detail kit (boss/minion/player/weapons) ----
+// All pieces reuse caller materials so mergeByMaterial folds them into the
+// joint's existing draw calls; nothing here adds a light or a new texture.
+
+// High-segment sphere for hero masses (skull/belly/shoulder) that fill the
+// screen; small parts keep the cheap sphere() above.
+export const hsphere = (r, mat, x, y, z) =>
+  mesh(new THREE.SphereGeometry(r, 30, 22), mat, x, y, z);
+
+// Muscle belly: capsule deformed along its length — fat bulge offset toward
+// one end, tapered tendons, slight two-lobe split (biceps/quad/calf read).
+// Axis is local +Y like capsule(); rotate the mesh to aim it.
+export function muscle(r, len, mat, x, y, z, { bulge = 0.22, at = 0.18, lobe = 0.10 } = {}) {
+  const geo = new THREE.CapsuleGeometry(r, len, 6, 16);
+  const pos = geo.attributes.position, half = len / 2 + r;
+  for (let i = 0; i < pos.count; i++) {
+    const px = pos.getX(i), py = pos.getY(i), pz = pos.getZ(i);
+    const t = THREE.MathUtils.clamp(py / half, -1, 1);          // -1..1 along limb
+    const belly = 1 + bulge * Math.exp(-((t - at) ** 2) / 0.16)
+      - 0.16 * Math.pow(Math.abs(t), 3);                        // tendon taper
+    const split = 1 - lobe * Math.exp(-(px * px) / (r * r * 0.18))
+      * Math.exp(-((t - at) ** 2) / 0.3);                       // groove between lobes
+    pos.setXYZ(i, px * belly, py, pz * belly * split);
+  }
+  geo.computeVertexNormals();
+  return mesh(geo, mat, x, y, z);
+}
+
+// Skin/fat fold: flattened partial torus hugging a surface (neck rolls,
+// belly creases, knuckle/elbow folds, uniform bunching). Lies in XY plane
+// facing +Z; caller rotates/scales to wrap the body part.
+export function fold(parent, x, y, z, R, tube, mat, { arc = Math.PI * 1.25, rz = 0, rx = 0, flat = 0.55 } = {}) {
+  const m = mesh(new THREE.TorusGeometry(R, tube, 7, 20, arc), mat, x, y, z); // low-seg: folds are accent, not hero
+  m.rotation.set(rx, 0, rz); m.scale.set(1, 1, flat);
+  m.castShadow = false; parent.add(m); return m;
+}
+
+// Vein / tendon / cable: tapered tube through points (radius shrinks by
+// building 2-3 chained tubes is overkill — constant r, low seg, merged).
+export function vein(parent, pts, r, mat, seg = 16) {
+  const m = mesh(new THREE.TubeGeometry(
+    new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), seg, r, 6), mat);
+  m.castShadow = false; parent.add(m); return m;
+}
+
+// Stitch row: short dashes along a line (sewn wounds, uniform seams,
+// leather edging). dir is the row direction, dashes cross it.
+export function stitches(parent, x, y, z, n, step, mat, { rz = 0, len = 0.09, r = 0.014 } = {}) {
+  const g = group(x, y, z); g.rotation.z = rz; parent.add(g);
+  for (let i = 0; i < n; i++) {
+    const d = mesh(new THREE.CapsuleGeometry(r, len, 3, 8), mat, (i - (n - 1) / 2) * step, 0, 0); // low-seg dash
+    d.rotation.z = Math.PI / 2 + (i % 2 ? 0.35 : -0.35);
+    d.castShadow = false; g.add(d);
+  }
+  return g;
+}
+
+// Rivet / bolt / stud row along a line or arc (armor, weapon receivers,
+// boots, belts). Arc mode: centre (x,y), radius R, angles a0..a1 in XY.
+export function rivets(parent, mat, { x = 0, y = 0, z = 0, n = 5, r = 0.03,
+    dx = 0.12, dy = 0, R = 0, a0 = 0, a1 = Math.PI } = {}) {
+  for (let i = 0; i < n; i++) {
+    let px, py;
+    if (R > 0) { const a = a0 + (a1 - a0) * (n === 1 ? 0.5 : i / (n - 1));
+      px = x + Math.cos(a) * R; py = y + Math.sin(a) * R; }
+    else { px = x + dx * (i - (n - 1) / 2); py = y + dy * (i - (n - 1) / 2); }
+    const m = ell(sphere(r, mat, px, py, z, 8, 6), 1, 1, 0.62);
+    m.castShadow = false; parent.add(m);
+  }
+}
+
+// Fur/hair tuft cluster: downward cones with jitter (manes, shaggy limbs,
+// beard edges). Deterministic via caller-seeded rnd if supplied.
+export function tufts(parent, mat, { x = 0, y = 0, z = 0, n = 8, spread = 0.5,
+    len = 0.5, r = 0.09, rnd = Math.random, tilt = 0.5 } = {}) {
+  for (let i = 0; i < n; i++) {
+    const a = (i / Math.max(n - 1, 1) - 0.5) * 2;
+    const m = mesh(new THREE.ConeGeometry(r * (0.8 + rnd() * 0.5), len * (0.75 + rnd() * 0.6), 7),
+      mat, x + a * spread, y - Math.abs(a) * spread * 0.35, z + (rnd() - 0.5) * spread * 0.5);
+    m.rotation.set(tilt, 0, Math.PI + a * 0.55);
+    m.castShadow = false; parent.add(m);
+  }
+}
+
+// Baked vertex AO + grime mottle (phase 3): multiplies material colour per
+// vertex — down-facing and ground-contact vertices darken, a low-frequency
+// noise breaks flat colour into dirty skin/cloth/metal wear. Zero runtime
+// cost (vertex colours), no extra draw calls. Call AFTER merging, BEFORE
+// grimify (grimify clones materials and keeps vertexColors). Emissive
+// eyes/weak cores, transparent sacs/steam and userData.noAO are skipped so
+// animated glow materials are never cloned away from their update closure.
+export function bakeVertexAO(root, { strength = 0.34, dirt = 0.5, groundY = 0.55, seed = 3 } = {}) {
+  root.updateWorldMatrix(true, true);
+  const v = new THREE.Vector3(), nv = new THREE.Vector3();
+  const nm = new THREE.Matrix3();
+  const matCache = new Map(); // one AO clone per source material (draw-state sharing)
+  root.traverse(o => {
+    if (!o.isMesh || o.userData.aoDone || o.userData.noAO) return;
+    const m = o.material;
+    if (!m || m.transparent || (m.emissive && m.emissive.getHex() !== 0 && (m.emissiveIntensity || 0) > 0.04)) return; // animated glow mats stay un-cloned
+    const geo = o.geometry;
+    if (!geo.attributes.position || !geo.attributes.normal) return;
+    o.userData.aoDone = true;
+    if (!m.vertexColors) {
+      if (!matCache.has(m.uuid)) { const c = m.clone(); c.vertexColors = true; matCache.set(m.uuid, c); }
+      o.material = matCache.get(m.uuid);
+    }
+    nm.getNormalMatrix(o.matrixWorld);
+    const pos = geo.attributes.position, nor = geo.attributes.normal;
+    const col = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+      nv.fromBufferAttribute(nor, i).applyMatrix3(nm).normalize();
+      const down = THREE.MathUtils.clamp(0.5 - nv.y * 0.5, 0, 1);      // underside shade
+      const ground = THREE.MathUtils.clamp(1 - v.y / Math.max(groundY, 0.01), 0, 1);
+      const mottle = 0.5 + 0.5 * Math.sin(v.x * 5.1 + seed) * Math.sin(v.y * 4.3 + seed * 1.7)
+        * Math.sin(v.z * 5.7 + seed * 0.6);
+      let ao = 1 - strength * (down * down * 0.75 + ground * ground * 0.55)
+        - dirt * 0.13 * mottle;
+      ao = THREE.MathUtils.clamp(ao, 0.42, 1.04);
+      // grime tints slightly warm-brown in the darkest spots, wear stays neutral
+      col[i * 3] = ao; col[i * 3 + 1] = ao * (1 - dirt * 0.05 * down);
+      col[i * 3 + 2] = ao * (1 - dirt * 0.11 * down);
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  });
+  return root;
+}
+
 // 去卡通化 (user 2026-12-15: 太卡通没有压迫感): darken + desaturate every
 // material, raise roughness, kill env sheen, and gnarl silhouettes with
 // deterministic position-noise displacement so smooth spheres read as rough
@@ -59,6 +189,8 @@ export function grimify(root, { dark = 0.6, desat = 0.45, noise = 1, seed = 7, m
     if ('roughness' in c) c.roughness = Math.min(1, c.roughness + (bright ? 0.05 : 0.28));
     if ('envMapIntensity' in c) c.envMapIntensity *= bright ? 0.9 : 0.4;
     if (c.bumpMap) c.bumpScale = (c.bumpScale || 0.5) * 2.1;
+    if (c.normalMap && c.normalScale) { // phase 3: relief reads at boss distance
+      c.normalScale.set(Math.min(c.normalScale.x * 1.3, 1.25), Math.min(c.normalScale.y * 1.3, 1.25)); }
     if (c.emissive && c.emissiveIntensity < 1) c.emissiveIntensity *= 0.55;
     matCache.set(m.uuid, c);
     return c;
@@ -126,25 +258,63 @@ export function mergeByMaterial(root) {
     geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
     // keep only common attributes so geometries can merge
     for (const k of Object.keys(geo.attributes))
-      if (!['position', 'normal', 'uv'].includes(k)) geo.deleteAttribute(k);
+      if (!['position', 'normal', 'uv', 'color'].includes(k)) geo.deleteAttribute(k);
     if (!geo.attributes.uv) {
       const n = geo.attributes.position.count;
       geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
     }
     const key = o.material.uuid;
-    if (!byMat.has(key)) byMat.set(key, { mat: o.material, geos: [], cast: false, recv: false });
+    if (!byMat.has(key)) byMat.set(key, { mat: o.material, geos: [], cast: false, recv: false, grim: false });
     const e = byMat.get(key); e.geos.push(geo);
-    e.cast = e.cast || o.castShadow; e.recv = e.recv || o.receiveShadow;
+    e.cast = e.cast || o.castShadow; e.recv = e.recv || o.receiveShadow; e.grim = e.grim || !!o.userData.grimDone;
     remove.push(o);
   });
   remove.forEach(o => o.parent && o.parent.remove(o));
   for (const e of byMat.values()) {
+    // vertex-colour AO: geometries without colour get white so one merged
+    // material can carry vertexColors for the whole group
+    if (e.geos.some(g => g.attributes.color))
+      for (const g of e.geos) if (!g.attributes.color) {
+        const n = g.attributes.position.count;
+        const white = new Float32Array(n * 3).fill(1);
+        g.setAttribute('color', new THREE.BufferAttribute(white, 3));
+      }
     const merged = mergeGeometries(e.geos, false);
     if (!merged) continue;
-    const m = new THREE.Mesh(merged, e.mat);
-    m.castShadow = e.cast; m.receiveShadow = e.recv;
+    let mat = e.mat;
+    if (merged.attributes.color && !mat.vertexColors) {
+      mat = mat.clone(); mat.vertexColors = true;
+    }
+    const m = new THREE.Mesh(merged, mat);
+    m.castShadow = e.cast; m.receiveShadow = e.recv; if (e.grim) m.userData.grimDone = true;
     root.add(m);
   }
   root.traverse(o => delete o.userData._skip);
   return root;
+}
+
+// Re-merge every joint group in a parts table after adding detail pieces:
+// child joints are flagged noMerge first so a parent merge can never bake
+// away a child's animation. Root/body/rig stay unmerged (game owns them);
+// mesh parts (belly/weakCore/eyes) are skipped — their identity matters.
+export function remergeJoints(P) {
+  const joints = Object.values(P).filter(o => o && o.isGroup
+    && o !== P.root && o !== P.body);
+  for (const j of joints) j.userData.noMerge = true;
+  // Protect every other named part from parent merges: animated meshes
+  // (belly/weakCore/tongue/scarfTail/pack/vent caps) and array parts
+  // (flags/ice clusters/steam/bees/player guns) keep their identity.
+  for (const v of Object.values(P)) {
+    const items = Array.isArray(v) ? v : [v];
+    for (const it of items) {
+      if (!it) continue;
+      if (it.isMesh) it.userData.noMerge = true;
+      if (it.isGroup && it !== P.root && it !== P.body) it.userData.noMerge = true;
+      if (it.g && it.g.isGroup) it.g.userData.noMerge = true;
+      if (it.wingL) it.wingL.userData.noMerge = true;
+      if (it.wingR) it.wingR.userData.noMerge = true;
+    }
+  }
+  for (const j of joints) mergeByMaterial(j);
+  return P;
 }

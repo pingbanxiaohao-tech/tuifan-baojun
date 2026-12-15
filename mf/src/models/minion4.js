@@ -4,8 +4,8 @@
 // Faces +Z, feet y=0, length ≈ 2.8 (game scales 1.45x).
 // Diagonal-pair scurry gait matched to speed, no glide.
 import * as THREE from 'three';
-import { MAT, wetIce } from '../materials.js?v=20261215-1645';
-import { sphere, capsule, cyl, torus, ell, group, mesh, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1645';
+import { MAT, wetIce } from '../materials.js?v=20261215-1900';
+import { sphere, capsule, cyl, torus, ell, group, mesh, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261215-1900';
 
 export function buildMinion4() {
   const fur = new THREE.MeshStandardMaterial({ color: 0xd97e36, roughness: 0.75, envMapIntensity: 0.3 });
@@ -144,6 +144,18 @@ export function buildMinion4() {
   const headIce = mesh(new THREE.ConeGeometry(0.08, 0.4, 7), iceMat, 0.08, 0.7, -0.1);
   headIce.rotation.x = -0.3; headIce.castShadow = false; head.add(headIce);
 
+
+  // ---- phase 3 detail: cub mane tufts + folds ----
+  for (const s of [-1, 1]) {
+    fold(P.head, 0.23 * s, 0.38, 0.38, 0.13, 0.03, furDark, { rz: s > 0 ? 2.6 : 0.55, arc: 2.1 });
+    fold(P.head, 0.30 * s, -0.04, 0.36, 0.14, 0.032, whiteFur, { rz: s > 0 ? 2.4 : 0.75, arc: 2.0 });
+    tufts(P.shoulderL && s < 0 ? P.shoulderL : P.shoulderR, furDark,
+      { x: 0.08 * s, y: 0.18, z: -0.14, n: 4, spread: 0.2, len: 0.3, r: 0.06, rnd: Math.random, tilt: 0.7 });
+  }
+  tufts(P.neck || P.torso, whiteFur, { x: 0, y: P.neck ? -0.2 : 1.05, z: P.neck ? 0.2 : 0.75,
+    n: 7, spread: 0.36, len: 0.38, r: 0.07, rnd: Math.random, tilt: 0.35 });
+  fold(P.head, 0, 0.46, 0.36, 0.24, 0.032, furDark, { rz: 2.85, arc: 2.4 });
+  remergeJoints(P);
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   for (const j of [P.footL, P.footR, P.kneeL, P.kneeR, P.hipL, P.hipR,
       P.elbowL, P.elbowR, P.shoulderL, P.shoulderR, tail, jaw, torso, head, neck])
@@ -206,6 +218,7 @@ export function buildMinion4() {
     eyeMat.emissiveIntensity = (2.0 + Math.sin(t * 5) * 0.5) * alive + 0.05;
   }
   update(0, {});
+  bakeVertexAO(root, { strength: 0.34, dirt: 0.5, seed: 9 }); // phase 3 AO/grime (before grimify clones)
   grimify(root, { dark: 0.6, desat: 0.45, noise: 1.2, seed: 47 });
   return { group: root, parts: P, update, height: 1.85 };
 }

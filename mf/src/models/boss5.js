@@ -11,8 +11,8 @@
 // crouch = slam wind-up (squat, both paws raised overhead, roaring);
 // jumping/jumpK = paw-slam: raise (k<0.35) -> smash down (0.35-0.58) -> recover.
 import * as THREE from 'three';
-import { MAT, normalFromTex } from '../materials.js?v=20261215-1645';
-import { mesh, sphere, capsule, cyl, torus, lathe, ell, group, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1645';
+import { MAT, normalFromTex } from '../materials.js?v=20261215-1900';
+import { mesh, sphere, capsule, cyl, torus, lathe, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261215-1900';
 
 function furTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 512;
@@ -81,7 +81,7 @@ export function buildBoss5() {
   const P = { root, body, eyeMaterial: eyeMat };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lump = (parent, x, y, z, r, sx = 1, sy = 0.85, sz = 1, mat = furDark) =>
-    parent.add(ell(sphere(r, mat, x, y, z, 14, 10), sx, sy, sz));
+    parent.add(ell(sphere(r, mat, x, y, z, 16, 11), sx, sy, sz));
   const tooth = (parent, x, y, z, r, len, down = true, rz = 0) => {
     const m = mesh(new THREE.ConeGeometry(r, len, 10), MAT.bone, x, y, z);
     m.rotation.set(down ? Math.PI : 0, 0, rz); parent.add(m); return m;
@@ -363,6 +363,28 @@ export function buildBoss5() {
     cellGlow.rotation.x = Math.PI / 2; cellGlow.castShadow = false;
     cellGlow.userData.noMerge = true; potGroup.add(cellGlow);
   }
+
+  // ---- phase 3 detail: bear muscle, shag tufts, pot rivets ----
+  for (const [sh, el, hip, knee, s] of [[P.shoulderL, P.elbowL, P.hipL, P.kneeL, -1],
+      [P.shoulderR, P.elbowR, P.hipR, P.kneeR, 1]]) {
+    const up = muscle(0.34, 0.56, fur, 0.24 * s, -0.48, 0.14); up.rotation.z = 0.22 * s; sh.add(up);
+    const fo = muscle(0.26, 0.5, furDark, 0.09 * s, -0.42, 0.12); el.add(fo);
+    const thigh = muscle(0.30, 0.55, fur, 0.10 * s, -0.48, 0.14); hip.add(thigh);
+    const calf = muscle(0.22, 0.46, furDark, 0.02 * s, -0.44, -0.06); knee.add(calf);
+    tufts(sh, furDark, { x: 0.30 * s, y: 0.34, z: -0.18, n: 6, spread: 0.36, len: 0.55, r: 0.10, rnd: Math.random, tilt: 0.7 });
+    fold(el, 0.08 * s, -0.78, 0.26, 0.24, 0.05, furDark, { rz: 2.8, arc: 2.1 });
+    vein(el, [[0.06 * s, -0.16, 0.30], [0.16 * s, -0.46, 0.32], [0.10 * s, -0.72, 0.26]], 0.02, pawMat);
+  }
+  tufts(P.neck, furDark, { x: 0, y: -0.30, z: 0.30, n: 9, spread: 0.55, len: 0.6, r: 0.11, rnd: Math.random, tilt: 0.35 });
+  rivets(P.potGroup, MAT.gold, { x: 0, y: 0.05, z: 0.56, n: 10, r: 0.038, R: 0.40, a0: 0.31, a1: Math.PI * 2 + 0.31 }); // pot rim studs, core clear
+  stitches(torso, 0, 2.02, 1.02, 7, 0.16, MAT.hemp, { len: 0.1 }); // belt stitching below pot
+  for (const s of [-1, 1]) {
+    fold(head, 0.34 * s, 0.58, 0.56, 0.20, 0.042, furDark, { rz: s > 0 ? 2.6 : 0.55, arc: 2.1 });
+    fold(head, 0.20 * s, 0.02, 1.02, 0.16, 0.035, snoutMat, { rz: s > 0 ? 2.5 : 0.65, arc: 2.0 }); // snout wrinkle
+    tufts(head, furDark, { x: 0.46 * s, y: 0.78, z: -0.16, n: 4, spread: 0.18, len: 0.4, r: 0.08, rnd: Math.random, tilt: 0.9 });
+  }
+  fold(head, 0, 0.70, 0.55, 0.36, 0.045, furDark, { rz: 2.85, arc: 2.4 });
+  remergeJoints(P);
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   weak.castShadow = false;
   // merge per animated joint (noMerge subtrees stay articulated)
@@ -504,6 +526,7 @@ export function buildBoss5() {
         + dead * 0.3);
     }
   }
+  bakeVertexAO(root, { strength: 0.34, dirt: 0.5, seed: 9 }); // phase 3 AO/grime (before grimify clones)
   grimify(root, { dark: 0.6, desat: 0.42, noise: 1.3, seed: 53 });
   update(0);
   return {

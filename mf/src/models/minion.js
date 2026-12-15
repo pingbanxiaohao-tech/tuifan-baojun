@@ -10,8 +10,8 @@
 //   walk amplitude/frequency scale with it), attacking = melee swipe +
 //   jaw chomp, dead = fall over backwards and eyes go dark.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-1645';
-import { sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1645';
+import { MAT } from '../materials.js?v=20261215-1900';
+import { sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261215-1900';
 
 export function buildMinion() {
   const meat = MAT.meatSmall, cloth = MAT.cloth, clothD = MAT.clothDark;
@@ -144,6 +144,18 @@ export function buildMinion() {
   }
   mergeByMaterial(jaw);
 
+
+  // ---- phase 3 detail: meat folds, veins, sewn jacket ----
+  for (const s of [-1, 1]) {
+    const up = muscle(0.15, 0.3, cloth, 0.10 * s, 0, 0.06); up.rotation.z = 0.3 * s;
+    (s < 0 ? P.shoulderL : P.shoulderR).add(up); up.position.set(0.13 * s, -0.24, 0.06);
+    fold(P.head, 0.20 * s, -0.14, 0.30, 0.13, 0.03, meat, { rz: s > 0 ? 2.5 : 0.6, arc: 2.0 });
+    vein(P.torso, [[0.34 * s, 1.58, 0.52], [0.46 * s, 1.30, 0.58], [0.36 * s, 1.05, 0.56]], 0.014, MAT.bloodStain);
+    stitches(P.torso, 0.56 * s, 1.38, 0.42, 5, 0.11, MAT.leather, { rz: Math.PI / 2, len: 0.07 });
+  }
+  fold(P.head, 0, 0.26, 0.30, 0.22, 0.032, meat, { rz: 2.85, arc: 2.4 });
+  fold(P.torso, 0, 1.06, 0.62, 0.44, 0.05, meat, { rz: 2.8, arc: 2.5 }); // belly roll over belt
+  remergeJoints(P);
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   P.eyeMat = eyeMat;
 
@@ -207,6 +219,7 @@ export function buildMinion() {
     eyeMat.emissiveIntensity = (1.9 + Math.sin(t * 5) * 0.5) * alive + 0.05;
   }
   update(0, {});
+  bakeVertexAO(root, { strength: 0.34, dirt: 0.5, seed: 9 }); // phase 3 AO/grime (before grimify clones)
   grimify(root, { dark: 0.6, desat: 0.45, noise: 1.2, seed: 13 });
   return { group: root, parts: P, update, height: 2.6 };
 }

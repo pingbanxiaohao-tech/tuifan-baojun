@@ -7,8 +7,8 @@
 // Exclusive death: slumps forward face-down, gauge needle spins, steam vents.
 // update(t,{speed,attacking,phase2,dead,weakExposed}) mirrors boss.js.
 import * as THREE from 'three';
-import { MAT, normalFromTex } from '../materials.js?v=20261215-1645';
-import { mesh, sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1645';
+import { MAT, normalFromTex } from '../materials.js?v=20261215-1900';
+import { mesh, sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261215-1900';
 
 function beanTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 512;
@@ -62,7 +62,7 @@ export function buildBoss2() {
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lump = (parent, x, y, z, r, sx = 1, sy = 0.85, sz = 1, mat = beanDark) =>
-    parent.add(ell(sphere(r, mat, x, y, z, 14, 10), sx, sy, sz));
+    parent.add(ell(sphere(r, mat, x, y, z, 16, 11), sx, sy, sz));
   const tooth = (parent, x, y, z, r, len, down = true, rz = 0) => {
     const m = mesh(new THREE.ConeGeometry(r, len, 10), MAT.bone, x, y, z);
     m.rotation.set(down ? Math.PI : 0, 0, rz); parent.add(m); return m;
@@ -333,6 +333,26 @@ export function buildBoss2() {
       tooth(torso, (1.05 + i * 0.14) * s, 4.05 - i * 0.16, -0.5 + i * 0.12,
         0.06, 0.5 - i * 0.08, false, -0.8 * s).rotation.x = -0.45;
   }
+
+  // ---- phase 3 detail: roaster rivets, coat seams, bean-muscle arms ----
+  for (const [sh, el, s] of [[P.shoulderL, P.elbowL, -1], [P.shoulderR, P.elbowR, 1]]) {
+    const up = muscle(0.23, 0.5, coat, 0.15 * s, -0.44, 0.08); up.rotation.z = 0.13 * s; sh.add(up);
+    const fo = muscle(0.19, 0.44, bean, 0.06 * s, -0.38, 0.10); el.add(fo);
+    vein(el, [[0.02 * s, -0.12, 0.24], [0.12 * s, -0.40, 0.26], [0.06 * s, -0.66, 0.20]], 0.016, MAT.crackDark);
+    fold(sh, 0.16 * s, -0.80, 0.22, 0.20, 0.04, coatDark, { rz: 2.8, arc: 2.1 }); // sleeve bunching
+    stitches(torso, 0.94 * s, 2.78, 0.72, 7, 0.16, coatDark, { rz: Math.PI / 2, len: 0.09 });
+    vein(torso, [[0.92 * s, 3.95, -0.10], [0.84 * s, 3.62, 0.34], [0.52 * s, 3.46, 0.72]], 0.045, copper); // steam pipe
+    rivets(torso, brass, { x: 0.98 * s, y: 4.32, z: -0.02, n: 3, r: 0.04, dy: 0.22, dx: 0 });
+  }
+  rivets(P.gauge, iron, { x: 0, y: 0, z: 0.10, n: 10, r: 0.035, R: 0.50, a0: 0, a1: Math.PI * 2 }); // gauge bezel bolts (weak core untouched)
+  rivets(torso, iron, { x: 0, y: 3.42, z: 0.92, n: 12, r: 0.045, R: 0.74, a0: 0.26, a1: Math.PI * 2 + 0.26 });
+  fold(head, 0, 0.66, 0.42, 0.34, 0.045, beanDark, { rz: 2.85, arc: 2.6 }); // forehead crease
+  for (const s of [-1, 1]) {
+    fold(head, 0.34 * s, -0.02, 0.44, 0.18, 0.038, beanDark, { rz: s > 0 ? 2.5 : 0.6, arc: 2.0 }); // cheek fold
+    head.add(ell(sphere(0.045, brass, 0.10 * s, 0.38, 0.60, 10, 8), 1, 0.7, 0.6)); // glasses nose pads
+  }
+  stitches(torso, 0, 2.18, 1.06, 6, 0.14, sack, { len: 0.09 }); // sack apron stitching
+  remergeJoints(P);
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   weak.castShadow = false;
   for (const puff of P.steam) puff.castShadow = false;
@@ -427,6 +447,7 @@ export function buildBoss2() {
       weak.scale.setScalar((1 + pulse * 0.1) * (exposed === true ? 1.2 : 1));
     }
   }
+  bakeVertexAO(root, { strength: 0.34, dirt: 0.5, seed: 9 }); // phase 3 AO/grime (before grimify clones)
   grimify(root, { dark: 0.55, desat: 0.5, noise: 1.2, seed: 23 });
   update(0);
   return {

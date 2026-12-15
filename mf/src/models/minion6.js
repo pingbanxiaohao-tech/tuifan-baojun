@@ -7,8 +7,8 @@
 // NOTE: game.js owns root position/rotation and rotates group.rotation.x
 // itself on death, so ALL walk/death motion lives on inner joints/body.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-1645';
-import { sphere, capsule, cyl, torus, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1645';
+import { MAT } from '../materials.js?v=20261215-1900';
+import { sphere, capsule, cyl, torus, lathe, ell, group, mesh, mergeByMaterial, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261215-1900';
 
 export function buildMinion6() {
   const skin = new THREE.MeshStandardMaterial({ color: 0xd98d80, roughness: 0.58,
@@ -35,7 +35,7 @@ export function buildMinion6() {
   const body = group(0, 0, 0); root.add(body);
   const P = { root, body, eyeMat };
   const lump = (parent, x, y, z, r, sx = 1, sy = 0.85, sz = 1, mat = skinDark) =>
-    parent.add(ell(sphere(r, mat, x, y, z, 13, 10), sx, sy, sz));
+    parent.add(ell(sphere(r, mat, x, y, z, 15, 11), sx, sy, sz));
   const tooth = (parent, x, y, z, r, len, down = true, rz = 0) => {
     const m = mesh(new THREE.ConeGeometry(r, len, 9), MAT.bone, x, y, z);
     m.rotation.set(down ? Math.PI : 0, 0, rz); parent.add(m); return m;
@@ -181,6 +181,17 @@ export function buildMinion6() {
   cap.add(brim);
   cap.add(sphere(0.06, sunGold, 0, 0.08, 0.33, 11, 8));
 
+
+  // ---- phase 3 detail: uniform seams + belly folds ----
+  for (const s of [-1, 1]) {
+    fold(P.head, 0.20 * s, 0.34, 0.32, 0.12, 0.028, skinDark, { rz: s > 0 ? 2.6 : 0.55, arc: 2.1 });
+    fold(P.head, 0.14 * s, 0.16, 0.50, 0.11, 0.026, snoutMat, { rz: s > 0 ? 2.5 : 0.65, arc: 2.0 });
+    fold(P.torso, 0.36 * s, 1.28, 0.52, 0.24, 0.04, bellySkin, { rz: s > 0 ? 2.3 : 0.85, arc: 2.2 });
+    stitches(P.torso, 0.44 * s, 1.52, 0.48, 5, 0.12, sunGold, { rz: Math.PI / 2, len: 0.07 });
+  }
+  fold(P.head, 0, 0.42, 0.30, 0.22, 0.03, skinDark, { rz: 2.85, arc: 2.4 });
+  rivets(P.torso, sunGold, { x: 0, y: 1.02, z: 0.60, n: 7, r: 0.03, dx: 0.13 });
+  remergeJoints(P);
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   mergeByMaterial(P.toeL); mergeByMaterial(P.toeR);
   mergeByMaterial(P.ankleL); mergeByMaterial(P.ankleR);
@@ -238,6 +249,7 @@ export function buildMinion6() {
     eyeMat.emissiveIntensity = (2.1 + Math.sin(t * 5.5) * 0.5 + atk * 1.2) * alive + 0.05;
     P.badgeCore.material.emissiveIntensity = (1.2 + Math.sin(t * 4) * 0.4 + atk * 0.8) * alive + 0.04;
   }
+  bakeVertexAO(root, { strength: 0.30, dirt: 0.45, seed: 17 }); // phase 3 AO/grime
   update(0, {});
   return { group: root, parts: P, update, height: 2.35 };
 }

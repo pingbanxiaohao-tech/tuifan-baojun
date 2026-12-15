@@ -7,8 +7,8 @@
 // gun (userData.noMerge) so reload can move the support hand; each hand
 // is merged by material internally (~4 draw calls per hand).
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-1645';
-import { sphere, capsule, torus, rbox, ell, group, mergeByMaterial } from './helpers.js?v=20261215-1645';
+import { MAT } from '../materials.js?v=20261215-1900';
+import { mesh, sphere, capsule, torus, rbox, ell, group, mergeByMaterial, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261215-1900';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -37,6 +37,14 @@ function finger(parent, pts, r0 = 0.0165) {
   }
   const tip = pts[pts.length - 1];
   joint(parent, tip, r0 * 0.72, MAT.glovePad, 1, 0.85, 1);
+  // phase 3: knuckle crease rings at each joint (glove folds when curled)
+  for (let i = 1; i < pts.length - 1; i++) {
+    const dir = pts[i + 1].clone().sub(pts[i - 1]).normalize();
+    const ring = mesh(new THREE.TorusGeometry(r0 * (1 - i * 0.13) * 1.02, r0 * 0.20, 6, 14), MAT.glovePad, 0, 0, 0);
+    ring.position.copy(pts[i]);
+    ring.quaternion.setFromUnitVectors(V(0, 0, 1), dir);
+    ring.castShadow = false; parent.add(ring);
+  }
 }
 // forearm from wrist out of frame: glove gauntlet, wrist strap, then a
 // thicker jacket sleeve with a folded cuff. elbow = out-of-frame end.
@@ -56,6 +64,22 @@ function forearm(parent, wrist, elbow) {
     parent.add(ring);
   }
   joint(parent, cuffP, 0.050, MAT.sleeve, 1, 0.9, 1);
+  // phase 3: sleeve bunching folds + cuff stitching dashes
+  for (const t of [0.52, 0.66, 0.80]) {
+    const ring = mesh(new THREE.TorusGeometry(0.056 + t * 0.012, 0.008, 6, 16), MAT.glovePad, 0, 0, 0);
+    ring.position.copy(wrist).lerp(elbow, t);
+    ring.quaternion.setFromUnitVectors(V(0, 0, 1), dir);
+    ring.castShadow = false; parent.add(ring);
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * Math.PI * 2;
+    const dash = mesh(new THREE.CapsuleGeometry(0.0035, 0.014, 3, 8), MAT.glovePad, 0, 0, 0);
+    const base = wrist.clone().lerp(elbow, 0.34);
+    const side = V(Math.cos(a), Math.sin(a), 0).cross(dir).normalize();
+    dash.position.copy(base).addScaledVector(side, 0.058);
+    dash.quaternion.setFromUnitVectors(V(0, 1, 0), dir);
+    dash.castShadow = false; parent.add(dash);
+  }
 }
 
 // Support (left) hand around the fore-end. supZ = grip point along the

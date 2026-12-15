@@ -9,8 +9,8 @@
 // NOTE: game.js owns root position/rotation and rotates group.rotation.x
 // itself on death, so ALL walk/death motion lives on inner joints/body.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-1645';
-import { sphere, capsule, cyl, torus, rbox, lathe, ell, group, mesh, mergeByMaterial, grimify } from './helpers.js?v=20261215-1645';
+import { MAT } from '../materials.js?v=20261215-1900';
+import { sphere, capsule, cyl, torus, rbox, lathe, ell, group, mesh, mergeByMaterial, grimify, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261215-1900';
 
 export function buildMinion7() {
   const steel = new THREE.MeshStandardMaterial({ color: 0x33373f, metalness: 0.82,
@@ -42,7 +42,7 @@ export function buildMinion7() {
   const body = group(0, 0, 0); root.add(body);
   const P = { root, body, eyeMat };
   const lump = (parent, x, y, z, r, sx = 1, sy = 0.85, sz = 1, mat = steelDark) =>
-    parent.add(ell(sphere(r, mat, x, y, z, 13, 10), sx, sy, sz));
+    parent.add(ell(sphere(r, mat, x, y, z, 15, 11), sx, sy, sz));
   const spike = (parent, x, y, z, r, len, mat = steelEdge, rx = 0, rz = 0) => {
     const m = mesh(new THREE.ConeGeometry(r, len, 9), mat, x, y, z);
     m.rotation.set(rx, 0, rz); parent.add(m); return m;
@@ -294,6 +294,17 @@ export function buildMinion7() {
   spike(cap, 0, 0.42, 0, 0.04, 0.26, steelEdge);                            // pickelhaube spike
   cap.add(sphere(0.05, gold, 0, 0.3, 0, 10, 8));
 
+
+  // ---- phase 3 detail: armor rivets + beard tufts ----
+  for (const s of [-1, 1]) {
+    fold(P.head, 0.13 * s, 0.20, 0.27, 0.10, 0.024, skinDark, { rz: s > 0 ? 2.6 : 0.55, arc: 2.1 });
+    rivets(s < 0 ? P.shoulderL : P.shoulderR, gold, { x: 0.14 * s, y: 0.02, z: 0.34, n: 4, r: 0.028, dx: 0.11 });
+    stitches(P.torso, 0.40 * s, 1.42, 0.42, 5, 0.12, gold, { rz: Math.PI / 2, len: 0.07 });
+  }
+  rivets(P.torso, steelEdge, { x: 0, y: 1.92, z: 0.42, n: 6, r: 0.028, dx: 0.12 });
+  tufts(P.jaw, beardMat, { x: 0, y: -0.34, z: 0.24, n: 7, spread: 0.2, len: 0.4, r: 0.045, rnd: Math.random, tilt: 0.15 });
+  fold(P.head, 0, 0.28, 0.26, 0.18, 0.026, skinDark, { rz: 2.85, arc: 2.4 });
+  remergeJoints(P);
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   // merge per animated joint (noMerge subtrees stay articulated)
   mergeByMaterial(P.toeL); mergeByMaterial(P.toeR);
@@ -306,6 +317,7 @@ export function buildMinion7() {
   mergeByMaterial(P.shoulderL); mergeByMaterial(P.shoulderR);
   mergeByMaterial(cape); mergeByMaterial(jaw);
   mergeByMaterial(torso); mergeByMaterial(head); mergeByMaterial(neck);
+  bakeVertexAO(root, { strength: 0.34, dirt: 0.5, seed: 9 }); // phase 3 AO/grime (before grimify clones)
   grimify(root, { dark: 0.78, desat: 0.32, noise: 0.8, seed: 73, maxL: 0.6 });
 
   let lastT = null, phase = 0, deadAmt = 0, attackAmt = 0, swingPhase = 0, wasAttacking = false;

@@ -14,21 +14,21 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 // Stage modules load on demand (only current stage parsed, not all 7):
 // cuts ~450KB JS parse from first load; idle-preloaded after menu shows.
 const STAGE_MODS = {
-  1: () => Promise.all([import('./models/scene1.js?v=20261215-1645'), import('./models/boss.js?v=20261215-1645'), import('./models/minion.js?v=20261215-1645')]),
-  2: () => Promise.all([import('./models/scene2.js?v=20261215-1750'), import('./models/boss2.js?v=20261215-1645'), import('./models/minion2.js?v=20261215-1645')]),
-  3: () => Promise.all([import('./models/scene3.js?v=20261215-1750'), import('./models/boss3.js?v=20261215-1645'), import('./models/minion3.js?v=20261215-1645')]),
-  4: () => Promise.all([import('./models/scene4.js?v=20261215-1750'), import('./models/boss4.js?v=20261215-1645'), import('./models/minion4.js?v=20261215-1645')]),
-  5: () => Promise.all([import('./models/scene5.js?v=20261215-1840'), import('./models/boss5.js?v=20261215-1645'), import('./models/minion5.js?v=20261215-1645')]),
-  6: () => Promise.all([import('./models/scene6.js?v=20261215-1750'), import('./models/boss6.js?v=20261215-1645'), import('./models/minion6.js?v=20261215-1645')]),
-  7: () => Promise.all([import('./models/scene7.js?v=20261215-1750'), import('./models/boss7.js?v=20261215-1645'), import('./models/minion7.js?v=20261215-1645')]),
+  1: () => Promise.all([import('./models/scene1.js?v=20261215-1900'), import('./models/boss.js?v=20261215-1900'), import('./models/minion.js?v=20261215-1900')]),
+  2: () => Promise.all([import('./models/scene2.js?v=20261215-1900'), import('./models/boss2.js?v=20261215-1900'), import('./models/minion2.js?v=20261215-1900')]),
+  3: () => Promise.all([import('./models/scene3.js?v=20261215-1900'), import('./models/boss3.js?v=20261215-1900'), import('./models/minion3.js?v=20261215-1900')]),
+  4: () => Promise.all([import('./models/scene4.js?v=20261215-1900'), import('./models/boss4.js?v=20261215-1900'), import('./models/minion4.js?v=20261215-1900')]),
+  5: () => Promise.all([import('./models/scene5.js?v=20261215-1900'), import('./models/boss5.js?v=20261215-1900'), import('./models/minion5.js?v=20261215-1900')]),
+  6: () => Promise.all([import('./models/scene6.js?v=20261215-1900'), import('./models/boss6.js?v=20261215-1900'), import('./models/minion6.js?v=20261215-1900')]),
+  7: () => Promise.all([import('./models/scene7.js?v=20261215-1900'), import('./models/boss7.js?v=20261215-1900'), import('./models/minion7.js?v=20261215-1900')]),
 };
 const stageModCache = {};
 let curMinionBuilder = null;
 async function loadStageMods(n) {
   if (!stageModCache[n]) {
     const [[sc, bo, mi], mat, wep, pla] = await Promise.all([STAGE_MODS[n](),
-      import('./materials.js?v=20261215-1645'), import('./models/weapons.js?v=20261215-1645'),
-      import('./models/player.js?v=20261215-1645')]);
+      import('./materials.js?v=20261215-1900'), import('./models/weapons.js?v=20261215-1900'),
+      import('./models/player.js?v=20261215-1900')]);
     tex = mat.tex; MAT = mat.MAT; buildWeapon = wep.buildWeapon;
     buildPlayer = pla.buildPlayer; buildFirstPersonBody = pla.buildFirstPersonBody;
     if (sky && !sky.material.map) { sky.material.map = tex('sky'); sky.material.needsUpdate = true; }
@@ -38,11 +38,12 @@ async function loadStageMods(n) {
   }
   return stageModCache[n];
 }
-let tex, MAT, buildWeapon, buildPlayer, buildFirstPersonBody; // lazy: textures 1.1MB parse deferred past menu
-import { grimify } from './models/helpers.js?v=20261215-1645';
+let tex, MAT, buildWeapon, buildPlayer, buildFirstPersonBody;
+let fxDetail=null, sceneDetail=null, sceneDetailMod=null; // 3A阶段4/5细节层(动态加载,不拖菜单) // lazy: textures 1.1MB parse deferred past menu
+import { grimify } from './models/helpers.js?v=20261215-1900';
 import { WEAPONS, INIT_RESERVE, RESERVE_MAX, AMMO_PICKUP, AMMO_CRATE_PICKUP,
   UPG_LINES, normalizeUpg, effectiveStats, upgradePrice, falloffMul, shotDamage,
-  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261215-1820';
+  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261215-1900';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -433,9 +434,10 @@ function applyQuality(q, auto=false) { quality = q; if (!auto) { qualityCeil = q
   if (sun.shadow.mapSize.x !== cfg.shadow) { sun.shadow.mapSize.set(cfg.shadow, cfg.shadow);
     if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   document.querySelectorAll('[data-q]').forEach(b => b.classList.toggle('on', b.dataset.q === q));
-  resize(); }
+  fxDetail?.setQuality(q); resize(); }
 function resize() { camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); }
+  renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
+  fxDetail?.setViewport(innerHeight, renderer.getPixelRatio()); }
 addEventListener('resize', resize);
 addEventListener('orientationchange', () => setTimeout(resize, 120));
 if (window.visualViewport) { // iOS Safari 工具栏伸缩时画布跟随动态高度
@@ -1246,13 +1248,20 @@ async function buildStage(stageNum) {
                    ...particles.map(p=>p.mesh), ...fx.map(f=>f.mesh)])
     if (o) scene.remove(o);
   minions = []; zones = []; projectiles = []; particles = []; drops = []; fx.length = 0; midGroup = null;
-  resetBulletHoles();
+  sceneDetail?.userData.dispose(); sceneDetail = null;
+  resetBulletHoles(); fxDetail?.clear(); fxDetail?.resetBulletHoles();
   await setLoad(0.18, t('loadingTex'));
   const mods = await loadStageMods(G.stage); curMinionBuilder = mods.minion;
+  if (!fxDetail) { const fxm = await import('./fx-detail.js?v=20261215-1900');
+    fxDetail = fxm.createFxDetail({ scene, camera, quality, particleScale: QUALITY[quality].particles, maxLights: 3 });
+    fxDetail.setViewport(innerHeight, renderer.getPixelRatio()); }
+  fxDetail.setQuality(quality); fxDetail.setAmbient({ stage:G.stage, weather:weather.type });
+  sceneDetailMod ||= await import('./models/scene-detail.js?v=20261215-1900');
   if (!envReady) { envReady = true; const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; pmrem.dispose(); }
   await setLoad(0.3, t('building'));
   stage = mods.scene();
+  sceneDetail = sceneDetailMod.enhanceSceneDetail(G.stage, stage.group, stage.colliders, { quality }); // 3A阶段4:立面/地面/残骸/远景/尘烟,不挡路不改碰撞
   if (G.stage <= 5) grimify(stage.group, { dark: 0.78, desat: 0.4, noise: 0, seed: 3, maxL: 0.56 });
   else if (G.stage === 7) grimify(stage.group, { dark: 0.9, desat: 0.22, noise: 0, seed: 7, maxL: 0.72 }); // 冰封帝国暗沉但雪面保持白天亮度 // 地图去卡通: 建筑地面暗沉去饱和
   scene.add(stage.group);
@@ -1408,7 +1417,7 @@ function spawnFx(mesh, life, grow, fade = 0.85) {
   scene.add(mesh); fx.push({ mesh, life, max: life, grow, fade,
     baseOpacity: mesh.material.opacity ?? 1, baseScale: mesh.scale.clone() });
 }
-function explosionFx(pos, scale = 1) {
+function explosionFx(pos, scale = 1) { if (fxDetail) { fxDetail.explosionFx(pos, scale, { kind:['fire','coffee','venom','ice','honey','sun','eagle'][G.stage-1] }); return; }
   const ball = new THREE.Mesh(new THREE.SphereGeometry(1.5 * scale, 20, 14),
     new THREE.MeshBasicMaterial({ color: 0xff8a2a, opacity: 0.62, blending: THREE.AdditiveBlending }));
   ball.position.copy(pos); spawnFx(ball, 0.42, 3.4);
@@ -1425,7 +1434,8 @@ function explosionFx(pos, scale = 1) {
   flashLight.position.copy(pos).y += 1.2; flashLight.intensity = 170 * scale;
   burst(pos, 0x554a42, Math.round(26 * scale), 5); // smoke/debris
 }
-function burst(pos, color, n=16, speed=7) { n = Math.max(2, Math.round(n * (QUALITY[quality]?.particles ?? 1)));
+function burst(pos, color, n=16, speed=7) { if (fxDetail) { fxDetail.burst(pos, color, n, speed); return; }
+  n = Math.max(2, Math.round(n * (QUALITY[quality]?.particles ?? 1)));
   const geo = new THREE.BufferGeometry(), pts = new Float32Array(n*3), vel = [];
   for (let i=0;i<n;i++){ pts.set([pos.x,pos.y,pos.z], i*3);
     vel.push(new THREE.Vector3((Math.random()-.5)*2, Math.random()*1.4, (Math.random()-.5)*2)
@@ -1601,7 +1611,7 @@ scene.add(bulletHoles);
 let holeIdx = 0, holeTotal = 0, lastWallSnd = 0;
 const _hm = new THREE.Matrix4(), _hq = new THREE.Quaternion(), _hz = new THREE.Vector3(0, 0, 1),
       _hs = new THREE.Vector3(), _hc = new THREE.Color();
-function spawnBulletHole(point, normal, mat) {
+function spawnBulletHole(point, normal, mat) { if (fxDetail) { fxDetail.impactFx(point, normal, mat, { weapon:G.weapon, decal:true }); return; }
   const size = [0.17, 0.13, 0.24, 0.30, 0.22][G.weapon] * (0.85 + Math.random() * 0.4);
   _hq.setFromUnitVectors(_hz, normal);
   _hq.multiply(new THREE.Quaternion().setFromAxisAngle(_hz, Math.random() * Math.PI * 2));
@@ -1738,7 +1748,8 @@ function fire() {
   muzzleFlash.rotation.z = Math.random() * Math.PI;
   muzzleFlash.scale.setScalar((G.weapon === 2 ? 1.35 : G.weapon === 1 ? 1.15 : G.weapon >= 3 ? 0.7 : 1.05)
     * (G.ads ? 0.8 : 1) * (0.85 + Math.random() * 0.35));
-  muzzleFlash.visible = true; muzzleT = 0.085;
+  muzzleFlash.visible = !fxDetail; muzzleT = 0.085;
+  fxDetail?.muzzleFlash({ parent:camera, position:muzzleFlash.position.clone(), weapon:G.weapon, ads:G.ads }); // 3A阶段5枪口
   // 枪口烟 + 曳光
   burst(camera.localToWorld(muzzleFlash.position.clone()), 0xb8a898, 3, 1.6); // 枪口烟在枪口
   muzzleLight.color.set(mfColors[G.weapon]); muzzleLight.intensity = 26;
@@ -3138,6 +3149,7 @@ const clock = new THREE.Clock(); let frames = 0, fpsT = performance.now(), fps =
 function frame() {
   requestAnimationFrame(frame);
   const dt = Math.min(clock.getDelta(), 0.05); G.time += dt;
+  fxDetail?.update(dt, G.pos); sceneDetail?.userData.update(dt, G.time);
   if (G.state === 'fight') {
     G.runT += dt; G.fireCD -= dt; G.rollCD -= dt; G.hurtT = Math.max(0, G.hurtT - dt);
     G.stamina = clamp(G.stamina + dt*16, 0, 100);
@@ -3473,7 +3485,7 @@ function stopPreview() { if (preview) { cancelAnimationFrame(preview.raf); previ
 async function mountPreview(canvas, wi) {
   stopPreview();
   try {
-    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261215-1645');
+    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261215-1900');
       buildWeapon = wep.buildWeapon; }
     if (!canvas.isConnected) return;
     const renderer2 = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
@@ -3699,7 +3711,7 @@ window.__game = { G, get bossState(){return bossState}, get stage(){return stage
   gunSound, bossStepSound, skillImpactSound, bossSkill, MELEE_MOVES, MELEE_POSES, applyBossSkillPose, startMelee, endStage, STAGES, stageDef, switchWeapon, toggleAds, minionScreech, muzzleFlash, get weaponModels(){return weaponModels}, ensureAudio, get audioState(){return AC?.state},
   get holeTotal(){return holeTotal}, get holeCount(){return bulletHoles.count},
   get projectiles(){return projectiles}, get zones(){return zones}, get SET(){return SET},
-  get boss(){return boss}, get player(){return player}, setThird(v){thirdPerson=v}, weather, setWeather, pickWeather, updateWeather, strikeLightning, get ambientGain(){return weatherAudio ? {rain:weatherAudio.rainGain.gain.value, patter:weatherAudio.patterGain?.gain.value ?? 0, wind:weatherAudio.windGain.gain.value} : null}, get rainInfo(){return {active:rainActiveCount, layers:rainLayers.map(l=>({visible:l.visible,draw:l.geometry.drawRange.count/2,opacity:+l.material.opacity.toFixed(3)})), ripples:rippleActiveCount, wet:+wetSheen.material.opacity.toFixed(3), mist:mistSprites.map(m=>+m.material.opacity.toFixed(3)), wind:{...rainWind}}}, applyQuality, autoQualityStep, get composer(){return composer}, get gradePass(){return gradePass}, get ssaoPass(){return ssaoPass}, QUALITY, pauseGame, resumeGame, persist, loadSaveData, parseSave, get quality(){return quality}, get saveRecovered(){return saveRecovered}, wallHitSound, isIndoor, hurtPlayer };
+  get boss(){return boss}, get fxDetail(){return fxDetail}, get sceneDetail(){return sceneDetail}, get player(){return player}, setThird(v){thirdPerson=v}, weather, setWeather, pickWeather, updateWeather, strikeLightning, get ambientGain(){return weatherAudio ? {rain:weatherAudio.rainGain.gain.value, patter:weatherAudio.patterGain?.gain.value ?? 0, wind:weatherAudio.windGain.gain.value} : null}, get rainInfo(){return {active:rainActiveCount, layers:rainLayers.map(l=>({visible:l.visible,draw:l.geometry.drawRange.count/2,opacity:+l.material.opacity.toFixed(3)})), ripples:rippleActiveCount, wet:+wetSheen.material.opacity.toFixed(3), mist:mistSprites.map(m=>+m.material.opacity.toFixed(3)), wind:{...rainWind}}}, applyQuality, autoQualityStep, get composer(){return composer}, get gradePass(){return gradePass}, get ssaoPass(){return ssaoPass}, QUALITY, pauseGame, resumeGame, persist, loadSaveData, parseSave, get quality(){return quality}, get saveRecovered(){return saveRecovered}, wallHitSound, isIndoor, hurtPlayer };
 if (SHOT === 'loading') { show('loading'); setLoad(0.63, t('building')); }
 else if (['fight','boss','fx','ads','hands','feet','third','lookdown','entrance','midfield','jump'].includes(SHOT)) {
   const shotStage = parseInt(params.get('stage') || '1', 10);

@@ -7,9 +7,9 @@
 // drives run / jump / roll-tuck / reload / raise-paper poses.
 // Also exports buildFirstPersonBody(): torso+legs seen looking down.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-1645';
-import { sphere, capsule, cyl, torus, rbox, ell, group, mergeByMaterial } from './helpers.js?v=20261215-1645';
-import { buildWeapon } from './weapons.js?v=20261215-1645';
+import { MAT } from '../materials.js?v=20261215-1900';
+import { sphere, capsule, cyl, torus, rbox, ell, group, mergeByMaterial, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261215-1900';
+import { buildWeapon } from './weapons.js?v=20261215-1900';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 function seg(parent, a, b, r, mat, rEnd = null) {
@@ -212,6 +212,30 @@ export function buildPlayer() {
   for (const s of [-1, 1]) gripHand(paper, V(0.27 * s, -0.24, 0.015), 0.012, false);
   paper.visible = false;
 
+
+  // ---- phase 3 detail: face, clothing folds/stitching, muscle under cloth ----
+  for (const sd of [-1, 1]) {
+    head.add(ell(sphere(0.017, MAT.skin, 0.037 * sd, 0.026, -0.098), 1.05, 0.45, 0.5)); // eyelid
+    head.add(ell(sphere(0.011, MAT.skin, 0.016 * sd, -0.034, -0.108), 0.8, 0.7, 0.7));  // nose wing
+    head.add(sphere(0.0045, MAT.socketDark, 0.009 * sd, -0.038, -0.112, 8, 6));        // nostril
+    head.add(ell(sphere(0.016, MAT.skin, 0.100 * sd, -0.008, -0.002), 0.30, 0.55, 0.42)); // inner ear
+    fold(head, 0.052 * sd, -0.052, -0.088, 0.026, 0.006, MAT.skin, { rz: sd > 0 ? 2.5 : 0.65, arc: 2.0 }); // smile fold
+    const thighM = muscle(0.072, 0.34, MAT.pants, 0.01 * sd, -0.22, -0.035);
+    (sd < 0 ? legL.hip : legR.hip).add(thighM);
+    const calfM = muscle(0.050, 0.28, MAT.pants, 0, -0.16, 0.035);
+    (sd < 0 ? legL.knee : legR.knee).add(calfM);
+    stitches(torso, 0.145 * sd, 1.16, -0.160, 4, 0.022, MAT.glovePad, { len: 0.016, r: 0.004 }); // pocket stitching
+    fold(torso, 0.17 * sd, 1.38, -0.10, 0.075, 0.014, MAT.sleeve, { rz: sd > 0 ? 2.6 : 0.55, arc: 2.1 }); // armpit fold
+    rivets(torso, MAT.brass, { x: 0.13 * sd, y: 1.30, z: -0.158, n: 3, r: 0.008, dy: 0.03, dx: 0 });
+  }
+  head.add(ell(sphere(0.016, MAT.bloodStain, 0, -0.066, -0.096), 1.5, 0.42, 0.5)); // lower lip
+  fold(head, 0, 0.052, -0.096, 0.045, 0.006, MAT.skin, { rz: 2.85, arc: 2.4 });     // forehead crease
+  tufts(head, MAT.hair, { x: 0, y: 0.10, z: 0.02, n: 7, spread: 0.06, len: 0.075, r: 0.012, rnd: Math.random, tilt: 0.9 });
+  fold(torso, 0, 1.13, -0.155, 0.13, 0.016, MAT.shirtWhite, { rz: 2.8, arc: 2.5 }); // shirt waist fold
+  stitches(torso, 0, 1.42, 0.352, 6, 0.036, MAT.glovePad, { len: 0.02, r: 0.004 }); // backpack flap stitching
+  stitches(torso, 0, 1.06, -0.168, 7, 0.04, MAT.glovePad, { len: 0.018, r: 0.004 }); // belt stitching
+  fold(torso, 0.055, 1.42, -0.165, 0.045, 0.012, MAT.scarfRed, { rz: 2.7, arc: 2.4 }); // scarf fold
+  remergeJoints(P);
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   // merge static torso/head parts; joints + guns + paper stay animatable
   const joints = [legL.hip, legR.hip, legL.knee, legR.knee, legL.ankle, legR.ankle,
@@ -220,6 +244,8 @@ export function buildPlayer() {
   mergeByMaterial(torso);
   for (const j of [legL.hip, legR.hip, legL.knee, legR.knee, armL.sh, armR.sh, neck, head])
     mergeByMaterial(j);
+  paper.traverse(o => { o.userData.noAO = true; }); // blank paper stays pure white
+  bakeVertexAO(root, { strength: 0.30, dirt: 0.42, seed: 7 }); // phase 3 AO/grime
 
   // ---------- animation ----------
   let lastT = null, walkPhase = 0, paperAmt = 0, reloadAmt = 0, deadAmt = 0, hurtAmt = 0;
@@ -316,6 +342,7 @@ export function buildFirstPersonBody() {
   for (const j of joints) j.userData.noMerge = true;
   mergeByMaterial(waist);
   for (const j of [legL.hip, legR.hip, legL.knee, legR.knee]) mergeByMaterial(j);
+  bakeVertexAO(root, { strength: 0.30, dirt: 0.42, seed: 7 }); // phase 3 AO/grime
   let lastT = null, walkPhase = 0;
   function update(t, state = {}) {
     const dt = lastT === null || t < lastT ? 0.016 : Math.min(Math.max(t - lastT, 0), 0.05);

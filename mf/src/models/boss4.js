@@ -9,8 +9,8 @@
 // Exclusive death: collapses onto its side, chest crystal shatters.
 // update(t,{speed,attacking,phase2,dead,weakExposed,jumping,jumpK,crouch})
 import * as THREE from 'three';
-import { MAT, normalFromTex, wetIce } from '../materials.js?v=20261215-1645';
-import { mesh, sphere, capsule, cyl, torus, ell, group, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1645';
+import { MAT, normalFromTex, wetIce } from '../materials.js?v=20261215-1900';
+import { mesh, sphere, capsule, cyl, torus, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261215-1900';
 
 function furTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 512;
@@ -65,7 +65,7 @@ export function buildBoss4() {
   const P = { root, body, eyeMaterial: eyeMat };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lump = (parent, x, y, z, r, sx = 1, sy = 0.85, sz = 1, mat = furDark) =>
-    parent.add(ell(sphere(r, mat, x, y, z, 14, 10), sx, sy, sz));
+    parent.add(ell(sphere(r, mat, x, y, z, 16, 11), sx, sy, sz));
   const tooth = (parent, x, y, z, r, len, down = true, rz = 0) => {
     const m = mesh(new THREE.ConeGeometry(r, len, 10), MAT.bone, x, y, z);
     m.rotation.set(down ? Math.PI : 0, 0, rz); parent.add(m); return m;
@@ -275,6 +275,27 @@ export function buildBoss4() {
       Math.sin(a) * 0.62, 0.62 - Math.abs(Math.sin(a)) * 0.35, -0.28);
     spike.rotation.set(-0.5, 0, -Math.sin(a) * 0.8); head.add(spike);
   }
+
+  // ---- phase 3 detail: tiger muscle, mane tufts, collar rivets ----
+  for (const [sh, el, hip, knee, s] of [[P.shoulderL, P.elbowL, P.hipL, P.kneeL, -1],
+      [P.shoulderR, P.elbowR, P.hipR, P.kneeR, 1]]) {
+    const up = muscle(0.28, 0.5, fur, 0.07 * s, -0.48, 0.12); up.rotation.z = 0.06 * s; sh.add(up);
+    const fo = muscle(0.20, 0.44, furDark, 0.03 * s, -0.40, 0.10); el.add(fo);
+    const thigh = muscle(0.34, 0.62, fur, 0.20 * s, -0.44, 0.22); thigh.rotation.x = 0.25; hip.add(thigh);
+    const calf = muscle(0.21, 0.48, furDark, 0, -0.42, -0.20); calf.rotation.x = 0.42; knee.add(calf);
+    tufts(sh, furDark, { x: 0.16 * s, y: 0.28, z: -0.22, n: 5, spread: 0.3, len: 0.42, r: 0.08, rnd: Math.random, tilt: 0.7 });
+    fold(el, 0.02 * s, -0.74, 0.20, 0.19, 0.04, furDark, { rz: 2.8, arc: 2.1 }); // wrist fold
+  }
+  tufts(P.neck, whiteFur, { x: 0, y: -0.34, z: 0.28, n: 9, spread: 0.55, len: 0.55, r: 0.10, rnd: Math.random, tilt: 0.35 }); // chest mane
+  tufts(torso, furDark, { x: 0, y: 2.78, z: 0.55, n: 7, spread: 0.5, len: 0.5, r: 0.09, rnd: Math.random, tilt: 0.8 }); // shoulder hackles
+  rivets(torso, MAT.gold, { x: 0, y: 2.02, z: 1.86, n: 7, r: 0.045, dx: 0.17 }); // collar studs, crystal clear below
+  for (const s of [-1, 1]) {
+    fold(head, 0.36 * s, 0.56, 0.56, 0.20, 0.04, furDark, { rz: s > 0 ? 2.6 : 0.55, arc: 2.1 }); // eyelid
+    fold(head, 0.44 * s, -0.08, 0.52, 0.22, 0.045, whiteFur, { rz: s > 0 ? 2.4 : 0.75, arc: 2.0 }); // cheek ruff fold
+    vein(torso, [[0.80 * s, 2.30, 0.95], [0.95 * s, 1.95, 0.45], [0.88 * s, 1.62, -0.15]], 0.022, stripeMat);
+  }
+  fold(head, 0, 0.66, 0.52, 0.36, 0.045, furDark, { rz: 2.85, arc: 2.4 });
+  remergeJoints(P);
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   weak.castShadow = false; crystal.castShadow = false;
   for (const j of [P.handL, P.handR, P.elbowL, P.elbowR, P.shoulderL, P.shoulderR,
@@ -389,6 +410,7 @@ export function buildBoss4() {
       weak.scale.setScalar((1 + pulse * 0.11) * (exposed === true ? 1.25 : 1));
     }
   }
+  bakeVertexAO(root, { strength: 0.34, dirt: 0.5, seed: 9 }); // phase 3 AO/grime (before grimify clones)
   grimify(root, { dark: 0.64, desat: 0.38, noise: 1.2, seed: 41 });
   update(0);
   return {
