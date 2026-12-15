@@ -89,21 +89,22 @@ input,select,textarea{font-size:16px}
 #btn-aim{right:calc(126px + var(--sar));bottom:calc(78px + var(--sab))}#btn-roll{right:calc(34px + var(--sar));bottom:calc(196px + var(--sab))}#btn-jump{right:calc(122px + var(--sar));bottom:calc(158px + var(--sab))}
 #btn-reload{right:calc(206px + var(--sar));bottom:calc(96px + var(--sab));width:56px;height:56px}#btn-weapon{right:calc(200px + var(--sar));bottom:calc(168px + var(--sab));width:56px;height:56px}
 #btn-pause{right:calc(12px + var(--sar));top:calc(52px + var(--sat));width:46px;height:46px;border-radius:8px}
+#btn-third{right:calc(12px + var(--sar));top:calc(108px + var(--sat));width:48px;height:48px;font-size:12px}
 #joy{position:absolute;touch-action:none;user-select:none;-webkit-user-select:none;left:calc(30px + var(--sal));bottom:calc(86px + var(--sab));width:124px;height:124px;border-radius:50%;border:1px solid rgba(227,179,78,.5);background:rgba(20,14,8,.35);pointer-events:auto}
 #joyknob{position:absolute;left:50%;top:50%;width:52px;height:52px;border-radius:50%;background:rgba(227,179,78,.55);transform:translate(-50%,-50%)}
 @media (hover:hover) and (pointer:fine){#touch{display:none!important}}
 @media (max-height:430px){#bossplate{width:50vw}#minimap{width:92px;height:92px;top:calc(78px + var(--sat))}#joy{bottom:calc(98px + var(--sab))}#btn-roll{bottom:calc(176px + var(--sab))}#btn-jump{bottom:calc(142px + var(--sab))}#btn-weapon{bottom:calc(150px + var(--sab))}.tbtn{width:58px;height:58px}#btn-fire{width:78px;height:78px}.screen{gap:8px;padding:10px}.screen h1{font-size:42px}.btn{padding:10px 26px;min-height:44px}}
 </style>
 <link rel="modulepreload" href="./vendor/three.core.js">
-<link rel="modulepreload" href="./vendor/three.module.js?v=20261215-1955">
-<link rel="modulepreload" href="./src/game.js?v=20261215-1955">
-<link rel="modulepreload" href="./src/models/helpers.js?v=20261215-1955">
-<link rel="modulepreload" href="./src/weapon-system.js?v=20261215-1955">
-<link rel="modulepreload" href="./src/audio-manager.js?v=20261215-1955">
+<link rel="modulepreload" href="./vendor/three.module.js?v=20261215-2045">
+<link rel="modulepreload" href="./src/game.js?v=20261215-2045">
+<link rel="modulepreload" href="./src/models/helpers.js?v=20261215-2045">
+<link rel="modulepreload" href="./src/weapon-system.js?v=20261215-2045">
+<link rel="modulepreload" href="./src/audio-manager.js?v=20261215-2045">
 <link rel="modulepreload" href="./vendor/addons/postprocessing/EffectComposer.js">
 <link rel="modulepreload" href="./vendor/addons/postprocessing/UnrealBloomPass.js">
 <link rel="modulepreload" href="./vendor/addons/environments/RoomEnvironment.js">
-<script type="importmap">{"imports":{"three":"./vendor/three.module.js?v=20261215-1955","three/addons/":"./vendor/addons/"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js?v=20261215-2045","three/addons/":"./vendor/addons/"}}</script>
 </head>
 <body>
 <div id="app"></div>
@@ -139,7 +140,7 @@ d.onclick=function(){location.reload()};boot.appendChild(d);},20000);</script>
   <div class="tbtn" id="btn-fire">开火</div><div class="tbtn" id="btn-aim">瞄准</div>
   <div class="tbtn" id="btn-roll">翻滚</div><div class="tbtn" id="btn-jump">跳</div>
   <div class="tbtn" id="btn-reload">换弹</div><div class="tbtn" id="btn-weapon">换枪</div>
-  <div class="tbtn" id="btn-pause">II</div>
+  <div class="tbtn" id="btn-pause">II</div><div class="tbtn" id="btn-third">视角</div>
 </div>
 
 <div id="menu" class="screen">
@@ -289,6 +290,6 @@ d.onclick=function(){location.reload()};boot.appendChild(d);},20000);</script>
   <button class="btn small cut hidden" id="loadretry">加载失败，点击重试 · Retry</button>
 </div>
 
-<script type="module" src="./src/main.js?v=20261215-1955"></script>
+<script type="module" src="./src/main.js?v=20261215-2045"></script>
 </body>
 </html>

@@ -14,21 +14,21 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 // Stage modules load on demand (only current stage parsed, not all 7):
 // cuts ~450KB JS parse from first load; idle-preloaded after menu shows.
 const STAGE_MODS = {
-  1: () => Promise.all([import('./models/scene1.js?v=20261215-1955'), import('./models/boss.js?v=20261215-1955'), import('./models/minion.js?v=20261215-1955')]),
-  2: () => Promise.all([import('./models/scene2.js?v=20261215-1955'), import('./models/boss2.js?v=20261215-1955'), import('./models/minion2.js?v=20261215-1955')]),
-  3: () => Promise.all([import('./models/scene3.js?v=20261215-1955'), import('./models/boss3.js?v=20261215-1955'), import('./models/minion3.js?v=20261215-1955')]),
-  4: () => Promise.all([import('./models/scene4.js?v=20261215-1955'), import('./models/boss4.js?v=20261215-1955'), import('./models/minion4.js?v=20261215-1955')]),
-  5: () => Promise.all([import('./models/scene5.js?v=20261215-1955'), import('./models/boss5.js?v=20261215-1955'), import('./models/minion5.js?v=20261215-1955')]),
-  6: () => Promise.all([import('./models/scene6.js?v=20261215-1955'), import('./models/boss6.js?v=20261215-1955'), import('./models/minion6.js?v=20261215-1955')]),
-  7: () => Promise.all([import('./models/scene7.js?v=20261215-1955'), import('./models/boss7.js?v=20261215-1955'), import('./models/minion7.js?v=20261215-1955')]),
+  1: () => Promise.all([import('./models/scene1.js?v=20261215-2045'), import('./models/boss.js?v=20261215-2045'), import('./models/minion.js?v=20261215-2045')]),
+  2: () => Promise.all([import('./models/scene2.js?v=20261215-2045'), import('./models/boss2.js?v=20261215-2045'), import('./models/minion2.js?v=20261215-2045')]),
+  3: () => Promise.all([import('./models/scene3.js?v=20261215-2045'), import('./models/boss3.js?v=20261215-2045'), import('./models/minion3.js?v=20261215-2045')]),
+  4: () => Promise.all([import('./models/scene4.js?v=20261215-2045'), import('./models/boss4.js?v=20261215-2045'), import('./models/minion4.js?v=20261215-2045')]),
+  5: () => Promise.all([import('./models/scene5.js?v=20261215-2045'), import('./models/boss5.js?v=20261215-2045'), import('./models/minion5.js?v=20261215-2045')]),
+  6: () => Promise.all([import('./models/scene6.js?v=20261215-2045'), import('./models/boss6.js?v=20261215-2045'), import('./models/minion6.js?v=20261215-2045')]),
+  7: () => Promise.all([import('./models/scene7.js?v=20261215-2045'), import('./models/boss7.js?v=20261215-2045'), import('./models/minion7.js?v=20261215-2045')]),
 };
 const stageModCache = {};
 let curMinionBuilder = null;
 async function loadStageMods(n) {
   if (!stageModCache[n]) {
     const [[sc, bo, mi], mat, wep, pla] = await Promise.all([STAGE_MODS[n](),
-      import('./materials.js?v=20261215-1955'), import('./models/weapons.js?v=20261215-1955'),
-      import('./models/player.js?v=20261215-1955')]);
+      import('./materials.js?v=20261215-2045'), import('./models/weapons.js?v=20261215-2045'),
+      import('./models/player.js?v=20261215-2045')]);
     tex = mat.tex; MAT = mat.MAT; buildWeapon = wep.buildWeapon;
     buildPlayer = pla.buildPlayer; buildFirstPersonBody = pla.buildFirstPersonBody;
     if (sky && !sky.material.map) { sky.material.map = tex('sky'); sky.material.needsUpdate = true; }
@@ -40,11 +40,11 @@ async function loadStageMods(n) {
 }
 let tex, MAT, buildWeapon, buildPlayer, buildFirstPersonBody;
 let fxDetail=null, sceneDetail=null, sceneDetailMod=null; // 3A阶段4/5细节层(动态加载,不拖菜单) // lazy: textures 1.1MB parse deferred past menu
-import { grimify } from './models/helpers.js?v=20261215-1955';
+import { grimify } from './models/helpers.js?v=20261215-2045';
 import { WEAPONS, INIT_RESERVE, RESERVE_MAX, AMMO_PICKUP, AMMO_CRATE_PICKUP,
   UPG_LINES, normalizeUpg, effectiveStats, upgradePrice, falloffMul, shotDamage,
-  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261215-1955';
-import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261215-1955';
+  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261215-2045';
+import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261215-2045';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -199,6 +199,7 @@ function applyLang() {
   $('btn-fire').textContent = t('fire'); $('btn-aim').textContent = t('aim');
   $('btn-roll').textContent = t('roll'); $('btn-jump').textContent = t('jump');
   $('btn-reload').textContent = t('reload'); $('btn-weapon').textContent = t('swap');
+  const bt = $('btn-third'); if (bt) bt.textContent = lang === 'zh' ? '视角' : 'View';
   updateBest(); updateHUD();
 }
 document.querySelectorAll('#langseg-menu button,#langseg-set button').forEach(b =>
@@ -973,7 +974,10 @@ let stepAcc = 0, bossStepAcc = 0, wasAirborne = false;
 // ---------------- game state ----------------
 const G = { state:'menu', stage: Math.min(7, Math.max(1, save.stage || 1)), freshRun:true, diff:1, hp:300, armor:100, stamina:100, gold:save.score|0,
   bossKills:save.bossKills|0, runT:save.runT||0, combo:0, comboT:0, weapon:0,
-  mag:[...save.ammo], reserve:[...save.reserve], reloadT:0, fireCD:0, ads:false, muzzleAttachment:'none', flashScale:1,
+  mag:[...save.ammo], reserve:[...save.reserve], reloadT:0, reloadDur:0, reloadEmpty:false, reloadShells:0, reloadCues:null,
+  switchT:0, switchDur:0, switchFrom:0, switchSwapped:true, switchCueDone:true,
+  gaitPhase:0, landT:0, sprintAmt:0, adsAmt:0, strafeAmt:0, pumpT:0, boltT:0, glowPulse:0,
+  moveDirF:1, moveDirS:0, fireCD:0, ads:false, muzzleAttachment:'none', flashScale:1,
   yaw:0, pitch:0, bloom:0, recoilPitch:0, recoilYaw:0, recoilGun:0, nextShotAt:0, hurtT:0, pos:new THREE.Vector3(0, 1.72, 50), vy:0, rollT:0, rollCD:0, shake:0,
   snapshot:null, time:0 };
 let drops = [];
@@ -1045,6 +1049,12 @@ function disposeObject(root) {
   geos.forEach(g => g.dispose()); texs.forEach(t => t.dispose());
   mats.forEach(m => m.dispose());
 }
+function clearHurtFx() { // 死亡/重开/切关/继续: 清除受伤红屏/模糊/心跳喘息残留
+  G.hurtT = 0; breathT = 0; heartT = 0;
+  const hf = $('hurtflash'); if (hf) hf.style.opacity = '0';
+  if (renderer?.domElement) renderer.domElement.style.filter = '';
+  const hd = $('hitdir'); if (hd) hd.style.opacity = '0';
+}
 async function buildStage(stageNum) {
   if (stageNum) G.stage = Math.min(7, Math.max(1, stageNum));
   if (!params.has('weather')) weather.type = pickWeather(G.stage); // 每局真随机一种，全程不变（沼泽暴雨权重略高）
@@ -1062,11 +1072,11 @@ async function buildStage(stageNum) {
   resetBulletHoles(); fxDetail?.clear(); fxDetail?.resetBulletHoles();
   await setLoad(0.18, t('loadingTex'));
   const mods = await loadStageMods(G.stage); curMinionBuilder = mods.minion;
-  if (!fxDetail) { const fxm = await import('./fx-detail.js?v=20261215-1955');
+  if (!fxDetail) { const fxm = await import('./fx-detail.js?v=20261215-2045');
     fxDetail = fxm.createFxDetail({ scene, camera, quality, particleScale: QUALITY[quality].particles, maxLights: 3 });
     fxDetail.setViewport(innerHeight, renderer.getPixelRatio()); }
   fxDetail.setQuality(quality); fxDetail.setAmbient({ stage:G.stage, weather:weather.type });
-  sceneDetailMod ||= await import('./models/scene-detail.js?v=20261215-1955');
+  sceneDetailMod ||= await import('./models/scene-detail.js?v=20261215-2045');
   if (!envReady) { envReady = true; const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; pmrem.dispose(); }
   await setLoad(0.3, t('building'));
@@ -1108,8 +1118,8 @@ async function buildStage(stageNum) {
       const w = buildWeapon(i); w.position.set(0.38, -0.35, -0.55); w.scale.setScalar(1.34); // 占屏更大（参考视频校准）
       w.visible = false; camera.add(w); return w; });
     camera.add(muzzleFlash, muzzleLight);
-    weaponModels.forEach((wm,i) => { const rp = makeReloadProp(i);
-      rp.visible = false; wm.add(rp); wm.userData.reloadProp = rp; }); }
+    weaponModels.forEach((wm,i) => { const ap = makeWeaponAnimProps(i);
+      wm.add(ap); wm.userData.animProps = ap.userData; wm.userData.reloadProp = ap.userData.mag; }); }
   if (!player) { player = buildPlayer(); scene.add(player.group);
     fpBody = buildFirstPersonBody(); scene.add(fpBody.group); }
   scene.add(camera);
@@ -1187,7 +1197,8 @@ async function buildStage(stageNum) {
     b.userData.dead = false; }
   for (const c of stage.ammoCrates) { c.visible = true; c.userData.cool = 0; }
   G.pos.set(0, 1.72, 50); G.yaw = 0; G.pitch = 0; G.hp = 300; G.armor = save.armor ?? 100;
-  G.stamina = 100; G.combo = 0; G.reloadT = 0; G.ads = false;
+  G.stamina = 100; G.combo = 0; G.reloadT = 0; G.ads = false; G.switchT = 0;
+  clearHurtFx(); // 满血开局画面干净,无红晕残留
   // 新战役/开始战斗：弹匣备弹重置初始（步枪30/180）；继续/下一关才保留进度。
   if (G.freshRun) { G.mag = WEAPONS.map((w,i) => magCap(i)); G.reserve = [...INIT_RESERVE]; }
   G.snapshot = { mag:[...G.mag], reserve:[...G.reserve] };
@@ -1395,15 +1406,84 @@ function ejectShell() {
   sh.rot.set(Math.random()*14, Math.random()*14, Math.random()*14);
   sh.life = 1.15; sh.landed = false; sh.mesh.visible = true;
 }
-// reload magazine prop per weapon (visible mag in hand during reload)
-function makeReloadProp(i) {
-  const mats = [0x2c2c30, 0xa8231c, 0x2c2c30, 0x18c8ee, 0x9fd4e8];
-  const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, i===1?0.09:0.17, 0.085),
-    new THREE.MeshStandardMaterial({ color:mats[i], roughness:0.45,
-      emissive: i>=3 ? mats[i] : 0x000000, emissiveIntensity: i>=3 ? 0.9 : 0 }));
-  m.position.set(0, -0.20, -0.08); m.rotation.x = i===0 ? 0.28 : 0.08;
-  return m;
+// ---- weapon animation props: detailed mag/shell/cell + action parts ----
+// 换弹/切枪/射击动作件:弹匣(带肋纹底板)/红色霰弹壳/能量电池/冰罐 +
+// 拉机柄/泵动护木/拉栓/能量环。只在动画期间可见,常驻零开销。
+const MAG_HOME = [[0,-0.20,-0.08,0.28],[0,-0.105,-0.02,0],[0,-0.16,-0.06,-0.10],
+                  [0,-0.145,-0.04,0],[0,-0.16,-0.05,0.12]];
+function makeWeaponAnimProps(i) {
+  const grp = new THREE.Group();
+  const dark = new THREE.MeshStandardMaterial({ color:0x2c2c30, roughness:0.42, metalness:0.55 });
+  const mag = new THREE.Group();
+  let magMat = dark;
+  if (i === 1) { // 红色大壳 + 黄铜底座
+    magMat = new THREE.MeshStandardMaterial({ color:0xb02318, roughness:0.4 });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.026,0.026,0.085,14), magMat);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.028,0.028,0.028,14),
+      new THREE.MeshStandardMaterial({ color:0xc9973f, roughness:0.3, metalness:0.85 }));
+    base.position.y = -0.055; mag.add(body, base);
+  } else if (i === 3 || i === 4) { // 能量电池 / 冰罐(发光,充能时渐亮)
+    magMat = new THREE.MeshStandardMaterial({ color:i===3?0x18c8ee:0x9fd4e8, roughness:0.25,
+      emissive:i===3?0x18c8ee:0x7fc4e8, emissiveIntensity:0.9 });
+    const cell = new THREE.Mesh(new THREE.CapsuleGeometry(0.040,0.11,6,14), magMat);
+    cell.rotation.x = Math.PI/2; mag.add(cell);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.043,0.010,8,20), dark);
+    ring.position.z = 0.05; mag.add(ring);
+    const ring2 = ring.clone(); ring2.position.z = -0.05; mag.add(ring2);
+  } else { // 步枪/狙击弹匣:匣身+肋纹+底板
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.052,i===0?0.19:0.21,0.088), dark);
+    mag.add(body);
+    for (let k=0;k<3;k++) { const rib = new THREE.Mesh(new THREE.BoxGeometry(0.058,0.014,0.094), dark);
+      rib.position.y = -0.05 + k*0.05; mag.add(rib); }
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.062,0.022,0.098),
+      new THREE.MeshStandardMaterial({ color:0x1c1c20, roughness:0.5 }));
+    plate.position.y = i===0 ? -0.105 : -0.115; mag.add(plate);
+    const tip = new THREE.Mesh(new THREE.BoxGeometry(0.046,0.03,0.07),
+      new THREE.MeshStandardMaterial({ color:0xc9973f, roughness:0.35, metalness:0.7 }));
+    tip.position.y = i===0 ? 0.105 : 0.115; mag.add(tip); // 露出的子弹头
+  }
+  const [hx,hy,hz,hrx] = MAG_HOME[i];
+  mag.position.set(hx,hy,hz); mag.rotation.x = hrx; mag.scale.setScalar(1.3); mag.visible = false;
+  grp.add(mag);
+  // 动作件:拉机柄/泵动护木/拉栓/能量环
+  const act = new THREE.Group(); let actMat = dark;
+  if (i === 0) { const bar = new THREE.Mesh(new THREE.BoxGeometry(0.11,0.022,0.035), dark);
+    bar.position.set(0,0.085,0.30); act.add(bar); }
+  else if (i === 1) { actMat = new THREE.MeshStandardMaterial({ color:0x7a5230, roughness:0.75 });
+    const pump = new THREE.Mesh(new THREE.CapsuleGeometry(0.060,0.22,6,14), actMat);
+    pump.rotation.x = Math.PI/2; pump.scale.set(0.95,1,1); pump.position.set(0,-0.032,-0.44);
+    act.add(pump);
+    for (let k=0;k<5;k++) { const gr = new THREE.Mesh(new THREE.TorusGeometry(0.058,0.007,6,18),
+      new THREE.MeshStandardMaterial({ color:0x4a3420, roughness:0.8 }));
+      gr.position.set(0,-0.032,-0.53+k*0.045); act.add(gr); } }
+  else if (i === 2) { const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.009,0.009,0.09,10), dark);
+    arm.rotation.z = 1.15; arm.position.set(0.055,0.015,0.235); act.add(arm);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.023,14,10),
+      new THREE.MeshStandardMaterial({ color:0x3a3a40, roughness:0.35, metalness:0.6 }));
+    knob.position.set(0.095,-0.012,0.235); act.add(knob); }
+  else { actMat = new THREE.MeshStandardMaterial({ color:i===3?0x18c8ee:0x9fd4e8,
+      emissive:i===3?0x18c8ee:0x7fc4e8, emissiveIntensity:1.2, roughness:0.3 });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.058,0.011,8,24), actMat);
+    ring.position.set(0,0,-0.02); act.add(ring); }
+  act.visible = false; grp.add(act);
+  grp.userData = { mag, act, magMat, actMat };
+  return grp;
 }
+const makeReloadProp = i => makeWeaponAnimProps(i).userData.mag; // 兼容旧引用
+// 动画轨道:关键帧 smoothstep 插值,位置/速度连续无跳变
+const sstep = (a,b,x) => { const t = clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+const track = (p, pts) => { if (p <= pts[0][0]) return pts[0][1];
+  for (let i=1;i<pts.length;i++) if (p <= pts[i][0]) {
+    const [p0,v0] = pts[i-1], [p1,v1] = pts[i];
+    return v0 + (v1-v0) * sstep(p0,p1,p); }
+  return pts[pts.length-1][1]; };
+const easeOutBack = x => { const c = 1.35; return 1 + (c+1)*Math.pow(x-1,3) + c*Math.pow(x-1,2); };
+const TR_MAG_Y = [[0,0],[0.16,0],[0.34,-0.19],[0.46,-0.28],[0.58,-0.28],[0.74,0],[0.80,-0.018],[0.86,0],[1,0]];
+const TR_MAG_Z = [[0,0],[0.34,0.10],[0.58,0.10],[0.74,0],[1,0]];
+const TR_HAND_Y = [[0,0],[0.16,-0.05],[0.34,-0.18],[0.50,-0.26],[0.74,-0.08],[0.86,-0.02],[1,0]];
+const TR_HAND_Z = [[0,0],[0.16,0.24],[0.50,0.30],[0.74,0.26],[0.90,0.04],[1,0]];
+const TR_CANT = [[0,0],[0.18,1],[0.80,1],[1,0]];
+const SWITCH_DUR = [0.50, 0.62, 0.78, 0.55, 0.58]; // 步枪快/霰弹狙击沉/能量枪中
 // ---------------- bullet holes (instanced decal pool, 1 draw call) ----------------
 const HOLE_MAX = 160;
 const holeTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128;
@@ -1431,10 +1511,10 @@ let holeIdx = 0, holeTotal = 0, lastWallSnd = 0;
 const _hm = new THREE.Matrix4(), _hq = new THREE.Quaternion(), _hz = new THREE.Vector3(0, 0, 1),
       _hs = new THREE.Vector3(), _hc = new THREE.Color();
 function spawnBulletHole(point, normal, mat) { if (fxDetail) { fxDetail.impactFx(point, normal, mat, { weapon:G.weapon, decal:true }); return; }
-  const size = [0.17, 0.13, 0.24, 0.30, 0.22][G.weapon] * (0.85 + Math.random() * 0.4);
+  const size = [0.26, 0.20, 0.36, 0.44, 0.34][G.weapon] * (0.85 + Math.random() * 0.4); // 弹痕放大到真机看得清
   _hq.setFromUnitVectors(_hz, normal);
   _hq.multiply(new THREE.Quaternion().setFromAxisAngle(_hz, Math.random() * Math.PI * 2));
-  _hm.compose(point.clone().addScaledVector(normal, 0.025), _hq, _hs.set(size, size, 1));
+  _hm.compose(point.clone().addScaledVector(normal, 0.035), _hq, _hs.set(size, size, 1));
   bulletHoles.setMatrixAt(holeIdx, _hm);
   // 材质痕迹：混凝土灰黑/泥土棕/金属深灰/木头浅棕；激光焦痕偏橙、冷冻泛白蓝
   _hc.set(G.weapon === 3 ? 0xff9a55 : G.weapon === 4 ? 0xcfe6ff :
@@ -1449,8 +1529,8 @@ function resetBulletHoles() { holeIdx = 0; holeTotal = 0; bulletHoles.count = 0;
 // 环境命中：地面 + 碰撞体(墙/掩体/建筑) + 边界墙，解析求交不做网格射线检测
 function envHit(origin, dir) {
   let best = null;
-  const consider = (d, normal, mat) => { if (d > 0.5 && d < 220 && (!best || d < best.d))
-    best = { d, point: origin.clone().addScaledVector(dir, d), normal, mat }; };
+  const consider = (d, normal, mat, push = 0) => { if (d > 0.5 && d < 220 && (!best || d < best.d))
+    best = { d, point: origin.clone().addScaledVector(dir, d).addScaledVector(normal, push), normal, mat }; };
   if (dir.y < -0.0001) { const d = -origin.y / dir.y; // 地面
     if (d > 0) { const px = origin.x + dir.x * d, pz = origin.z + dir.z * d;
       if (Math.abs(px) < 88 && Math.abs(pz) < 88)
@@ -1458,6 +1538,11 @@ function envHit(origin, dir) {
   if (stage?.colliders) for (const c of stage.colliders) { if (c.bossOnly) continue; // 高空桥面不挡地面子弹
     const big = Math.max(c.hw || 0, c.hd || 0, c.r || 0);
     const h = c.h ?? (big > 10 ? 12 : big > 2.4 ? 5.0 : big > 1.4 ? 3.4 : 1.35); // 贴合视觉高度
+    // 材质判定:场景标注优先;未标注的小型圆柱/薄盒在工业关多为金属设施
+    // (管道/罐体/车辆/铁门/机械),大建筑为墙壁混凝土,木箱类为木材。
+    const cmat = c.mat || (c.r && c.r < 1.6 && [1,2,6,7].includes(G.stage) ? 'metal'
+      : !c.r && Math.min(c.hw,c.hd) < 0.9 && Math.max(c.hw,c.hd) > 1.6 && [1,2,6,7].includes(G.stage) ? 'metal'
+      : (c.hw < 1 && c.hd < 1) || (c.r && c.r < 0.9 && G.stage === 4) ? 'wood' : 'concrete');
     if (c.r) { // 圆柱掩体
       const r = Math.max(c.r - 0.12, 0.15), ox = origin.x - c.x, oz = origin.z - c.z;
       const b = ox * dir.x + oz * dir.z, cc = ox * ox + oz * oz - r * r;
@@ -1465,7 +1550,8 @@ function envHit(origin, dir) {
       const d = -b - Math.sqrt(disc); if (d <= 0.5) continue;
       const y = origin.y + dir.y * d; if (y < 0 || y > h) continue;
       const px = origin.x + dir.x * d, pz = origin.z + dir.z * d;
-      consider(d, new THREE.Vector3((px - c.x) / r, 0, (pz - c.z) / r).normalize(), c.mat || 'concrete');
+      { const n = new THREE.Vector3((px - c.x) / r, 0, (pz - c.z) / r).normalize();
+        consider(d, n, cmat, 0.16); } // 贴花点推到视觉表面外,不被墙面吞掉
     } else { // 盒体墙/掩体（略收缩贴合视觉面）
       const hw = Math.max(c.hw - 0.14, 0.1), hd = Math.max(c.hd - 0.14, 0.1);
       let tmin = 0, tmax = 220, axis = -1, sign = 0, ok = true;
@@ -1479,7 +1565,7 @@ function envHit(origin, dir) {
       if (!ok || axis < 0 || tmin <= 0.5) continue;
       const y = origin.y + dir.y * tmin; if (y < 0 || y > h) continue;
       consider(tmin, axis === 0 ? new THREE.Vector3(sign, 0, 0) : new THREE.Vector3(0, 0, sign),
-        c.mat || (hw < 1 && hd < 1 ? 'wood' : 'concrete'));
+        cmat, 0.18);
     }
   }
   // 边界墙
@@ -1496,18 +1582,31 @@ function envHit(origin, dir) {
 function switchWeapon(i, force) {
   if (!force && G.stage < WEAPONS[i].unlock) { // 激光第4关/冷冻第5关解锁
     banner(t('locked')(t('weapons')[i], WEAPONS[i].unlock), 1400); return; }
-  if (i === G.weapon && !force) return; G.weapon = i; G.reloadT = 0; G.ads = false;
-  $('btn-aim').classList.remove('on'); $('scope').style.display = 'none';
-  weaponModels.forEach((w, k) => w.visible = k === i); updateHUD(); if (!force) { ensureAudio(); getAudio().weaponSwitch(i); }
+  if (force) { G.weapon = i; G.reloadT = 0; G.switchT = 0; G.ads = false; G.adsAmt = 0;
+    $('btn-aim').classList.remove('on'); $('scope').style.display = 'none';
+    weaponModels.forEach((w, k) => w.visible = k === i); updateHUD(); return; }
+  if (i === G.weapon || G.switchT > 0) return; // 切枪中不重复触发刷动画
+  G.switchFrom = G.weapon; G.weapon = i; G.reloadT = 0; // 切枪打断换弹,弹药状态不变
+  G.ads = false; $('btn-aim').classList.remove('on'); $('scope').style.display = 'none';
+  G.switchDur = SWITCH_DUR[i]; G.switchT = G.switchDur;
+  G.switchSwapped = false; G.switchCueDone = false;
+  updateHUD(); ensureAudio(); getAudio().weaponSwitch(i); // 收枪/掏枪声
 }
 function startReload() { const w = stats(G.weapon);
-  if (G.reloadT > 0 || G.mag[G.weapon] >= magCap(G.weapon) || G.reserve[G.weapon] <= 0) return;
-  G.reloadT = G.reloadDur = w.rl * (G.combo >= 25 ? 0.8 : 1);
-  ensureAudio(); const mgr = getAudio(); mgr.gunReload(G.weapon, 'start');
-  const durMs = G.reloadDur * 1000, wpn = G.weapon;
-  setTimeout(() => mgr.gunReload(wpn, 'magOut'), durMs * 0.22);
-  setTimeout(() => mgr.gunReload(wpn, wpn === 1 ? 'shell' : wpn >= 3 ? 'charge' : 'magIn'), durMs * 0.55);
-  setTimeout(() => mgr.gunReload(wpn, wpn === 1 ? 'pump' : wpn === 2 ? 'bolt' : 'end'), durMs * 0.86);
+  if (G.reloadT > 0 || G.switchT > 0 || G.mag[G.weapon] >= magCap(G.weapon) || G.reserve[G.weapon] <= 0) return;
+  G.reloadT = G.reloadDur = w.rl * (G.combo >= 25 ? 0.8 : 1); // 与升级后时长严格对齐
+  G.reloadEmpty = G.mag[G.weapon] === 0;
+  G.reloadShells = Math.min(magCap(G.weapon) - G.mag[G.weapon], G.reserve[G.weapon]);
+  // 声音同步点由动画时间轴在帧内触发(掉帧不跳过),不用 setTimeout
+  const wpn = G.weapon;
+  G.reloadCues = wpn === 1
+    ? [...Array(Math.max(1, Math.min(G.reloadShells, 8)))].map((_,k) =>
+        ({ p: 0.10 + 0.70 * (k + 0.55) / Math.max(1, Math.min(G.reloadShells, 8)), phase:'shell', done:false }))
+        .concat([{ p:0.88, phase:'pump', done:false }])
+    : [{ p:0.20, phase:'magOut', done:false },
+       { p:0.70, phase: wpn >= 3 ? 'charge' : 'magIn', done:false },
+       { p:0.86, phase: wpn === 2 || (wpn === 0 && G.reloadEmpty) ? 'bolt' : 'end', done:false }];
+  ensureAudio(); getAudio().gunReload(G.weapon, 'start');
   updateHUD(); }
 const muzzleLight = new THREE.PointLight(0xffc06a, 0, 18, 1.9);
 const muzzleFlash = (() => {
@@ -1551,10 +1650,12 @@ function fire() {
   const w = stats(G.weapon); // 生效属性（含强化），与工作台显示同源
   // 射击间隔按真实时间戳判定（旧版口径 cd），低帧率下 dt 上限不会把间隔拉长
   const nowMs = performance.now();
-  if (nowMs < G.nextShotAt || G.reloadT > 0 || G.state !== 'fight') return;
+  if (nowMs < G.nextShotAt || G.reloadT > 0 || G.switchT > 0 || G.state !== 'fight') return;
   if (G.mag[G.weapon] <= 0) { banner(t('noAmmo'), 1200); ensureAudio(); getAudio().gunEmpty(G.weapon); startReload();
     G.nextShotAt = nowMs + 300; G.fireCD = 0.3; return; }
-  ejectShell(); G.shotSeq = nowMs - (G.lastFireAt || 0) > 380 ? 0 : (G.shotSeq || 0) + 1; G.lastFireAt = nowMs; G.nextShotAt = nowMs + w.cd * 1000; G.fireCD = w.cd;
+  ejectShell(); if (G.weapon === 1) G.pumpT = 0.42; else if (G.weapon === 2) G.boltT = 0.55;
+  else if (G.weapon >= 3) G.glowPulse = 1; // 泵动/拉栓/能量脉冲动作
+  G.shotSeq = nowMs - (G.lastFireAt || 0) > 380 ? 0 : (G.shotSeq || 0) + 1; G.lastFireAt = nowMs; G.nextShotAt = nowMs + w.cd * 1000; G.fireCD = w.cd;
   // 后坐力：视角上跳+微横偏；ADS 只减弱不归零（红点明显跳动），连发累积后回正
   const adsMul = [0.82, 0.78, 0.82, 0.72, 0.76][G.weapon];
   const rk = w.recoil * (G.ads ? adsMul : 1);
@@ -2897,7 +2998,7 @@ function collide(pos, radius, largeOnly=false) {
   pos.x = clamp(pos.x, -83.5, 83.5); pos.z = clamp(pos.z, -83.5, 83.5);
 }
 function endStage(win) {
-  if (G.state !== 'fight') return; G.state = 'result';
+  if (G.state !== 'fight') return; G.state = 'result'; clearHurtFx();
   ensureAudio(); getAudio().stopAmbience(1.0);
   if (win) getAudio().setMusicState('victory'); else getAudio().setMusicState('death');
   if (win) { G.gold += stageDef().gold + 300; G.bossKills++; // Boss金币 + 通关300
@@ -2922,7 +3023,8 @@ addEventListener('keydown', e => { keys[e.code] = true;
     if (e.code.startsWith('Digit')) { const i = +e.code.slice(5)-1; if (i>=0 && i<5) switchWeapon(i); }
     if (e.code === KEYBINDS.reload) startReload();
     if (e.code === KEYBINDS.aim) toggleAds();
-    if (e.code === KEYBINDS.third) thirdPerson = !thirdPerson;
+    if (e.code === KEYBINDS.third) { thirdPerson = !thirdPerson;
+      $('btn-third')?.classList.toggle('on', thirdPerson); }
     if (e.code === KEYBINDS.roll || e.code === 'ShiftLeft' && e.repeat === false && keys._shiftTap) doRoll();
     if (e.code === KEYBINDS.jump) { jump(); e.preventDefault(); }
     if (e.code === 'Escape' || e.code === 'KeyP') pauseGame();
@@ -2945,7 +3047,7 @@ addEventListener('pointermove', e => { if (!dragLook || dragLook.id !== e.pointe
   G.pitch = clamp(G.pitch - (e.clientY - dragLook.y) * 0.0032 * ts, -1.02, 1.15);
   dragLook.x = e.clientX; dragLook.y = e.clientY; });
 addEventListener('contextmenu', e => e.preventDefault());
-function toggleAds() { G.ads = !G.ads; $('btn-aim').classList.toggle('on', G.ads);
+function toggleAds() { if (G.switchT > 0) return; G.ads = !G.ads; $('btn-aim').classList.toggle('on', G.ads);
   $('scope').style.display = (G.ads && G.weapon === 2) ? 'block' : 'none'; }
 function jump() { if (G.pos.y <= 1.73) { G.vy = 5.2; ensureAudio(); getAudio().playerJump(); } }
 function doRoll() { if (G.rollCD > 0 || G.stamina < 25 || G.state !== 'fight') return;
@@ -2982,6 +3084,8 @@ bindBtn('btn-weapon', () => { let n = G.weapon;
   do { n = (n+1)%5; } while (G.stage < WEAPONS[n].unlock && n !== G.weapon);
   switchWeapon(n); });
 bindBtn('btn-pause', () => pauseGame());
+bindBtn('btn-third', () => { thirdPerson = !thirdPerson;
+  $('btn-third').classList.toggle('on', thirdPerson); }); // 手机也能看全身步态
 
 // ---------------- fullscreen ----------------
 async function goFullscreen() {
@@ -3066,6 +3170,140 @@ function drawMinimap() {
 }
 
 // ---------------- main loop ----------------
+const _vmHip = new THREE.Vector3(), _vmAds = new THREE.Vector3(), _vmTgt = new THREE.Vector3();
+function advanceWeaponTimers(dt) {
+  if (G.reloadT > 0) { G.reloadT -= dt;
+    const rp = 1 - Math.max(G.reloadT, 0) / (G.reloadDur || 1);
+    if (G.reloadCues) for (const cue of G.reloadCues) // 声音对齐动画关键帧,掉帧补触发
+      if (!cue.done && rp >= cue.p) { cue.done = true;
+        ensureAudio(); getAudio().gunReload(G.weapon, cue.phase); }
+    if (G.reloadT <= 0) { const w = WEAPONS[G.weapon];
+      const take = Math.min(magCap(G.weapon) - G.mag[G.weapon], G.reserve[G.weapon]);
+      G.mag[G.weapon] += take; G.reserve[G.weapon] -= take; G.reloadCues = null; updateHUD(); } }
+  if (G.switchT > 0) { G.switchT -= dt;
+    const sp = 1 - Math.max(G.switchT, 0) / (G.switchDur || 1);
+    if (!G.switchSwapped && sp >= 0.38) { G.switchSwapped = true;
+      const from = weaponModels[G.switchFrom], to = weaponModels[G.weapon];
+      if (from && to) { to.position.copy(from.position); to.rotation.copy(from.rotation);
+        to.userData.lagX = from.userData.lagX; to.userData.lagY = from.userData.lagY;
+        to.userData.lastYaw = from.userData.lastYaw; to.userData.lastPitch = from.userData.lastPitch; }
+      weaponModels.forEach((w, k) => w.visible = k === G.weapon); }
+    if (!G.switchCueDone && sp >= 0.80) { G.switchCueDone = true; // 掏枪末尾标志动作声
+      ensureAudio(); getAudio().gunReload(G.weapon,
+        G.weapon === 1 ? 'pump' : G.weapon === 2 || G.weapon === 0 ? 'bolt' : 'charge'); }
+    if (G.switchT <= 0) G.switchT = 0; }
+  G.pumpT = Math.max(0, G.pumpT - dt); G.boltT = Math.max(0, G.boltT - dt);
+  G.glowPulse *= Math.exp(-dt * 9); G.landT *= Math.exp(-dt * 7);
+}
+function updateWeaponView(dt) {
+const dispW = (G.switchT > 0 && !G.switchSwapped) ? G.switchFrom : G.weapon;
+const wm = weaponModels[dispW];
+if (wm) {
+  const hipPos = _vmHip.set(0.38, -0.35, -0.55);
+  const adsPos = _vmAds.set(0, WEAPONS[dispW].adsY, WEAPONS[dispW].adsZ || -0.48);
+  const sprinting = G.sprintAmt > 0.4 && G.reloadT <= 0 && G.switchT <= 0
+    && !firing && performance.now() - (G.lastFireAt || 0) > 380; // 冲刺点开枪立即回正
+  const dYaw = G.yaw - (wm.userData.lastYaw ?? G.yaw), dPitch = G.pitch - (wm.userData.lastPitch ?? G.pitch);
+  wm.userData.lastYaw = G.yaw; wm.userData.lastPitch = G.pitch;
+  wm.userData.lagX = ((wm.userData.lagX || 0) + clamp(dYaw, -.3, .3) * 0.55) * Math.exp(-dt * 9);
+  wm.userData.lagY = ((wm.userData.lagY || 0) + clamp(dPitch, -.3, .3) * 0.45) * Math.exp(-dt * 9);
+  const target = _vmTgt.copy(hipPos).lerp(adsPos, G.adsAmt); // 抬枪贴腮平滑过渡
+  const gaitAmp = clamp(moveSpeed / 5.5, 0, 1.25) * (1 - G.adsAmt * 0.65);
+  // 持枪晃动与步态相位同步 + 呼吸微晃 + 横移侧倾
+  target.x += Math.sin(G.gaitPhase) * 0.016 * gaitAmp + clamp(wm.userData.lagX || 0, -0.09, 0.09);
+  target.y += Math.abs(Math.cos(G.gaitPhase)) * 0.014 * gaitAmp
+    + Math.sin(G.time * 1.9) * 0.0035 * (1 - G.adsAmt * 0.55) // 开镜屏息微晃
+    + clamp(wm.userData.lagY || 0, -0.07, 0.07);
+  target.x += 0.06 * G.sprintAmt * (sprinting ? 1 : 0.3);
+  target.y -= 0.085 * G.sprintAmt * (sprinting ? 1 : 0.3);
+  target.z += G.recoilGun * 0.22; target.y += G.recoilGun * 0.06; // 后坐传到手臂
+  target.y -= clamp(G.vy, -6, 6) * 0.004;                        // 跳跃枪身惯性
+  target.y -= G.landT * 0.05;                                    // 落地缓冲下沉
+  // 换弹姿态(五枪分化,轨道插值连续)
+  const rl = G.reloadT > 0 ? 1 - G.reloadT / (G.reloadDur || stats(G.weapon).rl) : 0;
+  const cant = G.reloadT > 0 ? track(rl, TR_CANT) : 0;
+  let rotX = cant * (dispW === 1 ? 0.42 : 0.58) + G.recoilGun * 0.38
+    + 0.34 * G.sprintAmt * (sprinting ? 1 : 0.3) + clamp(wm.userData.lagY || 0, -0.2, 0.2)
+    + G.landT * 0.16 + (G.rollT > 0 ? Math.sin((0.45-G.rollT)/0.45*Math.PI) * 0.55 : 0);
+  let rotY = cant * 0.32 + clamp(wm.userData.lagX || 0, -0.25, 0.25);
+  let rotZ = -0.42 * G.sprintAmt * (sprinting ? 1 : 0.3) - G.strafeAmt * 0.07
+    + cant * -0.30 + clamp(G.hurtT, 0, 0.55) * 0.22; // 受伤枪口偏斜
+  if (G.reloadT > 0) { target.x -= cant * 0.20; target.y += cant * 0.20; target.z -= cant * 0.16; } // 换弹抬枪到画面中央看得清弹匣
+  // 切枪:收枪下沉退出 -> 掏枪升起回弹落位 -> 标志动作
+  let readyK = 0;
+  if (G.switchT > 0) {
+    const sp = 1 - G.switchT / (G.switchDur || 1);
+    if (sp < 0.38) { const k = sstep(0, 0.38, sp);
+      target.y -= 0.46 * k; target.x += 0.10 * k; rotX += 0.9 * k; rotZ -= 0.28 * k; }
+    else { const q = (sp - 0.38) / 0.62, rise = easeOutBack(clamp(q / 0.62, 0, 1));
+      target.y -= 0.46 * (1 - rise); target.x += 0.10 * (1 - rise);
+      rotX += 0.9 * (1 - rise); rotZ -= 0.28 * (1 - rise);
+      readyK = sstep(0.55, 0.78, q) * (1 - sstep(0.86, 1, q)); // 标志动作窗口
+      target.y -= readyK * 0.018; rotX += readyK * 0.10; }
+  }
+  wm.position.lerp(target, 1 - Math.exp(-dt * 18)); // 帧率无关平滑
+  wm.rotation.set(rotX, rotY, rotZ);
+  // ---- 动画件 + 双手跟随 ----
+  const ap = wm.userData.animProps, hands = wm.userData.hands;
+  const sup = hands?.sup, fireHand = hands?.fire;
+  let supOffY = 0, supOffZ = 0, supRotX = 0, fireOffY = 0, fireOffZ = 0;
+  if (ap) {
+    const { mag, act, magMat, actMat } = ap;
+    const [hx,hy,hz,hrx] = MAG_HOME[dispW];
+    mag.visible = false; act.visible = false;
+    // 射击后动作:霰弹泵动 / 狙击拉栓 / 能量脉冲
+    let pumpK = 0, boltK = 0, chargeK = 0;
+    if (dispW === 1 && G.pumpT > 0) pumpK = Math.sin((1 - G.pumpT / 0.42) * Math.PI);
+    if (dispW === 2 && G.boltT > 0) boltK = Math.sin((1 - G.boltT / 0.55) * Math.PI);
+    if (dispW >= 3) chargeK = G.glowPulse;
+    if (G.reloadT > 0 && dispW === G.weapon) {
+      if (dispW === 1) { // 逐发装填:每发红壳由左手推入弹仓口
+        const n = Math.max(1, Math.min(G.reloadShells, 8));
+        const seg = clamp((rl - 0.08) / 0.74, 0, 0.999), cyc = seg * n, q = cyc - Math.floor(cyc);
+        const push = sstep(0.08, 0.52, q), back = sstep(0.62, 0.95, q);
+        mag.visible = q < 0.60;
+        mag.position.set(hx, hy - 0.36 * (1 - push) + 0.02 * push, hz + 0.06 * (1 - push));
+        mag.rotation.x = -0.5 * (1 - push);
+        supOffY = -0.34 * (1 - push) - 0.30 * back * push; supOffZ = 0.34 - 0.10 * push;
+        supRotX = 0.5 * (1 - push);
+        if (rl > 0.84) pumpK = Math.sin(clamp((rl - 0.84) / 0.14, 0, 1) * Math.PI);
+      } else { // 卸匣 -> 取新匣 -> 插入拍紧 -> 拉栓/拉机柄/充能
+        mag.visible = rl < 0.40 || rl > 0.52;
+        mag.position.set(hx, hy + track(rl, TR_MAG_Y), hz + track(rl, TR_MAG_Z));
+        mag.rotation.x = hrx + track(rl, TR_CANT) * 0.35;
+        supOffY = track(rl, TR_HAND_Y); supOffZ = track(rl, TR_HAND_Z);
+        supRotX = cant * 0.55;
+        if (dispW >= 3 && magMat.emissiveIntensity !== undefined)
+          magMat.emissiveIntensity = rl < 0.40 ? 0.12 : 0.25 + sstep(0.70, 0.97, rl) * 1.5; // 旧电池熄灭/新电池逐段点亮
+        if (rl > 0.82) { const ak = Math.sin(clamp((rl - 0.82) / 0.16, 0, 1) * Math.PI);
+          if (dispW === 2 || (dispW === 0 && G.reloadEmpty)) boltK = Math.max(boltK, ak);
+          if (dispW >= 3) chargeK = Math.max(chargeK, sstep(0.74, 1, rl)); }
+      }
+    }
+    if (readyK > 0) { // 掏枪标志动作
+      if (dispW === 1) pumpK = Math.max(pumpK, readyK);
+      else if (dispW === 2 || dispW === 0) boltK = Math.max(boltK, readyK);
+      else chargeK = Math.max(chargeK, readyK);
+    }
+    if (pumpK > 0.01) { act.visible = true; // 泵动护木后拉再前推,左手跟随
+      act.position.z = pumpK * 0.17; supOffZ += pumpK * 0.17; }
+    if (boltK > 0.01) { act.visible = true; // 拉栓/拉机柄:后拉+上抬,右手跟随
+      act.position.z = boltK * 0.13; act.position.y = boltK * 0.03;
+      act.rotation.x = boltK * (dispW === 2 ? -0.7 : 0);
+      fireOffZ = boltK * 0.10; fireOffY = boltK * 0.05; }
+    if (dispW >= 3) { const glow = 0.85 + chargeK * 1.8 + Math.sin(G.time * 3.2) * 0.12;
+      if (wm.userData.glowMat) wm.userData.glowMat.emissiveIntensity = glow;
+      if (chargeK > 0.03) { act.visible = true;
+        act.scale.setScalar(1 + chargeK * 0.35);
+        if (actMat.emissiveIntensity !== undefined) actMat.emissiveIntensity = 1 + chargeK * 2.2; } }
+  }
+  if (sup) { sup.position.copy(sup.userData.basePos);
+    sup.position.y += supOffY; sup.position.z += supOffZ; sup.rotation.x = supRotX; }
+  if (fireHand) { fireHand.position.copy(fireHand.userData.basePos);
+    fireHand.position.y += fireOffY; fireHand.position.z += fireOffZ; }
+}
+  return wm;
+}
 const clock = new THREE.Clock(); let frames = 0, fpsT = performance.now(), fps = 0, shotFrames = 0;
 function frame() {
   requestAnimationFrame(frame);
@@ -3075,10 +3313,7 @@ function frame() {
     G.runT += dt; G.fireCD -= dt; G.rollCD -= dt; G.hurtT = Math.max(0, G.hurtT - dt);
     G.stamina = clamp(G.stamina + dt*16, 0, 100);
     if (G.comboT > 0) { G.comboT -= dt; if (G.comboT <= 0) { G.combo = 0; updateHUD(); } }
-    if (G.reloadT > 0) { G.reloadT -= dt;
-      if (G.reloadT <= 0) { const w = WEAPONS[G.weapon];
-        const take = Math.min(magCap(G.weapon) - G.mag[G.weapon], G.reserve[G.weapon]);
-        G.mag[G.weapon] += take; G.reserve[G.weapon] -= take; updateHUD(); } }
+    advanceWeaponTimers(dt);
     if (firing) { fire(); if (!WEAPONS[G.weapon].auto) firing = false; } // 霰弹/狙击半自动，松开再按
     // move
     const sprint = keys.ShiftLeft || keys.ShiftRight || Math.hypot(joyVec.x, joyVec.y) > 0.92; // 摇杆推满=冲刺
@@ -3087,6 +3322,12 @@ function frame() {
     const m = Math.hypot(f, s); if (m > 1) { f/=m; s/=m; }
     const speed = (sprint ? 7.4 : 5.5) * (G.combo >= 10 ? 1.1 : 1) * (G.ads ? 0.6 : 1) * (G.rollT > 0 ? 2.1 : 1);
     moveSpeed = Math.hypot(f, s) * speed;
+    G.moveDirF = m > 0.05 ? f / Math.max(m, 0.001) : 1;
+    G.moveDirS = m > 0.05 ? s / Math.max(m, 0.001) : 0;
+    { const stride = clamp(0.7 + moveSpeed * 0.23, 0.85, 2.45); // 步频=移速/步长
+      G.gaitPhase += dt * (moveSpeed / stride) * Math.PI * (G.moveDirF < -0.25 ? -1 : 1); }
+    G.sprintAmt += ((sprint && moveSpeed > 5.8 && !G.ads ? 1 : 0) - G.sprintAmt) * (1 - Math.exp(-dt * 6));
+    G.strafeAmt += (G.moveDirS * Math.min(moveSpeed / 5.5, 1) - G.strafeAmt) * (1 - Math.exp(-dt * 8));
     G.pos.x += (-Math.sin(G.yaw)*f + Math.cos(G.yaw)*s) * speed * dt;
     G.pos.z += (-Math.cos(G.yaw)*f - Math.sin(G.yaw)*s) * speed * dt;
     collide(G.pos, 0.7);
@@ -3094,7 +3335,7 @@ function frame() {
       const stride = sprint ? 3.1 : 2.3;
       if (stepAcc > stride) { stepAcc = 0;
         footstep(materialAt(G.pos.x, G.pos.z), sprint ? 0.16 : 0.10); } }
-    if (wasAirborne && G.pos.y <= 1.73) { ensureAudio(); getAudio().playerLand(materialAt(G.pos.x, G.pos.z)); } // 落地声
+    if (wasAirborne && G.pos.y <= 1.73) { G.landT = 1; ensureAudio(); getAudio().playerLand(materialAt(G.pos.x, G.pos.z)); } // 落地声+枪口下沉缓冲
     wasAirborne = G.pos.y > 1.8;
     if (G.rollT > 0) G.rollT -= dt;
     G.vy -= 14*dt; G.pos.y += G.vy*dt;
@@ -3232,55 +3473,21 @@ function frame() {
       breathT -= dt; if (breathT <= 0) { breathT = low ? 0.85 : 1.3; breathSound(low); }
       if (low) { heartT -= dt; if (heartT <= 0) { heartT = 0.82; heartbeatSound(); } } }
   }
+  G.adsAmt += ((G.ads ? 1 : 0) - G.adsAmt) * (1 - Math.exp(-dt * 11)); // 开镜抬枪平滑
   G.bloom *= Math.exp(-dt * 5); $('crosshair').style.transform = `translate(-50%,-50%) scale(${1 + G.bloom * 0.9 + (G.ads ? -0.25 : 0)})`;
   G.recoilPitch *= Math.exp(-dt * 6.2); G.recoilYaw *= Math.exp(-dt * 6.2); // 回正稍慢，上跳看得见
   G.recoilGun *= Math.exp(-dt * 10);
   camera.rotation.set(G.pitch + G.recoilPitch, G.yaw + G.recoilYaw, (typeof SET !== 'undefined' && SET.lowhp && G.hp < 75 && G.state==='fight' ? 0.045 : 0), 'YXZ'); // 翻滚视角保持水平不倾斜
   camera.fov += ((G.ads ? (G.weapon===2 ? 30 : 55) : (SET?.fov || 72)) - camera.fov) // 狙击倍镜视野扩大（约2.5倍） * Math.min(1, dt*10);
   camera.updateProjectionMatrix();
-  const wm = weaponModels[G.weapon];
-  if (wm) { const adsPos = new THREE.Vector3(0, WEAPONS[G.weapon].adsY, WEAPONS[G.weapon].adsZ || -0.48), hipPos = new THREE.Vector3(0.38, -0.35, -0.55);
-    const sprinting = ((keys.ShiftLeft || keys.ShiftRight) || (typeof joyVec !== 'undefined' && Math.hypot(joyVec.x, joyVec.y) > 0.92))
-      && !G.ads && G.state === 'fight' && G.reloadT <= 0
-      && !firing && performance.now() - (G.lastFireAt || 0) > 380; // 冲刺点开枪：枪立即回正可射击
-    // 武器惯性：转视角时枪身轻微延迟跟随（弹簧）
-    const dYaw = G.yaw - (wm.userData.lastYaw ?? G.yaw), dPitch = G.pitch - (wm.userData.lastPitch ?? G.pitch);
-    wm.userData.lastYaw = G.yaw; wm.userData.lastPitch = G.pitch;
-    wm.userData.lagX = ((wm.userData.lagX || 0) + clamp(dYaw, -.3, .3) * 0.55) * Math.exp(-dt * 9);
-    wm.userData.lagY = ((wm.userData.lagY || 0) + clamp(dPitch, -.3, .3) * 0.45) * Math.exp(-dt * 9);
-    const target = (G.ads ? adsPos : hipPos).clone();
-    if (sprinting) { target.x += 0.06; target.y -= 0.085; } // 冲刺枪械自然下垂
-    target.x += clamp(wm.userData.lagX || 0, -0.09, 0.09);
-    target.y += clamp(wm.userData.lagY || 0, -0.07, 0.07);
-    target.z += G.recoilGun * 0.22; target.y += G.recoilGun * 0.06;
-    wm.position.lerp(target, Math.min(1, dt*18));
-    wm.position.y += Math.sin(G.time*(sprinting ? 11 : 1.7))*(sprinting ? 0.012 : 0.003);
-    wm.position.x += sprinting ? Math.sin(G.time*5.5)*0.008 : 0;
-    // reload: gun cants while the support hand leaves the fore-end, drops
-    // to the magazine and comes back; firing hand never leaves the grip.
-    // Roll/sprint tilt the whole gun+hands together (hands are children).
-    const rl = G.reloadT > 0 ? 1 - G.reloadT / (G.reloadDur || stats(G.weapon).rl) : 0;
-    const rlDip = G.reloadT > 0 ? Math.sin(Math.min(rl, 1) * Math.PI) : 0;
-    wm.rotation.set(rlDip * 0.38 + G.recoilGun * 0.38 + (sprinting ? 0.34 : 0)
-        + clamp(wm.userData.lagY || 0, -0.2, 0.2),
-      rlDip * -0.18 + clamp(wm.userData.lagX || 0, -0.25, 0.25),
-      (sprinting ? -0.42 : 0)); // 翻滚枪身不倾斜，冲刺下垂
-    const rp = wm.userData.reloadProp;
-    if (rp) { rp.visible = G.reloadT > 0;
-      if (G.reloadT > 0) { const ph = rl; // 拔旧匣->手持新匣->装上拍紧
-        const dip = ph < 0.35 ? ph/0.35 : ph < 0.65 ? 1 : 1 - (ph-0.65)/0.35;
-        rp.position.set(-0.02*dip, -0.20 - 0.20*dip, -0.08 + 0.10*dip);
-        rp.rotation.x = 0.28 + dip*0.5; } }
-    const hands = wm.userData.hands;
-    if (hands) { const sup = hands.sup;
-      sup.position.copy(sup.userData.basePos).add(new THREE.Vector3(
-        -0.035 * rlDip, -0.17 * rlDip, 0.30 * rlDip));
-      sup.rotation.x = rlDip * 0.55; } }
+  const wm = updateWeaponView(dt);
   // protagonist model: full body in third person, legs/torso looking down
   if (player) {
-    const pState = { speed: moveSpeed, ads: G.ads, paper: false, weapon: G.weapon,
+    const pState = { speed: moveSpeed, dirF: G.moveDirF, dirS: G.moveDirS,
+      ads: G.ads, paper: false, weapon: G.weapon,
       sprint: moveSpeed > 6, hurt: clamp(G.hurtT / 0.4, 0, 1),
-      dead: G.state === 'result' && G.hp <= 0,
+      dead: G.state === 'result' && G.hp <= 0, vy: G.vy,
+      recoil: clamp(G.recoilGun, 0, 1), switching: G.switchT > 0,
       reloading: G.reloadT > 0 ? 1 - G.reloadT / (G.reloadDur || stats(G.weapon).rl) : 0,
       roll: G.rollT > 0, airborne: G.pos.y > 1.74 };
     player.group.position.set(G.pos.x, G.pos.y - 1.72, G.pos.z);
@@ -3293,6 +3500,7 @@ function frame() {
     fpBody.group.visible = !thirdPerson && G.state === 'fight';
     fpBody.update(G.time, pState);
     if (wm) wm.visible = !thirdPerson && SHOT !== 'feet';
+    if (thirdPerson) weaponModels.forEach(w => w.visible = false);
     if (thirdPerson) { const cd = SHOT === 'third' ? 2.7 : 4.4;
       camera.position.add(new THREE.Vector3(
         Math.sin(G.yaw) * cd, cd * 0.28, Math.cos(G.yaw) * cd)); }
@@ -3432,7 +3640,7 @@ function stopPreview() { if (preview) { cancelAnimationFrame(preview.raf); previ
 async function mountPreview(canvas, wi) {
   stopPreview();
   try {
-    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261215-1955');
+    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261215-2045');
       buildWeapon = wep.buildWeapon; }
     if (!canvas.isConnected) return;
     const renderer2 = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
@@ -3657,7 +3865,14 @@ if (!params.has('stats')) $('stats').style.display='none';
 window.__game = { G, get bossState(){return bossState}, get stage(){return stage},
   get minions(){return minions}, get joyVec(){return joyVec}, get firing(){return firing}, WEAPONS, stats, effectiveStats, normalizeUpg, get save(){return save}, set save(v){save=v}, renderShop, openShop, startReload, audioLog, materialAt, bossRoar, buildStage, fire, explodeBarrel, damageBoss, damageMinion, summonMinions, scene, camera,
   gunSound, bossStepSound, skillImpactSound, bossSkill, MELEE_MOVES, MELEE_POSES, applyBossSkillPose, startMelee, endStage, STAGES, stageDef, switchWeapon, toggleAds, minionScreech, muzzleFlash, get weaponModels(){return weaponModels}, ensureAudio, get audioState(){return AC?.state}, get audio(){return getAudio()}, MUZZLE_ATTACHMENTS,
-  get holeTotal(){return holeTotal}, get holeCount(){return bulletHoles.count},
+  get holeTotal(){return fxDetail?.decalCount ?? holeTotal}, get holeCount(){return fxDetail?.decalCount ?? bulletHoles.count},
+  envHit, spawnBulletHole, advanceWeaponTimers, updateWeaponView,
+  stepWeaponAnim(dt){ G.time+=dt; advanceWeaponTimers(dt); return updateWeaponView(dt); }, get fpBody(){return fpBody}, get thirdPerson(){return thirdPerson},
+  get animState(){ return { switchT:G.switchT, switchDur:G.switchDur, dispW:(G.switchT>0&&!G.switchSwapped)?G.switchFrom:G.weapon,
+    reloadP:G.reloadT>0?1-G.reloadT/(G.reloadDur||1):0, gaitPhase:G.gaitPhase,
+    playerGait:player?.parts?.gait||null, fpGait:fpBody?.group?.userData?.gait||null,
+    hurtOpacity:parseFloat($('hurtflash').style.opacity||'0'), filter:renderer.domElement.style.filter,
+    wmPos:weaponModels[G.weapon]?.position.toArray(), wmRot:weaponModels[G.weapon]?.rotation.toArray() }; },
   get projectiles(){return projectiles}, get zones(){return zones}, get SET(){return SET},
   get boss(){return boss}, get fxDetail(){return fxDetail}, get sceneDetail(){return sceneDetail}, get player(){return player}, setThird(v){thirdPerson=v}, weather, setWeather, pickWeather, updateWeather, strikeLightning, get ambientGain(){return weatherAudio ? {rain:weatherAudio.rainGain.gain.value, patter:weatherAudio.patterGain?.gain.value ?? 0, wind:weatherAudio.windGain.gain.value} : null}, get rainInfo(){return {active:rainActiveCount, layers:rainLayers.map(l=>({visible:l.visible,draw:l.geometry.drawRange.count/2,opacity:+l.material.opacity.toFixed(3)})), ripples:rippleActiveCount, wet:+wetSheen.material.opacity.toFixed(3), mist:mistSprites.map(m=>+m.material.opacity.toFixed(3)), wind:{...rainWind}}}, applyQuality, autoQualityStep, findPath, navDir, lineClear, collide, renderer, disposeObject, get ctxLost(){return ctxLost}, get composer(){return composer}, get gradePass(){return gradePass}, get ssaoPass(){return ssaoPass}, QUALITY, pauseGame, resumeGame, persist, loadSaveData, parseSave, get quality(){return quality}, get saveRecovered(){return saveRecovered}, wallHitSound, isIndoor, hurtPlayer };
 if (SHOT === 'loading') { show('loading'); setLoad(0.63, t('building')); }

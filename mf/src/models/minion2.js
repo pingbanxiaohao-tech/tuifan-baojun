@@ -3,8 +3,8 @@
 // fangs, claw hands/feet, little steam pipe + cup cap. Faces +Z, feet y=0,
 // height ≈ 2.6 (game scales 1.45x like stage 1). update mirrors minion.js.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-1955';
-import { sphere, capsule, cyl, torus, lathe, ell, group, mesh, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261215-1955';
+import { MAT } from '../materials.js?v=20261215-2045';
+import { sphere, capsule, cyl, torus, lathe, ell, group, mesh, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261215-2045';
 
 export function buildMinion2() {
   const bean = new THREE.MeshStandardMaterial({ color: 0x4a2c17, roughness: 0.42, envMapIntensity: 0.5 });

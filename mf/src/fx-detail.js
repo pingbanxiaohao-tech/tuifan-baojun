@@ -73,7 +73,7 @@ export const FX_MATERIAL_PROFILES = {
   mud:      { spark: [0x8a6a42, 0, 0],   debris: [0x6a4e30, 6, 2.2], dust: [0x8a6a42, 5, 1.2],
               decal: [0x8a6a4a, 1.25], gravity: 10.5, bounce: 0.05 },
   metal:    { spark: [0xffe9a8, 11, 6.5], debris: [0x8a8f96, 2, 3.0], dust: [0x6a6e74, 2, 1.0],
-              decal: [0x777777, 0.8], gravity: 9.5, bounce: 0.45 },
+              decal: [0x9aa2ac, 1.05], gravity: 9.5, bounce: 0.45 },
   wood:     { spark: [0xd8b078, 2, 2.5], debris: [0xb08a5e, 7, 2.8], dust: [0xc8a878, 4, 1.1],
               decal: [0xb08a5e, 1.1], gravity: 9.5, bounce: 0.2, splinter: true },
   glass:    { spark: [0xd8f4ff, 6, 4.5], debris: [0xbfe0ea, 9, 3.6], dust: [0xe8f6fa, 3, 1.0],
@@ -433,7 +433,7 @@ class LightBudget {
 // ------------------------------------------------------------ 主工厂
 const CAP = { sparks: 1024, dust: 512, debris: 192, decals: 224,
               ambient: 384, muzzleRigs: 4, explosionRigs: 6, lights: 4 };
-const WEAPON_HOLE_SIZE = [0.17, 0.13, 0.24, 0.30, 0.22]; // 与 game.js spawnBulletHole 一致
+const WEAPON_HOLE_SIZE = [0.26, 0.20, 0.36, 0.44, 0.34]; // 放大:真机看得清(金属/墙壁弹痕)
 
 export function createFxDetail(options = {}) {
   const scene = options.scene;
@@ -477,12 +477,19 @@ export function createFxDetail(options = {}) {
         vec3 col = tex.rgb;
         if (vData.y > 0.5 && vData.y < 1.5)       // 激光焦痕：橙红余烬渐冷
           col += vec3(1.0, 0.42, 0.12) * exp(-age * 5.0) * (1.0 - tex.r) * 0.9;
+        else if (vData.y > 2.5 && vData.y < 3.5) {  // 金属:凹痕暗心+刮擦亮边
+          float rim = smoothstep(0.25, 0.55, tex.a) * (1.0 - smoothstep(0.55, 0.9, tex.a));
+          col = mix(col * 0.55, vec3(0.85, 0.90, 0.96), rim * 0.85); }
+        else if (vData.y > 3.5 && vData.y < 4.5)    // 木材:浅棕木屑边
+          col = mix(col, vec3(0.72, 0.55, 0.36), 0.45 * tex.a);
+        else if (vData.y > 4.5)                     // 玻璃:亮裂纹
+          col = mix(col, vec3(0.85, 0.95, 1.0), 0.65 * tex.a);
         else if (vData.y > 1.5)                    // 冰冻：泛白蓝霜边
           col = mix(col, vec3(0.82, 0.93, 1.0), 0.45 * tex.a);
-        gl_FragColor = vec4(col, tex.a * (0.82 + vData.w * 0.18));
+        gl_FragColor = vec4(col, tex.a * (0.92 + vData.w * 0.08));
       }`,
     transparent: true, depthWrite: false,
-    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
   const decals = new THREE.InstancedMesh(decalGeo, decalMat, CAP.decals);
   decals.count = 0; decals.frustumCulled = false; decals.renderOrder = 2;
   decals.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -859,10 +866,11 @@ export function createFxDetail(options = {}) {
                * (0.85 + Math.random() * 0.4);
     _q1.setFromUnitVectors(Z_AXIS, n);
     _q1.multiply(_q2.setFromAxisAngle(Z_AXIS, Math.random() * Math.PI * 2));
-    _v3.copy(_v1).addScaledVector(n, 0.025);
+    _v3.copy(_v1).addScaledVector(n, 0.035);
     _m1.compose(_v3, _q1, _s1.set(size, size * (0.82 + Math.random() * 0.36), 1));
     decals.setMatrixAt(idx, _m1);
-    decalData.set([time, wi === 3 ? 1 : wi === 4 ? 2 : 0,
+    decalData.set([time, wi === 3 ? 1 : wi === 4 ? 2
+                   : mat === 'metal' ? 3 : mat === 'wood' ? 4 : mat === 'glass' ? 5 : 0,
                    (Math.random() * 4) | 0, Math.random()], idx * 4);
     decalIdx++; decalTotal++;
     decals.count = Math.min(decalTotal, cap);

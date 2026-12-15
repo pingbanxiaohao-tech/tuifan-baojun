@@ -7,9 +7,9 @@
 // drives run / jump / roll-tuck / reload / raise-paper poses.
 // Also exports buildFirstPersonBody(): torso+legs seen looking down.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-1955';
-import { sphere, capsule, cyl, torus, rbox, ell, group, mergeByMaterial, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261215-1955';
-import { buildWeapon } from './weapons.js?v=20261215-1955';
+import { MAT } from '../materials.js?v=20261215-2045';
+import { sphere, capsule, cyl, torus, rbox, ell, group, mergeByMaterial, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261215-2045';
+import { buildWeapon } from './weapons.js?v=20261215-2045';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 function seg(parent, a, b, r, mat, rEnd = null) {
@@ -247,63 +247,96 @@ export function buildPlayer() {
   paper.traverse(o => { o.userData.noAO = true; }); // blank paper stays pure white
   bakeVertexAO(root, { strength: 0.30, dirt: 0.42, seed: 7 }); // phase 3 AO/grime
 
-  // ---------- animation ----------
+  // ---------- animation: gait + gun-holding, frame-rate independent ----------
+  // 步态相位按实际移动距离推进(步频=移速/步长,不滑步);所有姿态量用
+  // 指数平滑 alpha=1-exp(-dt*k) 混合,动作切换交叉淡入不跳变。
   let lastT = null, walkPhase = 0, paperAmt = 0, reloadAmt = 0, deadAmt = 0, hurtAmt = 0;
+  let ampSm = 0, airSm = 0, rollSm = 0, sprintSm = 0, adsSm = 0, landAmt = 0, wasAir = false;
+  let dirFSm = 1, dirSSm = 0, recoilSm = 0, switchSm = 0, downSm = 0;
   const clamp = THREE.MathUtils.clamp;
-  // state: { speed, sprint, ads, reloading, roll, airborne, hurt, dead, weapon }
+  const sm = (cur, tgt, k, dt) => cur + (tgt - cur) * (1 - Math.exp(-dt * k));
+  // state: { speed, dirF, dirS, sprint, ads, reloading, roll, airborne, vy,
+  //          hurt, dead, down, weapon, recoil, switching }
   function update(t, state = {}) {
     const dt = lastT === null || t < lastT ? 0.016 : clamp(t - lastT, 0, 0.05);
     lastT = t;
     const speed = Math.max(0, state.speed || 0);
-    const sprint = state.sprint && speed > 5.8 ? 1 : 0;
-    const walkAmp = clamp(speed / 5.5, 0, 1.25);
-    walkPhase += dt * (2.0 + speed * 1.45) * (speed > 0.1 ? 1 : 0);
+    const dirF = clamp(state.dirF ?? 1, -1, 1), dirS = clamp(state.dirS ?? 0, -1, 1);
+    dirFSm = sm(dirFSm, dirF, 8, dt); dirSSm = sm(dirSSm, dirS, 8, dt);
+    const sprintTgt = state.sprint && speed > 5.8 ? 1 : 0;
+    sprintSm = sm(sprintSm, sprintTgt, 6, dt);
+    adsSm = sm(adsSm, state.ads ? 1 : 0, 10, dt);
+    airSm = sm(airSm, state.airborne ? 1 : 0, 12, dt);
+    rollSm = sm(rollSm, state.roll ? 1 : 0, 14, dt);
+    downSm = sm(downSm, state.down ? 1 : 0, 5, dt);
+    switchSm = sm(switchSm, state.switching ? 1 : 0, 10, dt);
+    recoilSm = sm(recoilSm, clamp(state.recoil || 0, 0, 1), 18, dt);
+    if (wasAir && !state.airborne) landAmt = 1;          // 落地缓冲下蹲
+    wasAir = !!state.airborne;
+    landAmt *= Math.exp(-dt * 7);
+    // 步频与移速严格匹配: 每步步长随速度增长,相位按距离推进
+    const stride = clamp(0.7 + speed * 0.23, 0.85, 2.45);
+    const cadence = speed / stride;                       // 步/秒
+    walkPhase += dt * cadence * Math.PI * (dirFSm < -0.25 ? -1 : 1);
+    const ampTgt = clamp(speed / 5.5, 0, 1.3) * (1 - airSm) * (1 - rollSm) * (1 - downSm);
+    ampSm = sm(ampSm, ampTgt, 7, dt);                    // 起步/停步平滑过渡
+    const walkAmp = ampSm;
     const sw = Math.sin(walkPhase), sw2 = Math.sin(walkPhase + Math.PI);
-    const air = state.airborne ? 1 : 0, roll = state.roll ? 1 : 0;
-    paperAmt += ((state.paper ? 1 : 0) - paperAmt) * Math.min(1, dt * 7);
-    deadAmt += ((state.dead ? 1 : 0) - deadAmt) * Math.min(1, dt * 3.2);
-    hurtAmt += ((state.hurt || 0) - hurtAmt) * Math.min(1, dt * 14);
+    paperAmt = sm(paperAmt, state.paper ? 1 : 0, 7, dt);
+    deadAmt = sm(deadAmt, state.dead ? 1 : 0, 3.2, dt);
+    hurtAmt = sm(hurtAmt, clamp(state.hurt || 0, 0, 1), 14, dt);
     const rl = typeof state.reloading === 'number' ? Math.sin(clamp(state.reloading, 0, 1) * Math.PI)
       : (state.reloading ? 0.7 : 0);
-    reloadAmt += (rl - reloadAmt) * Math.min(1, dt * 10);
+    reloadAmt = sm(reloadAmt, rl, 10, dt);
     const pa = paperAmt * paperAmt * (3 - 2 * paperAmt);
-    const breathe = Math.sin(t * 1.9) * 0.008 * (1 - walkAmp);
-
-    // legs: run cycle — hip swing, knee bends most in swing-through,
-    // ankle heel-strike -> toe-off roll; jump split-tuck; roll full tuck
-    for (const [hip, knee, ankle, sww, ph] of [[P.hipL, P.kneeL, P.ankleL, sw, walkPhase],
-                                                [P.hipR, P.kneeR, P.ankleR, sw2, walkPhase + Math.PI]]) {
-      const swingBend = Math.pow(Math.max(Math.cos(ph), 0), 1.5); // leg swinging forward
-      hip.rotation.x = sww * 0.68 * walkAmp * (1 - air) - air * (ph === walkPhase ? 0.75 : 0.25)
-        - roll * 1.05 + deadAmt * 0.12;
-      knee.rotation.x = -((swingBend * 1.05 + Math.max(-sww, 0) * 0.25 + 0.06) * walkAmp * (1 - air)
-        + air * 1.05 + roll * 1.45) * (1 - deadAmt * 0.7);
-      ankle.rotation.x = (0.38 * Math.cos(ph) - 0.12) * walkAmp * (1 - air) - air * 0.4 - roll * 0.5;
-    }
-    // body: double-frequency bob, sprint lean, hurt stagger, death fall
-    body.position.y = Math.abs(Math.cos(walkPhase)) * 0.055 * walkAmp + breathe
-      - roll * 0.38 - deadAmt * 0.55;
-    body.rotation.x = -deadAmt * 1.42;                    // fall backward
-    body.rotation.z = deadAmt * 0.18 + hurtAmt * 0.10;
-    torso.rotation.x = -0.08 * walkAmp - sprint * 0.20 - (state.ads ? 0.07 : 0)
-      + pa * 0.08 + hurtAmt * 0.22 - air * 0.10;
-    torso.rotation.z = sw * 0.055 * walkAmp + hurtAmt * 0.16;
-    torso.rotation.y = sw * 0.085 * walkAmp * (1 - pa) + hurtAmt * 0.28;
-    head.rotation.x = 0.04 + pa * 0.22 + sprint * 0.10 + hurtAmt * 0.30
-      + Math.sin(walkPhase * 2) * 0.02 * walkAmp;         // head bob
-    head.rotation.y = -sw * 0.05 * walkAmp;               // counter-rotate vs torso
-    if (P.scarfTail) { P.scarfTail.rotation.x = -0.15 - speed * 0.055
-      + Math.sin(t * 7 + walkPhase) * 0.08 * walkAmp; }  // scarf streams when running
+    const breathe = Math.sin(t * 1.9) * 0.008 * (1 - Math.min(walkAmp, 1));
+    const crouch = landAmt * 0.16 + rollSm * 0.30 + downSm * 0.42;
+    // legs: hip swing / knee bend in swing-through / ankle heel-toe roll;
+    // strafe adds hip abduction; backward gait reverses phase (above).
+    const legPose = (hip, knee, ankle, sww, ph, side) => {
+      const swingBend = Math.pow(Math.max(Math.cos(ph), 0), 1.5);
+      hip.rotation.x = sww * 0.72 * walkAmp * Math.max(dirFSm, -0.6)
+        - airSm * (side < 0 ? 0.78 : 0.30) - rollSm * 1.05 - crouch * 0.7
+        + deadAmt * 0.12 + downSm * (side < 0 ? -0.5 : 0.25);
+      hip.rotation.z = side * (0.03 + Math.abs(dirSSm) * 0.16 * walkAmp)
+        + dirSSm * 0.10 * walkAmp;
+      knee.rotation.x = -((swingBend * 1.08 + Math.max(-sww, 0) * 0.28 + 0.06) * walkAmp
+        + airSm * 1.02 + rollSm * 1.45 + crouch * 1.15) * (1 - deadAmt * 0.7);
+      ankle.rotation.x = (0.40 * Math.cos(ph) - 0.12) * walkAmp
+        - airSm * 0.42 - rollSm * 0.5 + crouch * 0.55;
+    };
+    legPose(P.hipL, P.kneeL, P.ankleL, sw, walkPhase, -1);
+    legPose(P.hipR, P.kneeR, P.ankleR, sw2, walkPhase + Math.PI, 1);
+    // body: double-frequency bob, lateral sway, sprint lean, hurt stagger,
+    // landing crouch, downed sit, death fall
+    body.position.y = Math.abs(Math.cos(walkPhase)) * 0.06 * walkAmp + breathe
+      - rollSm * 0.38 - deadAmt * 0.55 - crouch * 0.55;
+    body.position.x = sw * 0.022 * walkAmp;
+    body.rotation.x = -deadAmt * 1.42 - downSm * 0.35;
+    body.rotation.z = deadAmt * 0.18 + hurtAmt * 0.10 + sw * 0.035 * walkAmp;
+    torso.rotation.x = -0.08 * walkAmp - sprintSm * 0.20 - adsSm * 0.07
+      + pa * 0.08 + hurtAmt * 0.22 - airSm * 0.10 + crouch * 0.35
+      + recoilSm * 0.05 + switchSm * 0.06;
+    torso.rotation.z = sw * 0.055 * walkAmp + hurtAmt * 0.16 - dirSSm * 0.06 * walkAmp;
+    torso.rotation.y = sw * 0.085 * walkAmp * (1 - pa) + hurtAmt * 0.28
+      + dirSSm * 0.18 * walkAmp;
+    head.rotation.x = 0.04 + pa * 0.22 + sprintSm * 0.10 + hurtAmt * 0.30
+      + Math.sin(walkPhase * 2) * 0.02 * walkAmp - recoilSm * 0.04;
+    head.rotation.y = -sw * 0.05 * walkAmp;
+    if (P.scarfTail) P.scarfTail.rotation.x = -0.15 - speed * 0.055
+      + Math.sin(t * 7 + walkPhase) * 0.08 * walkAmp;
     if (P.pack) P.pack.position.y = 1.27 + Math.abs(Math.cos(walkPhase - 0.6)) * 0.02 * walkAmp;
-    // arms hold gun: counter-swing with legs, sprint pump, ADS square-up,
-    // reload support-hand dip, hurt/death drop
-    const armSwing = sw * 0.16 * walkAmp * (1 - (state.ads ? 0.75 : 0));
-    P.shoulderR.rotation.set(pa * 0.82 - armSwing - sprint * 0.18 + hurtAmt * 0.35 + deadAmt * 0.9,
+    // arms hold gun two-handed: counter-sway, sprint pump, ADS square-up,
+    // reload support-hand dip, switch lower, recoil shoulder kick, hurt/death drop
+    const armSwing = sw * 0.15 * walkAmp * (1 - adsSm * 0.75);
+    P.shoulderR.rotation.set(pa * 0.82 - armSwing - sprintSm * 0.18 + hurtAmt * 0.35
+      + deadAmt * 0.9 + switchSm * 0.45 + downSm * 0.3 - recoilSm * 0.10,
       0, pa * 0.30 + deadAmt * 0.5);
-    P.shoulderL.rotation.set(pa * 0.82 + armSwing - sprint * 0.18 - reloadAmt * 0.30
-      + hurtAmt * 0.25 + deadAmt * 0.9, 0, -pa * 0.30 + reloadAmt * 0.2 - deadAmt * 0.5);
-    P.elbowR.rotation.x = -pa * 0.25 - sprint * 0.25 + deadAmt * 0.4;
-    P.elbowL.rotation.x = -pa * 0.25 + reloadAmt * 0.55 - sprint * 0.2 + deadAmt * 0.4;
+    P.shoulderL.rotation.set(pa * 0.82 + armSwing - sprintSm * 0.18 - reloadAmt * 0.30
+      + hurtAmt * 0.25 + deadAmt * 0.9 + switchSm * 0.45 + downSm * 0.3 - recoilSm * 0.07,
+      0, -pa * 0.30 + reloadAmt * 0.2 - deadAmt * 0.5);
+    P.elbowR.rotation.x = -pa * 0.25 - sprintSm * 0.25 + deadAmt * 0.4 + recoilSm * 0.12;
+    P.elbowL.rotation.x = -pa * 0.25 + reloadAmt * 0.55 - sprintSm * 0.2 + deadAmt * 0.4;
     paper.visible = pa > 0.04;
     paper.position.y = 1.52 + pa * 0.10;
     paper.rotation.x = 0.12 * pa;
@@ -311,12 +344,16 @@ export function buildPlayer() {
     guns.forEach((g, i) => g.visible = i === wi && pa < 0.5);
     for (const g of guns) {
       g.position.copy(gunPos);
-      g.position.x += (state.ads ? -0.055 : 0) + Math.sin(walkPhase) * 0.012 * walkAmp;
-      g.position.y += (state.ads ? 0.045 : 0) - reloadAmt * 0.05 - deadAmt * 0.25
-        + Math.abs(Math.cos(walkPhase)) * 0.018 * walkAmp + breathe;
-      g.rotation.x = reloadAmt * 0.35 - sprint * 0.22 + hurtAmt * 0.3;
-      g.rotation.z = sw * 0.03 * walkAmp;
+      g.position.x += -0.055 * adsSm + Math.sin(walkPhase) * 0.012 * walkAmp;
+      g.position.y += 0.045 * adsSm - reloadAmt * 0.05 - deadAmt * 0.25
+        - switchSm * 0.16 + Math.abs(Math.cos(walkPhase)) * 0.018 * walkAmp + breathe
+        - crouch * 0.05;
+      g.position.z += recoilSm * 0.035;
+      g.rotation.x = reloadAmt * 0.35 - sprintSm * 0.22 + hurtAmt * 0.3
+        + switchSm * 0.5 + recoilSm * 0.10;
+      g.rotation.z = sw * 0.03 * walkAmp - dirSSm * 0.05 * walkAmp;
     }
+    P.gait = { phase: walkPhase, cadence, stride, amp: walkAmp };
   }
   update(0);
   return { group: root, parts: P, update, height: 1.80 };
@@ -343,21 +380,36 @@ export function buildFirstPersonBody() {
   mergeByMaterial(waist);
   for (const j of [legL.hip, legR.hip, legL.knee, legR.knee]) mergeByMaterial(j);
   bakeVertexAO(root, { strength: 0.30, dirt: 0.42, seed: 7 }); // phase 3 AO/grime
-  let lastT = null, walkPhase = 0;
+  let lastT = null, walkPhase = 0, ampSm = 0, airSm = 0, rollSm = 0, landAmt = 0, wasAir = false;
   function update(t, state = {}) {
     const dt = lastT === null || t < lastT ? 0.016 : Math.min(Math.max(t - lastT, 0), 0.05);
     lastT = t;
     const speed = Math.max(0, state.speed || 0);
-    const walkAmp = Math.min(speed / 5.5, 1);
-    walkPhase += dt * (2.2 + speed * 1.35) * (speed > 0.1 ? 1 : 0);
+    const sm = (c, tg, k) => c + (tg - c) * (1 - Math.exp(-dt * k));
+    airSm = sm(airSm, state.airborne ? 1 : 0, 12);
+    rollSm = sm(rollSm, state.roll ? 1 : 0, 14);
+    if (wasAir && !state.airborne) landAmt = 1;
+    wasAir = !!state.airborne;
+    landAmt *= Math.exp(-dt * 7);
+    const stride = Math.min(Math.max(0.7 + speed * 0.23, 0.85), 2.45);
+    walkPhase += dt * (speed / stride) * Math.PI * ((state.dirF ?? 1) < -0.25 ? -1 : 1);
+    ampSm = sm(ampSm, Math.min(speed / 5.5, 1.25) * (1 - airSm) * (1 - rollSm), 7);
+    const walkAmp = ampSm, crouch = landAmt * 0.16 + rollSm * 0.3;
     const sw = Math.sin(walkPhase), sw2 = Math.sin(walkPhase + Math.PI);
-    const air = state.airborne ? 1 : 0, roll = state.roll ? 1 : 0;
-    for (const [lg, sww] of [[legL, sw], [legR, sw2]]) {
-      lg.hip.rotation.x = sww * 0.62 * walkAmp * (1 - air) - air * 0.55 - roll * 0.9;
-      lg.knee.rotation.x = -((Math.max(-sww, 0) * 0.85 + 0.08) * walkAmp * (1 - air) + air * 0.95 + roll * 1.25);
-      lg.ankle.rotation.x = (0.30 * sww) * walkAmp * (1 - air) - air * 0.35;
-    }
-    root.position.y = Math.abs(Math.cos(walkPhase)) * 0.045 * walkAmp - roll * 0.35;
+    const legPose = (lg, sww, ph, side) => {
+      const swingBend = Math.pow(Math.max(Math.cos(ph), 0), 1.5);
+      lg.hip.rotation.x = sww * 0.68 * walkAmp - airSm * (side < 0 ? 0.72 : 0.32)
+        - rollSm * 0.95 - crouch * 0.7;
+      lg.hip.rotation.z = side * 0.03 + (state.dirS || 0) * 0.10 * walkAmp;
+      lg.knee.rotation.x = -((swingBend * 1.0 + Math.max(-sww, 0) * 0.26 + 0.06) * walkAmp
+        + airSm * 0.98 + rollSm * 1.3 + crouch * 1.1);
+      lg.ankle.rotation.x = (0.38 * Math.cos(ph) - 0.12) * walkAmp - airSm * 0.4 + crouch * 0.5;
+    };
+    legPose(legL, sw, walkPhase, -1);
+    legPose(legR, sw2, walkPhase + Math.PI, 1);
+    root.position.y = Math.abs(Math.cos(walkPhase)) * 0.05 * walkAmp - rollSm * 0.35 - crouch * 0.5;
+    root.position.x = sw * 0.02 * walkAmp;
+    root.userData.gait = { phase: walkPhase, cadence: speed / stride, stride, amp: walkAmp };
   }
   update(0);
   return { group: root, update };
