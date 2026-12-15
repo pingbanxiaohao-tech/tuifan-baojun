@@ -14,21 +14,21 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 // Stage modules load on demand (only current stage parsed, not all 7):
 // cuts ~450KB JS parse from first load; idle-preloaded after menu shows.
 const STAGE_MODS = {
-  1: () => Promise.all([import('./models/scene1.js?v=20261215-1945'), import('./models/boss.js?v=20261215-1945'), import('./models/minion.js?v=20261215-1945')]),
-  2: () => Promise.all([import('./models/scene2.js?v=20261215-1945'), import('./models/boss2.js?v=20261215-1945'), import('./models/minion2.js?v=20261215-1945')]),
-  3: () => Promise.all([import('./models/scene3.js?v=20261215-1945'), import('./models/boss3.js?v=20261215-1945'), import('./models/minion3.js?v=20261215-1945')]),
-  4: () => Promise.all([import('./models/scene4.js?v=20261215-1945'), import('./models/boss4.js?v=20261215-1945'), import('./models/minion4.js?v=20261215-1945')]),
-  5: () => Promise.all([import('./models/scene5.js?v=20261215-1945'), import('./models/boss5.js?v=20261215-1945'), import('./models/minion5.js?v=20261215-1945')]),
-  6: () => Promise.all([import('./models/scene6.js?v=20261215-1945'), import('./models/boss6.js?v=20261215-1945'), import('./models/minion6.js?v=20261215-1945')]),
-  7: () => Promise.all([import('./models/scene7.js?v=20261215-1945'), import('./models/boss7.js?v=20261215-1945'), import('./models/minion7.js?v=20261215-1945')]),
+  1: () => Promise.all([import('./models/scene1.js?v=20261215-1955'), import('./models/boss.js?v=20261215-1955'), import('./models/minion.js?v=20261215-1955')]),
+  2: () => Promise.all([import('./models/scene2.js?v=20261215-1955'), import('./models/boss2.js?v=20261215-1955'), import('./models/minion2.js?v=20261215-1955')]),
+  3: () => Promise.all([import('./models/scene3.js?v=20261215-1955'), import('./models/boss3.js?v=20261215-1955'), import('./models/minion3.js?v=20261215-1955')]),
+  4: () => Promise.all([import('./models/scene4.js?v=20261215-1955'), import('./models/boss4.js?v=20261215-1955'), import('./models/minion4.js?v=20261215-1955')]),
+  5: () => Promise.all([import('./models/scene5.js?v=20261215-1955'), import('./models/boss5.js?v=20261215-1955'), import('./models/minion5.js?v=20261215-1955')]),
+  6: () => Promise.all([import('./models/scene6.js?v=20261215-1955'), import('./models/boss6.js?v=20261215-1955'), import('./models/minion6.js?v=20261215-1955')]),
+  7: () => Promise.all([import('./models/scene7.js?v=20261215-1955'), import('./models/boss7.js?v=20261215-1955'), import('./models/minion7.js?v=20261215-1955')]),
 };
 const stageModCache = {};
 let curMinionBuilder = null;
 async function loadStageMods(n) {
   if (!stageModCache[n]) {
     const [[sc, bo, mi], mat, wep, pla] = await Promise.all([STAGE_MODS[n](),
-      import('./materials.js?v=20261215-1945'), import('./models/weapons.js?v=20261215-1945'),
-      import('./models/player.js?v=20261215-1945')]);
+      import('./materials.js?v=20261215-1955'), import('./models/weapons.js?v=20261215-1955'),
+      import('./models/player.js?v=20261215-1955')]);
     tex = mat.tex; MAT = mat.MAT; buildWeapon = wep.buildWeapon;
     buildPlayer = pla.buildPlayer; buildFirstPersonBody = pla.buildFirstPersonBody;
     if (sky && !sky.material.map) { sky.material.map = tex('sky'); sky.material.needsUpdate = true; }
@@ -40,10 +40,11 @@ async function loadStageMods(n) {
 }
 let tex, MAT, buildWeapon, buildPlayer, buildFirstPersonBody;
 let fxDetail=null, sceneDetail=null, sceneDetailMod=null; // 3A阶段4/5细节层(动态加载,不拖菜单) // lazy: textures 1.1MB parse deferred past menu
-import { grimify } from './models/helpers.js?v=20261215-1945';
+import { grimify } from './models/helpers.js?v=20261215-1955';
 import { WEAPONS, INIT_RESERVE, RESERVE_MAX, AMMO_PICKUP, AMMO_CRATE_PICKUP,
   UPG_LINES, normalizeUpg, effectiveStats, upgradePrice, falloffMul, shotDamage,
-  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261215-1945';
+  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261215-1955';
+import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261215-1955';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -476,9 +477,9 @@ function strikeLightning() {
   setTimeout(() => { audioLog.push({ kind:'thunder', t: performance.now() });
     ensureAudio();
     const amb = (typeof SET === 'undefined' ? 0.35 : (SET.ambVol ?? 0.35));
-    noiseLayer({ dur:.18, type:'highpass', freq:1600, vol:.5 * volume * amb, echo:.4 }); // 炸雷脆响（环境声量）
-    noiseLayer({ dur:2.2, type:'lowpass', freq:520, freqEnd:90, vol:.85 * volume * amb, echo:.6 }); // 滚雷
-    toneLayer(72, 30, 1.8, 'sine', .5 * volume * amb, 0, .4);
+    noiseLayer({ dur:.18, type:'highpass', freq:1600, vol:.5, echo:.4, bus:'ambience', priority:7 }); // 炸雷脆响（环境总线）
+    noiseLayer({ dur:2.2, type:'lowpass', freq:520, freqEnd:90, vol:.85, echo:.6, bus:'ambience', priority:7 }); // 滚雷
+    toneLayer(72, 30, 1.8, 'sine', .5, 0, .4, 'ambience');
   }, delay * 1000);
 }
 function makeWeatherPoints(n, color, size, opacity) {
@@ -722,8 +723,8 @@ function updateWeather(dt) {
   if (weatherAudio && AC) {
     const amb = (typeof SET === 'undefined' ? 0.35 : (SET.ambVol ?? 0.35));
     const inFight = G.state === 'fight';
-    const rainT = (inFight && on && G.stage !== 4 && G.stage !== 6 && G.stage !== 7 && (ty === 'drizzle' || ty === 'storm')) ? (ty === 'storm' ? 0.20 : 0.10) * k * volume * amb : 0; // 雨声调小；雪原/焦土无雨声
-    const windT = (inFight && on) ? (ty === 'storm' ? (G.stage === 4 || G.stage === 6 || G.stage === 7 ? 0.22 : 0.16) : ty === 'dust' ? 0.13 : (G.stage === 6 && ty === 'drizzle') ? 0.09 : ty === 'overcast' ? 0.05 : 0.03) * k * volume * amb : 0; // 暴风雪/沙尘暴风声，热浪低鸣
+    const rainT = (inFight && on && G.stage !== 4 && G.stage !== 6 && G.stage !== 7 && (ty === 'drizzle' || ty === 'storm')) ? (ty === 'storm' ? 0.20 : 0.10) * k : 0; // 雨声走环境总线；雪原/焦土无雨声
+    const windT = (inFight && on) ? (ty === 'storm' ? (G.stage === 4 || G.stage === 6 || G.stage === 7 ? 0.22 : 0.16) : ty === 'dust' ? 0.13 : (G.stage === 6 && ty === 'drizzle') ? 0.09 : ty === 'overcast' ? 0.05 : 0.03) * k : 0; // 暴风雪/沙尘暴风声，热浪低鸣
     if (!inFight) { // 菜单/选难度/介绍：环境音立即归零，绝不下雨声
       for (const gn of [weatherAudio.rainGain.gain, weatherAudio.patterGain.gain, weatherAudio.windGain.gain]) {
         gn.cancelScheduledValues(AC.currentTime); gn.setValueAtTime(0, AC.currentTime); } }
@@ -738,90 +739,65 @@ function updateWeather(dt) {
 // + 机械动作(click) + 环境回声(echo)。Boss 脚步=低频震地+地面摩擦+碎石；
 // 技能释放无声，只有落地冲击(boom+碎石+余震)。
 let AC = null, volume = 0.8, masterBus = null, echoSend = null, echoWet = null, noiseBuf = null;
+let audioMgr = null, audioBus = 'sfx', bossBreathT = 0, audioOccT = 0, bossOcclusion = 0;
+function getAudio() { // 统一音频管理器（独立总线/空间/音乐/环境，程序化合成零文件）
+  if (!audioMgr) {
+    const s = (typeof SET !== 'undefined') ? SET : {};
+    audioMgr = createAudioManager({ storageKey:'tyrant_mf_audio', maxVoices:28,
+      defaults:{ master:Math.min(1, s.vol ?? 0.8), music:s.musicVol ?? 0.5, sfx:s.sfxVol ?? 0.9,
+        ambience:s.ambVol ?? 0.7, boss:s.bossVol ?? 0.9, muted:!!s.muted,
+        musicOn:s.music !== false, sfxOn:s.sfx !== false } });
+  }
+  return audioMgr;
+}
+function syncAudioVolumes() { if (typeof SET === 'undefined') return;
+  getAudio().setVolumes({ master:Math.min(1, SET.vol), music:SET.musicVol ?? 0.5,
+    sfx:SET.sfxVol ?? 0.9, ambience:SET.ambVol ?? 0.7, boss:SET.bossVol ?? 0.9,
+    muted:!!SET.muted, musicOn:SET.music !== false, sfxOn:SET.sfx !== false }); }
+const bossPos3 = () => bossState ? { x:bossState.pos.x, y:3.2, z:bossState.pos.z } : null;
 const audioLog = []; // probe: {kind, t}
 const _logPush = audioLog.push.bind(audioLog);
 audioLog.push = (...a) => { const r = _logPush(...a); if (audioLog.length > 400) audioLog.splice(0, audioLog.length - 400); return r; };
-function ensureAudio() {
-  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch {} }
-  if (AC && AC.state === 'suspended') AC.resume().catch(()=>{});
+function ensureAudio() { // 必须在用户手势内首次调用（开始按钮/任意点按已绑定）
+  const mgr = getAudio(); AC = mgr.ensure();
   if (AC && !ensureAudio._unlocked) { ensureAudio._unlocked = true; // iOS 解锁：手势内播静音缓冲
     try { const b = AC.createBuffer(1, 1, 22050), s = AC.createBufferSource();
       s.buffer = b; s.connect(AC.destination); s.start(0); } catch {} }
-  if (AC && !masterBus) {
-    const comp = AC.createDynamicsCompressor();
-    comp.threshold.value = -14; comp.knee.value = 18; comp.ratio.value = 8;
-    comp.attack.value = 0.002; comp.release.value = 0.18;
-    masterBus = AC.createGain(); masterBus.gain.value = 1.15;
-    const presence = AC.createBiquadFilter(); presence.type = 'highshelf'; // 调亮音色去闷
-    presence.frequency.value = 3200; presence.gain.value = 7;
-    const bite = AC.createBiquadFilter(); bite.type = 'peaking';
-    bite.frequency.value = 2400; bite.Q.value = 0.8; bite.gain.value = 3.5;
-    masterBus.connect(bite).connect(presence).connect(comp).connect(AC.destination);
-    // 简易山谷/厂房回声：延迟反馈 + 低通衰减
-    const delay = AC.createDelay(1); delay.delayTime.value = 0.13;
-    const fb = AC.createGain(); fb.gain.value = 0.34;
-    const damp = AC.createBiquadFilter(); damp.type = 'lowpass'; damp.frequency.value = 3400; // 回声不闷
-    echoSend = AC.createGain(); echoSend.gain.value = 1;
-    echoSend.connect(delay); delay.connect(damp).connect(fb).connect(delay);
-    const wet = AC.createGain(); wet.gain.value = 0.5; echoWet = wet;
-    delay.connect(wet).connect(masterBus);
+  if (AC && !weatherAudio) { // 天气循环（雨/落点/风）接环境总线，菜单增益归零规则不变
     const n = AC.sampleRate * 2; noiseBuf = AC.createBuffer(1, n, AC.sampleRate);
     const d = noiseBuf.getChannelData(0); let last = 0;
     for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1;
-      last = last * 0.55 + w * 0.45; d[i] = w * 0.92 + last * 0.35; } // 更白的噪声，高频瞬态清脆不闷
-    // 天气环境音：雨声(高通噪声)+风声(低通噪声+LFO)，增益随天气
+      last = last * 0.55 + w * 0.45; d[i] = w * 0.92 + last * 0.35; }
     const mkLoop = (type, freq, q) => { const s = AC.createBufferSource();
       s.buffer = noiseBuf; s.loop = true;
       const f = AC.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
-      const g = AC.createGain(); g.gain.value = 0;
-      s.connect(f).connect(g).connect(masterBus); s.start(); return { g, f }; };
-    const rain = mkLoop('highpass', 1500, 0.45), patter = mkLoop('bandpass', 3400, 0.8), wind = mkLoop('lowpass', 420, 0.8); // 雨声分层：雨幕沙沙+落点噼啪，音量小
+      const gn = AC.createGain(); gn.gain.value = 0;
+      s.connect(f).connect(gn).connect(mgr.buses.ambience); s.start(); return { g:gn, f }; };
+    const rain = mkLoop('highpass', 1500, 0.45), patter = mkLoop('bandpass', 3400, 0.8), wind = mkLoop('lowpass', 420, 0.8);
     const lfo = AC.createOscillator(), lfoG = AC.createGain();
     lfo.frequency.value = 0.13; lfoG.gain.value = 170;
     lfo.connect(lfoG).connect(wind.f.frequency); lfo.start();
     weatherAudio = { rainGain: rain.g, patterGain: patter.g, windGain: wind.g };
+    mgr.attachThreeListener(THREE, camera); // AudioListener 跟随相机
   }
+  return AC;
 }
 addEventListener('pointerdown', ensureAudio, { passive:true });
 addEventListener('touchend', ensureAudio, { passive:true });
 addEventListener('click', ensureAudio);
 addEventListener('keydown', ensureAudio);
-// 一层噪声：filterType/freq/Q + 指数衰减包络 + 可选延迟/回声发送/声像
-function noiseLayer({ dur=0.2, type='lowpass', freq=1000, freqEnd=null, q=0.7,
-                      vol=0.3, delay=0, echo=0, pan=0, attack=0.002 }) {
-  if (!AC || volume <= 0) return;
-  const now = AC.currentTime + delay;
-  const src = AC.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
-  src.playbackRate.value = 0.9 + Math.random() * 0.2;
-  const f = AC.createBiquadFilter(); f.type = type; f.Q.value = q;
-  f.frequency.setValueAtTime(freq, now);
-  if (freqEnd) f.frequency.exponentialRampToValueAtTime(Math.max(freqEnd, 20), now + dur);
-  const g = AC.createGain();
-  g.gain.setValueAtTime(0.0001, now);
-  g.gain.exponentialRampToValueAtTime(Math.max(vol * volume, 0.0002), now + attack);
-  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-  let out = g;
-  if (AC.createStereoPanner && pan) { const p = AC.createStereoPanner(); p.pan.value = pan;
-    g.connect(p); out = p; }
-  src.connect(f).connect(g); out.connect(masterBus);
-  if (echo > 0 && echoSend) { const eg = AC.createGain(); eg.gain.value = echo;
-    out.connect(eg).connect(echoSend); }
-  src.start(now, Math.random() * 1.5); src.stop(now + dur + 0.05);
+function noiseLayer(o = {}) { // 兼容旧调用，路由到管理器总线/空间/并发
+  if (!ensureAudio()) return;
+  getAudio().voiceNoise({ ...o, bus:o.bus || audioBus, priority:o.priority ?? 5,
+    pos:o.pos || null, occlusion:o.occlusion ?? (o.bus === 'boss' || audioBus === 'boss' ? bossOcclusion : 0) });
 }
-function toneLayer(f0, f1, dur, type='sine', vol=0.2, delay=0, echo=0) {
-  if (!AC || volume <= 0) return;
-  const now = AC.currentTime + delay;
-  const o = AC.createOscillator(), g = AC.createGain();
-  o.type = type; o.frequency.setValueAtTime(f0, now);
-  o.frequency.exponentialRampToValueAtTime(Math.max(f1, 1), now + dur);
-  g.gain.setValueAtTime(0.0001, now);
-  g.gain.exponentialRampToValueAtTime(Math.max(vol * volume, 0.0002), now + 0.004);
-  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-  o.connect(g); g.connect(masterBus);
-  if (echo > 0 && echoSend) { const eg = AC.createGain(); eg.gain.value = echo;
-    g.connect(eg).connect(echoSend); }
-  o.start(now); o.stop(now + dur + 0.05);
+function toneLayer(f0, f1, dur, type='sine', vol=0.2, delay=0, echo=0, bus=null, pos=null) {
+  if (!ensureAudio()) return;
+  getAudio().voiceTone(f0, f1, dur, type, vol, delay, echo, bus || audioBus, pos, 5,
+    { occlusion:(bus || audioBus) === 'boss' ? bossOcclusion : 0, harmonic: f0 < 160 ? 0.7 : 0 });
 }
+function toneLayerPos(pos, f0, f1, dur, type='sine', vol=0.2, delay=0, echo=0) {
+  toneLayer(f0, f1, dur, type, vol, delay, echo, 'boss', pos); }
 function beep(f0, f1, dur, type='square', vol=0.12) {
   ensureAudio(); toneLayer(f0, f1, dur, type, vol);
 }
@@ -838,314 +814,128 @@ function isIndoor() { // 靠近大建筑/屠宰场内侧=室内混响，空旷�
 function gunSound(w) {
   const indoor = isIndoor();
   audioLog.push({ kind:'gun-' + w + (indoor ? '-indoor' : '-outdoor'), t: performance.now() });
-  if (echoWet && AC) echoWet.gain.setTargetAtTime(indoor ? 1.15 : 0.32, AC.currentTime, 0.05);
-  ensureAudio(); if (!AC || volume <= 0) return;
-  if (w === 0) { // 步枪：清脆连发——高频爆裂+中频枪身+短促低频+枪机咔哒
-    noiseLayer({ dur:.05, type:'highpass', freq:2600, vol:.62, echo:.12 }); // 清脆爆响瞬态
-    noiseLayer({ dur:.09, type:'bandpass', freq:2900, freqEnd:1400, q:.7, vol:.4, echo:.15 });
-    noiseLayer({ dur:.13, type:'bandpass', freq:1100, freqEnd:500, q:.8, vol:.5, echo:.18 });
-    toneLayer(165, 58, .09, 'sine', .34);
-    noiseLayer({ dur:.03, type:'highpass', freq:3600, vol:.12, delay:.045 }); // 枪机
-  } else if (w === 1) { // 霰弹：轰鸣——宽频大爆响+长低频滚鸣+泵动上膛
-    noiseLayer({ dur:.08, type:'highpass', freq:1800, vol:.7, echo:.25 });
-    noiseLayer({ dur:.45, type:'lowpass', freq:2100, freqEnd:320, vol:.85, echo:.4 });
-    toneLayer(105, 34, .42, 'sine', .6, 0, .25);
-    noiseLayer({ dur:.05, type:'bandpass', freq:1800, q:2, vol:.16, delay:.34 }); // 泵动后拉
-    noiseLayer({ dur:.05, type:'bandpass', freq:2400, q:2, vol:.18, delay:.52 }); // 泵动前推
-  } else if (w === 2) { // 狙击：低沉爆响+长回声——大口径闷雷+山谷回响+拉栓
-    noiseLayer({ dur:.06, type:'highpass', freq:2400, vol:.75, echo:.35 }); // 大口径脆裂
-    noiseLayer({ dur:.8, type:'lowpass', freq:1700, freqEnd:180, vol:.95, echo:.65 });
-    toneLayer(88, 26, .7, 'sine', .7, 0, .4);
-    noiseLayer({ dur:.5, type:'lowpass', freq:950, freqEnd:220, vol:.3, delay:.22, echo:.5 }); // 回声滚鸣
-    noiseLayer({ dur:.04, type:'highpass', freq:3200, vol:.14, delay:.55 }); // 拉栓
-    noiseLayer({ dur:.04, type:'bandpass', freq:2000, q:2.5, vol:.16, delay:.78 }); // 推栓上膛
-  } else if (w === 3) { // 激光：电流——高频啸叫下滑+电弧噼啪+能量嗡鸣
-    toneLayer(2100, 320, .2, 'sawtooth', .16, 0, .15);
-    toneLayer(3150, 640, .16, 'square', .07);
-    noiseLayer({ dur:.14, type:'bandpass', freq:3400, freqEnd:1200, q:3, vol:.2 });
-    toneLayer(140, 90, .18, 'sine', .12);
-  } else { // 冷冻：冰晶——清脆冰裂+高频闪烁+寒气嘶声
-    noiseLayer({ dur:.3, type:'highpass', freq:4200, vol:.16, echo:.2 });
-    for (let i = 0; i < 5; i++)
-      toneLayer(2600 + Math.random() * 2600, 1800 + Math.random() * 1600, .16,
-        'sine', .07, i * 0.035 + Math.random() * 0.02, .25); // 冰晶叮铃
-    toneLayer(1250, 520, .28, 'triangle', .12);
-    noiseLayer({ dur:.35, type:'bandpass', freq:5200, freqEnd:2400, q:1.2, vol:.1, delay:.03 });
-  }
+  ensureAudio(); if (!AC) return { flashScale:1 };
+  getAudio().setReverbMode(indoor ? 'indoor' : 'outdoor'); // 室内外不同混响
+  return getAudio().gun(w, { indoor, attachment:G.muzzleAttachment || 'none' });
 }
-// 爆炸（油桶）：冲击波低频+火球轰鸣+碎片飞溅
-function boomSound(vol = 1) {
+function boomSound(vol = 1, pos = null) {
   audioLog.push({ kind:'boom', t: performance.now() });
-  ensureAudio();
-  noiseLayer({ dur:.09, type:'highpass', freq:1600, vol:.6 * vol, echo:.3 });
-  noiseLayer({ dur:.85, type:'lowpass', freq:1500, freqEnd:160, vol:.9 * vol, echo:.55 });
-  toneLayer(82, 24, .8, 'sine', .65 * vol, 0, .35);
-  for (let i = 0; i < 4; i++)
-    noiseLayer({ dur:.06, type:'bandpass', freq:1600 + Math.random() * 2200, q:2,
-      vol:.1 * vol, delay:.12 + Math.random() * .4, pan:Math.random() * 1.2 - .6 }); // 碎片
+  ensureAudio(); if (!AC) return;
+  getAudio().explosion(pos, vol); getAudio().debris(pos);
 }
-// Boss 技能落地冲击（释放无声，砸到才响）：砸地闷响+地面开裂+碎石滚落+余震
-function skillImpactSound(x, z, scale = 1, kind = 'slam') {
+function skillImpactSound(x, z, scale = 1, kind = 'slam') { const _sp = { x, y:1.2, z }; getAudio().groundSlam(_sp, scale, kind);
   audioLog.push({ kind:'skill-impact-' + kind, t: performance.now() });
   ensureAudio();
   const dist = Math.hypot(G.pos.x - x, G.pos.z - z);
   const vol = clamp(1.15 - dist / 65, 0.12, 1) * scale;
-  noiseLayer({ dur:.07, type:'highpass', freq:2200, vol:.55 * vol, echo:.3 }); // 落地脆裂瞬态
-  noiseLayer({ dur:.6, type:'lowpass', freq:1250, freqEnd:170, vol:.85 * vol, echo:.45 });
-  toneLayer(64, 26, .6, 'sine', .62 * vol, 0, .3);
-  noiseLayer({ dur:.18, type:'bandpass', freq:1700, freqEnd:600, q:.9, vol:.38 * vol }); // 地面开裂
+  noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.07, type:'highpass', freq:2200, vol:.55 * vol, echo:.3 }); // 落地脆裂瞬态
+  noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.6, type:'lowpass', freq:1250, freqEnd:170, vol:.85 * vol, echo:.45 });
+  toneLayerPos(_sp, 64, 26, .6, 'sine', .62 * vol, 0, .3);
+  noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.18, type:'bandpass', freq:1700, freqEnd:600, q:.9, vol:.38 * vol }); // 地面开裂
   for (let i = 0; i < 5; i++)
-    noiseLayer({ dur:.05, type:'bandpass', freq:1200 + Math.random() * 2400, q:2.2,
+    noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.05, type:'bandpass', freq:1200 + Math.random() * 2400, q:2.2,
       vol:.09 * vol, delay:.1 + Math.random() * .5, pan:Math.random() * 1.4 - .7 }); // 碎石
-  noiseLayer({ dur:.7, type:'lowpass', freq:420, freqEnd:120, vol:.28 * vol, delay:.08 }); // 余震
+  noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.7, type:'lowpass', freq:420, freqEnd:120, vol:.28 * vol, delay:.08 }); // 余震
   // 每招落地专属声（释放无声，砸到才响）：砸地/腊肠油爆/环裂/召唤落地
   if (kind === 'sausage') { // 油脂爆燃：滋滋油爆+火球呼啸
-    noiseLayer({ dur:.55, type:'bandpass', freq:2600, freqEnd:900, q:.7, vol:.5 * vol, echo:.3 });
-    for (let i = 0; i < 7; i++) noiseLayer({ dur:.05, type:'highpass', freq:3400,
+    noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.55, type:'bandpass', freq:2600, freqEnd:900, q:.7, vol:.5 * vol, echo:.3 });
+    for (let i = 0; i < 7; i++) noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.05, type:'highpass', freq:3400,
       vol:.16 * vol, delay:.05 + Math.random() * .45, pan:Math.random() * 1.2 - .6 }); // 油星噼啪
-    toneLayer(320, 90, .4, 'sawtooth', .18 * vol);
+    toneLayerPos(_sp, 320, 90, .4, 'sawtooth', .18 * vol);
   } else if (kind === 'ring') { // 地面环裂：石板崩裂+裂纹蔓延
-    for (let i = 0; i < 6; i++) noiseLayer({ dur:.09, type:'bandpass',
+    for (let i = 0; i < 6; i++) noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.09, type:'bandpass',
       freq:1500 - i * 170, freqEnd:500, q:1.6, vol:.3 * vol, delay:i * .09,
       pan:Math.sin(i * 1.05) * .8 });
-    toneLayer(180, 60, .5, 'triangle', .3 * vol);
+    toneLayerPos(_sp, 180, 60, .5, 'triangle', .3 * vol);
   } else if (kind === 'steam' || kind === 'steamring') { // 蒸汽喷发：高压嘶鸣+锅炉闷响
-    noiseLayer({ dur:.7, type:'highpass', freq:3200, freqEnd:1400, vol:.55 * vol, echo:.3 });
-    noiseLayer({ dur:.5, type:'bandpass', freq:1800, freqEnd:700, q:.8, vol:.5 * vol });
-    toneLayer(210, 70, .5, 'triangle', .35 * vol, 0, .3);
+    noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.7, type:'highpass', freq:3200, freqEnd:1400, vol:.55 * vol, echo:.3 });
+    noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.5, type:'bandpass', freq:1800, freqEnd:700, q:.8, vol:.5 * vol });
+    toneLayerPos(_sp, 210, 70, .5, 'triangle', .35 * vol, 0, .3);
   } else if (kind === 'coffee') { // 咖啡锅炉弹：蒸汽爆裂+滚烫咖啡泼洒+铜罐碎片
-    noiseLayer({ dur:.6, type:'highpass', freq:3600, freqEnd:1500, vol:.6 * vol, echo:.3 });
-    noiseLayer({ dur:.45, type:'bandpass', freq:1100, freqEnd:420, q:.9, vol:.55 * vol });
-    for (let i = 0; i < 6; i++) noiseLayer({ dur:.05, type:'bandpass',
+    noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.6, type:'highpass', freq:3600, freqEnd:1500, vol:.6 * vol, echo:.3 });
+    noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.45, type:'bandpass', freq:1100, freqEnd:420, q:.9, vol:.55 * vol });
+    for (let i = 0; i < 6; i++) noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.05, type:'bandpass',
       freq:2200 + Math.random() * 1800, q:2.4, vol:.14 * vol,
       delay:.06 + Math.random() * .35, pan:Math.random() * 1.2 - .6 });
-    toneLayer(150, 55, .45, 'sine', .45 * vol);
+    toneLayerPos(_sp, 150, 55, .45, 'sine', .45 * vol);
   } else if (kind === 'venom' || kind === 'poison' || kind === 'poisonring') { // 毒液落地：泼溅+滋滋腐蚀+冒泡
-    noiseLayer({ dur:.5, type:'bandpass', freq:900, freqEnd:320, q:.8, vol:.6 * vol, echo:.3 });
-    noiseLayer({ dur:.7, type:'highpass', freq:2800, freqEnd:1500, vol:.4 * vol, echo:.25 }); // 腐蚀滋滋
-    for (let i = 0; i < 7; i++) toneLayer(300 + Math.random() * 500, 140,
+    noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.5, type:'bandpass', freq:900, freqEnd:320, q:.8, vol:.6 * vol, echo:.3 });
+    noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.7, type:'highpass', freq:2800, freqEnd:1500, vol:.4 * vol, echo:.25 }); // 腐蚀滋滋
+    for (let i = 0; i < 7; i++) toneLayerPos(_sp, 300 + Math.random() * 500, 140,
       .14, 'sine', .22 * vol, i * .07 + Math.random() * .04); // 毒泡破裂
-    toneLayer(120, 45, .5, 'sine', .45 * vol, 0, .25);
+    toneLayerPos(_sp, 120, 45, .5, 'sine', .45 * vol, 0, .25);
   } else if (kind === 'ice' || kind === 'frost' || kind === 'icering') { // 冰锥/雪崩落地：冰裂脆响+雪尘闷响+碎冰叮铃
-    noiseLayer({ dur:.5, type:'highpass', freq:3800, freqEnd:1600, vol:.6 * vol, echo:.35 });
-    noiseLayer({ dur:.55, type:'lowpass', freq:700, freqEnd:180, vol:.55 * vol }); // 雪尘
-    for (let i = 0; i < 7; i++) toneLayer(2400 + Math.random() * 2400, 1500,
+    noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.5, type:'highpass', freq:3800, freqEnd:1600, vol:.6 * vol, echo:.35 });
+    noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.55, type:'lowpass', freq:700, freqEnd:180, vol:.55 * vol }); // 雪尘
+    for (let i = 0; i < 7; i++) toneLayerPos(_sp, 2400 + Math.random() * 2400, 1500,
       .16, 'sine', .16 * vol, i * .06 + Math.random() * .04, .3); // 碎冰
-    toneLayer(190, 60, .5, 'triangle', .32 * vol, 0, .25);
+    toneLayerPos(_sp, 190, 60, .5, 'triangle', .32 * vol, 0, .25);
   } else if (kind === 'honey' || kind === 'honeyring') { // 蜜罐落地：陶罐碎裂+蜂蜜黏稠泼溅+蜂群嗡鸣
-    noiseLayer({ dur:.4, type:'bandpass', freq:1500, freqEnd:500, q:1.4, vol:.55 * vol, echo:.3 }); // 陶罐碎裂
-    for (let i = 0; i < 6; i++) noiseLayer({ dur:.06, type:'bandpass',
+    noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.4, type:'bandpass', freq:1500, freqEnd:500, q:1.4, vol:.55 * vol, echo:.3 }); // 陶罐碎裂
+    for (let i = 0; i < 6; i++) noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.06, type:'bandpass',
       freq:2000 + Math.random() * 2000, q:2.6, vol:.15 * vol,
       delay:.05 + Math.random() * .3, pan:Math.random() * 1.2 - .6 }); // 陶片
-    noiseLayer({ dur:.65, type:'lowpass', freq:520, freqEnd:160, vol:.6 * vol }); // 蜂蜜黏稠泼溅
-    for (let i = 0; i < 5; i++) toneLayer(165 + i * 28, 140 + i * 22, .5, 'sawtooth', .1 * vol, i * .05, .25); // 蜂群嗡鸣
-    toneLayer(110, 45, .5, 'sine', .45 * vol, 0, .25);
+    noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.65, type:'lowpass', freq:520, freqEnd:160, vol:.6 * vol }); // 蜂蜜黏稠泼溅
+    for (let i = 0; i < 5; i++) toneLayerPos(_sp, 165 + i * 28, 140 + i * 22, .5, 'sawtooth', .1 * vol, i * .05, .25); // 蜂群嗡鸣
+    toneLayerPos(_sp, 110, 45, .5, 'sine', .45 * vol, 0, .25);
   } else if (kind === 'sun' || kind === 'sunring') { // 太阳盘/权杖落地：熔岩爆裂+金属太阳盘震鸣+焦土开裂
-    noiseLayer({ dur:.55, type:'bandpass', freq:2200, freqEnd:700, q:.8, vol:.55 * vol, echo:.3 }); // 熔火爆裂
-    for (let i = 0; i < 6; i++) noiseLayer({ dur:.05, type:'highpass', freq:3600,
+    noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.55, type:'bandpass', freq:2200, freqEnd:700, q:.8, vol:.55 * vol, echo:.3 }); // 熔火爆裂
+    for (let i = 0; i < 6; i++) noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.05, type:'highpass', freq:3600,
       vol:.15 * vol, delay:.04 + Math.random() * .4, pan:Math.random() * 1.2 - .6 }); // 熔岩噼啪
-    toneLayer(880, 440, .5, 'triangle', .3 * vol, 0, .35); // 金属盘震鸣
-    toneLayer(1320, 660, .35, 'sine', .18 * vol, .03, .3);
-    noiseLayer({ dur:.6, type:'lowpass', freq:640, freqEnd:180, vol:.55 * vol }); // 焦土闷响
-    toneLayer(120, 45, .5, 'sine', .45 * vol, 0, .25);
+    toneLayerPos(_sp, 880, 440, .5, 'triangle', .3 * vol, 0, .35); // 金属盘震鸣
+    toneLayerPos(_sp, 1320, 660, .35, 'sine', .18 * vol, .03, .3);
+    noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.6, type:'lowpass', freq:640, freqEnd:180, vol:.55 * vol }); // 焦土闷响
+    toneLayerPos(_sp, 120, 45, .5, 'sine', .45 * vol, 0, .25);
   } else if (kind === 'eagle' || kind === 'eaglering') { // 双头鹰刃/重劈落地：钢刃震鸣+冰面崩裂+碎冰
-    noiseLayer({ dur:.55, type:'highpass', freq:4000, freqEnd:1700, vol:.6 * vol, echo:.4 });
-    toneLayer(1560, 780, .55, 'triangle', .34 * vol, 0, .4); // 钢刃震鸣
-    toneLayer(2340, 1170, .4, 'sine', .2 * vol, .02, .35);
-    for (let i = 0; i < 7; i++) toneLayer(2600 + Math.random() * 2400, 1600,
+    noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.55, type:'highpass', freq:4000, freqEnd:1700, vol:.6 * vol, echo:.4 });
+    toneLayerPos(_sp, 1560, 780, .55, 'triangle', .34 * vol, 0, .4); // 钢刃震鸣
+    toneLayerPos(_sp, 2340, 1170, .4, 'sine', .2 * vol, .02, .35);
+    for (let i = 0; i < 7; i++) toneLayerPos(_sp, 2600 + Math.random() * 2400, 1600,
       .16, 'sine', .15 * vol, i * .06 + Math.random() * .04, .3); // 碎冰叮铃
-    noiseLayer({ dur:.6, type:'lowpass', freq:760, freqEnd:190, vol:.55 * vol }); // 雪尘闷响
-    toneLayer(130, 48, .5, 'sine', .45 * vol, 0, .25);
+    noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.6, type:'lowpass', freq:760, freqEnd:190, vol:.55 * vol }); // 雪尘闷响
+    toneLayerPos(_sp, 130, 48, .5, 'sine', .45 * vol, 0, .25);
   } else if (kind === 'summon') { // 小弟砸落：肉体闷响+嘶叫
-    noiseLayer({ dur:.32, type:'lowpass', freq:900, freqEnd:260, vol:.6 * vol });
+    noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.32, type:'lowpass', freq:900, freqEnd:260, vol:.6 * vol });
     minionScreech('summon', dist);
   } else { // slam 砸地：巨响+金属震鸣
-    toneLayer(420, 140, .55, 'triangle', .22 * vol, 0, .35);
-    noiseLayer({ dur:.28, type:'bandpass', freq:750, freqEnd:300, q:.8, vol:.55 * vol });
+    toneLayerPos(_sp, 420, 140, .55, 'triangle', .22 * vol, 0, .35);
+    noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.28, type:'bandpass', freq:750, freqEnd:300, q:.8, vol:.55 * vol });
   }
 }
 // 小兵专属嘶吼：尖细嘶叫（高频滑音+气声），手机喇叭可听
-function minionScreech(kind = 'summon', dist = 20) {
+function minionScreech(kind = 'summon', dist = 20, pos = null) {
   audioLog.push({ kind:'minion-' + kind, t: performance.now() });
-  ensureAudio();
-  const vol = clamp(0.9 - dist / 70, 0.15, 0.85);
-  const cfg = { summon:[880, 420, .55], attack:[1150, 520, .32],
-                hurt:[1350, 900, .18], death:[980, 180, .8] }[kind] || [880, 420, .5];
-  if (G.stage === 7) { // 冰封帝国卫兵：军令怒吼+甲胄铿锵
-    toneLayer(cfg[0] * 0.62, cfg[1] * 0.7, cfg[2] * 1.05, 'sawtooth', .32 * vol, 0, .3);
-    toneLayer(1180, 590, cfg[2] * 0.7, 'triangle', .18 * vol, .02, .3); // 甲胄金属
-    noiseLayer({ dur:cfg[2] * .75, type:'bandpass', freq:2400, freqEnd:1000, q:1.3, vol:.26 * vol, echo:.3 });
-  }
-  if (G.stage === 6) { // 小肥猪卫兵：猪哼唧尖啸+鼻息喷气
-    for (let i = 0; i < 3; i++)
-      toneLayer(cfg[0] * 0.8, cfg[1] * 1.6, cfg[2] * 0.5, 'square', .26 * vol, i * cfg[2] * 0.32, .25);
-    noiseLayer({ dur:cfg[2] * .8, type:'bandpass', freq:1500, freqEnd:600, q:1.0, vol:.3 * vol, echo:.25 }); // 鼻息
-  }
-  if (G.stage === 3) { // 小蛤蟆怪：尖细蛙鸣+喉囊冒泡
-    for (let i = 0; i < 3; i++)
-      toneLayer(cfg[0] * 0.62, cfg[1] * 0.55, cfg[2] * 0.55, 'square', .24 * vol, i * cfg[2] * 0.3, .25);
-    for (let i = 0; i < 4; i++) toneLayer(420 + Math.random() * 420, 220, .09, 'sine', .13 * vol, i * .07);
-  }
-  if (G.stage === 5) { // 小蜜蜂怪：翅膀高频嗡鸣+尖细嘶叫
-    for (let i = 0; i < 4; i++)
-      toneLayer(175 + i * 32, 150 + i * 26, cfg[2] * 1.15, 'sawtooth', .17 * vol, i * .04, .25);
-    toneLayer(cfg[0] * 1.25, cfg[1] * 1.2, cfg[2] * .8, 'square', .13 * vol, .02);
-    noiseLayer({ dur:cfg[2], type:'bandpass', freq:3400, freqEnd:1900, q:1.6, vol:.2 * vol, echo:.2 }); // 翅膀扑动
-  }
-  if (G.stage === 4) { // 小雪虎崽：尖细虎啸嗷呜+哈气
-    toneLayer(cfg[0] * 0.72, cfg[1] * 0.6, cfg[2] * 1.1, 'sawtooth', .3 * vol, 0, .3);
-    toneLayer(cfg[0] * 1.45, cfg[1] * 1.1, cfg[2] * 0.8, 'square', .14 * vol, .03);
-    noiseLayer({ dur:cfg[2] * .7, type:'bandpass', freq:2600, freqEnd:1100, q:1.2, vol:.24 * vol, echo:.25 }); // 哈气
-  }
-  if (G.stage === 2) { // 小咖啡怪：蒸汽嘶叫+冒泡
-    toneLayer(cfg[0] * 1.7, cfg[1] * 1.9, cfg[2], 'sine', .26 * vol, 0, .3);
-    noiseLayer({ dur:cfg[2], type:'highpass', freq:3000, freqEnd:1500, vol:.2 * vol, echo:.25 });
-    for (let i = 0; i < 3; i++) toneLayer(500 + Math.random() * 500, 260, .1, 'sine', .14 * vol, i * .09);
-  }
-  toneLayer(cfg[0], cfg[1], cfg[2], 'sawtooth', .30 * vol, 0, .3);
-  toneLayer(cfg[0] * 1.5, cfg[1] * 1.4, cfg[2] * .8, 'square', .13 * vol);
-  noiseLayer({ dur:cfg[2] * .8, type:'bandpass', freq:1900, freqEnd:800, q:1.1,
-    vol:.22 * vol, echo:.25 }); // 气声嘶吼
+  ensureAudio(); if (!AC) return;
+  getAudio().minionVoice(G.stage, kind, pos || bossPos3());
 }
-function minionStepSound(dist) {
+function minionStepSound(dist, pos = null) {
   audioLog.push({ kind:'minion-step', t: performance.now() });
-  ensureAudio();
-  const vol = clamp(0.55 - dist / 60, 0.04, 0.5);
-  noiseLayer({ dur:.16, type:'lowpass', freq:330, freqEnd:110, vol:.55 * vol });
-  toneLayer(110, 55, .16, 'sine', .3 * vol);
+  ensureAudio(); if (!AC) return;
+  getAudio().minionStep(G.stage, pos || bossPos3());
 }
 // Boss 沉重脚步：震地低频+鞋底摩擦+碎石碾压，距离衰减
-function bossStepSound(dist) {
+function bossStepSound(dist) { // Boss 沉重脚步：材质专属+空间定位+遮挡
   audioLog.push({ kind:'boss-step', t: performance.now() });
-  ensureAudio();
-  const vol = clamp(0.95 - dist / 62, 0.05, 0.9);
-  if (typeof G !== 'undefined' && G.stage === 7) { // 钢铁沙皇脚步：踩雪冰裂+黑钢甲胄铿锵
-    noiseLayer({ dur:.24, type:'bandpass', freq:2100, freqEnd:800, q:.9, vol:.55 * vol });
-    toneLayer(720, 360, .22, 'triangle', .2 * vol, .03, .3); }
-  if (typeof G !== 'undefined' && G.stage === 4) // 雪地脚步：踩雪咯吱+冰面脆响
-    noiseLayer({ dur:.22, type:'bandpass', freq:1800, freqEnd:700, q:.9, vol:.5 * vol });
-  if (typeof G !== 'undefined' && G.stage === 5) // 蜂蜜地脚步：黏稠拉丝+陶罐轻碰
-    noiseLayer({ dur:.3, type:'lowpass', freq:430, freqEnd:150, vol:.55 * vol });
-  if (typeof G !== 'undefined' && G.stage === 6) // 焦土脚步：干裂土块碾碎+碎石
-    noiseLayer({ dur:.24, type:'bandpass', freq:1100, freqEnd:380, q:.9, vol:.55 * vol });
-  toneLayer(96, 42, .36, 'sine', .7 * vol);                         // 震地（手机可听频段）
-  noiseLayer({ dur:.2, type:'bandpass', freq:260, freqEnd:120, q:.8, vol:.6 * vol }); // 中频闷响
-  noiseLayer({ dur:.3, type:'lowpass', freq:240, freqEnd:80, vol:.6 * vol }); // 地面闷响
-  noiseLayer({ dur:.16, type:'bandpass', freq:650, freqEnd:280, q:.8,
-    vol:.2 * vol, delay:.04 });                                     // 鞋底摩擦
-  noiseLayer({ dur:.1, type:'bandpass', freq:1900, q:1.4,
-    vol:.07 * vol, delay:.09, pan:Math.random() * .8 - .4 });       // 碎石碾压
+  ensureAudio(); if (!AC) return;
+  getAudio().bossStep(G.stage, bossPos3(), dist);
 }
 // 子弹打墙/地面：材质不同痕迹声（金属跳弹/混凝土碎屑/泥土闷响）
-function wallHitSound(mat, dist) {
+function wallHitSound(mat, dist, pos = null) { // 材质命中：混凝土/金属/木/玻璃/水各不同+空间
   audioLog.push({ kind:'wall-hit-' + mat, t: performance.now() });
-  ensureAudio();
-  const vol = clamp(0.5 - dist / 90, 0.03, 0.42);
-  if (mat === 'metal') {
-    toneLayer(3200 + Math.random() * 1400, 1900, .14, 'triangle', vol * .8, 0, .3); // 跳弹尖啸
-    noiseLayer({ dur:.05, type:'highpass', freq:3000, vol:vol * .7 });
-  } else if (mat === 'glass') { // 玻璃破碎：高频脆裂+碎片洒落
-    noiseLayer({ dur:.06, type:'highpass', freq:5200, vol:vol * .9 });
-    toneLayer(4200 + Math.random() * 1600, 2600, .12, 'triangle', vol * .5, 0, .2);
-    noiseLayer({ dur:.22, type:'highpass', freq:3800, vol:vol * .4, delay:.04 });
-  } else if (mat === 'wood') {
-    noiseLayer({ dur:.09, type:'bandpass', freq:750, freqEnd:320, q:1.1, vol });
-  } else if (mat === 'mud') {
-    noiseLayer({ dur:.11, type:'lowpass', freq:420, freqEnd:140, vol:vol * .9 });
-  } else { // concrete / brick
-    noiseLayer({ dur:.07, type:'bandpass', freq:2100, freqEnd:700, q:.8, vol });
-    noiseLayer({ dur:.16, type:'highpass', freq:2600, vol:vol * .35, delay:.03 }); // 碎屑洒落
-  }
+  ensureAudio(); if (!AC) return;
+  getAudio().materialHit(mat, pos, dist);
 }
 // Boss 专属吼声：腊味将军油锅怒吼（低频锯齿+噪声咆哮）
-function bossRoar(kind = 'entrance') {
+function bossRoar(kind = 'entrance') { // Boss 专属吼：材质/体型区分，走 Boss 总线+空间
   audioLog.push({ kind:'roar-' + kind, t: performance.now() });
   ensureAudio();
   if (AC && AC.state === 'suspended') { AC.resume().catch(()=>{});
-    setTimeout(() => { if (AC && AC.state === 'running') bossRoar(kind); }, 350); } // 解锁后补吼，不丢声
-  const base = { entrance:[118,58,1.6,.8], phase2:[142,72,1.3,.75],
-                 weak:[176,104,.6,.5], death:[104,40,2.3,.85] }[kind] || [118,58,1.1,.7];
-  toneLayer(base[0], base[1], base[2], 'sawtooth', base[3], 0, .35);
-  toneLayer(base[0] * 2, base[1] * 2, base[2] * 0.9, 'sawtooth', base[3] * 0.5, 0, .3); // 二次谐波
-  toneLayer(base[0] * 3, base[1] * 2.6, base[2] * 0.7, 'square', base[3] * 0.28);       // 三次谐波
-  toneLayer(base[0] * 0.5, base[1] * 0.6, base[2], 'sine', base[3] * 0.9); // 胸腔共鸣
-  noiseLayer({ dur:base[2] * 0.85, type:'bandpass', freq:760, freqEnd:300, q:.9,
-    vol:base[3] * 1.1, echo:.35 }); // 喉音共振峰，手机喇叭可听
-  noiseLayer({ dur:base[2] * 0.7, type:'lowpass', freq:520, freqEnd:180, vol:base[3] * 0.8, echo:.25 });
-  if (G.stage === 7) { // 钢铁沙皇专属：低沉帝王怒吼+甲胄震鸣+寒风呼啸（中频可听）
-    const pulses = kind === 'death' ? 4 : 3;
-    for (let i = 0; i < pulses; i++) {
-      const dly = i * base[2] / (pulses + 0.6);
-      toneLayer(92, 46, base[2] / pulses * 1.1, 'sawtooth', base[3] * 0.85, dly, .35);
-      toneLayer(368, 184, base[2] / pulses * 0.9, 'sawtooth', base[3] * 0.55, dly, .3);
-      noiseLayer({ dur:base[2] / pulses * 0.85, type:'bandpass', freq:760, freqEnd:340, q:1.0,
-        vol:base[3] * 0.85, delay:dly, echo:.35 }); }
-    toneLayer(1040, 520, .6, 'triangle', base[3] * 0.3, 0, .4); // 黑钢甲胄震鸣
-    noiseLayer({ dur:base[2] * 0.85, type:'highpass', freq:2800, freqEnd:1300,
-      vol:base[3] * 0.4, echo:.3 }); // 暴风雪寒风
-  }
-  if (G.stage === 6) { // 太阳肥猪专属：低沉猪吼脉冲（中频可听）+鼻息喷气+权杖金属声
-    const pulses = kind === 'death' ? 5 : 4;
-    for (let i = 0; i < pulses; i++) {
-      const dly = i * base[2] / (pulses + 0.6);
-      toneLayer(98, 50, base[2] / pulses * 1.05, 'sawtooth', base[3] * 0.85, dly, .35);
-      toneLayer(392, 196, base[2] / pulses * 0.9, 'square', base[3] * 0.55, dly, .3); // 中频猪吼，手机可听
-      noiseLayer({ dur:base[2] / pulses * 0.8, type:'bandpass', freq:950, freqEnd:420, q:1.0,
-        vol:base[3] * 0.85, delay:dly, echo:.3 }); // 鼻息哼唧
-    }
-    toneLayer(1175, 880, .45, 'triangle', base[3] * 0.28, 0, .35); // 权杖金属震鸣
-    noiseLayer({ dur:base[2] * 0.7, type:'bandpass', freq:1600, freqEnd:700, q:.9,
-      vol:base[3] * 0.45, echo:.25 }); // 喷气
-  }
-  if (G.stage === 3) { // 蛤蟆王专属：低沉蛙鸣呱呱脉冲+喉囊冒泡（手机可听中频）
-    const pulses = kind === 'death' ? 5 : 4;
-    for (let i = 0; i < pulses; i++) {
-      const dly = i * base[2] / (pulses + 0.5);
-      toneLayer(196, 82, base[2] / pulses * 0.92, 'square', base[3] * 0.55, dly, .3);
-      toneLayer(392, 196, base[2] / pulses * 0.8, 'sawtooth', base[3] * 0.4, dly, .25);
-      noiseLayer({ dur:base[2] / pulses * 0.8, type:'bandpass', freq:880, freqEnd:420, q:1.1,
-        vol:base[3] * 0.7, delay:dly, echo:.3 });
-    }
-    for (let i = 0; i < 8; i++) toneLayer(260 + Math.random() * 340, 130,
-      .15, 'sine', base[3] * 0.3, i * base[2] / 9); // 毒囊咕嘟
-  }
-  if (G.stage === 5) { // 蜂蜜暴君专属：低沉熊吼（中频可听）+蜂蜜黏稠声+蜂群嗡鸣底噪
-    const pulses = kind === 'death' ? 4 : 3;
-    for (let i = 0; i < pulses; i++) {
-      const dly = i * base[2] / (pulses + 0.6);
-      toneLayer(104, 52, base[2] / pulses * 1.1, 'sawtooth', base[3] * 0.8, dly, .35);
-      toneLayer(416, 208, base[2] / pulses * 0.9, 'sawtooth', base[3] * 0.55, dly, .3); // 中频熊吼，手机可听
-      noiseLayer({ dur:base[2] / pulses * 0.85, type:'bandpass', freq:820, freqEnd:380, q:1.0,
-        vol:base[3] * 0.85, delay:dly, echo:.3 });
-    }
-    noiseLayer({ dur:base[2] * 0.8, type:'lowpass', freq:460, freqEnd:170, vol:base[3] * 0.5 }); // 蜂蜜黏稠
-    for (let i = 0; i < 4; i++) toneLayer(165 + i * 30, 145 + i * 24, base[2] * 0.85, 'sawtooth', base[3] * 0.12, i * .05, .2); // 蜂群嗡鸣
-  }
-  if (G.stage === 4) { // 雪域猛虎专属：虎啸咆哮（低吼脉冲+中频可听啸叫+哈气）
-    const pulses = kind === 'death' ? 4 : 3;
-    for (let i = 0; i < pulses; i++) {
-      const dly = i * base[2] / (pulses + 0.6);
-      toneLayer(132, 64, base[2] / pulses * 1.05, 'sawtooth', base[3] * 0.75, dly, .35);
-      toneLayer(528, 264, base[2] / pulses * 0.9, 'sawtooth', base[3] * 0.5, dly, .3); // 中频虎啸，手机可听
-      noiseLayer({ dur:base[2] / pulses * 0.85, type:'bandpass', freq:1050, freqEnd:480, q:1.0,
-        vol:base[3] * 0.85, delay:dly, echo:.3 });
-    }
-    noiseLayer({ dur:base[2] * 0.7, type:'highpass', freq:3000, freqEnd:1400,
-      vol:base[3] * 0.4, echo:.25 }); // 哈气嘶声
-  }
-  if (G.stage === 2) { // 咖啡博士专属：蒸汽汽笛尖啸+锅炉咕嘟+压力释放
-    toneLayer(1560, 880, base[2] * 0.8, 'sine', base[3] * 0.5, 0, .35);
-    toneLayer(2090, 1240, base[2] * 0.6, 'triangle', base[3] * 0.32, .05, .3);
-    noiseLayer({ dur:base[2] * 0.9, type:'highpass', freq:3400, freqEnd:1600, vol:base[3] * 0.55, echo:.3 });
-    for (let i = 0; i < 6; i++) toneLayer(240 + Math.random() * 260, 120,
-      .16, 'sine', base[3] * 0.3, i * base[2] / 7); // 咕嘟冒泡
-  }
-  // 手机喇叭可听频段：中频咆哮共振峰 900-1500Hz + 嘶吼气声（低频在手机上听不见）
-  toneLayer(base[0] * 7, base[1] * 9, base[2] * 0.75, 'sawtooth', base[3] * 0.42, 0, .3);
-  noiseLayer({ dur:base[2] * 0.8, type:'bandpass', freq:1250, freqEnd:650, q:1.0,
-    vol:base[3] * 0.9, echo:.3 });
-  noiseLayer({ dur:base[2] * 0.6, type:'bandpass', freq:2400, freqEnd:1300, q:1.4,
-    vol:base[3] * 0.45, echo:.25 });
+    setTimeout(() => { if (AC && AC.state === 'running') bossRoar(kind); }, 350); }
+  if (!AC) return;
+  const mgr = getAudio(), pos = bossPos3();
+  if (kind === 'death') { mgr.bossDeath(G.stage, pos); mgr.setMusicState('victory'); }
+  else if (kind === 'phase2') { mgr.bossEnrage(G.stage, pos); mgr.setMusicState('enrage'); }
+  else mgr.bossRoar(G.stage, kind, pos);
 }
 function materialAt(x, z) {
   if (typeof G !== 'undefined' && G.stage === 7) { // 冰封帝国：冰封河流/宫殿广场石材/深雪
@@ -1173,28 +963,17 @@ function materialAt(x, z) {
       Math.hypot(x, z+38) < 16) return 'concrete';                     // 水泥大道/竞技场
   return 'mud';                                                          // 泥土地面
 }
-function footstep(mat, vol = 0.1) {
+function footstep(mat, vol = 0.1) { // 玩家材质脚步
   audioLog.push({ kind:'step-' + mat, t: performance.now() });
-  ensureAudio();
-  const cfg = { concrete:[900,.07], mud:[260,.11], metal:[2400,.09],
-                water:[1400,.12], wood:[600,.08], snow:[1500,.13], snowpack:[1100,.1], ice:[2600,.09], grass:[380,.1], honey:[300,.16], scorched:[1000,.1] }[mat] || [700,.08];
-  noiseLayer({ dur:cfg[1], type: mat === 'metal' ? 'bandpass' : 'lowpass',
-    freq:cfg[0], freqEnd:cfg[0] * 0.5, q: mat === 'metal' ? 2.2 : 0.7, vol });
-  if (mat === 'metal') toneLayer(1900, 1200, .07, 'triangle', vol * .35); // 铁轨铿声
-  if (mat === 'mud') noiseLayer({ dur:.09, type:'lowpass', freq:180, vol:vol * .7, delay:.02 }); // 泥泞
-  if (mat === 'snow' || mat === 'snowpack') // 踩雪咯吱
-    noiseLayer({ dur:.1, type:'bandpass', freq:1900, freqEnd:800, q:.9, vol:vol * .8, delay:.015 });
-  if (mat === 'ice') toneLayer(2900, 1900, .09, 'triangle', vol * .4); // 冰面脆响
-  if (mat === 'honey') noiseLayer({ dur:.14, type:'lowpass', freq:260, vol:vol * .9, delay:.02 }); // 蜂蜜黏脚
-  if (mat === 'grass') noiseLayer({ dur:.08, type:'bandpass', freq:1600, freqEnd:800, q:.8, vol:vol * .6, delay:.015 }); // 草叶沙沙
-  if (mat === 'scorched') noiseLayer({ dur:.09, type:'bandpass', freq:1300, freqEnd:500, q:.9, vol:vol * .85, delay:.012 }); // 焦土脆裂
+  ensureAudio(); if (!AC) return;
+  getAudio().playerStep(mat, vol * 1.6);
 }
 let stepAcc = 0, bossStepAcc = 0, wasAirborne = false;
 
 // ---------------- game state ----------------
 const G = { state:'menu', stage: Math.min(7, Math.max(1, save.stage || 1)), freshRun:true, diff:1, hp:300, armor:100, stamina:100, gold:save.score|0,
   bossKills:save.bossKills|0, runT:save.runT||0, combo:0, comboT:0, weapon:0,
-  mag:[...save.ammo], reserve:[...save.reserve], reloadT:0, fireCD:0, ads:false,
+  mag:[...save.ammo], reserve:[...save.reserve], reloadT:0, fireCD:0, ads:false, muzzleAttachment:'none', flashScale:1,
   yaw:0, pitch:0, bloom:0, recoilPitch:0, recoilYaw:0, recoilGun:0, nextShotAt:0, hurtT:0, pos:new THREE.Vector3(0, 1.72, 50), vy:0, rollT:0, rollCD:0, shake:0,
   snapshot:null, time:0 };
 let drops = [];
@@ -1283,11 +1062,11 @@ async function buildStage(stageNum) {
   resetBulletHoles(); fxDetail?.clear(); fxDetail?.resetBulletHoles();
   await setLoad(0.18, t('loadingTex'));
   const mods = await loadStageMods(G.stage); curMinionBuilder = mods.minion;
-  if (!fxDetail) { const fxm = await import('./fx-detail.js?v=20261215-1945');
+  if (!fxDetail) { const fxm = await import('./fx-detail.js?v=20261215-1955');
     fxDetail = fxm.createFxDetail({ scene, camera, quality, particleScale: QUALITY[quality].particles, maxLights: 3 });
     fxDetail.setViewport(innerHeight, renderer.getPixelRatio()); }
   fxDetail.setQuality(quality); fxDetail.setAmbient({ stage:G.stage, weather:weather.type });
-  sceneDetailMod ||= await import('./models/scene-detail.js?v=20261215-1945');
+  sceneDetailMod ||= await import('./models/scene-detail.js?v=20261215-1955');
   if (!envReady) { envReady = true; const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; pmrem.dispose(); }
   await setLoad(0.3, t('building'));
@@ -1427,6 +1206,12 @@ async function buildStage(stageNum) {
     await new Promise(r=>setTimeout(r,60)); }
   await setLoad(1, t('ready'));
   G.state = 'fight'; show(null); updateHUD(); persist(); // 存档记录当前关
+  ensureAudio(); syncAudioVolumes();
+  getAudio().startAmbience(G.stage, { weather: weather.type, restart:true }); // 每关独立环境音，切关停旧
+  getAudio().setWeatherAudio({ type:weather.type, stage:G.stage, inFight:true });
+  getAudio().startMusic(G.stage, 'entrance'); // 登场音乐，平滑转战斗
+  setTimeout(() => { if (G.state === 'fight' && !bossState?.dead && !bossState?.phase2)
+    getAudio().setMusicState('battle'); }, 2600);
   banner(stageDef().boss[lang]); bossRoar('entrance'); G.shake = 0.35;
 }
 
@@ -1480,9 +1265,9 @@ let breathT = 0, heartT = 0;
 function breathSound(urgent) { // 呼吸急促/喘息：带通噪声吸气
   audioLog.push({ kind: urgent ? 'breath-urgent' : 'breath', t: performance.now() });
   noiseLayer({ dur: urgent ? .34 : .5, type:'bandpass', freq: urgent ? 950 : 700,
-    freqEnd: urgent ? 520 : 420, vol: (urgent ? .20 : .10) * volume, q: 1.1 }); }
+    freqEnd: urgent ? 520 : 420, vol: (urgent ? .20 : .10), q: 1.1, priority:8 }); }
 function heartbeatSound() { audioLog.push({ kind:'heartbeat', t: performance.now() });
-  toneLayer(64, 40, .16, 'sine', .55 * volume); toneLayer(58, 38, .13, 'sine', .4 * volume, .18); }
+  toneLayer(64, 40, .16, 'sine', .55); toneLayer(58, 38, .13, 'sine', .4, .18); }
 function hurtPlayer(dmg, fromX, fromZ) {
   if (G.rollT > 0.13 || G.state !== 'fight') return; // 翻滚前0.32s无敌
   dmg *= DIFF.dm[G.diff];
@@ -1499,8 +1284,9 @@ function hurtPlayer(dmg, fromX, fromZ) {
     el._t = setTimeout(() => el.style.opacity = 0, 750);
     audioLog.push({ kind:'hit-direction', t: performance.now() }); }
   breathSound(G.hp < 90);
-  beep(160, 70, 0.18, 'sawtooth', 0.14); updateHUD();
-  if (G.hp <= 0) endStage(false);
+  ensureAudio(); getAudio().playerHurt(); updateHUD();
+  if (G.hp <= 0) { getAudio().playerDeath(); getAudio().setMusicState('death');
+    getAudio().stopAmbience(1.2); endStage(false); }
 }
 function addCombo() { G.combo++; G.comboT = G.combo >= 25 ? 2.5 : 2.0; // 25连熟手窗口2.5s
   if ([10,25,50,100].includes(G.combo))
@@ -1508,7 +1294,9 @@ function addCombo() { G.combo++; G.comboT = G.combo >= 25 ? 2.5 : 2.0; // 25连�
                        : {10:'10 Combo · Gale +10% speed',25:'25 Combo · Adept +25% reload',50:'50 Combo · Weak x5',100:'100 Combo · Revolutionary Wrath'}[G.combo], 1600); }
 function damageBoss(dmg, pos, kind) {
   if (!bossState || bossState.dead) return;
-  bossState.hp -= dmg; bossState.hitFlash = 0.12; bossState.hitReactT = kind === 'weak' ? 0.3 : 0.18; addCombo(); // 受击动作
+  bossState.hp -= dmg; bossState.hitFlash = 0.12;
+  if (performance.now() - (bossState.lastHurtSnd || 0) > 380) { bossState.lastHurtSnd = performance.now();
+    ensureAudio(); getAudio().bossHurt(G.stage, bossPos3()); } bossState.hitReactT = kind === 'weak' ? 0.3 : 0.18; addCombo(); // 受击动作
   burst(pos, kind === 'weak' ? 0xffb03a : 0xff6a3a, kind === 'weak' ? 22 : 10, 8);
   dmgNum(pos, (kind==='weak' ? t('weak')+' ' : kind==='head' ? t('head')+' ' : '') + Math.round(dmg),
     kind==='weak' ? '#ff9933' : kind==='head' ? '#ff6655' : '#ffe9b0', kind==='weak' ? 23 : 17);
@@ -1517,7 +1305,7 @@ function damageBoss(dmg, pos, kind) {
     bossState.phase2 = true; banner(stageDef().lines[lang].half, 2000); bossRoar('phase2');
     if (!bossState.halfSummoned) { bossState.halfSummoned = true; summonMinions(2); } }
   updateHUD();
-  if (bossState.hp <= 0) { bossState.dead = true; bossState.deathT = 2.8; if (bossState.melee) { scene.remove(bossState.melee.mesh, bossState.melee.edge); bossState.melee = null; } banner(stageDef().lines[lang].death, 2400); bossRoar('death'); boomSound(); G.shake = 0.5;
+  if (bossState.hp <= 0) { bossState.dead = true; bossState.deathT = 2.8; if (bossState.melee) { scene.remove(bossState.melee.mesh, bossState.melee.edge); bossState.melee = null; } banner(stageDef().lines[lang].death, 2400); bossRoar('death'); boomSound(1.1, bossState.pos); G.shake = 0.5;
     burst(bossState.pos.clone().add(new THREE.Vector3(0,5,0)), 0xff7722, 60, 12); }
 }
 function damageMinion(m, dmg, pos, kind) {
@@ -1527,9 +1315,9 @@ function damageMinion(m, dmg, pos, kind) {
   burst(pos, 0xff6a3a, kind==='head' ? 14 : 8, 7);
   const md = Math.hypot(G.pos.x-m.model.group.position.x, G.pos.z-m.model.group.position.z);
   if (m.hp > 0 && performance.now() - (m.lastSqueal || 0) > 450) {
-    m.lastSqueal = performance.now(); minionScreech('hurt', md); }
+    m.lastSqueal = performance.now(); minionScreech('hurt', md, pos); }
   $('hitmark').style.opacity = 1; setTimeout(() => $('hitmark').style.opacity = 0, 90);
-  if (m.hp <= 0 && !m.dead) { m.dead = true; m.deathT = 0.8; G.gold += 200 + 50 * (G.stage - 1); minionScreech('death', md); // 小弟金币第一关200往后每关+50（用户2026-12-15定）
+  if (m.hp <= 0 && !m.dead) { m.dead = true; m.deathT = 0.8; G.gold += 200 + 50 * (G.stage - 1); minionScreech('death', md, pos); // 小弟金币第一关200往后每关+50（用户2026-12-15定）
     if (Math.random() < 0.55) { // 掉落补给包：弹药+生命
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.55,0.35,0.55),
         new THREE.MeshStandardMaterial({ color:0x3f7a34, emissive:0x1d5a18, emissiveIntensity:0.7 }));
@@ -1540,7 +1328,7 @@ function damageMinion(m, dmg, pos, kind) {
 function explodeBarrel(b) {
   if (b.userData.dead) return; b.userData.dead = true; b.visible = false;
   const pos = b.position.clone().add(new THREE.Vector3(0, 0.6, 0));
-  burst(pos, 0xff7722, 70, 14); burst(pos, 0xffcf3d, 40, 10); explosionFx(pos, 1.25); boomSound();
+  burst(pos, 0xff7722, 70, 14); burst(pos, 0xffcf3d, 40, 10); explosionFx(pos, 1.25); boomSound(1, pos);
   G.shake = Math.min(0.7, G.shake + 0.3);
   const fall = (d, r, center, edge) => d >= r ? 0 : center + (edge-center) * (d/r);
   if (bossState && !bossState.dead) { const d = bossState.pos.distanceTo(b.position);
@@ -1605,7 +1393,7 @@ function ejectShell() {
   sh.vel.copy(right).multiplyScalar(1.6 + Math.random()*0.7);
   sh.vel.y = 2.0 + Math.random()*0.8;
   sh.rot.set(Math.random()*14, Math.random()*14, Math.random()*14);
-  sh.life = 1.15; sh.mesh.visible = true;
+  sh.life = 1.15; sh.landed = false; sh.mesh.visible = true;
 }
 // reload magazine prop per weapon (visible mag in hand during reload)
 function makeReloadProp(i) {
@@ -1710,11 +1498,17 @@ function switchWeapon(i, force) {
     banner(t('locked')(t('weapons')[i], WEAPONS[i].unlock), 1400); return; }
   if (i === G.weapon && !force) return; G.weapon = i; G.reloadT = 0; G.ads = false;
   $('btn-aim').classList.remove('on'); $('scope').style.display = 'none';
-  weaponModels.forEach((w, k) => w.visible = k === i); updateHUD(); beep(500, 300, 0.07, 'square', 0.05);
+  weaponModels.forEach((w, k) => w.visible = k === i); updateHUD(); if (!force) { ensureAudio(); getAudio().weaponSwitch(i); }
 }
 function startReload() { const w = stats(G.weapon);
   if (G.reloadT > 0 || G.mag[G.weapon] >= magCap(G.weapon) || G.reserve[G.weapon] <= 0) return;
-  G.reloadT = G.reloadDur = w.rl * (G.combo >= 25 ? 0.8 : 1); beep(320, 180, 0.12, 'square', 0.07); updateHUD(); }
+  G.reloadT = G.reloadDur = w.rl * (G.combo >= 25 ? 0.8 : 1);
+  ensureAudio(); const mgr = getAudio(); mgr.gunReload(G.weapon, 'start');
+  const durMs = G.reloadDur * 1000, wpn = G.weapon;
+  setTimeout(() => mgr.gunReload(wpn, 'magOut'), durMs * 0.22);
+  setTimeout(() => mgr.gunReload(wpn, wpn === 1 ? 'shell' : wpn >= 3 ? 'charge' : 'magIn'), durMs * 0.55);
+  setTimeout(() => mgr.gunReload(wpn, wpn === 1 ? 'pump' : wpn === 2 ? 'bolt' : 'end'), durMs * 0.86);
+  updateHUD(); }
 const muzzleLight = new THREE.PointLight(0xffc06a, 0, 18, 1.9);
 const muzzleFlash = (() => {
   const c = document.createElement('canvas'); c.width = c.height = 256;
@@ -1758,7 +1552,7 @@ function fire() {
   // 射击间隔按真实时间戳判定（旧版口径 cd），低帧率下 dt 上限不会把间隔拉长
   const nowMs = performance.now();
   if (nowMs < G.nextShotAt || G.reloadT > 0 || G.state !== 'fight') return;
-  if (G.mag[G.weapon] <= 0) { banner(t('noAmmo'), 1200); startReload();
+  if (G.mag[G.weapon] <= 0) { banner(t('noAmmo'), 1200); ensureAudio(); getAudio().gunEmpty(G.weapon); startReload();
     G.nextShotAt = nowMs + 300; G.fireCD = 0.3; return; }
   ejectShell(); G.shotSeq = nowMs - (G.lastFireAt || 0) > 380 ? 0 : (G.shotSeq || 0) + 1; G.lastFireAt = nowMs; G.nextShotAt = nowMs + w.cd * 1000; G.fireCD = w.cd;
   // 后坐力：视角上跳+微横偏；ADS 只减弱不归零（红点明显跳动），连发累积后回正
@@ -1767,7 +1561,7 @@ function fire() {
   G.recoilPitch = Math.min(G.recoilPitch + rk, 0.30);
   G.recoilYaw += recoilYawAt(w, G.shotSeq, Math.random() * 2 - 1) * (G.ads ? adsMul : 1); // 可控图案+小抖动
   G.recoilGun = Math.min(G.recoilGun + rk * 7, 0.85); G.mag[G.weapon]--; G.shake = Math.min(0.4, G.shake + (G.weapon===2?0.16:0.05));
-  gunSound(G.weapon); // 五把枪各自现实特色分层音效
+  const _gs = gunSound(G.weapon); G.flashScale = _gs?.flashScale ?? 1; // 枪口附件影响火焰(消焰器只降火焰)
   // muzzle flash (color per weapon) + light kick
   const mfColors = [0xffd98a, 0xffb45e, 0xffe6a8, 0x7ae0ff, 0xa8e6ff];
   for (const m of muzzleFlash.userData.mats) { if (!m.map) m.color.set(mfColors[G.weapon]); m.opacity = 0.8 * (m.userData.op ?? 1); }
@@ -1777,7 +1571,7 @@ function fire() {
     muzzleFlash.position.copy(wm ? wm.position : new THREE.Vector3(0.38,-0.35,-0.55))
       .add(mz.clone().multiplyScalar(1.34)); }
   muzzleFlash.rotation.z = Math.random() * Math.PI;
-  muzzleFlash.scale.setScalar((G.weapon === 2 ? 1.35 : G.weapon === 1 ? 1.15 : G.weapon >= 3 ? 0.7 : 1.05)
+  muzzleFlash.scale.setScalar((G.flashScale ?? 1) * (G.weapon === 2 ? 1.35 : G.weapon === 1 ? 1.15 : G.weapon >= 3 ? 0.7 : 1.05)
     * (G.ads ? 0.8 : 1) * (0.85 + Math.random() * 0.35));
   muzzleFlash.visible = !fxDetail; muzzleT = 0.085;
   fxDetail?.muzzleFlash({ parent:camera, position:muzzleFlash.position.clone(), weapon:G.weapon, ads:G.ads }); // 3A阶段5枪口
@@ -1944,7 +1738,7 @@ function fire() {
         env.mat==='glass'?0xbfe0ea:env.mat==='mud'?0x8a6a42:env.mat==='metal'?0xffd27a:0xcbb894,
         env.mat==='glass'?12:5, env.mat==='glass'?4.5:3.2); // 玻璃碎片/金属火花/混凝土碎屑
       const nowS = performance.now();
-      if (nowS - lastWallSnd > 70) { lastWallSnd = nowS; wallHitSound(env.mat, env.d); }
+      if (nowS - lastWallSnd > 70) { lastWallSnd = nowS; wallHitSound(env.mat, env.d, env.point); }
     } else if (best) { if (!firstEnd) firstEnd = best.hit; best.fn(best.hit); }
     else { const end = G.pos.clone().add(dir.multiplyScalar(90));
       if (!firstEnd) firstEnd = end; burst(end, 0xccbbaa, 2, 1.5); }
@@ -2251,7 +2045,7 @@ function startMelee(dist) {
   bossState.melee = { mv, idx, t:0, wind:mv.wind*(bossState.phase2?0.85:1),
     yaw, x:bp.x, z:bp.z, ...tel, struck:false, fromX:bp.x, fromZ:bp.z };
   bossState.attackT = mv.wind + 0.5;
-  bossRoar('weak'); // 前摇怒吼提示（无技能名字幕）
+  ensureAudio(); getAudio().bossWindup(G.stage, idx, bossPos3()); bossRoar('weak'); // 前摇提示（无技能名字幕）
   audioLog.push({ kind:'melee-windup-' + G.stage + '-' + idx, t:performance.now() });
   return true;
 }
@@ -2275,9 +2069,10 @@ function strikeMelee(m, spec) {
     burst(new THREE.Vector3(bp.x+Math.sin(aa)*mv.r*0.55, 1.4, bp.z+Math.cos(aa)*mv.r*0.55), mv.col, 7, 4); } // 横扫/扇形轨迹粒子
   explosionFx(new THREE.Vector3(ix, 0.7, iz), Math.max(0.9, mv.r/6));
   spawnMeleeCrack(ix, iz, mv.r*0.8, mv.col);
-  skillImpactSound(ix, iz, 1.25, MELEE_SND[G.stage-1]);
+  ensureAudio(); getAudio().bossMelee(G.stage, m.idx, { x:ix, y:1.4, z:iz }, hit); if (hit) getAudio().bossHit(G.stage, { x:ix, y:1.4, z:iz }); skillImpactSound(ix, iz, 1.25, MELEE_SND[G.stage-1]);
   const pd = Math.hypot(G.pos.x-ix, G.pos.z-iz);
   if (pd < 34) G.shake = Math.max(G.shake, 0.42*(1-pd/34)); // 重击震屏
+  if (mv.shape === 'lunge') getAudio().bossCharge(G.stage, bossPos3());
   audioLog.push({ kind:'melee-strike-' + G.stage + '-' + m.idx + (hit?'-hit':'-miss'), t:performance.now() });
   if (mv.burn) spawnZone(ix, iz, 4.5, 10, 1.4, 'coffee'); // 烫液地面灼烧（红圈可躲）
   if (mv.smoke) for (let i=0;i<3;i++) burst(new THREE.Vector3(ix+(Math.random()-.5)*5,1.6,iz+(Math.random()-.5)*5), 0xcfd8da, 18, 3); // 烟雾短暂遮视线
@@ -3103,6 +2898,8 @@ function collide(pos, radius, largeOnly=false) {
 }
 function endStage(win) {
   if (G.state !== 'fight') return; G.state = 'result';
+  ensureAudio(); getAudio().stopAmbience(1.0);
+  if (win) getAudio().setMusicState('victory'); else getAudio().setMusicState('death');
   if (win) { G.gold += stageDef().gold + 300; G.bossKills++; // Boss金币 + 通关300
     save.unlockedStage = Math.max(save.unlockedStage || 1, Math.min(7, G.stage + 1)); }
   else if (G.snapshot) { G.mag = [...G.snapshot.mag]; G.reserve = [...G.snapshot.reserve]; }
@@ -3150,7 +2947,7 @@ addEventListener('pointermove', e => { if (!dragLook || dragLook.id !== e.pointe
 addEventListener('contextmenu', e => e.preventDefault());
 function toggleAds() { G.ads = !G.ads; $('btn-aim').classList.toggle('on', G.ads);
   $('scope').style.display = (G.ads && G.weapon === 2) ? 'block' : 'none'; }
-function jump() { if (G.pos.y <= 1.73) G.vy = 5.2; }
+function jump() { if (G.pos.y <= 1.73) { G.vy = 5.2; ensureAudio(); getAudio().playerJump(); } }
 function doRoll() { if (G.rollCD > 0 || G.stamina < 25 || G.state !== 'fight') return;
   G.stamina -= 25; G.rollT = 0.45; G.rollCD = 1.6; beep(220, 90, 0.25, 'triangle', 0.08); }
 // joystick
@@ -3206,9 +3003,9 @@ addEventListener('orientationchange', () => setTimeout(resize, 120));
 
 // ---------------- menus ----------------
 function pauseGame() { if (G.state !== 'fight') return; G.state = 'pause'; show('pause'); persist();
-  if (AC && AC.state === 'running') AC.suspend().catch(()=>{}); } // 暂停挂起音效+自动存档
+  getAudio().handleVisibility(true); } // 暂停挂起音频+自动存档
 function resumeGame() { if (G.state !== 'pause') return; G.state = 'fight'; show(null);
-  ensureAudio(); if (AC && AC.state === 'suspended') AC.resume().catch(()=>{}); } // 恢复音效上下文
+  ensureAudio(); getAudio().handleVisibility(false); } // 恢复音频上下文
 $('btn-start').addEventListener('click', () => { loadSaveData(); diffMode = null; refreshDiffMode(); show('diff'); });
 $('btn-coop').addEventListener('click', () => { $('menu-note').textContent = t('coopNote'); });
 $('btn-settings-menu').addEventListener('click', () => { G.state = 'pause'; show('pause');
@@ -3245,10 +3042,10 @@ $('btn-resume').addEventListener('click', () => { $('btn-resume').textContent = 
 $('btn-restart').addEventListener('click', () => { G.freshRun = false;
   if (G.snapshot) { G.mag = [...G.snapshot.mag]; G.reserve = [...G.snapshot.reserve]; }
   buildStage(); });
-$('btn-quit').addEventListener('click', () => { G.state='menu'; show('menu'); persist(); });
+$('btn-quit').addEventListener('click', () => { G.state='menu'; show('menu'); persist(); getAudio().stopAmbience(0.6); getAudio().stopMusic(0.8); });
 $('btn-again').addEventListener('click', () => { G.freshRun = true; buildStage(); });
 $('btn-next').addEventListener('click', () => { G.freshRun = false; buildStage(Math.min(7, G.stage + 1)); });
-$('btn-result-menu').addEventListener('click', () => { G.state='menu'; show('menu'); });
+$('btn-result-menu').addEventListener('click', () => { G.state='menu'; show('menu'); getAudio().stopAmbience(0.6); getAudio().stopMusic(0.8); });
 document.querySelectorAll('[data-q]').forEach(b =>
   b.addEventListener('click', () => applyQuality(b.dataset.q)));
 
@@ -3297,7 +3094,7 @@ function frame() {
       const stride = sprint ? 3.1 : 2.3;
       if (stepAcc > stride) { stepAcc = 0;
         footstep(materialAt(G.pos.x, G.pos.z), sprint ? 0.16 : 0.10); } }
-    if (wasAirborne && G.pos.y <= 1.73) footstep(materialAt(G.pos.x, G.pos.z), 0.18); // 落地声
+    if (wasAirborne && G.pos.y <= 1.73) { ensureAudio(); getAudio().playerLand(materialAt(G.pos.x, G.pos.z)); } // 落地声
     wasAirborne = G.pos.y > 1.8;
     if (G.rollT > 0) G.rollT -= dt;
     G.vy -= 14*dt; G.pos.y += G.vy*dt;
@@ -3330,6 +3127,16 @@ function frame() {
     for (const mn of minions) if (!mn.dead) { const gp=mn.model.group.position, dx=G.pos.x-gp.x, dz=G.pos.z-gp.z, d=Math.hypot(dx,dz);
       if (d>0.01 && d<1.6) { G.pos.x=gp.x+dx/d*1.6; G.pos.z=gp.z+dz/d*1.6; collide(G.pos,0.6); } }
     updateBoss(dt);
+    // Boss 待机呼吸（材质专属，空间定位）+ 遮挡近似（0.25s 节流射线）
+    bossBreathT -= dt;
+    if (bossBreathT <= 0 && bossState && !bossState.dead && bossState.entranceT <= 0) {
+      bossBreathT = bossState.phase2 ? 2.6 : 3.8;
+      ensureAudio(); getAudio().bossBreath(G.stage, bossPos3()); }
+    audioOccT -= dt;
+    if (audioOccT <= 0 && bossState) { audioOccT = 0.25;
+      try { bossOcclusion = lineClear(G.pos.x, G.pos.z, bossState.pos.x, bossState.pos.z, 2.6) ? 0 : 0.65; }
+      catch { bossOcclusion = 0; }
+      getAudio().setWeatherAudio({ type:weather.type, stage:G.stage, inFight:true }); }
     // minions
     for (const mn of minions) { const gp = mn.model.group.position;
       if (mn.dead) { mn.deathT -= dt; mn.model.group.rotation.x = Math.min(1.4, mn.model.group.rotation.x + dt*3);
@@ -3342,9 +3149,9 @@ function frame() {
         if (Math.hypot(gp.x-bx, gp.z-bz) < mn.speed*dt*0.35 && d > 4)
           tangentStep(gp, dir, mn.speed, dt, 0.9); // 绕建筑追侧翼玩家，不卡墙
         mn.stepAcc = (mn.stepAcc || 0) + mn.speed * dt;
-        if (mn.stepAcc > 2.2) { mn.stepAcc = 0; minionStepSound(d); } }
+        if (mn.stepAcc > 2.2) { mn.stepAcc = 0; minionStepSound(d, { x:gp.x, y:1, z:gp.z }); } }
       else { mn.atkCD -= dt; if (mn.atkCD <= 0) { mn.atkCD = 1.2;
-        minionScreech('attack', d); hurtPlayer(17.6, gp.x, gp.z); } }
+        minionScreech('attack', d, { x:gp.x, y:1.6, z:gp.z }); hurtPlayer(17.6, gp.x, gp.z); } }
       mn.model.update(G.time, { speed: d > 2.6 ? 3.46 : 0, attacking: d <= 2.6 });
       if (mn.hitReactT > 0) { mn.hitReactT -= dt;
         mn.model.group.rotation.x = -0.16 * Math.sin(Math.max(mn.hitReactT,0) / 0.28 * Math.PI); }
@@ -3385,7 +3192,9 @@ function frame() {
     if (tr.life <= 0) tr.mesh.visible = false; }
   for (const sh of shells) if (sh.life > 0) { sh.life -= dt;
     sh.vel.y -= 9.8*dt; sh.mesh.position.addScaledVector(sh.vel, dt);
-    if (sh.mesh.position.y < 0.03) { sh.mesh.position.y = 0.03; sh.vel.y *= -0.35; sh.vel.x *= 0.6; sh.vel.z *= 0.6; }
+    if (sh.mesh.position.y < 0.03) { if (sh.vel.y < -1.2 && !sh.landed) { sh.landed = true;
+        ensureAudio(); getAudio().shellLand(G.weapon, sh.mesh.position); }
+      sh.mesh.position.y = 0.03; sh.vel.y *= -0.35; sh.vel.x *= 0.6; sh.vel.z *= 0.6; }
     sh.mesh.rotation.x += sh.rot.x*dt; sh.mesh.rotation.z += sh.rot.z*dt;
     if (sh.life <= 0) sh.mesh.visible = false; }
   updateWeather(dt);
@@ -3513,19 +3322,24 @@ function frame() {
 }
 
 // ---------------- settings (六页) / shop / codex ----------------
-let SET = { sens:1, fov:72, vol:0.8, ambVol:0.35, gyro:false, gyroSens:1, invX:false, invY:false,
+let SET = { sens:1, fov:72, vol:0.8, ambVol:0.7, musicVol:0.5, sfxVol:0.9, bossVol:0.9, muted:false, gyro:false, gyroSens:1, invX:false, invY:false,
   aimAssist:1, crosshair:0, music:true, sfx:true, vibrate:true, dmgnum:true,
   fps:false, lowhp:true, colorblind:false, weather:true, autoQ:true };
 try { SET = { ...SET, ...JSON.parse(localStorage.getItem('tyrant_mf_settings') || '{}') }; } catch {}
 sens = SET.sens; volume = SET.vol;
 function saveSet() { localStorage.setItem('tyrant_mf_settings', JSON.stringify(SET)); }
 function applySettings() {
-  sens = SET.sens; volume = SET.sfx ? SET.vol : 0;
-  $('sens').value = SET.sens; $('fov').value = SET.fov; $('vol').value = SET.vol; $('amb-vol').value = SET.ambVol ?? 0.35;
-  $('set-amb-label').textContent = lang==='zh' ? '环境声（雨/风/雷）' : 'Ambience (rain/wind/thunder)';
+  sens = SET.sens; volume = SET.sfx ? SET.vol : 0; syncAudioVolumes();
+  $('sens').value = SET.sens; $('fov').value = SET.fov; $('vol').value = Math.min(1, SET.vol); $('amb-vol').value = SET.ambVol ?? 0.7;
+  $('music-vol').value = SET.musicVol ?? 0.5; $('sfx-vol').value = SET.sfxVol ?? 0.9; $('boss-vol').value = SET.bossVol ?? 0.9;
+  $('set-vol-label').textContent = lang==='zh' ? '主音量' : 'Master';
+  $('set-musicvol-label').textContent = lang==='zh' ? '音乐音量' : 'Music Volume';
+  $('set-sfxvol-label').textContent = lang==='zh' ? '音效音量' : 'SFX Volume';
+  $('set-amb-label').textContent = lang==='zh' ? '环境音量' : 'Ambience Volume';
+  $('set-bossvol-label').textContent = lang==='zh' ? 'Boss音量' : 'Boss Volume';
   $('gyro-sens').value = SET.gyroSens;
   for (const [id, v] of [['sens-val', SET.sens], ['gyro-sens-val', SET.gyroSens],
-                         ['fov-val', SET.fov], ['vol-val', SET.vol], ['amb-vol-val', SET.ambVol ?? 0.35]]) {
+                         ['fov-val', SET.fov], ['vol-val', Math.min(1,SET.vol)], ['amb-vol-val', SET.ambVol ?? 0.7], ['music-vol-val', SET.musicVol ?? 0.5], ['sfx-vol-val', SET.sfxVol ?? 0.9], ['boss-vol-val', SET.bossVol ?? 0.9]]) {
     const el = $(id); if (el) el.textContent = (+v).toFixed(id === 'fov-val' ? 0 : 2) + (id.endsWith('sens-val') ? 'x' : ''); }
   const onoff = v => lang==='zh' ? (v?'开':'关') : (v?'On':'Off');
   $('set-gyro').textContent = (lang==='zh'?'陀螺仪：':'Gyro: ') + onoff(SET.gyro);
@@ -3535,6 +3349,7 @@ function applySettings() {
   $('set-crosshair').textContent = (lang==='zh'?'准星：':'Crosshair: ') + (SET.crosshair?(lang==='zh'?'十字':'Cross'):(lang==='zh'?'圆':'Circle'));
   $('set-music').textContent = (lang==='zh'?'音乐：':'Music: ') + onoff(SET.music);
   $('set-sfx').textContent = (lang==='zh'?'音效：':'SFX: ') + onoff(SET.sfx);
+  $('set-mute').textContent = (lang==='zh'?'静音：':'Mute: ') + onoff(!!SET.muted);
   $('set-vibrate').textContent = (lang==='zh'?'震动：':'Vibration: ') + onoff(SET.vibrate);
   $('set-dmgnum').textContent = (lang==='zh'?'伤害数字：':'Damage Numbers: ') + onoff(SET.dmgnum);
   $('set-fps').textContent = (lang==='zh'?'帧率显示：':'FPS: ') + onoff(SET.fps);
@@ -3561,7 +3376,7 @@ toggleSet('set-gyro','gyro', async () => { if (SET.gyro &&
   typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission)
   try { await DeviceOrientationEvent.requestPermission(); } catch {} });
 toggleSet('set-gyro-invx','invX'); toggleSet('set-gyro-invy','invY');
-toggleSet('set-music','music'); toggleSet('set-sfx','sfx');
+toggleSet('set-music','music'); toggleSet('set-sfx','sfx'); toggleSet('set-mute','muted');
 toggleSet('set-vibrate','vibrate'); toggleSet('set-dmgnum','dmgnum');
 toggleSet('set-fps','fps'); toggleSet('set-weather','weather'); toggleSet('set-autoq','autoQ'); toggleSet('set-lowhp','lowhp'); toggleSet('set-colorblind','colorblind');
 $('set-aimassist').addEventListener('click', () => { SET.aimAssist = (SET.aimAssist+1)%3; applySettings(); });
@@ -3569,8 +3384,10 @@ $('set-crosshair').addEventListener('click', () => { SET.crosshair = 1-SET.cross
 $('fov').addEventListener('input', e => { SET.fov = +e.target.value; $('fov-val').textContent = SET.fov; saveSet(); });
 $('gyro-sens').addEventListener('input', e => { SET.gyroSens = +e.target.value; $('gyro-sens-val').textContent = SET.gyroSens.toFixed(2) + 'x'; saveSet(); });
 $('sens').addEventListener('input', e => { SET.sens = +e.target.value; sens = SET.sens; $('sens-val').textContent = SET.sens.toFixed(2) + 'x'; saveSet(); });
-$('vol').addEventListener('input', e => { SET.vol = +e.target.value; volume = SET.sfx ? SET.vol : 0; $('vol-val').textContent = SET.vol.toFixed(2); saveSet(); });
-$('amb-vol').addEventListener('input', e => { SET.ambVol = +e.target.value; $('amb-vol-val').textContent = SET.ambVol.toFixed(2); saveSet(); }); // 环境声独立滑杆，保存生效
+$('vol').addEventListener('input', e => { SET.vol = +e.target.value; volume = SET.sfx ? SET.vol : 0; $('vol-val').textContent = SET.vol.toFixed(2); syncAudioVolumes(); saveSet(); });
+$('amb-vol').addEventListener('input', e => { SET.ambVol = +e.target.value; $('amb-vol-val').textContent = SET.ambVol.toFixed(2); syncAudioVolumes(); saveSet(); });
+for (const [id, key] of [['music-vol','musicVol'],['sfx-vol','sfxVol'],['boss-vol','bossVol']])
+  $(id).addEventListener('input', e => { SET[key] = +e.target.value; $(id+'-val').textContent = SET[key].toFixed(2); syncAudioVolumes(); saveSet(); });
 // 陀螺仪：沿用旧版真机验证算法——横屏原始轴增量，alpha=左右转头，gamma=上下俯仰，
 // 两轴独立叠加（触摸拖动可同时用）；增量按事件间隔钳制防尖峰，停顿>120ms丢弃防瞬移。
 let gyroPrevAlpha = null, gyroPrevGamma = null, gyroLastT = 0;
@@ -3579,7 +3396,7 @@ function gyroDelta(cur, prev, dtMs) { const d = gyroWrap((cur - prev) * Math.PI 
   const max = Math.max(0.05, Math.min(0.35, dtMs / 1000 * 4.2));
   return Math.max(-max, Math.min(max, d)); }
 function gyroReset() { gyroPrevAlpha = null; gyroPrevGamma = null; gyroLastT = 0; }
-addEventListener('visibilitychange', () => { if (document.hidden) { gyroReset(); persist();
+addEventListener('visibilitychange', () => { getAudio().handleVisibility(document.hidden); if (document.hidden) { gyroReset(); persist();
   if (G.state === 'fight') pauseGame(); } }); // 切后台自动暂停+存档
 addEventListener('pagehide', () => persist()); // 退出保存当前状态
 setInterval(() => { if (G.state === 'fight') persist(); }, 20000); // 自动保存进度
@@ -3615,7 +3432,7 @@ function stopPreview() { if (preview) { cancelAnimationFrame(preview.raf); previ
 async function mountPreview(canvas, wi) {
   stopPreview();
   try {
-    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261215-1945');
+    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261215-1955');
       buildWeapon = wep.buildWeapon; }
     if (!canvas.isConnected) return;
     const renderer2 = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
@@ -3827,8 +3644,7 @@ $('set-gyro').addEventListener('click', () => setTimeout(() => {
     : 'No gyro data: allow motion sensors in browser settings.';
   else $('gyro-note').textContent = ''; }, 1600));
 applySettings();
-setInterval(() => { if (SET.music && AC && G.state === 'fight')
-  beep(196, 147, 1.6, 'triangle', 0.035); }, 4200); // 环境音乐垫
+// 动态音乐由 audio-manager 状态机驱动（登场/战斗/狂暴/胜利/死亡平滑切换）
 // ---------------- boot / shot modes ----------------
 applyQuality(quality); applyLang(); show('menu'); frame();
 clearInterval(window.__bootTimer); $('bootbar').style.width='100%';
@@ -3840,7 +3656,7 @@ $('btn-start').addEventListener('pointerdown', () => loadStageMods(G.stage).catc
 if (!params.has('stats')) $('stats').style.display='none';
 window.__game = { G, get bossState(){return bossState}, get stage(){return stage},
   get minions(){return minions}, get joyVec(){return joyVec}, get firing(){return firing}, WEAPONS, stats, effectiveStats, normalizeUpg, get save(){return save}, set save(v){save=v}, renderShop, openShop, startReload, audioLog, materialAt, bossRoar, buildStage, fire, explodeBarrel, damageBoss, damageMinion, summonMinions, scene, camera,
-  gunSound, bossStepSound, skillImpactSound, bossSkill, MELEE_MOVES, MELEE_POSES, applyBossSkillPose, startMelee, endStage, STAGES, stageDef, switchWeapon, toggleAds, minionScreech, muzzleFlash, get weaponModels(){return weaponModels}, ensureAudio, get audioState(){return AC?.state},
+  gunSound, bossStepSound, skillImpactSound, bossSkill, MELEE_MOVES, MELEE_POSES, applyBossSkillPose, startMelee, endStage, STAGES, stageDef, switchWeapon, toggleAds, minionScreech, muzzleFlash, get weaponModels(){return weaponModels}, ensureAudio, get audioState(){return AC?.state}, get audio(){return getAudio()}, MUZZLE_ATTACHMENTS,
   get holeTotal(){return holeTotal}, get holeCount(){return bulletHoles.count},
   get projectiles(){return projectiles}, get zones(){return zones}, get SET(){return SET},
   get boss(){return boss}, get fxDetail(){return fxDetail}, get sceneDetail(){return sceneDetail}, get player(){return player}, setThird(v){thirdPerson=v}, weather, setWeather, pickWeather, updateWeather, strikeLightning, get ambientGain(){return weatherAudio ? {rain:weatherAudio.rainGain.gain.value, patter:weatherAudio.patterGain?.gain.value ?? 0, wind:weatherAudio.windGain.gain.value} : null}, get rainInfo(){return {active:rainActiveCount, layers:rainLayers.map(l=>({visible:l.visible,draw:l.geometry.drawRange.count/2,opacity:+l.material.opacity.toFixed(3)})), ripples:rippleActiveCount, wet:+wetSheen.material.opacity.toFixed(3), mist:mistSprites.map(m=>+m.material.opacity.toFixed(3)), wind:{...rainWind}}}, applyQuality, autoQualityStep, findPath, navDir, lineClear, collide, renderer, disposeObject, get ctxLost(){return ctxLost}, get composer(){return composer}, get gradePass(){return gradePass}, get ssaoPass(){return ssaoPass}, QUALITY, pauseGame, resumeGame, persist, loadSaveData, parseSave, get quality(){return quality}, get saveRecovered(){return saveRecovered}, wallHitSound, isIndoor, hurtPlayer };
