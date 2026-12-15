@@ -95,7 +95,7 @@ input,select,textarea{font-size:16px}
 @media (max-height:430px){#bossplate{width:50vw}#minimap{width:92px;height:92px;top:calc(78px + var(--sat))}#joy{bottom:calc(98px + var(--sab))}#btn-roll{bottom:calc(176px + var(--sab))}#btn-jump{bottom:calc(142px + var(--sab))}#btn-weapon{bottom:calc(150px + var(--sab))}.tbtn{width:58px;height:58px}#btn-fire{width:78px;height:78px}.screen{gap:8px;padding:10px}.screen h1{font-size:42px}.btn{padding:10px 26px;min-height:44px}}
 </style>
 <link rel="modulepreload" href="./vendor/three.module.js?v=20261215-1645">
-<link rel="modulepreload" href="./src/game.js?v=20261215-1730">
+<link rel="modulepreload" href="./src/game.js?v=20261215-1740">
 <link rel="modulepreload" href="./src/models/helpers.js?v=20261215-1645">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js?v=20261215-1645","three/addons/":"./vendor/addons/"}}</script>
 </head>
@@ -139,9 +139,7 @@ d.onclick=function(){location.reload()};boot.appendChild(d);},20000);</script>
 <div id="menu" class="screen">
   <h1 id="game-title">推翻暴君</h1><div class="en">OVERTHROW THE TYRANTS</div>
   <div class="langseg" id="langseg-menu"><button data-lang="zh">中文</button><button data-lang="en">English</button></div>
-  <button class="btn primary cut hidden" id="btn-continue-menu">继续游戏</button>
   <button class="btn primary cut" id="btn-start">开始游戏</button>
-  <div class="row"><button class="btn small cut" id="btn-restart-menu">重新开始</button></div>
   <div class="muted" id="best-label"></div>
   <div class="row"><button class="btn small cut" id="btn-coop">邀请码联机</button>
   <button class="btn small cut" id="btn-settings-menu">设置</button>
@@ -154,6 +152,11 @@ d.onclick=function(){location.reload()};boot.appendChild(d);},20000);</script>
 
 <div id="diff" class="screen hidden">
   <h2 id="diff-title">选择难度</h2>
+  <div class="row" id="mode-row">
+    <button class="btn small cut" id="btn-mode-continue">继续游戏</button>
+    <button class="btn small cut" id="btn-mode-restart">重新开始</button>
+  </div>
+  <div class="muted" id="diff-mode-note"></div>
   <div class="row" id="diff-row">
     <button class="btn small cut" data-diff="0">简单</button>
     <button class="btn small cut on" data-diff="1">普通</button>
@@ -161,7 +164,6 @@ d.onclick=function(){location.reload()};boot.appendChild(d);},20000);</script>
   </div>
   <button class="btn primary cut" id="btn-to-intro">第一关 · 腊味将军</button>
   <div class="muted" id="progress-note">一关一关打，通关解锁下一关</div>
-  <button class="btn small cut hidden" id="btn-continue">继续</button>
   <button class="btn small cut" id="btn-diff-back">返回</button>
 </div>
 
@@ -277,6 +279,6 @@ d.onclick=function(){location.reload()};boot.appendChild(d);},20000);</script>
   <button class="btn small cut hidden" id="loadretry">加载失败，点击重试 · Retry</button>
 </div>
 
-<script type="module" src="./src/main.js?v=20261215-1730"></script>
+<script type="module" src="./src/main.js?v=20261215-1740"></script>
 </body>
 </html>

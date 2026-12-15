@@ -51,7 +51,7 @@ let lang = localStorage.getItem('tyrant_lang') || 'zh';
 const T = {
   zh: { title:'推翻暴君', start:'开始游戏', coop:'邀请码联机', settings:'设置', best:'最高分',
     menuNote:'多文件版 · 七关完整可玩', coopNote:'联机将在后续阶段迁入（邀请码 WebRTC，架构已预留）',
-    diff:'选择难度', easy:'简单', normal:'普通', hard:'困难', stage1:'第一关 · 腊味将军', cont:'继续游戏', restartGame:'重新开始', restartConfirm:'重新开始会清除关卡进度、金币、武器强化和子弹，确定吗？', back:'返回',
+    diff:'选择难度', easy:'简单', normal:'普通', hard:'困难', stage1:'第一关 · 腊味将军', cont:'继续游戏', restartGame:'重新开始', contLocked:'继续游戏使用存档难度，不能更改', restartPick:'重新开始可以选择难度', restartConfirm:'重新开始会清除关卡进度、金币、武器强化和子弹，确定吗？', back:'返回',
     intro:'废弃工业屠宰场里，腊味将军把整座城的肉都腌成了它的军粮。白纸革命者，举起你的枪——打碎它的肚脐弱点，推翻这个暴君。',
     fight:'开始战斗', pause:'暂停', quality:'画质', low:'低', medium:'中', high:'高', ultra:'极高', sens:'灵敏度', vol:'音量',
     resume:'继续战斗', restart:'重开本关', quit:'返回标题', again:'再玩一次',
@@ -64,7 +64,7 @@ const T = {
     fullscreen:'⛶ 全屏', fsTitle:'iOS 全屏方法', fsText:'iPhone Safari 不支持网页全屏。点浏览器「分享」→「添加到主屏幕」，再从桌面图标打开，就是全屏横屏。', fsOk:'知道了', entrance:'腊 味 将 军', phase2:'它发狂了！', ammoFull:'备弹已满', ammoCrate:'弹药箱：每把已解锁枪备弹 +50', noAmmo:'没子弹了，找子弹箱！', locked:(n,st)=>`${n} 第${st}关解锁` },
   en: { title:'OVERTHROW THE TYRANTS', start:'Start Game', coop:'Invite-Code Co-op', settings:'Settings', best:'Best Score',
     menuNote:'Multi-file edition · All 7 stages fully playable', coopNote:'Co-op arrives in a later phase (invite-code WebRTC, architecture reserved)',
-    diff:'Select Difficulty', easy:'Easy', normal:'Normal', hard:'Hard', stage1:'Stage 1 · General Cured-Meat', cont:'Continue', restartGame:'Restart', restartConfirm:'Restart clears stage progress, gold, weapon upgrades and ammo. Are you sure?', back:'Back',
+    diff:'Select Difficulty', easy:'Easy', normal:'Normal', hard:'Hard', stage1:'Stage 1 · General Cured-Meat', cont:'Continue', restartGame:'Restart', contLocked:'Continue uses your saved difficulty', restartPick:'Restart lets you choose a difficulty', restartConfirm:'Restart clears stage progress, gold, weapon upgrades and ammo. Are you sure?', back:'Back',
     intro:'In the abandoned slaughterhouse, General Cured-Meat has cured the whole city\'s meat into its army rations. White-Paper Revolutionary, raise your gun — shatter its navel weak point and overthrow the tyrant.',
     fight:'Start Battle', pause:'Paused', quality:'Quality', low:'Low', medium:'Med', high:'High', ultra:'Ultra', sens:'Sensitivity', vol:'Volume',
     resume:'Resume', restart:'Restart Stage', quit:'Back to Title', again:'Play Again',
@@ -141,24 +141,38 @@ const stageName = () => stageDef().name[lang];
 // 不能选关（用户2026-12-15）：只能一关一关打，进度以存档 unlockedStage 为准，
 // 通关解锁下一关；save.stage 记录当前所在关。
 function progressStage() { return Math.min(7, Math.max(1, save.unlockedStage || 1)); }
+let diffMode = null, restartDiff = 1; // 选难度页模式：continue 锁定存档难度 / restart 可选难度
+const hasSaveProgress = () => save.bossKills > 0 || (save.unlockedStage || 1) > 1 || (save.score|0) > 0;
+const savedDiff = () => [0,1,2].includes(save.diff) ? save.diff : 1;
+function refreshDiffMode(mode) {
+  if (mode) diffMode = mode;
+  if (!hasSaveProgress()) diffMode = 'restart';
+  else if (!diffMode) diffMode = 'continue';
+  const cont = diffMode === 'continue', sel = cont ? savedDiff() : restartDiff;
+  const bc = $('btn-mode-continue'), br = $('btn-mode-restart');
+  if (bc) { bc.classList.toggle('hidden', !hasSaveProgress()); bc.classList.toggle('on', cont);
+    bc.textContent = t('cont') + ' · ' + STAGES[progressStage()].name[lang] + ' · ' + t('gold') + ' ' + (save.score|0); }
+  if (br) { br.classList.toggle('on', !cont); br.textContent = t('restartGame'); }
+  document.querySelectorAll('[data-diff]').forEach(x => {
+    x.disabled = cont; x.classList.toggle('on', +x.dataset.diff === sel); });
+  const note = $('diff-mode-note'); if (note) note.textContent = t(cont ? 'contLocked' : 'restartPick');
+  const go = $('btn-to-intro');
+  if (go) go.textContent = cont ? t('cont') + ' · ' + STAGES[progressStage()].name[lang]
+                                : t('restartGame') + ' · ' + STAGES[1].name[lang];
+}
 function applyLang() {
   localStorage.setItem('tyrant_lang', lang);
   document.querySelectorAll('#langseg-menu button,#langseg-set button')
     .forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
   $('game-title').textContent = t('title'); $('load-title').textContent = t('title');
   $('btn-start').textContent = t('start'); $('btn-coop').textContent = t('coop');
-  { const hasSave = (save.bossKills > 0 || (save.unlockedStage || 1) > 1 || (save.score|0) > 0);
-    const cm = $('btn-continue-menu'), rm = $('btn-restart-menu');
-    if (cm) { cm.classList.toggle('hidden', !hasSave);
-      cm.textContent = t('cont') + ' · ' + STAGES[progressStage()].name[lang] + ' · ' + t('gold') + ' ' + (save.score|0); }
-    if (rm) rm.textContent = t('restartGame'); }
   $('btn-settings-menu').textContent = t('settings'); $('btn-fullscreen').textContent=t('fullscreen'); $('btn-fullscreen-pause').textContent=t('fullscreen'); $('fs-guide-title').textContent=t('fsTitle'); $('fs-guide-text').textContent=t('fsText'); $('btn-fs-guide-ok').textContent=t('fsOk'); $('menu-note').textContent = t('menuNote');
   $('diff-title').textContent = t('diff');
-  $('btn-to-intro').textContent = STAGES[progressStage()].name[lang];
+  refreshDiffMode();
   $('progress-note').textContent = lang === 'zh' ? '一关一关打，通关解锁下一关' : 'Clear each stage to unlock the next';
   const nxt = STAGES[Math.min(7, G.stage + 1)];
   $('btn-next').textContent = (lang === 'zh' ? '进入' : 'Next: ') + nxt.name[lang];
-  $('btn-continue').textContent = t('cont'); $('btn-diff-back').textContent = t('back');
+  $('btn-diff-back').textContent = t('back');
   document.querySelector('[data-diff="0"]').textContent = t('easy');
   document.querySelector('[data-diff="1"]').textContent = t('normal');
   document.querySelector('[data-diff="2"]').textContent = t('hard');
@@ -2893,20 +2907,16 @@ function pauseGame() { if (G.state !== 'fight') return; G.state = 'pause'; show(
   if (AC && AC.state === 'running') AC.suspend().catch(()=>{}); } // 暂停挂起音效+自动存档
 function resumeGame() { if (G.state !== 'pause') return; G.state = 'fight'; show(null);
   ensureAudio(); if (AC && AC.state === 'suspended') AC.resume().catch(()=>{}); } // 恢复音效上下文
-$('btn-start').addEventListener('click', () => { show('diff');
-  $('btn-continue').classList.toggle('hidden', !(save.bossKills > 0 || (save.unlockedStage || 1) > 1)); });
+$('btn-start').addEventListener('click', () => { loadSaveData(); diffMode = null; refreshDiffMode(); show('diff'); });
 $('btn-coop').addEventListener('click', () => { $('menu-note').textContent = t('coopNote'); });
 $('btn-settings-menu').addEventListener('click', () => { G.state = 'pause'; show('pause');
   $('btn-resume').textContent = t('back'); });
 $('btn-diff-back').addEventListener('click', () => show('menu'));
 document.querySelectorAll('[data-diff]').forEach(b => b.addEventListener('click', () => {
-  G.diff = +b.dataset.diff;
-  document.querySelectorAll('[data-diff]').forEach(x => x.classList.toggle('on', x === b)); }));
-$('btn-to-intro').addEventListener('click', () => { // 顺序推进：进入存档进度关，不可选关
-  G.stage = progressStage();
-  G.freshRun = G.stage === 1 && !(save.bossKills > 0);
-  if (!G.freshRun) { G.mag = [...save.ammo]; G.reserve = [...save.reserve]; G.gold = save.score | 0; }
-  applyLang(); show('intro'); });
+  if (diffMode !== 'restart') return; // 继续游戏不能选难度，用存档难度
+  restartDiff = +b.dataset.diff; G.diff = restartDiff; refreshDiffMode(); }));
+$('btn-mode-continue')?.addEventListener('click', () => refreshDiffMode('continue'));
+$('btn-mode-restart')?.addEventListener('click', () => refreshDiffMode('restart'));
 function restoreFromSave() { loadSaveData();
   G.stage = progressStage(); G.freshRun = false;
   G.mag = [...save.ammo]; G.reserve = [...save.reserve];
@@ -2917,18 +2927,16 @@ function restoreFromSave() { loadSaveData();
   document.querySelectorAll('[data-diff]').forEach(x =>
     x.classList.toggle('on', +x.dataset.diff === G.diff));
   applyLang(); }
-$('btn-continue').addEventListener('click', () => { restoreFromSave(); show('intro'); });
-$('btn-continue-menu')?.addEventListener('click', () => { restoreFromSave(); show('intro'); });
-$('btn-restart-menu')?.addEventListener('click', () => { // 重新开始：确认后清进度新战役
-  if (!confirm(t('restartConfirm'))) return;
+$('btn-to-intro').addEventListener('click', () => { // 选难度页确认：继续用存档难度 / 重新开始用所选难度
+  if (diffMode === 'continue' && hasSaveProgress()) { restoreFromSave(); show('intro'); return; }
+  if (hasSaveProgress() && !confirm(t('restartConfirm'))) return;
   save = { ammo: WEAPONS.map(w=>w.mag), reserve:[...INIT_RESERVE], armor:100,
     score:0, bossKills:0, runT:0, unlockedStage:1, stage:1, upg:null, ach:[], cycle:0 };
   G.stage = 1; G.freshRun = true; G.gold = 0; G.bossKills = 0; G.runT = 0;
-  G.armor = 100; G.weapon = 0; G.combo = 0;
+  G.armor = 100; G.weapon = 0; G.combo = 0; G.diff = restartDiff;
   G.mag = WEAPONS.map(w=>w.mag); G.reserve = [...INIT_RESERVE]; // 子弹重置
-  persist(); applyLang(); show('diff');
-  $('btn-continue').classList.add('hidden'); });
-$('btn-intro-back').addEventListener('click', () => show('diff'));
+  persist(); applyLang(); show('intro'); });
+$('btn-intro-back').addEventListener('click', () => { refreshDiffMode(); show('diff'); });
 $('btn-fight').addEventListener('click', () => buildStage());
 $('btn-resume').addEventListener('click', () => { $('btn-resume').textContent = t('resume');
   if (bossState && G.state === 'pause') resumeGame(); else { G.state='menu'; show('menu'); } });
