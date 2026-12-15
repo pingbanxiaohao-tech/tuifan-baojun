@@ -709,7 +709,7 @@ export function buildScene5() {
   ruinTower(-50, 54, 14, 12, 20, 0.3, M.brick, 0.045, -1);
   frameRuin(44, 58, 13, 11, 4, -0.4);
   ruinTower(-69, 46, 12, 10, 16, 0.9, M.brickPale, 0.06, 1);
-  ruinTower(68, 42, 12, 10, 15, -0.8, M.brickDark, -0.055, -1);
+  ruinTower(70, 54, 12, 10, 15, -0.8, M.brickDark, -0.055, -1);
   wreckBus(-12, 36, 0.5);
   toppledBee(12, 23, 0.7);
   smashedApiary(-19, 42, 0.45);

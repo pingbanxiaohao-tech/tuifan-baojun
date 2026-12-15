@@ -18,7 +18,7 @@ const STAGE_MODS = {
   2: () => Promise.all([import('./models/scene2.js?v=20261215-1750'), import('./models/boss2.js?v=20261215-1645'), import('./models/minion2.js?v=20261215-1645')]),
   3: () => Promise.all([import('./models/scene3.js?v=20261215-1750'), import('./models/boss3.js?v=20261215-1645'), import('./models/minion3.js?v=20261215-1645')]),
   4: () => Promise.all([import('./models/scene4.js?v=20261215-1750'), import('./models/boss4.js?v=20261215-1645'), import('./models/minion4.js?v=20261215-1645')]),
-  5: () => Promise.all([import('./models/scene5.js?v=20261215-1750'), import('./models/boss5.js?v=20261215-1645'), import('./models/minion5.js?v=20261215-1645')]),
+  5: () => Promise.all([import('./models/scene5.js?v=20261215-1840'), import('./models/boss5.js?v=20261215-1645'), import('./models/minion5.js?v=20261215-1645')]),
   6: () => Promise.all([import('./models/scene6.js?v=20261215-1750'), import('./models/boss6.js?v=20261215-1645'), import('./models/minion6.js?v=20261215-1645')]),
   7: () => Promise.all([import('./models/scene7.js?v=20261215-1750'), import('./models/boss7.js?v=20261215-1645'), import('./models/minion7.js?v=20261215-1645')]),
 };
@@ -42,7 +42,7 @@ let tex, MAT, buildWeapon, buildPlayer, buildFirstPersonBody; // lazy: textures 
 import { grimify } from './models/helpers.js?v=20261215-1645';
 import { WEAPONS, INIT_RESERVE, RESERVE_MAX, AMMO_PICKUP, AMMO_CRATE_PICKUP,
   UPG_LINES, normalizeUpg, effectiveStats, upgradePrice, falloffMul, shotDamage,
-  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261215-1830';
+  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261215-1820';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -2126,7 +2126,7 @@ const MELEE_MOVES = [
     hits:[{at:0,rMul:.9,dmg:11},{at:.38,rMul:.9,dmg:12},{at:.78,rMul:1.1,dmg:22,knock:5}] } ],
  [ // 3 蛤蟆王
   { n:'舌头捕猎', shape:'arc', range:14, r:15, arc:.5, wind:.55, dmg:20, grab:true, cd:2.8, col:0xff8aa8 },
-  { n:'蛙腿蹬踢', shape:'arc', range:10, r:11, arc:2.8, wind:.65, dmg:28, knock:8, cd:3.0, col:0x9ae04a },
+  { n:'蛙腿蹬踢', shape:'ring', range:10, r:11, arc:6.29, wind:.65, dmg:28, knock:8, cd:3.0, col:0x9ae04a },
   { n:'巨蛙扑压', shape:'lunge', range:17, r:7.5, arc:6.29, wind:.8, dmg:34, lunge:10.5, cd:3.6, col:0x7ab83a },
   { n:'腹部碾压', shape:'ring', range:9, r:10.5, arc:6.29, wind:.95, dmg:32, knock:6, cd:4.0, col:0xa8d84a } ],
  [ // 4 雪域猛虎
@@ -2138,7 +2138,7 @@ const MELEE_MOVES = [
  [ // 5 蜂蜜暴君/黄色巨熊
   { n:'巨熊拍击', shape:'arc', range:10, r:12, arc:1.9, wind:.7, dmg:32, knock:7, cd:3.4, col:0xf2c86a },
   { n:'双掌震地', shape:'circle', range:11, r:8, arc:6.29, wind:.95, dmg:36, knock:5, cd:3.8, col:0xe8a81c },
-  { n:'野蛮抱摔', shape:'arc', range:9, r:10, arc:1.0, wind:.75, dmg:34, grab:true, knock:8, cd:4.2, col:0xffc23a },
+  { n:'野蛮抱摔', shape:'arc', range:9, r:10, arc:1.0, wind:.75, dmg:34, grab:true, throwOut:true, knock:11, cd:4.2, col:0xffc23a },
   { n:'狂暴碾压', shape:'lunge', range:16, r:7.5, arc:6.29, wind:.85, dmg:38, lunge:10, charge:true, cd:4.4, col:0xd89a2a } ],
  [ // 6 太阳肥猪独裁者
   { n:'权杖重击', shape:'arc', range:11, r:12.5, arc:1.2, wind:.8, dmg:34, knock:6, cd:3.6, col:0xffc23a },
@@ -2228,6 +2228,9 @@ function strikeMelee(m, spec) {
   const iz = mv.shape === 'arc' ? bp.z + Math.cos(m.yaw)*mv.r*0.62 : m.cz;
   burst(new THREE.Vector3(ix, 0.6, iz), mv.col, 42, 11);
   burst(new THREE.Vector3(ix, 0.4, iz), 0x8a7a66, 26, 8); // 碎石尘土
+  burst(new THREE.Vector3(ix, 1.1, iz), mv.col, 22, 6.5); // 招式主题色命中特效
+  if (mv.shape === 'arc') for (let i=0;i<5;i++) { const aa = m.yaw + (i/4-0.5)*mv.arc*0.8;
+    burst(new THREE.Vector3(bp.x+Math.sin(aa)*mv.r*0.55, 1.4, bp.z+Math.cos(aa)*mv.r*0.55), mv.col, 7, 4); } // 横扫/扇形轨迹粒子
   explosionFx(new THREE.Vector3(ix, 0.7, iz), Math.max(0.9, mv.r/6));
   spawnMeleeCrack(ix, iz, mv.r*0.8, mv.col);
   skillImpactSound(ix, iz, 1.25, MELEE_SND[G.stage-1]);
@@ -2242,7 +2245,11 @@ function strikeMelee(m, spec) {
       G.pos.x = clamp(G.pos.x + dx/kd*knock*0.55, -83, 83);
       G.pos.z = clamp(G.pos.z + dz/kd*knock*0.55, -83, 83); collide(G.pos, 0.6); } // 击退
     if (mv.blind) G.hurtT = Math.max(G.hurtT, 1.1); // 烟头灼烧短暂视野干扰，不夺操作
-    if (mv.grab) { G.pos.x += (bp.x-G.pos.x)*0.45; G.pos.z += (bp.z-G.pos.z)*0.45; } // 抓取拉近
+    if (mv.throwOut) { // 野蛮抱摔：先抱到身前再甩出（与清单抱摔一致）
+      G.pos.x = bp.x + Math.sin(m.yaw)*4.2 + dx/Math.max(dBoss,1)*7;
+      G.pos.z = bp.z + Math.cos(m.yaw)*4.2 + dz/Math.max(dBoss,1)*7;
+      G.pos.x = clamp(G.pos.x,-83,83); G.pos.z = clamp(G.pos.z,-83,83); collide(G.pos,0.6); }
+    else if (mv.grab) { G.pos.x += (bp.x-G.pos.x)*0.45; G.pos.z += (bp.z-G.pos.z)*0.45; } // 抓取拉近
   } else if (mv.grab) m.recoverBonus = 0.7; // 抓取失败硬直恢复
 }
 function updateMelee(dt) { // 返回动画阶段 0..1；前摇站桩蓄力，突进招在打击段位移
@@ -2279,11 +2286,177 @@ function updateMelee(dt) { // 返回动画阶段 0..1；前摇站桩蓄力，突
     bossState.meleeCD = (m.mv.cd || 3) * (bossState.phase2 ? 0.8 : 1) + Math.random()*0.5; return 0; } // 每招独立冷却
   return 0.75 + rt*0.25;
 }
+// ---------------- Boss 上半身技能姿态层（28 近战逐招 + 远程施放） ----------------
+// 分层混合：模型 update() 负责行走/呼吸/待机（下半身+基础摆臂），本层在其后
+// 叠加技能姿态偏移（肩/肘/躯干/头/下颌/尾/舌/武器/髋膝），行走时放远程
+// 技能腿继续迈步、手做施放动作；近战站桩时躯干手臂全程参与。姿态目标由
+// 前摇(蓄力姿)->打击帧(命中姿，判定瞬间到达)->收招(平滑回零) 时间线驱动，
+// 偏移量再经帧率无关指数平滑，杜绝跳变/卡顿。每招姿态与清单动作一一对应。
+const POSE_CH = ['shLx','shLz','shRx','shRz','elL','elR','torX','torY','torZ','torY2',
+  'headX','headY','jaw','hipLx','hipRx','kneeL','kneeR','tailY','tailX','tongue','weapX','weapZ'];
+// 约定：shX 负=抬臂向前/过头，正=后摆；shZ 左负右正=外展；el 负=屈肘；
+ // torX 正=前倾，torY=扭腰，torY2=躯干升降；headX 正=低头前探；hipX 负=抬腿向前
+const MELEE_POSES = [
+ [ // 1 腊味将军
+  { w:{shRx:-1.5,shRz:1.15,elR:-0.5,torY:-0.55,torX:-0.08,headY:-0.3,jaw:0.35,shLx:0.35,shLz:-0.7}, // 肉钩横扫：右臂高抬外展扭腰蓄力
+    s:{shRx:-1.35,shRz:-0.95,elR:-0.15,torY:0.62,torX:0.22,headY:0.35,jaw:0.55,shLx:-0.5,shLz:0.45,weapZ:-0.9} }, // 横向挥过身体大扇形
+  { w:{shLx:-2.75,shRx:-2.75,shLz:-0.35,shRz:0.35,elL:-0.35,elR:-0.35,torX:-0.22,torY2:0.12,headX:-0.3,jaw:0.6,hipLx:0.25,hipRx:-0.25}, // 肉山砸击：双手举过头顶
+    s:{shLx:-0.55,shRx:-0.55,shLz:0.3,shRz:-0.3,elL:-0.1,elR:-0.1,torX:0.62,torY2:-0.22,headX:0.42,jaw:0.7,hipLx:-0.3,hipRx:0.3} }, // 猛砸地面前倾下沉
+  { w:{torX:0.38,torY2:-0.14,shLx:0.75,shRx:0.75,shLz:-0.55,shRz:0.55,elL:-0.7,elR:-0.7,headX:0.3,jaw:0.4,hipLx:-0.45,hipRx:0.5,kneeL:0.5}, // 野蛮冲撞：身体前倾双臂后摆蓄力
+    s:{torX:0.55,torY2:-0.05,shLx:0.95,shRx:0.95,shLz:-0.85,shRz:0.85,elL:-0.35,elR:-0.35,headX:0.18,jaw:0.65,hipLx:0.55,hipRx:-0.6,kneeR:0.45} }, // 冲锋臂后掠腿交替
+  { w:{shLx:-2.5,shRx:-2.5,torX:-0.15,headX:-0.25,jaw:0.55},
+    hits:[{shLx:-0.6,shRx:-2.3,torX:0.42,torY:-0.3,headX:0.35,jaw:0.6}, // 狂暴连砸1 左砸
+          {shLx:-2.3,shRx:-0.6,torX:0.46,torY:0.3,headX:0.38,jaw:0.65}, // 2 右砸
+          {shLx:-0.45,shRx:-0.45,shLz:0.35,shRz:-0.35,torX:0.72,torY2:-0.26,headX:0.5,jaw:0.8}] } ], // 3 双手大砸
+ [ // 2 咖啡与香烟
+  { w:{shRx:-2.2,shRz:0.5,elR:-0.9,torY:-0.35,torX:-0.1,headX:-0.2,jaw:0.4,shLx:-0.7,elL:-1.0,weapX:-0.8}, // 烫咖啡泼击：举起咖啡容器
+    s:{shRx:-1.15,shRz:-0.25,elR:-0.15,torY:0.4,torX:0.38,headX:0.3,jaw:0.6,shLx:0.45,weapX:1.15} }, // 向前泼洒容器倾倒
+  { w:{shRx:-0.85,elR:-1.65,torY:-0.42,torX:0.12,headY:-0.25,headX:0.1,jaw:0.25,shLx:0.5}, // 烟头灼烧：收臂蓄势贴近
+    s:{shRx:-1.5,elR:-0.08,torY:0.35,torX:0.45,headX:0.38,headY:0.15,jaw:0.55,shLx:0.75,shLz:-0.6} }, // 燃烧烟头直刺+头前探
+  { w:{shRx:-0.55,elR:-1.9,torY:-0.5,torX:0.18,headX:0.22,jaw:0.5,shLx:-0.9,elL:-0.6}, // 烟雾冲拳：吸气收拳扭腰
+    s:{shRx:-1.62,elR:-0.05,torY:0.45,torX:0.42,headX:0.3,jaw:0.7,shLx:0.85,shLz:-0.75,hipLx:-0.5,hipRx:0.55} }, // 快速冲拳全身送出
+  { w:{shLx:-0.8,shRx:-0.8,elL:-1.7,elR:-1.7,torX:0.15,jaw:0.45},
+    hits:[{shLx:-1.55,elL:-0.08,shRx:-0.7,elR:-1.8,torY:-0.42,torX:0.3,headY:-0.2,jaw:0.55}, // 疯狂连击 左拳
+          {shRx:-1.55,elR:-0.08,shLx:-0.7,elL:-1.8,torY:0.42,torX:0.34,headY:0.2,jaw:0.6}, // 右拳
+          {shLx:-0.9,shRx:-0.9,elL:-1.4,elR:-1.4,torX:0.5,torY2:0.1,headX:0.35,jaw:0.75,hipRx:-1.25,kneeR:1.15,hipLx:0.3}] } ], // 膝撞末击
+ [ // 3 蛤蟆王（四足：前肢=臂，后腿=髋膝，舌/喉囊参与）
+  { w:{torX:-0.14,torY2:0.1,headX:-0.28,jaw:0.25,tongue:-0.25,shLx:0.25,shRx:0.25}, // 舌头捕猎：仰头张口蓄势
+    s:{torX:0.3,headX:0.42,jaw:0.85,tongue:2.6,shLx:-0.45,shRx:-0.45,elL:-0.4,elR:-0.4} }, // 舌头弹射抓取
+  { w:{torY:-0.3,torX:0.16,torY2:-0.12,hipRx:0.55,kneeR:0.85,headY:-0.3,jaw:0.4,shLx:-0.3}, // 蛙腿蹬踢：后腿折叠蓄力扭身
+    s:{torY:0.55,torX:0.28,hipRx:-1.15,kneeR:-0.25,headY:0.35,jaw:0.65,shLx:0.4,shRx:-0.5} }, // 后腿横扫蹬出
+  { w:{torX:0.3,torY2:-0.2,shLx:0.5,shRx:0.5,elL:-0.8,elR:-0.8,hipLx:0.45,hipRx:0.45,kneeL:0.8,kneeR:0.8,headX:0.2,jaw:0.35}, // 巨蛙扑压：蹲伏蓄力
+    s:{torX:0.52,torY2:-0.08,shLx:-1.25,shRx:-1.25,shLz:-0.8,shRz:0.8,elL:-0.15,elR:-0.15,hipLx:-0.7,hipRx:-0.7,headX:0.45,jaw:0.8} }, // 扑出前肢张开腹部压下
+  { w:{torX:-0.2,torY2:0.22,headX:-0.3,jaw:0.5,shLx:-0.85,shRx:-0.85,shLz:-0.6,shRz:0.6}, // 腹部碾压：抬起前身
+    s:{torX:0.48,torY2:-0.3,torZ:0.22,headX:0.4,jaw:0.75,shLx:0.55,shRx:0.55,shLz:0.4,shRz:-0.4} } ], // 腹部碾压地面滚动
+ [ // 4 老虎（四足：前爪/头/尾）
+  { w:{torX:0.24,torY2:-0.16,shLx:0.45,shRx:0.45,elL:-0.7,elR:-0.7,hipLx:0.4,hipRx:0.4,headX:0.28,jaw:0.45,tailX:-0.4}, // 猛虎扑杀：压低前身蓄力
+    s:{torX:-0.12,torY2:0.12,shLx:-1.45,shRx:-1.45,shLz:-0.55,shRz:0.55,elL:-0.2,elR:-0.2,hipLx:-0.8,hipRx:-0.8,headX:0.15,jaw:0.9,tailX:0.5} }, // 扑出双爪前伸张口
+  { w:{shLx:-1.7,shRx:-1.7,shLz:-0.7,shRz:0.7,elL:-0.55,elR:-0.55,torX:-0.14,headX:-0.15,jaw:0.6},
+    hits:[{shLx:-0.55,shLz:0.55,elL:-0.1,shRx:-1.85,torY:-0.38,torX:0.3,headY:-0.25,jaw:0.75}, // 双爪撕裂 左爪下撕
+          {shRx:-0.55,shRz:-0.55,elR:-0.1,shLx:-1.85,torY:0.38,torX:0.36,headY:0.25,jaw:0.85}] }, // 右爪下撕
+  { w:{torY:-0.65,headY:-0.5,tailY:-1.15,torX:0.18,torY2:-0.1,jaw:0.4,shLx:0.3,shRx:-0.3}, // 旋身甩尾：扭身蓄势尾巴卷起
+    s:{torY:1.5,headY:0.7,tailY:1.7,tailX:0.35,torX:0.3,torZ:0.18,jaw:0.7,shLx:-0.7,shRx:0.6} }, // 旋身甩尾横扫一圈
+  { w:{torX:0.3,torY2:-0.14,headX:0.35,jaw:0.3,shLx:0.4,shRx:0.4,hipLx:0.4,hipRx:0.4,tailX:-0.45}, // 锁喉扑击：低头蓄力
+    s:{torX:0.42,torY2:0.05,headX:0.55,jaw:1.0,shLx:-1.3,shRx:-1.3,shLz:0.45,shRz:-0.45,elL:-0.85,elR:-0.85,hipLx:-0.6,hipRx:-0.6} } ], // 扑向喉咙咬合抓取
+ [ // 5 黄色巨熊
+  { w:{shRx:-2.45,shRz:0.75,elR:-0.45,torY:-0.42,torX:-0.12,headY:-0.25,jaw:0.55,shLx:-0.6,shLz:-0.7}, // 巨熊拍击：右掌高举
+    s:{shRx:-0.5,shRz:-0.35,elR:-0.12,torY:0.38,torX:0.5,torY2:-0.14,headX:0.4,jaw:0.8,shLx:0.55} }, // 熊掌拍下
+  { w:{shLx:-2.7,shRx:-2.7,shLz:-0.5,shRz:0.5,elL:-0.3,elR:-0.3,torX:-0.2,torY2:0.14,headX:-0.32,jaw:0.65}, // 双掌震地：双掌过头
+    s:{shLx:-0.42,shRx:-0.42,shLz:0.4,shRz:-0.4,elL:-0.08,elR:-0.08,torX:0.68,torY2:-0.26,headX:0.48,jaw:0.85,hipLx:-0.28,hipRx:0.28} }, // 双掌砸地震地
+  { w:{shLx:-1.35,shRx:-1.35,shLz:-1.05,shRz:1.05,elL:-0.35,elR:-0.35,torX:-0.06,jaw:0.6,headX:-0.12}, // 野蛮抱摔：双臂大张
+    s:{shLx:-1.5,shRx:-1.5,shLz:0.75,shRz:-0.75,elL:-1.15,elR:-1.15,torX:0.58,torY:0.3,torY2:-0.16,headX:0.45,jaw:0.85} }, // 合抱抱摔扭身甩出
+  { w:{torX:0.4,torY2:-0.16,shLx:0.7,shRx:0.7,shLz:-0.8,shRz:0.8,elL:-0.6,elR:-0.6,headX:0.3,jaw:0.6,hipLx:-0.45,hipRx:0.5}, // 狂暴碾压：俯身蓄力
+    s:{torX:0.58,shLx:-1.9,shRx:0.85,shLz:-0.9,shRz:0.9,torY:-0.35,headX:0.22,jaw:0.85,hipLx:0.6,hipRx:-0.65,kneeR:0.5} } ], // 碾压冲锋双臂抡扫
+ [ // 6 太阳肥猪独裁者
+  { w:{shRx:-2.65,shRz:0.45,elR:-0.5,torY:-0.3,torX:-0.16,headX:-0.3,jaw:0.5,shLx:-0.85,shLz:-0.65,weapX:-0.7}, // 权杖重击：权杖高举过头
+    s:{shRx:-0.62,shRz:-0.2,elR:-0.12,torY:0.28,torX:0.58,torY2:-0.18,headX:0.45,jaw:0.75,shLx:0.5,weapX:0.95} }, // 权杖重砸
+  { w:{torY:-0.62,torX:0.3,torY2:-0.12,shLx:-0.95,elL:-1.25,shRx:0.65,headY:-0.35,headX:0.2,jaw:0.45,hipLx:-0.45,hipRx:0.5}, // 肩部冲撞：侧身沉肩蓄力
+    s:{torY:-0.78,torX:0.48,shLx:-1.1,elL:-1.45,shRx:0.9,shRz:0.7,headY:-0.3,headX:0.28,jaw:0.7,hipLx:0.6,hipRx:-0.65} }, // 肩膀领冲
+  { w:{shLx:-0.85,shRx:-0.85,elL:-1.75,elR:-1.75,torX:0.14,jaw:0.5},
+    hits:[{shLx:-1.6,elL:-0.08,shRx:-0.75,elR:-1.85,torY:-0.45,torX:0.32,headY:-0.22,jaw:0.65}, // 狂怒组合拳 左
+          {shRx:-1.6,elR:-0.08,shLx:-0.75,elL:-1.85,torY:0.45,torX:0.36,headY:0.22,jaw:0.7}, // 右
+          {shLx:-1.75,shRx:-1.75,elL:-0.1,elR:-0.1,torX:0.55,torY2:0.08,headX:0.4,jaw:0.9,hipRx:-0.55,kneeR:0.6}] }, // 双拳重击末段
+  { w:{hipRx:-1.05,kneeR:0.95,torY2:0.18,torX:-0.12,shLx:-2.15,shRx:-2.15,shLz:-0.75,shRz:0.75,headX:-0.28,jaw:0.6,hipLx:0.18}, // 踏地震慑：抬腿双臂上扬
+    s:{hipRx:0.32,kneeR:0.08,torY2:-0.24,torX:0.42,shLx:-0.55,shRx:-0.55,shLz:0.45,shRz:-0.45,headX:0.42,jaw:0.85} } ], // 猛踏震地双臂下压
+ [ // 7 钢铁沙皇
+  { w:{shRx:-0.6,elR:-1.95,torY:-0.52,torX:0.1,headY:-0.28,jaw:0.35,shLx:-1.05,elL:-1.1,weapX:0.6}, // 沙皇铁拳：右拳收至腰侧蓄力（盾护身前）
+    s:{shRx:-1.66,elR:-0.05,torY:0.48,torX:0.4,headX:0.32,headY:0.18,jaw:0.65,shLx:0.7,shLz:-0.6,hipLx:-0.45,hipRx:0.5,weapX:-0.5} }, // 铁拳直轰
+  { w:{shRx:-1.25,elR:-2.15,torY:-0.68,torX:0.16,headY:-0.4,jaw:0.4,shLx:-0.7,elL:-0.9}, // 钢铁肘击：屈肘扭身蓄势
+    s:{shRx:-1.45,elR:-2.3,torY:0.85,torX:0.34,torZ:0.16,headY:0.45,headX:0.28,jaw:0.65,shLx:0.65,shLz:-0.8} }, // 肘部横扫旋身
+  { w:{shLx:-1.15,shLz:-0.55,elL:-0.55,torY:0.32,torX:0.08,headY:0.2,jaw:0.35,shRx:0.45,elR:-0.8}, // 战术擒拿：左手探出瞄准
+    s:{shLx:-1.62,shLz:0.3,elL:-1.25,torY:-0.42,torX:0.46,headX:0.38,jaw:0.6,shRx:-0.85,elR:-1.5} }, // 擒拿抓握回拉扭身
+  { w:{shLx:-2.8,shRx:-2.8,shLz:-0.4,shRz:0.4,elL:-0.4,elR:-0.4,torX:-0.24,torY2:0.16,headX:-0.36,jaw:0.6,hipLx:-0.3,kneeL:0.4}, // 终极震地拳：双拳过头蓄力
+    s:{shLx:-0.5,shRx:-0.5,shLz:0.35,shRz:-0.35,elL:-0.08,elR:-0.08,torX:0.72,torY2:-0.3,headX:0.52,jaw:0.85,hipLx:-0.75,kneeL:1.05,hipRx:0.35} } ], // 双拳砸地半跪
+];
+// 远程施放姿态（kind: 0 环形砸地 1 专属投掷 2 远环召唤阵 3 召唤小弟）
+const CAST_POSES = [
+ { w:{shLx:-2.55,shRx:-2.55,shLz:-0.6,shRz:0.6,torX:-0.18,headX:-0.32,jaw:0.6},
+   s:{shLx:-0.5,shRx:-0.5,shLz:0.4,shRz:-0.4,torX:0.6,torY2:-0.2,headX:0.45,jaw:0.8} },
+ { w:{shRx:-2.35,shRz:0.65,elR:-0.85,torY:-0.5,torX:-0.1,headY:-0.3,jaw:0.5,shLx:-0.8,shLz:-0.7},
+   s:{shRx:-1.3,shRz:-0.55,elR:-0.12,torY:0.55,torX:0.36,headY:0.3,headX:0.28,jaw:0.7,shLx:0.55} },
+ { w:{shLx:-1.5,shRx:-1.5,shLz:-1.25,shRz:1.25,elL:-0.4,elR:-0.4,torX:-0.14,headX:-0.35,jaw:0.65},
+   s:{shLx:-1.85,shRx:-1.85,shLz:-1.45,shRz:1.45,elL:-0.15,elR:-0.15,torX:0.22,headX:0.1,jaw:0.85,torY2:0.08} },
+ { w:{shLx:-2.3,shRx:-2.3,shLz:-0.85,shRz:0.85,torX:-0.16,headX:-0.4,jaw:0.7},
+   s:{shLx:-1.7,shRx:-1.7,shLz:-1.3,shRz:1.3,elL:-0.25,elR:-0.25,torX:0.3,headX:0.3,jaw:0.9} },
+];
+const _poseTarget = {}; for (const c of POSE_CH) _poseTarget[c] = 0;
+function _poseLerp(a, b, k, out) { for (const c of POSE_CH) out[c] = (a?.[c] || 0) + ((b?.[c] || 0) - (a?.[c] || 0)) * k; }
+const _smooth = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
+const _easeOut = k => 1 - Math.pow(1 - clamp(k, 0, 1), 3);
+// 当前技能姿态目标：前摇 0->蓄力姿(70%)->打击姿(判定瞬间到达)，连击逐段
+// 收招回蓄力再打出下一段，收招平滑回零。无技能时目标为零（行走/待机层）。
+function bossPoseTarget() {
+  for (const c of POSE_CH) _poseTarget[c] = 0;
+  const m = bossState?.melee;
+  if (m) {
+    const pose = MELEE_POSES[G.stage - 1][m.idx];
+    const hits = pose.hits || [pose.s];
+    const hitTimes = m.mv.hits ? m.mv.hits.map(h => h.at) : [0];
+    const lastHit = hitTimes[hitTimes.length - 1];
+    const strikeDur = (m.mv.shape === 'lunge' ? 0.3 : 0.22) + lastHit;
+    const recover = 0.45 + (m.recoverBonus || 0) + (m.stun || 0);
+    if (m.t < m.wind * 0.7) _poseLerp(null, pose.w, _easeOut(m.t / (m.wind * 0.7)), _poseTarget);
+    else if (m.t < m.wind) _poseLerp(pose.w, hits[0], _smooth((m.t - m.wind * 0.7) / (m.wind * 0.3)), _poseTarget); // 挥击段快速到达打击姿
+    else if (m.t < m.wind + strikeDur) {
+      const st = m.t - m.wind;
+      let seg = 0; while (seg < hitTimes.length - 1 && st >= hitTimes[seg + 1]) seg++;
+      const segStart = hitTimes[seg], segEnd = seg < hitTimes.length - 1 ? hitTimes[seg + 1] : strikeDur;
+      const k = (st - segStart) / Math.max(segEnd - segStart, 0.01);
+      if (seg < hitTimes.length - 1) // 连击：先收回蓄力姿再打出下一段
+        _poseLerp(hits[seg], k < 0.55 ? pose.w : hits[seg + 1],
+          k < 0.55 ? _smooth(k / 0.55) : _smooth((k - 0.55) / 0.45), _poseTarget);
+      else _poseLerp(hits[seg], hits[seg], 1, _poseTarget); // 打击姿保持至收招
+    } else {
+      const rt = (m.t - m.wind - strikeDur) / recover;
+      _poseLerp(hits[hits.length - 1], null, _smooth(rt), _poseTarget);
+    }
+    return _poseTarget;
+  }
+  const cast = bossState?.cast;
+  if (cast) { // 远程施放：0.32s 蓄力 -> 0.18s 释放 -> 收招回零（与投射物出手同步）
+    const pose = CAST_POSES[cast.kind] || CAST_POSES[0];
+    if (cast.t < 0.32) _poseLerp(null, pose.w, _easeOut(cast.t / 0.32), _poseTarget);
+    else if (cast.t < 0.5) _poseLerp(pose.w, pose.s, _smooth((cast.t - 0.32) / 0.18), _poseTarget);
+    else _poseLerp(pose.s, null, _smooth((cast.t - 0.5) / 0.45), _poseTarget);
+  }
+  return _poseTarget;
+}
+// 把平滑后的偏移叠加到模型 update() 已写好的基础姿态上（不累积：每帧基础
+// 姿态由 update 重写）。只动上半身+招式相关髋膝，行走步态不受影响。
+function applyBossSkillPose(dt) {
+  if (!boss?.parts || bossState?.dead) return;
+  if (bossState.cast) { bossState.cast.t += dt; if (bossState.cast.t > 0.98) bossState.cast = null; }
+  const target = bossPoseTarget();
+  const cur = bossState.poseCur || (bossState.poseCur = {});
+  const alpha = 1 - Math.exp(-dt * 16); // 帧率无关平滑，快速跟随但不跳变
+  let energy = 0;
+  for (const c of POSE_CH) { cur[c] = (cur[c] || 0) + (target[c] - (cur[c] || 0)) * alpha; energy += Math.abs(cur[c]); }
+  const P = boss.parts, add = (o, x, y, z) => { if (o) { o.rotation.x += x; o.rotation.y += y; o.rotation.z += z; } };
+  // 模型 update 不重置 torso.rotation.y / neck（逐帧叠加会累积旋转），
+  // 这两处用绝对赋值；其余通道模型每帧重写基础姿态，叠加偏移不累积。
+  if (P.torso) P.torso.rotation.y = cur.torY;
+  if (energy < 0.004) { bossState.poseEnergy = 0; return; } // 无技能时零开销
+  add(P.shoulderL, cur.shLx, 0, cur.shLz); add(P.shoulderR, cur.shRx, 0, cur.shRz);
+  add(P.elbowL, cur.elL, 0, 0); add(P.elbowR, cur.elR, 0, 0);
+  add(P.torso, cur.torX, 0, cur.torZ);
+  if (P.torso) P.torso.position.y += cur.torY2;
+  add(P.head, cur.headX, cur.headY, 0);
+  add(P.jaw, cur.jaw, 0, 0);
+  add(P.hipL, cur.hipLx, 0, 0); add(P.hipR, cur.hipRx, 0, 0);
+  add(P.kneeL, cur.kneeL, 0, 0); add(P.kneeR, cur.kneeR, 0, 0);
+  add(P.tail, cur.tailX, cur.tailY, 0);
+  if (P.tongue && cur.tongue) P.tongue.scale.z *= 1 + cur.tongue; // 舌头捕猎伸长
+  const weap = P.saber || P.scepter || P.sword; // 这三者模型每帧重置旋转，叠加不累积
+  add(weap, cur.weapX, 0, cur.weapZ);
+  if (!weap && P.handR) P.handR.rotation.x = cur.weapX; // 咖啡容器随手腕倾倒（绝对赋值防累积）
+  bossState.poseEnergy = energy; // 探针用：技能时上半身姿态量
+}
 function bossSkill() {
   const bp = bossState.pos;
   let kind = Math.floor(Math.random()*4);
   if (kind === 3 && bossState.summonCD > 0) kind = 0; // 召唤冷却40秒（半血固定召唤除外）
   bossState.attackT = 0.9;
+  bossState.cast = { kind, t:0 }; // 上半身施放姿态（蓄力->释放，与投射物同步）
   if (kind === 0) { // ring slam around boss
     spawnZone(bp.x, bp.z, 14, 26, 1.1, G.stage === 7 ? 'eagle' : G.stage === 6 ? 'sun' : G.stage === 5 ? 'honey' : G.stage === 4 ? 'frost' : G.stage === 3 ? 'poison' : G.stage === 2 ? 'steam' : 'slam'); // 放技能无声，落地才响
   } else if (kind === 1 && G.stage === 7) { // 专属远程：甩旋转双头鹰钢刃扇形抛射（不锁玩家，释放无声，落地钢刃冰裂）
@@ -2748,9 +2921,13 @@ function updateBoss(dt) {
     bossSkill(); bossState.skillCD = 3.4 + Math.random()*1.6; }
   bossState.attackT = Math.max(0, bossState.attackT - dt);
   if (((G.stage === 3 || G.stage === 4) && dist <= 6.6 || (G.stage === 5 || G.stage === 6 || G.stage === 7) && dist <= 4.4) && !bossState.jumping && !bossState.melee) bossState.crouch = 0;
-  boss.update(G.time, { speed:moving, attacking:bossState.melee ? bossState.meleePhase : bossState.attackT > 0,
+  // 技能期间上半身由姿态层按招驱动，关掉模型通用挥砍/crouch 举臂避免串招；
+  // 行走/呼吸/待机仍由模型层负责（分层混合，腿不停、手做招式动作）
+  boss.update(G.time, { speed:moving, attacking:(!bossState.melee && !bossState.cast && bossState.attackT > 0),
     phase2:bossState.phase2, weakExposed:bossState.weakT > 0,
-    jumping:!!bossState.jumping, jumpK:bossState.jumpK || 0, crouch:bossState.crouch || 0 });
+    jumping:!!bossState.jumping, jumpK:bossState.jumpK || 0,
+    crouch:bossState.melee ? 0 : (bossState.crouch || 0) });
+  applyBossSkillPose(dt); // 技能上半身分层叠加（行走腿部不受影响）
   if (bossState.hitReactT > 0) { bossState.hitReactT -= dt; // 受击后仰（不改位置/弱点坐标）
     boss.group.rotation.x = -0.045 * Math.sin(Math.max(bossState.hitReactT,0) / 0.3 * Math.PI); }
   else boss.group.rotation.x = 0;
@@ -3307,10 +3484,11 @@ async function mountPreview(canvas, wi) {
     const key = new THREE.DirectionalLight(0xffe2b0, 2.6); key.position.set(2, 3, 3); sc.add(key);
     const rim2 = new THREE.DirectionalLight(0x9fc4e8, 1.4); rim2.position.set(-3, 1, -2); sc.add(rim2);
     const model = buildWeapon(wi);
+    if (model.userData.hands) { model.userData.hands.sup.visible = false; model.userData.hands.fire.visible = false; } // 预览只看枪
     const bb = new THREE.Box3().setFromObject(model), c = bb.getCenter(new THREE.Vector3()),
           size = bb.getSize(new THREE.Vector3());
     model.position.sub(c); const wrap = new THREE.Group(); wrap.add(model);
-    wrap.scale.setScalar(1.5 / Math.max(size.x, size.y, size.z, 0.01));
+    wrap.scale.setScalar(2.1 / Math.max(size.x, size.y, size.z, 0.01));
     wrap.rotation.set(0.12, -0.7, 0); sc.add(wrap);
     const cam = new THREE.PerspectiveCamera(38, (canvas.clientWidth||300)/(canvas.clientHeight||150), 0.05, 20);
     cam.position.set(0, 0.35, 2.6); cam.lookAt(0, 0, 0);
@@ -3354,12 +3532,12 @@ function renderShop() {
     b.onclick = () => { shopWeapon = i; renderShop(); }; sel.appendChild(b); });
   box.appendChild(sel);
   const panel = document.createElement('div');
-  panel.style.cssText = 'display:flex;gap:14px;flex-wrap:wrap;justify-content:center;align-items:flex-start;width:100%';
+  panel.style.cssText = 'display:flex;gap:14px;flex-wrap:wrap;justify-content:center;align-items:flex-start;width:min(820px,94vw)';
   const canvas = document.createElement('canvas');
-  canvas.style.cssText = 'width:min(320px,86vw);height:160px;background:radial-gradient(ellipse at 50% 60%,rgba(227,179,78,.18),rgba(0,0,0,.35));border:1px solid rgba(227,179,78,.5)';
+  canvas.style.cssText = 'flex:none;width:min(320px,86vw);height:160px;background:radial-gradient(ellipse at 50% 60%,rgba(227,179,78,.18),rgba(0,0,0,.35));border:1px solid rgba(227,179,78,.5)';
   panel.appendChild(canvas);
   const info = document.createElement('div');
-  info.style.cssText = 'text-align:left;font-size:13.5px;line-height:1.75;min-width:min(280px,86vw)';
+  info.style.cssText = 'flex:1;text-align:left;font-size:13.5px;line-height:1.75;min-width:min(280px,86vw)';
   const total = normalizeUpg(save.upg)[wi].reduce((a, v) => a + v, 0);
   info.innerHTML = `<b style="color:var(--gold);font-size:17px">${t('weapons')[wi]}</b> Lv${total}` +
     (locked ? ` <span class="muted">${lang==='zh' ? `第${w.unlock}关解锁` : `Unlocks stage ${w.unlock}`}</span>` : '') +
@@ -3518,7 +3696,7 @@ setTimeout(() => $('boot').remove(), 180); // 模块加载完才撤遮罩，按�
 if (!params.has('stats')) $('stats').style.display='none';
 window.__game = { G, get bossState(){return bossState}, get stage(){return stage},
   get minions(){return minions}, get joyVec(){return joyVec}, get firing(){return firing}, WEAPONS, stats, effectiveStats, normalizeUpg, get save(){return save}, set save(v){save=v}, renderShop, openShop, startReload, audioLog, materialAt, bossRoar, buildStage, fire, explodeBarrel, damageBoss, summonMinions, scene, camera,
-  gunSound, bossStepSound, skillImpactSound, bossSkill, MELEE_MOVES, startMelee, endStage, STAGES, stageDef, switchWeapon, toggleAds, minionScreech, muzzleFlash, get weaponModels(){return weaponModels}, ensureAudio, get audioState(){return AC?.state},
+  gunSound, bossStepSound, skillImpactSound, bossSkill, MELEE_MOVES, MELEE_POSES, applyBossSkillPose, startMelee, endStage, STAGES, stageDef, switchWeapon, toggleAds, minionScreech, muzzleFlash, get weaponModels(){return weaponModels}, ensureAudio, get audioState(){return AC?.state},
   get holeTotal(){return holeTotal}, get holeCount(){return bulletHoles.count},
   get projectiles(){return projectiles}, get zones(){return zones}, get SET(){return SET},
   get boss(){return boss}, get player(){return player}, setThird(v){thirdPerson=v}, weather, setWeather, pickWeather, updateWeather, strikeLightning, get ambientGain(){return weatherAudio ? {rain:weatherAudio.rainGain.gain.value, patter:weatherAudio.patterGain?.gain.value ?? 0, wind:weatherAudio.windGain.gain.value} : null}, get rainInfo(){return {active:rainActiveCount, layers:rainLayers.map(l=>({visible:l.visible,draw:l.geometry.drawRange.count/2,opacity:+l.material.opacity.toFixed(3)})), ripples:rippleActiveCount, wet:+wetSheen.material.opacity.toFixed(3), mist:mistSprites.map(m=>+m.material.opacity.toFixed(3)), wind:{...rainWind}}}, applyQuality, autoQualityStep, get composer(){return composer}, get gradePass(){return gradePass}, get ssaoPass(){return ssaoPass}, QUALITY, pauseGame, resumeGame, persist, loadSaveData, parseSave, get quality(){return quality}, get saveRecovered(){return saveRecovered}, wallHitSound, isIndoor, hurtPlayer };
