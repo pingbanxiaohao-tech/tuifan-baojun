@@ -7,8 +7,8 @@
 // group.rotation.x itself on death (it never calls update with dead), so
 // ALL hover/death motion lives on the inner `body` subgroup, never root.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-0830';
-import { sphere, capsule, cyl, torus, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-0830';
+import { MAT } from '../materials.js?v=20261215-1005';
+import { sphere, capsule, cyl, torus, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1005';
 
 export function buildMinion5() {
   const yellow = new THREE.MeshStandardMaterial({ color: 0xf0b41c, roughness: 0.52,

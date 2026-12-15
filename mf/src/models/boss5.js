@@ -11,14 +11,14 @@
 // crouch = slam wind-up (squat, both paws raised overhead, roaring);
 // jumping/jumpK = paw-slam: raise (k<0.35) -> smash down (0.35-0.58) -> recover.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-0830';
-import { mesh, sphere, capsule, cyl, torus, lathe, ell, group, mergeByMaterial } from './helpers.js?v=20261215-0830';
+import { MAT } from '../materials.js?v=20261215-1005';
+import { mesh, sphere, capsule, cyl, torus, lathe, ell, group, mergeByMaterial } from './helpers.js?v=20261215-1005';
 
 function furTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 256;
   const x = c.getContext('2d');
   const g = x.createLinearGradient(0, 0, 0, 256);
-  g.addColorStop(0, '#b97e26'); g.addColorStop(0.55, '#cf9432'); g.addColorStop(1, '#e3ae4e');
+  g.addColorStop(0, '#d9a422'); g.addColorStop(0.55, '#eec02e'); g.addColorStop(1, '#f7d24a');
   x.fillStyle = g; x.fillRect(0, 0, 256, 256);
   let seed = 97531864;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -51,6 +51,8 @@ export function buildBoss5() {
     roughness: 0.78, envMapIntensity: 0.28 });
   const creamFur = new THREE.MeshStandardMaterial({ color: 0xe8d3a8, roughness: 0.82,
     envMapIntensity: 0.3 });
+  const pawMat = new THREE.MeshStandardMaterial({ color: 0x4a2c12, roughness: 0.62,
+    envMapIntensity: 0.4 }); // dark brown paws: hands read against gold fur
   const snoutMat = new THREE.MeshStandardMaterial({ color: 0xc9a06a, roughness: 0.66,
     envMapIntensity: 0.36 });
   const waxMat = new THREE.MeshStandardMaterial({ color: 0xd9a83c, roughness: 0.52,
@@ -215,28 +217,36 @@ export function buildBoss5() {
   weak.castShadow = false; weak.userData.noMerge = true; potGroup.add(weak);
   P.weakCore = weak;
 
-  // ---------- arms: long bear arms, comb pauldrons, huge claw paws ----------
+  // ---------- arms: BIG bear arms held OUT from the body, dark claw paws ----------
+  // (user: 蜂蜜暴君手呢 — arms/hands must read clearly: shoulders wider,
+  //  upper arms thicker, paws dark brown + cream palm + long pale claws)
   for (const s of [-1, 1]) {
-    const shoulder = group(1.04 * s, 3.8, 0); shoulder.userData.noMerge = true; torso.add(shoulder);
-    lump(shoulder, 0.14 * s, 0.06, 0, 0.55, 1, 0.95, 1, fur);
-    combSlab(shoulder, 0.34 * s, 0.34, -0.05, 0.19, 2, 3, -0.3, 0.55 * s, -0.35 * s); // pauldron
-    const upper = capsule(0.36, 0.62, fur, 0.15 * s, -0.44, 0);
-    upper.rotation.z = 0.15 * s; shoulder.add(upper);
-    lump(shoulder, 0.26 * s, -0.5, 0.14, 0.27, 1, 1.15, 1, furDark);
-    const elbow = group(0.26 * s, -0.92, 0.02); elbow.userData.noMerge = true; shoulder.add(elbow);
-    elbow.add(capsule(0.27, 0.58, furDark, 0.04 * s, -0.42, 0));
-    lump(elbow, 0.1 * s, -0.34, 0.14, 0.24, 1, 1, 1, fur);
-    combSlab(elbow, 0.3 * s, -0.36, -0.1, 0.14, 2, 2, 0, 1.0 * s, 0.15 * s); // forearm comb guard
-    const hand = group(0.08 * s, -0.9, 0.05); hand.userData.noMerge = true; elbow.add(hand);
-    hand.add(ell(sphere(0.33, fur, 0, -0.06, 0.04, 15, 11), 1, 1.05, 1.18));
-    hand.add(ell(sphere(0.24, creamFur, 0, -0.12, 0.2, 13, 10), 1, 0.8, 0.9)); // palm pad
-    for (let i = 0; i < 5; i++) { // claw fingers
-      const fx = (i - 2) * 0.14;
-      hand.add(ell(sphere(0.105, furDark, fx, -0.32, 0.14, 11, 8), 1, 1.15, 1.3));
-      const clawM = mesh(new THREE.ConeGeometry(0.048, 0.52, 9), MAT.bone, fx, -0.58, 0.32);
-      clawM.rotation.x = Math.PI * 0.8; hand.add(clawM);
+    const shoulder = group(1.16 * s, 3.82, 0.14); shoulder.userData.noMerge = true; torso.add(shoulder);
+    lump(shoulder, 0.16 * s, 0.08, 0, 0.6, 1, 0.95, 1.05, fur);
+    combSlab(shoulder, 0.4 * s, 0.4, -0.05, 0.2, 2, 3, -0.3, 0.55 * s, -0.35 * s); // pauldron
+    const upper = capsule(0.4, 0.62, fur, 0.2 * s, -0.46, 0.04);
+    upper.rotation.z = 0.24 * s; shoulder.add(upper);
+    lump(shoulder, 0.34 * s, -0.52, 0.16, 0.3, 1, 1.15, 1, furDark);
+    const elbow = group(0.4 * s, -0.94, 0.08); elbow.userData.noMerge = true; shoulder.add(elbow);
+    elbow.add(capsule(0.3, 0.56, furDark, 0.06 * s, -0.42, 0.03));
+    lump(elbow, 0.14 * s, -0.34, 0.16, 0.26, 1, 1, 1, fur);
+    combSlab(elbow, 0.36 * s, -0.36, -0.08, 0.15, 2, 2, 0, 1.0 * s, 0.15 * s); // forearm comb guard
+    const hand = group(0.12 * s, -0.92, 0.12); hand.userData.noMerge = true; elbow.add(hand);
+    // dark brown paw, much bigger, palm facing forward-down
+    hand.add(ell(sphere(0.42, pawMat, 0, -0.08, 0.06, 16, 12), 1.05, 1.1, 1.2));
+    hand.add(ell(sphere(0.3, creamFur, 0, -0.16, 0.3, 13, 10), 1.05, 0.85, 0.85)); // cream palm pad
+    for (let i = 0; i < 4; i++) { // toe pads on the palm
+      hand.add(ell(sphere(0.09, pawMat, (i - 1.5) * 0.17, -0.34, 0.42, 10, 8), 1, 0.8, 0.7));
     }
-    honeyDrip(hand, 0.12 * s, -0.3, 0.3, 0.3, 0.04); // honey on the claws
+    for (let i = 0; i < 5; i++) { // spread claw fingers, long pale claws
+      const fx = (i - 2) * 0.19;
+      const fing = ell(sphere(0.13, pawMat, fx, -0.42, 0.2, 11, 8), 1, 1.2, 1.35);
+      fing.rotation.z = (i - 2) * 0.14; hand.add(fing);
+      const clawM = mesh(new THREE.ConeGeometry(0.06, 0.66, 9), MAT.bone, fx * 1.12, -0.72, 0.44);
+      clawM.rotation.x = Math.PI * 0.8; clawM.rotation.z = (i - 2) * 0.1; hand.add(clawM);
+    }
+    honeyDrip(hand, 0.16 * s, -0.36, 0.42, 0.42, 0.05); // glossy honey on the claws
+    honeyDrip(hand, -0.14 * s, -0.3, 0.38, 0.3, 0.04);
     P[s < 0 ? 'shoulderL' : 'shoulderR'] = shoulder;
     P[s < 0 ? 'elbowL' : 'elbowR'] = elbow;
     P[s < 0 ? 'handL' : 'handR'] = hand;
@@ -345,8 +355,8 @@ export function buildBoss5() {
   mergeByMaterial(torso); mergeByMaterial(head); mergeByMaterial(neck);
   for (const b of P.bees) mergeByMaterial(b.g);
 
-  const BASE = { hipL: 0.1, hipR: -0.1, shL: { x: -0.1, z: 0.38 }, shR: { x: -0.1, z: -0.38 },
-    elL: -0.36, elR: -0.36, jaw: 0.06 };
+  const BASE = { hipL: 0.1, hipR: -0.1, shL: { x: -0.16, z: 0.64 }, shR: { x: -0.16, z: -0.64 },
+    elL: -0.2, elR: -0.2, jaw: 0.06 };
   let lastT = null, walkPhase = 0, breathPhase = 0, swingPhase = 0, wasAttacking = false;
   let attackAmt = 0, phase2Amt = 0, deadAmt = 0;
   const ease = x => x * x * (3 - 2 * x);

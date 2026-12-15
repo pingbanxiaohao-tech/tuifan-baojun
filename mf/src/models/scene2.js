@@ -5,9 +5,9 @@
 // crates + pressurized coffee tanks stay separate for gameplay.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr } from '../materials.js?v=20261215-0830';
-import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-0830';
-import { buildAmmoCrate } from './scene1.js?v=20261215-0830';
+import { MAT, pbr } from '../materials.js?v=20261215-1005';
+import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1005';
+import { buildAmmoCrate } from './scene1.js?v=20261215-1005';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.4 || Math.max(w, h, d) > 20) ? 1 : 2, r), mat, x, y, z);
@@ -70,14 +70,14 @@ export function buildScene2() {
   const colliders = [];
   const rnd = mulberry32(20261215);
   const M = {
-    ground: pbr('ground', { rx: 22, ry: 22, bump: 1.0, env: 0.25, color: 0x8a7a6a }),
+    ground: pbr('ground', { rx: 22, ry: 22, bump: 1.0, env: 0.25, color: 0x7a5a3e }),
     apron: pbr('ground', { rx: 40, ry: 40, bump: 0.6, env: 0.18, color: 0x66584c }),
-    brick: pbr('brick', { rx: 8, ry: 2.4, bump: 1.2, color: 0xb09a8a }),
+    brick: pbr('brick', { rx: 8, ry: 2.4, bump: 1.2, color: 0xa87a5c }),
     brickBig: pbr('brick', { rx: 16, ry: 3.2, bump: 1.0, color: 0xa89080 }),
     brickWall: pbr('brick', { rx: 28, ry: 1.6, bump: 0.9, color: 0x9a8878 }),
     conc: MAT.concrete,
-    avenue: pbr('concrete', { rx: 3, ry: 26, bump: 0.7, color: 0xa89c8e }),
-    cross: pbr('concrete', { rx: 22, ry: 3, bump: 0.7, color: 0x9c9082 }),
+    avenue: pbr('concrete', { rx: 3, ry: 26, bump: 0.7, color: 0x8a6f56 }),
+    cross: pbr('concrete', { rx: 22, ry: 3, bump: 0.7, color: 0x7d6450 }),
     rust: MAT.rustMetal,
     wood: MAT.wood,
     glass: MAT.glassDark,

@@ -1,14 +1,17 @@
-// 蛤蟆王 (Toad King) — MONSTER version, stage 3 swamp.
-// Tall/narrow oppressive silhouette (~5.85 local, game scales 2.05x ≈ 12m,
-// same size class as stages 1-2). Warty mottled toad skin, huge pale belly,
-// bulging stalk eyes, wide fanged mouth, reed/bone crown, poison sacs on
-// shoulders/back, long clawed arms, massive frog hind legs with webbed feet.
-// Weak point: glowing core inside the translucent THROAT poison sac (front).
-// Exclusive death: flips onto its back, belly up, legs twitching, sac deflates.
+// 蛤蟆王 (Toad King) — QUADRUPED monster, stage 3 swamp.
+// 四肢趴地蛙姿 (user: 三四关怪物不用站着): huge low wide toad body on
+// four limbs, front webbed hands planted, massive folded hind legs at the
+// sides, head low at the front with stalk eyes + reed/bone crown.
+// Local length ~5.4 (game scales 2.05x ≈ 11m long, ~6m tall at crown),
+// same size class / oppression as before, just animal posture.
+// Weak point: glowing core inside translucent THROAT poison sac under jaw.
+// Movement: crouch -> hop (hind legs extend) -> land; attack = tongue lash
+// + front-hand swipe. Exclusive death: rolls onto its back, belly up,
+// four limbs sprawling/twitching, throat sac deflates.
 // update(t,{speed,attacking,phase2,dead,weakExposed,jumping,jumpK,crouch})
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-0830';
-import { mesh, sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial } from './helpers.js?v=20261215-0830';
+import { MAT } from '../materials.js?v=20261215-1005';
+import { mesh, sphere, capsule, cyl, torus, ell, group, mergeByMaterial } from './helpers.js?v=20261215-1005';
 
 function skinTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 256;
@@ -16,21 +19,21 @@ function skinTexture() {
   x.fillStyle = '#4a5a2e'; x.fillRect(0, 0, 256, 256);
   let seed = 1357911;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  for (let i = 0; i < 700; i++) { // mottled swamp blotches
+  for (let i = 0; i < 700; i++) {
     const r = 3 + rnd() * 16;
     x.fillStyle = rnd() < 0.45 ? `rgba(38,52,22,${0.15 + rnd() * 0.3})`
       : rnd() < 0.6 ? `rgba(96,110,52,${0.12 + rnd() * 0.25})`
       : `rgba(70,62,34,${0.12 + rnd() * 0.25})`;
     x.beginPath(); x.arc(rnd() * 256, rnd() * 256, r, 0, 7); x.fill();
   }
-  for (let i = 0; i < 260; i++) { // warts: pale bump + dark pit
+  for (let i = 0; i < 260; i++) {
     const wx = rnd() * 256, wy = rnd() * 256, r = 1.6 + rnd() * 4.2;
     x.fillStyle = `rgba(150,158,96,${0.35 + rnd() * 0.4})`;
     x.beginPath(); x.arc(wx, wy, r, 0, 7); x.fill();
     x.fillStyle = `rgba(24,32,14,${0.4 + rnd() * 0.35})`;
     x.beginPath(); x.arc(wx + r * 0.25, wy + r * 0.2, r * 0.42, 0, 7); x.fill();
   }
-  for (let i = 0; i < 36; i++) { // scars / cracks
+  for (let i = 0; i < 36; i++) {
     x.strokeStyle = `rgba(26,36,16,${0.3 + rnd() * 0.3})`; x.lineWidth = 1 + rnd() * 1.8;
     const sx = rnd() * 256, sy = rnd() * 256;
     x.beginPath(); x.moveTo(sx, sy);
@@ -44,7 +47,7 @@ function skinTexture() {
 export function buildBoss3() {
   const skinTex = skinTexture();
   const skin = new THREE.MeshStandardMaterial({ map: skinTex, roughness: 0.42,
-    bumpMap: skinTex, bumpScale: 0.7, envMapIntensity: 0.5 }); // wet sheen, restrained
+    bumpMap: skinTex, bumpScale: 0.7, envMapIntensity: 0.5 });
   const skinDark = new THREE.MeshStandardMaterial({ map: skinTex, color: 0x8a9678,
     roughness: 0.5, envMapIntensity: 0.42 });
   const bellyMat = new THREE.MeshStandardMaterial({ color: 0xa3a878, roughness: 0.55,
@@ -56,8 +59,8 @@ export function buildBoss3() {
     emissive: 0xffc81e, emissiveIntensity: 2.4, roughness: 0.25 });
   const reed = new THREE.MeshStandardMaterial({ color: 0x6a7a3a, roughness: 0.9, envMapIntensity: 0.15 });
   const root = group(0, 0, 0);
-  const body = group(0, 0, 0); root.add(body);
-  body.scale.set(0.86, 1.18, 0.92); // tall + narrow, oppressive
+  const body = group(0, 0, 0); root.add(body);       // death roll pivot
+  const rig = group(0, 0, 0); body.add(rig);         // crouch/hop pitch
   const P = { root, body, eyeMaterial: eyeMat };
   let seed = 97531;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -73,211 +76,191 @@ export function buildBoss3() {
       new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), seg, r, 8), mat);
     parent.add(m); return m;
   };
-  const wart = (parent, x, y, z, r) => { // poison wart with glowing tip
+  const wart = (parent, x, y, z, r) => {
     parent.add(ell(sphere(r, skinDark, x, y, z, 10, 8), 1, 0.8, 1));
     const tip = sphere(r * 0.42, sacMat, x, y + r * 0.55, z, 8, 6);
     tip.castShadow = false; parent.add(tip);
   };
-
-  // ---------- hind legs: massive frog thighs, long shins, webbed feet ----------
-  for (const s of [-1, 1]) {
-    const hip = group(0.5 * s, 1.78, -0.05); body.add(hip);
-    const thigh = capsule(0.46, 0.66, skin, 0.14 * s, -0.46, 0.02);
-    thigh.rotation.z = 0.22 * s; hip.add(thigh);
-    lump(hip, 0.3 * s, -0.34, 0.22, 0.36, 1, 1.25, 1, skin);
-    wart(hip, 0.42 * s, -0.2, 0.3, 0.14); wart(hip, 0.36 * s, -0.62, 0.28, 0.11);
-    const knee = group(0.2 * s, -0.96, 0.06); knee.userData.noMerge = true; hip.add(knee);
-    knee.add(capsule(0.27, 0.56, skinDark, 0, -0.38, -0.02));
-    lump(knee, 0, -0.34, -0.2, 0.24, 0.9, 1.3, 0.9, skin); // calf
-    const ankle = group(0, -0.84, 0.02); ankle.userData.noMerge = true; knee.add(ankle);
-    // webbed foot: flat pad + 4 long toes with webbing + claws (no boot: toad)
-    const pad = ell(sphere(0.34, skinDark, 0, -0.1, 0.2, 16, 12), 1.15, 0.42, 1.6);
-    ankle.add(pad);
-    const toe = group(0, -0.14, 0.62); toe.userData.noMerge = true; ankle.add(toe);
+  // webbed foot/hand planted flat on the ground, toes forward (+Z)
+  const webbedFoot = (parent, scale = 1) => {
+    const foot = group(0, 0, 0); foot.userData.noMerge = true; parent.add(foot);
+    foot.add(ell(sphere(0.34 * scale, skinDark, 0, 0.02, 0.08 * scale, 16, 12), 1.2, 0.4, 1.55));
     for (let i = 0; i < 4; i++) {
-      const tx = (i - 1.5) * 0.2;
-      const seg = capsule(0.07, 0.34, skin, tx, 0.01, 0.2);
-      seg.rotation.x = Math.PI / 2.15; seg.rotation.y = (i - 1.5) * 0.22; toe.add(seg);
-      tooth(toe, tx * 1.25, 0.0, 0.52, 0.05, 0.26, false, 0).rotation.x = Math.PI / 2.2;
-      if (i < 3) { // webbing membrane between toes
-        const web = ell(sphere(0.16, sacMat, tx + 0.1, -0.02, 0.3, 10, 8), 0.75, 0.22, 1.5);
-        web.castShadow = false; toe.add(web);
+      const tx = (i - 1.5) * 0.21 * scale;
+      const seg = capsule(0.07 * scale, 0.36 * scale, skin, tx, 0.03, 0.48 * scale);
+      seg.rotation.x = Math.PI / 2.1; seg.rotation.y = (i - 1.5) * 0.24; foot.add(seg);
+      const claw = tooth(foot, tx * 1.3, 0.02, 0.82 * scale, 0.05 * scale, 0.28 * scale, false, 0);
+      claw.rotation.x = Math.PI / 2.2;
+      if (i < 3) {
+        const web = ell(sphere(0.16 * scale, sacMat, tx + 0.1 * scale, 0.0, 0.55 * scale, 10, 8), 0.75, 0.2, 1.5);
+        web.castShadow = false; foot.add(web);
       }
     }
-    P[s < 0 ? 'hipL' : 'hipR'] = hip;
-    P[s < 0 ? 'kneeL' : 'kneeR'] = knee;
-    P[s < 0 ? 'ankleL' : 'ankleR'] = ankle;
-    P[s < 0 ? 'toeL' : 'toeR'] = toe;
-  }
+    return foot;
+  };
 
-  // ---------- torso: warty toad body, pale belly, back poison sacs ----------
-  const torso = group(0, 0, 0); body.add(torso); P.torso = torso;
-  const belly = lathe([[0.02, 1.5], [0.66, 1.62], [0.98, 2.05], [1.04, 2.62],
-    [0.96, 3.18], [0.74, 3.64], [0.42, 3.94], [0.02, 4.04]], skin, 0, 0, 0.02, 30);
+  // ---------- torso: huge low toad body, horizontal ----------
+  const torso = group(0, 0, 0); rig.add(torso); P.torso = torso;
+  const belly = ell(sphere(1.28, skin, 0, 1.5, -0.25, 28, 20), 1.02, 0.76, 1.5);
   belly.userData.noMerge = true; torso.add(belly); P.belly = belly;
-  // pale belly plate (front)
-  const plate = ell(sphere(0.86, bellyMat, 0, 2.55, 0.42, 22, 16), 0.88, 1.18, 0.72);
-  torso.add(plate);
-  for (let i = 0; i < 4; i++) { // belly segment grooves
-    const gr = torus(0.72 - i * 0.07, 0.035, skinDark, 0, 1.95 + i * 0.42, 0.78 - i * 0.06);
-    gr.scale.set(1, 0.55, 0.6); torso.add(gr);
+  // pale throat/belly plate low at the front underside
+  torso.add(ell(sphere(0.92, bellyMat, 0, 1.05, 0.75, 22, 16), 0.95, 0.72, 1.15));
+  // shoulder + hip muscle masses
+  lump(torso, -0.85, 1.85, 0.95, 0.62, 1, 0.9, 1.2, skin);
+  lump(torso, 0.85, 1.85, 0.95, 0.62, 1, 0.9, 1.2, skin);
+  lump(torso, -0.9, 1.8, -1.5, 0.68, 1, 0.95, 1.25, skin);
+  lump(torso, 0.9, 1.8, -1.5, 0.68, 1, 0.95, 1.25, skin);
+  // warts over the back
+  for (let i = 0; i < 30; i++) {
+    const a = (rnd() - 0.5) * 2.1, z = -1.95 + rnd() * 3.3;
+    const x = Math.sin(a) * 1.18, y = 1.5 + Math.cos(a) * 0.92;
+    wart(torso, x, y, z, 0.09 + rnd() * 0.14);
   }
-  for (let i = 0; i < 22; i++) { // warts over back/shoulders/sides
-    const a = rnd() * Math.PI * 2, y = 1.9 + rnd() * 1.95;
-    if (Math.cos(a) > 0.55 && y < 3.3) continue; // keep belly plate clear
-    wart(torso, Math.sin(a) * 0.92, y, Math.cos(a) * 0.86, 0.09 + rnd() * 0.13);
+  // dorsal ridge spikes along the spine
+  for (let i = 0; i < 7; i++) {
+    const sp = mesh(new THREE.ConeGeometry(0.14 - i * 0.008, 0.55 - i * 0.03, 10), skinDark,
+      0, 2.42 - Math.abs(i - 3) * 0.07, 1.15 - i * 0.52);
+    sp.rotation.x = -0.5; torso.add(sp);
   }
-  // dorsal ridge spikes
-  for (let i = 0; i < 6; i++) {
-    const sp = mesh(new THREE.ConeGeometry(0.13 - i * 0.008, 0.5 - i * 0.03, 10), skinDark,
-      0, 3.95 - i * 0.42, -0.62 - Math.sin(i * 0.6) * 0.22);
-    sp.rotation.x = -0.55; torso.add(sp);
-  }
-  // big poison sacs on back + shoulders (pulse in update)
+  // big poison sacs on the back (pulse in update)
   P.sacs = [];
-  for (const [sx, sy, sz, sr] of [[-0.78, 3.85, -0.42, 0.34], [0.78, 3.85, -0.42, 0.34],
-      [-0.5, 3.3, -0.78, 0.3], [0.5, 3.3, -0.78, 0.3], [0, 2.7, -0.92, 0.36]]) {
-    const sac = ell(sphere(sr, sacMat, sx, sy, sz, 16, 12), 1, 0.9, 1);
+  for (const [sx, sy, sz, sr] of [[-0.72, 2.28, 0.55, 0.36], [0.72, 2.28, 0.55, 0.36],
+      [-0.62, 2.32, -0.55, 0.33], [0.62, 2.32, -0.55, 0.33], [0, 2.38, -1.45, 0.38]]) {
+    const sac = ell(sphere(sr, sacMat, sx, sy, sz, 16, 12), 1, 0.88, 1);
     sac.castShadow = false; sac.userData.noMerge = true; torso.add(sac); P.sacs.push(sac);
     wart(torso, sx, sy + sr * 0.8, sz, 0.09);
   }
-  // tattered swamp cloak of reeds/moss over shoulders
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 8 - 0.5) * 2.4;
-    const strip = ell(cyl(0.13, 0.02, 1.25 + rnd() * 0.5, reed,
-      Math.sin(a) * 0.92, 3.35, -Math.cos(a) * 0.55 - 0.18, 8), 1.3, 1, 0.45);
-    strip.rotation.z = Math.sin(a) * 0.35; strip.rotation.x = -0.18; torso.add(strip);
+  // tattered reed/moss cloak strips draped over the back
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 9 - 0.5) * 2.2, z = 0.7 - (i % 3) * 0.85;
+    const strip = ell(cyl(0.14, 0.02, 1.15 + rnd() * 0.5, reed,
+      Math.sin(a) * 1.15, 1.95, z, 8), 1.3, 1, 0.45);
+    strip.rotation.z = Math.sin(a) * 0.5; strip.rotation.x = -0.25; torso.add(strip);
   }
-  // bone necklace (victims' ribs)
+  // giant bone club strapped across the back (quadruped: not held)
+  const club = group(0.45, 2.55, -0.5); club.rotation.set(1.25, 0, 0.5);
+  club.userData.noMerge = true; torso.add(club); P.weapon = club;
+  club.add(cyl(0.09, 0.13, 1.6, MAT.bone, 0, 0.45, 0, 12));
+  club.add(ell(sphere(0.32, MAT.bone, 0, 1.35, 0, 14, 10), 1, 1.25, 1));
+  club.add(ell(sphere(0.2, MAT.bone, 0.2, 1.1, 0.1, 12, 9), 1, 1.2, 1));
+  club.add(ell(sphere(0.18, MAT.bone, -0.17, 1.5, -0.06, 12, 9), 1, 1.2, 1));
+  for (let i = 0; i < 5; i++) {
+    const wrap = torus(0.14, 0.035, reed, 0, -0.15 + i * 0.15, 0);
+    wrap.rotation.x = Math.PI / 2; club.add(wrap);
+  }
+  // bone necklace hanging at the front of the neck
   for (let i = 0; i < 9; i++) {
     const a = (i / 8 - 0.5) * 1.9;
-    const rib = torus(0.13, 0.032, MAT.bone, Math.sin(a) * 0.74,
-      3.92 - Math.cos(a) * 0.3 + 0.3, 0.52 + Math.cos(a) * 0.3, Math.PI * 1.2);
-    rib.rotation.set(0.4, a, 1.2); torso.add(rib);
+    const rib = torus(0.14, 0.034, MAT.bone, Math.sin(a) * 0.82,
+      1.62 - Math.cos(a) * 0.28, 1.62 + Math.cos(a) * 0.28, Math.PI * 1.2);
+    rib.rotation.set(0.5, a, 1.2); torso.add(rib);
   }
-  tube(torso, [[-0.72, 4.02, 0.42], [-0.4, 3.68, 0.8], [0, 3.6, 0.92],
-    [0.4, 3.68, 0.8], [0.72, 4.02, 0.42]], 0.035, MAT.crackDark, 28);
+  tube(torso, [[-0.8, 1.95, 1.45], [-0.45, 1.45, 1.95], [0, 1.36, 2.05],
+    [0.45, 1.45, 1.95], [0.8, 1.95, 1.45]], 0.038, MAT.crackDark, 28);
 
-  // ---------- arms: long, warty, webbed claw hands, bone club ----------
+  // ---------- front legs: planted arms, webbed hands on ground ----------
   for (const s of [-1, 1]) {
-    const shoulder = group(1.04 * s, 3.8, 0); shoulder.userData.noMerge = true; torso.add(shoulder);
-    lump(shoulder, 0.14 * s, 0.06, 0, 0.52, 1, 0.95, 1, skin);
-    wart(shoulder, 0.3 * s, 0.32, 0.18, 0.13);
-    const upper = capsule(0.33, 0.64, skin, 0.15 * s, -0.44, 0);
-    upper.rotation.z = 0.15 * s; shoulder.add(upper);
-    const elbow = group(0.26 * s, -0.92, 0.02); elbow.userData.noMerge = true; shoulder.add(elbow);
-    elbow.add(capsule(0.23, 0.6, skinDark, 0.04 * s, -0.42, 0));
-    lump(elbow, 0.1 * s, -0.36, 0.12, 0.21, 1, 1, 1, skin);
-    const hand = group(0.08 * s, -0.9, 0.05); hand.userData.noMerge = true; elbow.add(hand);
-    hand.add(ell(sphere(0.27, skinDark, 0, -0.05, 0.02, 14, 10), 0.95, 1.1, 0.95));
-    for (let i = 0; i < 4; i++) { // long webbed claw fingers
-      const fx = (i - 1.5) * 0.14;
-      const fing = capsule(0.055, 0.3, skin, fx, -0.36, 0.07);
-      fing.rotation.x = 0.45; hand.add(fing);
-      tooth(hand, fx, -0.6, 0.2, 0.042, 0.28, true, 0).rotation.x = 0.65;
-      if (i < 3) {
-        const web = ell(sphere(0.11, sacMat, fx + 0.07, -0.34, 0.05, 9, 7), 0.7, 1.2, 0.35);
-        web.castShadow = false; hand.add(web);
-      }
-    }
-    if (s > 0) { // giant bone club in right hand
-      const club = group(0, -0.22, 0.14); club.rotation.x = 0.85; club.userData.noMerge = true; hand.add(club);
-      club.add(cyl(0.09, 0.13, 1.5, MAT.bone, 0, 0.45, 0, 12));
-      club.add(ell(sphere(0.3, MAT.bone, 0, 1.28, 0, 14, 10), 1, 1.25, 1));
-      club.add(ell(sphere(0.2, MAT.bone, 0.18, 1.05, 0.1, 12, 9), 1, 1.2, 1));
-      club.add(ell(sphere(0.18, MAT.bone, -0.16, 1.42, -0.06, 12, 9), 1, 1.2, 1));
-      for (let i = 0; i < 5; i++) { // reed wrapping
-        const wrap = torus(0.13, 0.035, reed, 0, -0.12 + i * 0.14, 0);
-        wrap.rotation.x = Math.PI / 2; club.add(wrap);
-      }
-      P.weapon = club;
-    }
+    const shoulder = group(0.92 * s, 1.62, 1.02); shoulder.userData.noMerge = true; rig.add(shoulder);
+    lump(shoulder, 0.1 * s, 0.12, 0, 0.5, 1, 0.95, 1.1, skin);
+    wart(shoulder, 0.3 * s, 0.4, 0.15, 0.13);
+    const upper = capsule(0.3, 0.5, skin, 0.12 * s, -0.42, 0.02);
+    upper.rotation.z = 0.18 * s; shoulder.add(upper);
+    const elbow = group(0.24 * s, -0.82, 0.06); elbow.userData.noMerge = true; shoulder.add(elbow);
+    elbow.add(capsule(0.21, 0.42, skinDark, 0.02 * s, -0.34, 0.04));
+    lump(elbow, 0.08 * s, -0.3, 0.1, 0.2, 1, 1, 1, skin);
+    const hand = group(0.04 * s, -0.72, 0.14); hand.userData.noMerge = true; elbow.add(hand);
+    webbedFoot(hand, 0.92);
     P[s < 0 ? 'shoulderL' : 'shoulderR'] = shoulder;
     P[s < 0 ? 'elbowL' : 'elbowR'] = elbow;
     P[s < 0 ? 'handL' : 'handR'] = hand;
   }
 
-  // ---------- head: toad skull, stalk eyes, wide mouth, THROAT SAC weak ----------
-  const neck = group(0, 4.0, 0.05); torso.add(neck); P.neck = neck;
-  neck.add(capsule(0.34, 0.3, skinDark, 0, 0.1, 0));
+  // ---------- hind legs: massive folded frog thighs at the sides ----------
+  for (const s of [-1, 1]) {
+    const hip = group(1.02 * s, 1.42, -1.42); hip.userData.noMerge = true; rig.add(hip);
+    // thigh: huge horizontal muscle pointing forward along the flank
+    const thigh = ell(sphere(0.62, skin, 0.28 * s, -0.18, 0.42, 18, 13), 0.82, 0.92, 1.65);
+    hip.add(thigh);
+    lump(hip, 0.42 * s, -0.05, 0.15, 0.42, 0.9, 1.1, 1.3, skin);
+    wart(hip, 0.55 * s, 0.28, 0.55, 0.15); wart(hip, 0.5 * s, 0.12, 1.05, 0.11);
+    const knee = group(0.34 * s, -0.42, 1.32); knee.userData.noMerge = true; hip.add(knee);
+    // shin folds back down to the ankle beside the body
+    const shin = capsule(0.24, 0.62, skinDark, 0.02 * s, -0.3, -0.34);
+    shin.rotation.x = 0.72; knee.add(shin);
+    lump(knee, 0, -0.12, -0.1, 0.26, 0.95, 1, 1.2, skin);
+    const ankle = group(0.06 * s, -0.92, -0.78); ankle.userData.noMerge = true; knee.add(ankle);
+    webbedFoot(ankle, 1.18); // long hind foot flat, toes forward
+    P[s < 0 ? 'hipL' : 'hipR'] = hip;
+    P[s < 0 ? 'kneeL' : 'kneeR'] = knee;
+    P[s < 0 ? 'ankleL' : 'ankleR'] = ankle;
+  }
+
+  // ---------- head: low wide toad skull at the front, THROAT SAC weak ----------
+  const neck = group(0, 1.78, 1.55); rig.add(neck); P.neck = neck;
+  neck.add(ell(sphere(0.62, skinDark, 0, -0.08, -0.25, 18, 13), 1.15, 0.9, 1));
   // throat poison sac (front, below jaw): translucent sac + glowing core = WEAK
-  const throat = group(0, 0.02, 0.52); throat.userData.noMerge = true; neck.add(throat); P.throat = throat;
-  const sacOuter = ell(sphere(0.46, sacMat, 0, -0.18, 0.22, 22, 16), 1.05, 1.15, 0.85);
+  const throat = group(0, -0.52, 0.62); throat.userData.noMerge = true; neck.add(throat); P.throat = throat;
+  const sacOuter = ell(sphere(0.48, sacMat, 0, -0.14, 0.24, 22, 16), 1.08, 1.12, 0.9);
   sacOuter.castShadow = false; sacOuter.userData.noMerge = true; throat.add(sacOuter);
   P.throatSac = sacOuter;
-  for (let i = 0; i < 7; i++) { // bubbles inside sac
+  for (let i = 0; i < 7; i++) {
     const b = sphere(0.05 + rnd() * 0.06, sacMat,
-      (rnd() - 0.5) * 0.55, -0.42 + rnd() * 0.55, 0.42 + rnd() * 0.12, 9, 7);
+      (rnd() - 0.5) * 0.58, -0.4 + rnd() * 0.55, 0.46 + rnd() * 0.12, 9, 7);
     b.castShadow = false; throat.add(b);
   }
-  const weak = sphere(0.19, MAT.weakCore.clone(), 0, -0.18, 0.52, 20, 14);
+  const weak = sphere(0.2, MAT.weakCore.clone(), 0, -0.14, 0.58, 20, 14);
   weak.material.color.set(0xc8ff5a); weak.material.emissive.set(0x7ac80a);
   weak.castShadow = false; weak.userData.noMerge = true; throat.add(weak);
   P.weakCore = weak;
-  const head = group(0, 0.44, 0.08); head.userData.noMerge = true; neck.add(head); P.head = head;
-  const skull = ell(sphere(0.74, skin, 0, 0.3, 0, 24, 18), 1.08, 0.95, 1.0);
+  const head = group(0, 0.18, 0.42); head.userData.noMerge = true; neck.add(head); P.head = head;
+  const skull = ell(sphere(0.78, skin, 0, 0.22, 0, 24, 18), 1.14, 0.88, 1.02);
   head.add(skull);
-  lump(head, -0.52, 0.08, 0.3, 0.27, 1, 0.9, 1, skin); // cheeks
-  lump(head, 0.52, 0.08, 0.3, 0.27, 1, 0.9, 1, skin);
-  wart(head, -0.4, 0.62, 0.2, 0.12); wart(head, 0.42, 0.58, 0.14, 0.1);
-  wart(head, 0, 0.78, -0.2, 0.13);
-  // bulging stalk eyes on top of head
-  for (const s of [-1, 1]) {
-    const stalk = group(0.36 * s, 0.74, 0.22); head.add(stalk);
-    stalk.add(ell(sphere(0.29, skinDark, 0, 0, 0, 16, 12), 1, 0.95, 1));
-    const lid = ell(sphere(0.21, skin, 0, 0.1, 0.03, 16, 12), 1, 0.55, 1);
-    stalk.add(lid);
-    head.add(sphere(0.15, MAT.socketDark, 0.34 * s, 0.74, 0.4, 14, 10));
-    const eye = sphere(0.145, eyeMat, 0.36 * s, 0.76, 0.5, 14, 10);
+  lump(head, -0.58, -0.02, 0.3, 0.29, 1, 0.9, 1, skin);
+  lump(head, 0.58, -0.02, 0.3, 0.29, 1, 0.9, 1, skin);
+  wart(head, -0.42, 0.58, 0.1, 0.12); wart(head, 0.44, 0.54, 0.04, 0.1);
+  wart(head, 0, 0.72, -0.3, 0.13);
+  for (const s of [-1, 1]) { // bulging stalk eyes on top
+    const stalk = group(0.4 * s, 0.68, 0.2); head.add(stalk);
+    stalk.add(ell(sphere(0.3, skinDark, 0, 0, 0, 16, 12), 1, 0.95, 1));
+    stalk.add(ell(sphere(0.22, skin, 0, 0.1, 0.03, 16, 12), 1, 0.55, 1));
+    head.add(sphere(0.16, MAT.socketDark, 0.38 * s, 0.68, 0.4, 14, 10));
+    const eye = sphere(0.155, eyeMat, 0.4 * s, 0.7, 0.5, 14, 10);
     eye.castShadow = false; head.add(eye);
-    // horizontal toad pupil
-    const pupil = ell(sphere(0.07, MAT.eyeDark, 0.34 * s, 0.74, 0.57, 10, 8), 1.5, 0.45, 0.5);
+    const pupil = ell(sphere(0.075, MAT.eyeDark, 0.38 * s, 0.68, 0.58, 10, 8), 1.5, 0.45, 0.5);
     pupil.castShadow = false; head.add(pupil);
-    // nostril + brow wart ridge
-    head.add(sphere(0.05, MAT.socketDark, 0.16 * s, 0.34, 0.66, 9, 7));
-    wart(head, 0.36 * s, 0.5, 0.5, 0.09);
+    head.add(sphere(0.055, MAT.socketDark, 0.18 * s, 0.26, 0.7, 9, 7)); // nostril
+    wart(head, 0.4 * s, 0.44, 0.52, 0.09);
   }
-  // wide mouth: dark maw + long tongue + fangs
-  const jaw = group(0, -0.06, 0.14); jaw.userData.noMerge = true; head.add(jaw); P.jaw = jaw;
-  jaw.add(ell(sphere(0.52, skinDark, 0, -0.16, 0.16, 18, 12), 1.12, 0.52, 1.05));
-  jaw.add(ell(sphere(0.4, MAT.mouthDark, 0, 0.03, 0.3, 16, 11), 1.15, 0.42, 0.95));
-  const tongue = ell(sphere(0.24, MAT.tongue, 0, -0.05, 0.52, 14, 10), 0.8, 0.32, 1.7);
+  const jaw = group(0, -0.14, 0.16); jaw.userData.noMerge = true; head.add(jaw); P.jaw = jaw;
+  jaw.add(ell(sphere(0.56, skinDark, 0, -0.16, 0.18, 18, 12), 1.16, 0.5, 1.08));
+  jaw.add(ell(sphere(0.44, MAT.mouthDark, 0, 0.02, 0.34, 16, 11), 1.18, 0.42, 0.98));
+  const tongue = ell(sphere(0.25, MAT.tongue, 0, -0.05, 0.56, 14, 10), 0.82, 0.32, 1.7);
   tongue.userData.noMerge = true; jaw.add(tongue); P.tongue = tongue;
   for (let i = 0; i < 8; i++) {
-    const fx = (i - 3.5) * 0.14;
-    tooth(head, fx, 0.0, 0.58 - Math.abs(i - 3.5) * 0.03, 0.045, i % 2 ? 0.32 : 0.2, true, (i - 3.5) * 0.05);
-    tooth(jaw, fx * 0.92, 0.1, 0.52, 0.04, 0.19, false, 0);
+    const fx = (i - 3.5) * 0.15;
+    tooth(head, fx, -0.08, 0.64 - Math.abs(i - 3.5) * 0.03, 0.046, i % 2 ? 0.32 : 0.2, true, (i - 3.5) * 0.05);
+    tooth(jaw, fx * 0.92, 0.08, 0.58, 0.04, 0.19, false, 0);
   }
-  tooth(head, -0.56, 0.04, 0.44, 0.075, 0.52, true, 0.2);  // tusks
-  tooth(head, 0.56, 0.04, 0.44, 0.075, 0.52, true, -0.2);
-  // reed + bone crown of the swamp king, tilted
-  const crown = group(0.1, 0.92, -0.12); crown.rotation.z = -0.14; head.add(crown);
-  const band = torus(0.46, 0.07, reed, 0, 0, 0); band.rotation.x = Math.PI / 2; crown.add(band);
+  tooth(head, -0.62, -0.04, 0.48, 0.078, 0.54, true, 0.2);
+  tooth(head, 0.62, -0.04, 0.48, 0.078, 0.54, true, -0.2);
+  // reed + bone crown, tilted
+  const crown = group(0.1, 0.88, -0.18); crown.rotation.z = -0.14; head.add(crown);
+  const band = torus(0.48, 0.07, reed, 0, 0, 0); band.rotation.x = Math.PI / 2; crown.add(band);
   for (let i = 0; i < 9; i++) {
     const a = i / 9 * Math.PI * 2;
     const spike = mesh(new THREE.ConeGeometry(0.055, 0.5 + (i % 3) * 0.16, 8),
-      i % 3 === 0 ? MAT.bone : reed, Math.cos(a) * 0.46, 0.3, Math.sin(a) * 0.46);
+      i % 3 === 0 ? MAT.bone : reed, Math.cos(a) * 0.48, 0.3, Math.sin(a) * 0.48);
     spike.rotation.set(Math.sin(a) * 0.3, 0, -Math.cos(a) * 0.3); crown.add(spike);
-    if (i % 3 === 1) crown.add(sphere(0.07, sacMat, Math.cos(a) * 0.5, 0.12, Math.sin(a) * 0.5, 9, 7));
+    if (i % 3 === 1) crown.add(sphere(0.07, sacMat, Math.cos(a) * 0.52, 0.12, Math.sin(a) * 0.52, 9, 7));
   }
 
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   weak.castShadow = false; sacOuter.castShadow = false;
-  // merge per animated joint (noMerge subtrees stay articulated)
-  mergeByMaterial(P.toeL); mergeByMaterial(P.toeR);
-  mergeByMaterial(P.ankleL); mergeByMaterial(P.ankleR);
-  mergeByMaterial(P.kneeL); mergeByMaterial(P.kneeR);
-  mergeByMaterial(P.hipL); mergeByMaterial(P.hipR);
-  mergeByMaterial(P.weapon);
-  mergeByMaterial(P.handL); mergeByMaterial(P.handR);
-  mergeByMaterial(P.elbowL); mergeByMaterial(P.elbowR);
-  mergeByMaterial(P.shoulderL); mergeByMaterial(P.shoulderR);
-  mergeByMaterial(jaw); mergeByMaterial(throat);
-  mergeByMaterial(torso); mergeByMaterial(head); mergeByMaterial(neck);
+  for (const j of [P.handL, P.handR, P.elbowL, P.elbowR, P.shoulderL, P.shoulderR,
+      P.ankleL, P.ankleR, P.kneeL, P.kneeR, P.hipL, P.hipR, P.weapon, jaw, throat,
+      torso, head, neck]) mergeByMaterial(j);
 
-  const BASE = { hipL: 0.1, hipR: -0.1, shL: { x: -0.1, z: 0.38 }, shR: { x: -0.1, z: -0.38 },
-    elL: -0.36, elR: -0.36, jaw: 0.08 };
-  let lastT = null, walkPhase = 0, breathPhase = 0, swingPhase = 0, wasAttacking = false;
+  let lastT = null, breathPhase = 0, swingPhase = 0, wasAttacking = false;
   let attackAmt = 0, phase2Amt = 0, deadAmt = 0;
   const ease = x => x * x * (3 - 2 * x);
   function update(t, state = {}) {
@@ -286,8 +269,8 @@ export function buildBoss3() {
     const speed = typeof state.speed === 'number' ? Math.max(0, state.speed) : 0;
     const attacking = state.attacking === true;
     const jumping = state.jumping === true;
-    const jumpK = clamp(state.jumpK ?? 0, 0, 1);       // 0 takeoff .. 1 landing
-    const crouch = clamp(state.crouch ?? 0, 0, 1);     // pre-hop crouch
+    const jumpK = clamp(state.jumpK ?? 0, 0, 1);
+    const crouch = clamp(state.crouch ?? 0, 0, 1);
     if (attacking && !wasAttacking) swingPhase = 0;
     wasAttacking = attacking;
     if (attacking) swingPhase = (swingPhase + dt / 0.9) % 1;
@@ -296,71 +279,65 @@ export function buildBoss3() {
     phase2Amt = lerpAmt(phase2Amt, state.phase2 ? 1 : 0, 2.2);
     deadAmt = lerpAmt(deadAmt, state.dead ? 1 : 0, 1.4);
     const dead = ease(deadAmt), alive = 1 - dead;
-    walkPhase += dt * speed * 0.9 * alive;
     breathPhase += dt * (2.1 + phase2Amt * 1.5) * alive;
     const br = Math.sin(breathPhase);
-    const walkAmp = clamp(speed / 2.6, 0, 1) * alive * (jumping ? 0 : 1);
-    const sw = Math.sin(walkPhase), sw2 = Math.sin(walkPhase + Math.PI);
+    const hopAmp = clamp(speed / 2.6, 0, 1) * alive * (jumping ? 0 : 1);
+    const hopBounce = Math.abs(Math.sin(t * 5.2)) * 0.09 * hopAmp;
     const chopP = swingPhase;
     const chopV = (chopP < 0.4 ? -Math.sin(chopP / 0.4 * Math.PI / 2)
       : Math.sin((chopP - 0.4) / 0.6 * Math.PI)) * attackAmt * alive;
-    // hop pose: crouch deep -> legs extend back in air -> tuck for landing
     const air = jumping ? Math.sin(jumpK * Math.PI) : 0;
     const extend = jumping ? clamp(1 - Math.abs(jumpK - 0.35) * 2.4, 0, 1) : 0;
-    P.belly.scale.set(0.99 + br * 0.014 * alive, 1 + br * 0.009 * alive, 0.92 + br * 0.016 * alive);
-    torso.position.y = br * 0.03 * alive + Math.abs(Math.cos(walkPhase)) * 0.1 * walkAmp
-      - crouch * 0.34 * alive;
-    torso.rotation.x = 0.1 + phase2Amt * 0.12 + Math.max(chopV, 0) * 0.3
-      - Math.max(-chopV, 0) * 0.08 + crouch * 0.34 * alive - air * 0.3 * alive;
-    torso.rotation.z = sw * 0.07 * walkAmp + br * 0.008 * alive;
-    // exclusive death: flip onto BACK, belly up, limbs sprawl/twitch, sac deflates
-    const twitch = dead > 0.4 && dead < 1 ? Math.sin(t * 22) * 0.08 * (1 - dead) : 0;
-    body.rotation.x = -1.32 * dead + air * 0.16 * alive;
-    body.position.y = 0.55 * dead + 0.04 * Math.max(Math.abs(sw), Math.abs(sw2)) * walkAmp
-      - crouch * 0.22 * alive;
-    const legFold = crouch * 0.95 + (jumping ? (1 - extend) * 0.7 : 0);
-    P.hipL.rotation.set(sw * 0.5 * walkAmp - legFold * alive + extend * 0.85 * alive
-      + dead * 0.55 + twitch, 0, BASE.hipL + dead * 0.42 + crouch * 0.18);
-    P.hipR.rotation.set(sw2 * 0.5 * walkAmp - legFold * alive + extend * 0.85 * alive
-      + dead * 0.42 - twitch, 0, BASE.hipR - dead * 0.46 - crouch * 0.18);
-    P.kneeL.rotation.x = Math.max(0, -sw) * 0.7 * walkAmp + crouch * 1.25 * alive
-      + (jumping ? (1 - extend) * 0.9 : 0) * alive + dead * 0.5;
-    P.kneeR.rotation.x = Math.max(0, -sw2) * 0.7 * walkAmp + crouch * 1.25 * alive
-      + (jumping ? (1 - extend) * 0.9 : 0) * alive + dead * 0.65;
-    for (const [ankle, toe, sww] of [[P.ankleL, P.toeL, sw], [P.ankleR, P.toeR, sw2]]) {
-      ankle.rotation.x = (0.3 * sww - 0.03) * walkAmp - crouch * 0.5 * alive
-        + extend * 0.7 * alive - dead * 0.35;
-      toe.rotation.x = -0.4 * Math.max(sww, 0) * walkAmp - crouch * 0.3 * alive + extend * 0.4 * alive;
+    // body: crouch sinks + pitches nose-down; hop pitches up then down
+    rig.position.y = hopBounce - crouch * 0.42 * alive + air * 0.1 * alive;
+    rig.rotation.x = crouch * 0.16 * alive - air * (jumpK < 0.5 ? 0.34 : -0.2) * alive
+      + Math.max(chopV, 0) * 0.12 + br * 0.012 * alive;
+    rig.rotation.z = Math.sin(t * 5.2) * 0.03 * hopAmp;
+    P.belly.scale.set(1.02 + br * 0.016 * alive, 0.76 + br * 0.012 * alive,
+      1.5 + br * 0.02 * alive);
+    // exclusive death: roll onto BACK, belly up, limbs sprawl/twitch
+    const twitch = dead > 0.4 && dead < 1 ? Math.sin(t * 22) * 0.09 * (1 - dead) : 0;
+    body.rotation.z = 2.72 * dead;
+    body.rotation.x = -0.14 * dead;
+    body.position.y = 1.5 * dead;
+    body.position.x = -0.5 * dead;
+    // hind legs: folded at rest/crouch, extend straight back in the hop
+    for (const [hip, knee, ankle, s] of [[P.hipL, P.kneeL, P.ankleL, -1],
+        [P.hipR, P.kneeR, P.ankleR, 1]]) {
+      hip.rotation.x = (-crouch * 0.28 + extend * 0.95 + air * 0.2) * alive + dead * 0.5 + twitch * s;
+      hip.rotation.z = (0.06 + crouch * 0.16) * s * alive + dead * 0.75 * s;
+      knee.rotation.x = (-crouch * 0.35 - extend * 0.85 + (jumping ? (1 - extend) * 0.4 : 0)) * alive
+        - dead * 0.35;
+      ankle.rotation.x = (crouch * 0.3 + extend * 0.75) * alive - dead * 0.4;
     }
-    P.shoulderL.rotation.set(
-      BASE.shL.x + Math.sin(breathPhase + 0.6) * 0.07 * alive + sw2 * 0.45 * walkAmp
-        - 0.9 * attackAmt * alive + air * 0.85 * alive + crouch * 0.5 * alive - dead * 1.4,
-      0, BASE.shL.z + phase2Amt * 0.14 + air * 0.35 + dead * 1.0);
-    P.shoulderR.rotation.set(
-      BASE.shR.x + Math.sin(breathPhase) * 0.06 * alive + sw * 0.4 * walkAmp * (1 - attackAmt)
-        + chopV * 1.9 + air * 0.7 * alive * (1 - attackAmt) + crouch * 0.45 * alive - dead * 1.55,
-      0, BASE.shR.z - phase2Amt * 0.14 - air * 0.3 - dead * 1.0);
-    P.elbowL.rotation.x = BASE.elL - 0.5 * attackAmt * alive + sw2 * 0.12 * walkAmp - air * 0.4;
-    P.elbowR.rotation.x = BASE.elR + Math.max(chopV, 0) * 0.5 - Math.max(-chopV, 0) * 0.7 - air * 0.3;
-    P.head.rotation.y = Math.sin(t * 0.45) * 0.13 * alive * (1 - attackAmt);
-    P.head.rotation.x = 0.04 + Math.sin(t * 0.85) * 0.04 * alive + phase2Amt * 0.15
-      + attackAmt * 0.16 * alive - air * 0.22 + crouch * 0.2 - dead * 0.3;
-    // croak jaw + tongue flick on attack
-    P.jaw.rotation.x = BASE.jaw + Math.max(br, 0) * 0.09 * alive
-      + (attackAmt * 0.5 + phase2Amt * 0.2) * alive + dead * 0.6;
-    P.tongue.scale.set(0.8, 0.32, 1.7 + attackAmt * 1.5 * alive);
+    // front legs: planted; crouch bends elbows, hop reaches forward,
+    // attack swipes the right hand + tongue lash
+    const swipe = Math.max(chopV, 0);
+    P.shoulderL.rotation.x = (crouch * 0.34 - air * 0.75 - 0.25 * attackAmt) * alive - dead * 0.9;
+    P.shoulderL.rotation.z = (0.1 + phase2Amt * 0.08) * alive + dead * 0.9;
+    P.shoulderR.rotation.x = (crouch * 0.34 - air * 0.75 + chopV * 1.55) * alive - dead * 1.05;
+    P.shoulderR.rotation.z = (-0.1 - phase2Amt * 0.08 - swipe * 0.3) * alive - dead * 0.9;
+    P.elbowL.rotation.x = (-0.14 - crouch * 0.55 + air * 0.3 - 0.3 * attackAmt) * alive + dead * 0.4;
+    P.elbowR.rotation.x = (-0.14 - crouch * 0.55 + air * 0.3 + swipe * 0.55
+      + Math.max(-chopV, 0) * 0.6) * alive + dead * 0.5;
+    P.handL.rotation.x = (crouch * 0.3 - air * 0.25) * alive;
+    P.handR.rotation.x = (crouch * 0.3 - air * 0.25 - swipe * 0.5) * alive;
+    P.head.rotation.y = Math.sin(t * 0.45) * 0.12 * alive * (1 - attackAmt);
+    P.head.rotation.x = (0.05 + Math.sin(t * 0.85) * 0.04 + phase2Amt * 0.1
+      + attackAmt * 0.14 - air * 0.18 + crouch * 0.14) * alive - dead * 0.25;
+    P.jaw.rotation.x = (0.08 + Math.max(br, 0) * 0.1 + attackAmt * 0.55
+      + phase2Amt * 0.2) * alive + dead * 0.65;
+    P.tongue.scale.set(0.82, 0.32, 1.7 + attackAmt * 1.9 * alive);
     eyeMat.emissiveIntensity = alive * (2.3 + phase2Amt * 2.6 + attackAmt * 0.9
       + Math.sin(t * 7) * 0.5 * phase2Amt) + dead * 0.08;
-    // throat sac inflates with breath/croak, swells huge when weak exposed,
-    // deflates on death. Back sacs pulse with pressure.
     const exposed = state.weakExposed;
     const pressure = exposed ? 1 : 0.35 + phase2Amt * 0.4 + attackAmt * 0.25;
-    const sacScale = (1 + Math.max(br, 0) * 0.16 + pressure * 0.22) * alive + dead * 0.32;
-    P.throatSac.scale.set(1.05 * sacScale, 1.15 * sacScale, 0.85 * sacScale);
+    const sacScale = (1 + Math.max(br, 0) * 0.17 + pressure * 0.24) * alive + dead * 0.3;
+    P.throatSac.scale.set(1.08 * sacScale, 1.12 * sacScale, 0.9 * sacScale);
     P.throatSac.material.emissiveIntensity = (0.45 + pressure * 0.9) * alive + dead * 0.05;
     P.sacs.forEach((sac, i) => {
       const k = 1 + Math.sin(t * (2.6 + i * 0.5) + i * 1.7) * 0.07 * (0.4 + pressure);
-      sac.scale.set(k, 0.9 * k, k);
+      sac.scale.set(k, 0.88 * k, k);
     });
     const pulse = Math.sin(t * (4.6 + phase2Amt * 2.6));
     if (exposed === false) {
@@ -374,16 +351,16 @@ export function buildBoss3() {
   }
   update(0);
   return {
-    group: root, parts: P, update, height: 5.9,
-    weakLocal: new THREE.Vector3(0, 3.82, 1.1), // throat sac (body-scaled)
+    group: root, parts: P, update, height: 3.1,
+    weakLocal: new THREE.Vector3(0, 1.12, 2.75), // throat sac, front-low
     hitSpheres: [
-      { c: new THREE.Vector3(0, 5.2, 0.3), r: 0.66, part: 'head' },
-      { c: new THREE.Vector3(0, 4.1, 0.3), r: 0.88, part: 'body' },
-      { c: new THREE.Vector3(0, 3.05, 0.2), r: 1.12, part: 'body' },
-      { c: new THREE.Vector3(-1.38, 3.75, 0.15), r: 0.52, part: 'body' },
-      { c: new THREE.Vector3(1.38, 3.75, 0.15), r: 0.52, part: 'body' },
-      { c: new THREE.Vector3(-0.62, 1.05, 0), r: 0.56, part: 'leg' },
-      { c: new THREE.Vector3(0.62, 1.05, 0), r: 0.56, part: 'leg' },
+      { c: new THREE.Vector3(0, 2.05, 2.05), r: 0.85, part: 'head' },
+      { c: new THREE.Vector3(0, 1.6, 0.7), r: 1.35, part: 'body' },
+      { c: new THREE.Vector3(0, 1.55, -1.15), r: 1.4, part: 'body' },
+      { c: new THREE.Vector3(-1.15, 0.85, 1.15), r: 0.55, part: 'leg' },
+      { c: new THREE.Vector3(1.15, 0.85, 1.15), r: 0.55, part: 'leg' },
+      { c: new THREE.Vector3(-1.45, 0.95, -1.15), r: 0.72, part: 'leg' },
+      { c: new THREE.Vector3(1.45, 0.95, -1.15), r: 0.72, part: 'leg' },
     ],
   };
 }

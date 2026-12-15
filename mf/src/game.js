@@ -9,24 +9,27 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { buildBoss } from './models/boss.js?v=20261215-0830';
-import { buildBoss2 } from './models/boss2.js?v=20261215-0830';
-import { buildScene2 } from './models/scene2.js?v=20261215-0830';
-import { buildMinion2 } from './models/minion2.js?v=20261215-0830';
-import { buildBoss3 } from './models/boss3.js?v=20261215-0830';
-import { buildScene3 } from './models/scene3.js?v=20261215-0830';
-import { buildMinion3 } from './models/minion3.js?v=20261215-0830';
-import { buildBoss4 } from './models/boss4.js?v=20261215-0830';
-import { buildScene4 } from './models/scene4.js?v=20261215-0830';
-import { buildMinion4 } from './models/minion4.js?v=20261215-0830';
-import { buildBoss5 } from './models/boss5.js?v=20261215-0830';
-import { buildScene5 } from './models/scene5.js?v=20261215-0830';
-import { buildMinion5 } from './models/minion5.js?v=20261215-0830';
-import { buildScene1 } from './models/scene1.js?v=20261215-0830';
-import { buildWeapon } from './models/weapons.js?v=20261215-0830';
-import { buildMinion } from './models/minion.js?v=20261215-0830';
-import { buildPlayer, buildFirstPersonBody } from './models/player.js?v=20261215-0830';
-import { tex, MAT } from './materials.js?v=20261215-0830';
+import { buildBoss } from './models/boss.js?v=20261215-1005';
+import { buildBoss2 } from './models/boss2.js?v=20261215-1005';
+import { buildScene2 } from './models/scene2.js?v=20261215-1005';
+import { buildMinion2 } from './models/minion2.js?v=20261215-1005';
+import { buildBoss3 } from './models/boss3.js?v=20261215-1005';
+import { buildScene3 } from './models/scene3.js?v=20261215-1005';
+import { buildMinion3 } from './models/minion3.js?v=20261215-1005';
+import { buildBoss4 } from './models/boss4.js?v=20261215-1005';
+import { buildScene4 } from './models/scene4.js?v=20261215-1005';
+import { buildMinion4 } from './models/minion4.js?v=20261215-1005';
+import { buildBoss5 } from './models/boss5.js?v=20261215-1005';
+import { buildScene5 } from './models/scene5.js?v=20261215-1005';
+import { buildMinion5 } from './models/minion5.js?v=20261215-1005';
+import { buildBoss6 } from './models/boss6.js?v=20261215-1005';
+import { buildScene6 } from './models/scene6.js?v=20261215-1005';
+import { buildMinion6 } from './models/minion6.js?v=20261215-1005';
+import { buildScene1 } from './models/scene1.js?v=20261215-1005';
+import { buildWeapon } from './models/weapons.js?v=20261215-1005';
+import { buildMinion } from './models/minion.js?v=20261215-1005';
+import { buildPlayer, buildFirstPersonBody } from './models/player.js?v=20261215-1005';
+import { tex, MAT } from './materials.js?v=20261215-1005';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -37,7 +40,7 @@ const clamp = THREE.MathUtils.clamp;
 let lang = localStorage.getItem('tyrant_lang') || 'zh';
 const T = {
   zh: { title:'推翻暴君', start:'开始游戏', coop:'邀请码联机', settings:'设置', best:'最高分',
-    menuNote:'多文件版 · 第一至五关完整可玩（其余两关逐关迁移中）', coopNote:'联机将在后续阶段迁入（邀请码 WebRTC，架构已预留）',
+    menuNote:'多文件版 · 第一至六关完整可玩（最后一关迁移中）', coopNote:'联机将在后续阶段迁入（邀请码 WebRTC，架构已预留）',
     diff:'选择难度', easy:'简单', normal:'普通', hard:'困难', stage1:'第一关 · 腊味将军', cont:'继续', back:'返回',
     intro:'废弃工业屠宰场里，腊味将军把整座城的肉都腌成了它的军粮。白纸革命者，举起你的枪——打碎它的肚脐弱点，推翻这个暴君。',
     fight:'开始战斗', pause:'暂停', quality:'画质', low:'低', medium:'中', high:'高', sens:'灵敏度', vol:'音量',
@@ -50,7 +53,7 @@ const T = {
     weapons:['步枪','霰弹枪','狙击枪','激光枪','冰冻枪'], bossName:'腊 味 将 军', stageLabel:'第一关 · 腊味将军',
     fullscreen:'⛶ 全屏', fsTitle:'iOS 全屏方法', fsText:'iPhone Safari 不支持网页全屏。点浏览器「分享」→「添加到主屏幕」，再从桌面图标打开，就是全屏横屏。', fsOk:'知道了', entrance:'腊 味 将 军', phase2:'它发狂了！', ammoFull:'备弹已满', ammoCrate:'弹药箱：每把已解锁枪备弹 +50', noAmmo:'没子弹了，找子弹箱！', locked:(n,st)=>`${n} 第${st}关解锁` },
   en: { title:'OVERTHROW THE TYRANTS', start:'Start Game', coop:'Invite-Code Co-op', settings:'Settings', best:'Best Score',
-    menuNote:'Multi-file edition · Stages 1-5 fully playable (other stages migrating)', coopNote:'Co-op arrives in a later phase (invite-code WebRTC, architecture reserved)',
+    menuNote:'Multi-file edition · Stages 1-6 fully playable (final stage migrating)', coopNote:'Co-op arrives in a later phase (invite-code WebRTC, architecture reserved)',
     diff:'Select Difficulty', easy:'Easy', normal:'Normal', hard:'Hard', stage1:'Stage 1 · General Cured-Meat', cont:'Continue', back:'Back',
     intro:'In the abandoned slaughterhouse, General Cured-Meat has cured the whole city\'s meat into its army rations. White-Paper Revolutionary, raise your gun — shatter its navel weak point and overthrow the tyrant.',
     fight:'Start Battle', pause:'Paused', quality:'Quality', low:'Low', medium:'Med', high:'High', sens:'Sensitivity', vol:'Volume',
@@ -106,6 +109,14 @@ const STAGES = {
     win: { zh: '蜂蜜暴君倒下了！', en: 'The Honey Tyrant has fallen!' },
     lines: { zh: { entrance: '吼——我的蜜，谁也不许碰！', half: '蜂群！都给我上！', weak: '别碰我的蜜罐！', death: '蜜……分给……孩子们吧……' },
              en: { entrance: 'ROAR — my honey, hands off!', half: 'Bees! Swarm them!', weak: 'Hands off my honey pot!', death: 'The honey... give it... to the children...' } } },
+  6: { hp: 21600, gold: 1500, speed: 5.4,
+    name: { zh: '第六关 · 太阳肥猪独裁者', en: 'Stage 6 · The Sun Pig Dictator' },
+    boss: { zh: '太阳肥猪独裁者', en: 'THE SUN PIG DICTATOR' },
+    intro: { zh: '烈日焦土之上，太阳肥猪独裁者自封太阳、住进行宫，把整片大地烤成了焦土，卫兵们高喊「肥猪万岁」。白纸革命者，五把枪已全部解锁——它惧冰，打碎巨肚太阳徽的发光核心，推翻这个暴君。',
+             en: 'On the scorched earth, the Sun Pig Dictator has crowned itself the sun and baked the land dry from its palace. All five guns are unlocked — it fears ice. Shatter the glowing sun-emblem core on its giant belly and overthrow the tyrant.' },
+    win: { zh: '太阳肥猪独裁者倒下了！', en: 'The Sun Pig Dictator has fallen!' },
+    lines: { zh: { entrance: '哼哼——太阳永不落，肥猪万岁！', half: '卫兵！都给我上！', weak: '别碰我的太阳徽！', death: '太阳……落山了……' },
+             en: { entrance: 'Oink — the sun never sets, long live the pig!', half: 'Guards! All of you, attack!', weak: 'Hands off my sun emblem!', death: 'The sun... has set...' } } },
 };
 const stageDef = () => STAGES[G.stage] || STAGES[1];
 const stageName = () => stageDef().name[lang];
@@ -122,7 +133,8 @@ function applyLang() {
   $('btn-stage3').textContent = STAGES[3].name[lang];
   $('btn-stage4').textContent = STAGES[4].name[lang];
   $('btn-stage5').textContent = STAGES[5].name[lang];
-  const nxt = STAGES[Math.min(5, G.stage + 1)];
+  $('btn-stage6').textContent = STAGES[6].name[lang];
+  const nxt = STAGES[Math.min(6, G.stage + 1)];
   $('btn-next').textContent = (lang === 'zh' ? '进入' : 'Next: ') + nxt.name[lang];
   $('btn-continue').textContent = t('cont'); $('btn-diff-back').textContent = t('back');
   document.querySelector('[data-diff="0"]').textContent = t('easy');
@@ -220,7 +232,7 @@ Object.assign(sun.shadow.camera, { left:-38, right:38, top:38, bottom:-38, far:1
 sun.shadow.radius = 4; // softer PCFSoft edges
 sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; scene.add(sun, sun.target);
 const rim = new THREE.DirectionalLight(0x9fc4e8, 0.85); rim.position.set(30, 20, -45); scene.add(rim);
-scene.add(new THREE.HemisphereLight(0xd8ecf8, 0x9a8a72, 0.95)); // 白天天光补亮阴影面
+const hemi = new THREE.HemisphereLight(0xd8ecf8, 0x9a8a72, 0.95); scene.add(hemi); // 白天天光补亮阴影面
 const camera = new THREE.PerspectiveCamera(72, 1, 0.05, 600);
 // 圆形柔边粒子贴图：所有 Points 都用它，杜绝方形小方块粒子
 const softDotTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64;
@@ -286,7 +298,8 @@ const WEATHER_WEIGHTS = [40, 20, 12, 10, 8, 10]; // 晴天权重最高，雨天�
 const WEATHER_WEIGHTS3 = [22, 18, 16, 20, 16, 8]; // 第三关沼泽：暴雨/浓雾权重略高，但不每次下雨
 const WEATHER_WEIGHTS4 = [30, 20, 20, 12, 10, 8]; // 第四关雪原：晴/阴/小雪/暴风雪/雾/刮风雪尘，不每次暴雪
 const WEATHER_WEIGHTS5 = [38, 18, 10, 6, 10, 18]; // 第五关蜂蜜城：晴空飞絮/阴/小雨/暴雨/雾/花粉风，晴权重最高不每次雨
-function pickWeather(stageNum) { const W = stageNum === 5 ? WEATHER_WEIGHTS5 : stageNum === 4 ? WEATHER_WEIGHTS4 : stageNum === 3 ? WEATHER_WEIGHTS3 : WEATHER_WEIGHTS;
+const WEATHER_WEIGHTS6 = [42, 16, 12, 8, 10, 12]; // 第六关焦土：烈日晴/阴/热浪/沙尘暴/雾/沙尘（drizzle=热浪 storm=沙尘暴，无雨无闪电），烈日权重最高不每次同一种
+function pickWeather(stageNum) { const W = stageNum === 6 ? WEATHER_WEIGHTS6 : stageNum === 5 ? WEATHER_WEIGHTS5 : stageNum === 4 ? WEATHER_WEIGHTS4 : stageNum === 3 ? WEATHER_WEIGHTS3 : WEATHER_WEIGHTS;
   let r = Math.random() * 100;
   for (let i = 0; i < WEATHER_TYPES.length; i++) { r -= W[i]; if (r < 0) return WEATHER_TYPES[i]; }
   return 'sunny'; }
@@ -340,9 +353,16 @@ function updateWeather(dt) {
   const k = weather.intensity, ty = weather.type;
   const fogCfg = { sunny:[62,225,0xcfe0ec], overcast:[50,185,0xc3ccd2], drizzle:[38,145,0xb4c2c9], storm:[30,125,0xa9b8c2],
                    fog:[18,88,0xc9cfc9], dust:[34,135,0xd8bd92] }[ty]; // 全部白天雾色，暴雨不压黑
-  scene.fog.near += ((on ? fogCfg[0] : 52) - scene.fog.near) * Math.min(1, dt * .6);
-  scene.fog.far += ((on ? fogCfg[1] : 185) - scene.fog.far) * Math.min(1, dt * .6);
-  const fogCol = (typeof G !== 'undefined' && G.stage === 5 && on)
+  const fogK = (typeof G !== 'undefined') ? ({2:0.78,3:0.5,5:0.82}[G.stage] ?? 1) : 1; // 沼泽迷雾最浓/都市烟雾/废墟尘
+  scene.fog.near += ((on ? fogCfg[0]*fogK : 52*fogK) - scene.fog.near) * Math.min(1, dt * .6);
+  scene.fog.far += ((on ? fogCfg[1]*fogK : 185*fogK) - scene.fog.far) * Math.min(1, dt * .6);
+  const fogCol = (typeof G !== 'undefined' && G.stage === 6 && on)
+    ? { sunny:0xe8d2ae, overcast:0xd8c4a8, drizzle:0xe2c294, storm:0xd9b47e, fog:0xdcc8ac, dust:0xe0bc84 }[ty] // 焦土白天雾色，烈日/热浪偏暖，沙尘暴保持可视
+    : (typeof G !== 'undefined' && G.stage === 2 && on)
+    ? { sunny:0xe2d4bc, overcast:0xd2c4ae, drizzle:0xc2b49e, storm:0xb2a48e, fog:0xd8cbb2, dust:0xe6d2a8 }[ty] // 烘焙厂蒸汽暖雾
+    : (typeof G !== 'undefined' && G.stage === 1 && on)
+    ? { sunny:0xe8dcc8, overcast:0xd8ccb8, drizzle:0xc8bca8, storm:0xb8ac98, fog:0xdccfb8, dust:0xe8d0a0 }[ty] // 腊味工厂烟尘暖雾
+    : (typeof G !== 'undefined' && G.stage === 5 && on)
     ? { sunny:0xdce8d8, overcast:0xc8d2c2, drizzle:0xb8c8bc, storm:0xa8bcae, fog:0xd2d8c4, dust:0xe2d4a4 }[ty] // 蜂蜜城白天雾色，花粉风偏暖黄
     : (typeof G !== 'undefined' && G.stage === 4 && on)
     ? { sunny:0xd8e8f2, overcast:0xc8d6e0, drizzle:0xd2e2ee, storm:0xc2d2de, fog:0xd6e0e6, dust:0xdce8f0 }[ty] // 雪原白天雾色，暴风雪保持可视
@@ -353,7 +373,7 @@ function updateWeather(dt) {
     * Math.min(1, dt * .6);
   scene.environmentIntensity += (((ty === 'sunny' && on) ? 0.16 : 0.22)
     - scene.environmentIntensity) * Math.min(1, dt * .6); // 晴天阴影更明显
-  if (on && ty === 'storm' && G.stage !== 4 && G.state === 'fight') { lightningT -= dt; // 暴风雪无闪电
+  if (on && ty === 'storm' && G.stage !== 4 && G.stage !== 6 && G.state === 'fight') { lightningT -= dt; // 暴风雪/沙尘暴无闪电
     if (lightningT <= 0) { lightningT = 4 + Math.random() * 8; strikeLightning(); } }
   if (flashT > 0) { flashT -= dt;
     const f = Math.max(0, flashT / 0.55);
@@ -374,29 +394,30 @@ function updateWeather(dt) {
     pts.geometry.attributes.position.needsUpdate = true;
   };
   const isSnowStage = typeof G !== 'undefined' && G.stage === 4;
+  const isScorchStage = typeof G !== 'undefined' && G.stage === 6; // 焦土：热浪/沙尘暴代替雨
   drift(rainPts, ty === 'storm' ? -38 : -26, ty === 'storm' ? 8 : 3.5, 1.2,
-    !isSnowStage && (ty === 'drizzle' || ty === 'storm'));
+    !isSnowStage && !isScorchStage && (ty === 'drizzle' || ty === 'storm'));
   // 第四关：小雪慢飘 / 暴风雪斜吹（雪花横移+下坠，池化守帧率）
   drift(snowPts, ty === 'storm' ? -13 : -4.5, ty === 'storm' ? 11 : 2.2, 1.6,
     isSnowStage && (ty === 'drizzle' || ty === 'storm'));
-  dustPts.material.color.set(isSnowStage ? 0xe8f2f8 : (typeof G !== 'undefined' && G.stage === 5) ? 0xf2dc9a : 0xc9a878); // 雪原吹雪尘/蜂蜜城花粉飞絮
+  dustPts.material.color.set(isSnowStage ? 0xe8f2f8 : isScorchStage ? 0xe0aa6a : (typeof G !== 'undefined' && G.stage === 5) ? 0xf2dc9a : 0xc9a878); // 雪原吹雪尘/焦土沙尘热浪/蜂蜜城花粉飞絮
   // 地面水花：随机重生在玩家周围地面，涟漪闪烁
-  splashPts.visible = !isSnowStage && (ty === 'drizzle' || ty === 'storm') && k > 0.02;
+  splashPts.visible = !isSnowStage && !isScorchStage && (ty === 'drizzle' || ty === 'storm') && k > 0.02;
   splashPts.material.opacity = 0.7 * k;
   splashPts.material.size = 0.26 + Math.abs(Math.sin(G.time * 9)) * 0.18;
   if (splashPts.visible) { const a = splashPts.geometry.attributes.position.array;
     for (let i = 0; i < a.length; i += 3) if (Math.random() < dt * 2.2) {
       a[i] = cx + (Math.random()-.5) * 56; a[i+1] = 0.06; a[i+2] = cz + (Math.random()-.5) * 56; }
     splashPts.geometry.attributes.position.needsUpdate = true; }
-  wetSheen.material.opacity += ((((ty === 'drizzle' || ty === 'storm') && on && !isSnowStage) ? 0.006 * k : 0)
+  wetSheen.material.opacity += ((((ty === 'drizzle' || ty === 'storm') && on && !isSnowStage && !isScorchStage) ? 0.006 * k : 0)
     - wetSheen.material.opacity) * Math.min(1, dt * .8);
   wetSheen.position.x = cx; wetSheen.position.z = cz;
-  drift(dustPts, -0.7, 7.5, 2.4, ty === 'dust' || ty === 'overcast' || (typeof G !== 'undefined' && G.stage === 5 && ty === 'sunny')); // 蜂蜜城晴空飞絮
+  drift(dustPts, isScorchStage && ty === 'drizzle' ? 1.6 : -0.7, isScorchStage && ty === 'storm' ? 13 : 7.5, 2.4, ty === 'dust' || ty === 'overcast' || (isScorchStage && (ty === 'drizzle' || ty === 'storm' || ty === 'sunny')) || (typeof G !== 'undefined' && G.stage === 5 && ty === 'sunny')); // 焦土热浪上升尘/沙尘暴/烈日浮尘，蜂蜜城晴空飞絮
   if (weatherAudio && AC) {
     const amb = (typeof SET === 'undefined' ? 0.35 : (SET.ambVol ?? 0.35));
     const inFight = G.state === 'fight';
-    const rainT = (inFight && on && G.stage !== 4 && (ty === 'drizzle' || ty === 'storm')) ? (ty === 'storm' ? 0.20 : 0.10) * k * volume * amb : 0; // 雨声调小；雪原无雨声
-    const windT = (inFight && on) ? (ty === 'storm' ? (G.stage === 4 ? 0.22 : 0.16) : ty === 'dust' ? 0.13 : ty === 'overcast' ? 0.05 : 0.03) * k * volume * amb : 0; // 暴风雪风声
+    const rainT = (inFight && on && G.stage !== 4 && G.stage !== 6 && (ty === 'drizzle' || ty === 'storm')) ? (ty === 'storm' ? 0.20 : 0.10) * k * volume * amb : 0; // 雨声调小；雪原/焦土无雨声
+    const windT = (inFight && on) ? (ty === 'storm' ? (G.stage === 4 || G.stage === 6 ? 0.22 : 0.16) : ty === 'dust' ? 0.13 : (G.stage === 6 && ty === 'drizzle') ? 0.09 : ty === 'overcast' ? 0.05 : 0.03) * k * volume * amb : 0; // 暴风雪/沙尘暴风声，热浪低鸣
     if (!inFight) { // 菜单/选难度/介绍：环境音立即归零，绝不下雨声
       for (const gn of [weatherAudio.rainGain.gain, weatherAudio.windGain.gain]) {
         gn.cancelScheduledValues(AC.currentTime); gn.setValueAtTime(0, AC.currentTime); } }
@@ -612,6 +633,14 @@ function skillImpactSound(x, z, scale = 1, kind = 'slam') {
     noiseLayer({ dur:.65, type:'lowpass', freq:520, freqEnd:160, vol:.6 * vol }); // 蜂蜜黏稠泼溅
     for (let i = 0; i < 5; i++) toneLayer(165 + i * 28, 140 + i * 22, .5, 'sawtooth', .1 * vol, i * .05, .25); // 蜂群嗡鸣
     toneLayer(110, 45, .5, 'sine', .45 * vol, 0, .25);
+  } else if (kind === 'sun' || kind === 'sunring') { // 太阳盘/权杖落地：熔岩爆裂+金属太阳盘震鸣+焦土开裂
+    noiseLayer({ dur:.55, type:'bandpass', freq:2200, freqEnd:700, q:.8, vol:.55 * vol, echo:.3 }); // 熔火爆裂
+    for (let i = 0; i < 6; i++) noiseLayer({ dur:.05, type:'highpass', freq:3600,
+      vol:.15 * vol, delay:.04 + Math.random() * .4, pan:Math.random() * 1.2 - .6 }); // 熔岩噼啪
+    toneLayer(880, 440, .5, 'triangle', .3 * vol, 0, .35); // 金属盘震鸣
+    toneLayer(1320, 660, .35, 'sine', .18 * vol, .03, .3);
+    noiseLayer({ dur:.6, type:'lowpass', freq:640, freqEnd:180, vol:.55 * vol }); // 焦土闷响
+    toneLayer(120, 45, .5, 'sine', .45 * vol, 0, .25);
   } else if (kind === 'summon') { // 小弟砸落：肉体闷响+嘶叫
     noiseLayer({ dur:.32, type:'lowpass', freq:900, freqEnd:260, vol:.6 * vol });
     minionScreech('summon', dist);
@@ -627,6 +656,11 @@ function minionScreech(kind = 'summon', dist = 20) {
   const vol = clamp(0.9 - dist / 70, 0.15, 0.85);
   const cfg = { summon:[880, 420, .55], attack:[1150, 520, .32],
                 hurt:[1350, 900, .18], death:[980, 180, .8] }[kind] || [880, 420, .5];
+  if (G.stage === 6) { // 小肥猪卫兵：猪哼唧尖啸+鼻息喷气
+    for (let i = 0; i < 3; i++)
+      toneLayer(cfg[0] * 0.8, cfg[1] * 1.6, cfg[2] * 0.5, 'square', .26 * vol, i * cfg[2] * 0.32, .25);
+    noiseLayer({ dur:cfg[2] * .8, type:'bandpass', freq:1500, freqEnd:600, q:1.0, vol:.3 * vol, echo:.25 }); // 鼻息
+  }
   if (G.stage === 3) { // 小蛤蟆怪：尖细蛙鸣+喉囊冒泡
     for (let i = 0; i < 3; i++)
       toneLayer(cfg[0] * 0.62, cfg[1] * 0.55, cfg[2] * 0.55, 'square', .24 * vol, i * cfg[2] * 0.3, .25);
@@ -669,6 +703,8 @@ function bossStepSound(dist) {
     noiseLayer({ dur:.22, type:'bandpass', freq:1800, freqEnd:700, q:.9, vol:.5 * vol });
   if (typeof G !== 'undefined' && G.stage === 5) // 蜂蜜地脚步：黏稠拉丝+陶罐轻碰
     noiseLayer({ dur:.3, type:'lowpass', freq:430, freqEnd:150, vol:.55 * vol });
+  if (typeof G !== 'undefined' && G.stage === 6) // 焦土脚步：干裂土块碾碎+碎石
+    noiseLayer({ dur:.24, type:'bandpass', freq:1100, freqEnd:380, q:.9, vol:.55 * vol });
   toneLayer(96, 42, .36, 'sine', .7 * vol);                         // 震地（手机可听频段）
   noiseLayer({ dur:.2, type:'bandpass', freq:260, freqEnd:120, q:.8, vol:.6 * vol }); // 中频闷响
   noiseLayer({ dur:.3, type:'lowpass', freq:240, freqEnd:80, vol:.6 * vol }); // 地面闷响
@@ -709,6 +745,19 @@ function bossRoar(kind = 'entrance') {
   noiseLayer({ dur:base[2] * 0.85, type:'bandpass', freq:760, freqEnd:300, q:.9,
     vol:base[3] * 1.1, echo:.35 }); // 喉音共振峰，手机喇叭可听
   noiseLayer({ dur:base[2] * 0.7, type:'lowpass', freq:520, freqEnd:180, vol:base[3] * 0.8, echo:.25 });
+  if (G.stage === 6) { // 太阳肥猪专属：低沉猪吼脉冲（中频可听）+鼻息喷气+权杖金属声
+    const pulses = kind === 'death' ? 5 : 4;
+    for (let i = 0; i < pulses; i++) {
+      const dly = i * base[2] / (pulses + 0.6);
+      toneLayer(98, 50, base[2] / pulses * 1.05, 'sawtooth', base[3] * 0.85, dly, .35);
+      toneLayer(392, 196, base[2] / pulses * 0.9, 'square', base[3] * 0.55, dly, .3); // 中频猪吼，手机可听
+      noiseLayer({ dur:base[2] / pulses * 0.8, type:'bandpass', freq:950, freqEnd:420, q:1.0,
+        vol:base[3] * 0.85, delay:dly, echo:.3 }); // 鼻息哼唧
+    }
+    toneLayer(1175, 880, .45, 'triangle', base[3] * 0.28, 0, .35); // 权杖金属震鸣
+    noiseLayer({ dur:base[2] * 0.7, type:'bandpass', freq:1600, freqEnd:700, q:.9,
+      vol:base[3] * 0.45, echo:.25 }); // 喷气
+  }
   if (G.stage === 3) { // 蛤蟆王专属：低沉蛙鸣呱呱脉冲+喉囊冒泡（手机可听中频）
     const pulses = kind === 'death' ? 5 : 4;
     for (let i = 0; i < pulses; i++) {
@@ -760,6 +809,10 @@ function bossRoar(kind = 'entrance') {
     vol:base[3] * 0.45, echo:.25 });
 }
 function materialAt(x, z) {
+  if (typeof G !== 'undefined' && G.stage === 6) { // 焦土：竞技场熔岩裂地/石板大道/干裂焦土
+    if (Math.hypot(x, z + 38) < 16) return 'scorched';
+    if (Math.abs(x) < 8 || Math.abs(z - 10) < 6.5 || Math.abs(z + 24) < 6.5) return 'concrete';
+    return 'scorched'; }
   if (typeof G !== 'undefined' && G.stage === 5) { // 蜂蜜城：蜜池竞技场/石板大道/花田草地
     if (Math.hypot(x, z + 38) < 16) return 'honey';
     if (Math.abs(x) < 8 || Math.abs(z - 10) < 6.5 || Math.abs(z + 24) < 6.5) return 'concrete';
@@ -781,7 +834,7 @@ function footstep(mat, vol = 0.1) {
   audioLog.push({ kind:'step-' + mat, t: performance.now() });
   ensureAudio();
   const cfg = { concrete:[900,.07], mud:[260,.11], metal:[2400,.09],
-                water:[1400,.12], wood:[600,.08], snow:[1500,.13], snowpack:[1100,.1], ice:[2600,.09], grass:[380,.1], honey:[300,.16] }[mat] || [700,.08];
+                water:[1400,.12], wood:[600,.08], snow:[1500,.13], snowpack:[1100,.1], ice:[2600,.09], grass:[380,.1], honey:[300,.16], scorched:[1000,.1] }[mat] || [700,.08];
   noiseLayer({ dur:cfg[1], type: mat === 'metal' ? 'bandpass' : 'lowpass',
     freq:cfg[0], freqEnd:cfg[0] * 0.5, q: mat === 'metal' ? 2.2 : 0.7, vol });
   if (mat === 'metal') toneLayer(1900, 1200, .07, 'triangle', vol * .35); // 铁轨铿声
@@ -791,11 +844,12 @@ function footstep(mat, vol = 0.1) {
   if (mat === 'ice') toneLayer(2900, 1900, .09, 'triangle', vol * .4); // 冰面脆响
   if (mat === 'honey') noiseLayer({ dur:.14, type:'lowpass', freq:260, vol:vol * .9, delay:.02 }); // 蜂蜜黏脚
   if (mat === 'grass') noiseLayer({ dur:.08, type:'bandpass', freq:1600, freqEnd:800, q:.8, vol:vol * .6, delay:.015 }); // 草叶沙沙
+  if (mat === 'scorched') noiseLayer({ dur:.09, type:'bandpass', freq:1300, freqEnd:500, q:.9, vol:vol * .85, delay:.012 }); // 焦土脆裂
 }
 let stepAcc = 0, bossStepAcc = 0, wasAirborne = false;
 
 // ---------------- game state ----------------
-const G = { state:'menu', stage: Math.min(5, Math.max(1, save.stage || 1)), freshRun:true, diff:1, hp:300, armor:100, stamina:100, gold:save.score|0,
+const G = { state:'menu', stage: Math.min(6, Math.max(1, save.stage || 1)), freshRun:true, diff:1, hp:300, armor:100, stamina:100, gold:save.score|0,
   bossKills:save.bossKills|0, runT:save.runT||0, combo:0, comboT:0, weapon:0,
   mag:[...save.ammo], reserve:[...save.reserve], reloadT:0, fireCD:0, ads:false,
   yaw:0, pitch:0, bloom:0, recoilPitch:0, recoilYaw:0, recoilGun:0, nextShotAt:0, hurtT:0, pos:new THREE.Vector3(0, 1.72, 50), vy:0, rollT:0, rollCD:0, shake:0,
@@ -841,7 +895,7 @@ async function setLoad(frac, label) { const pct = Math.round(frac*100);
   if (label) $('loadstage').textContent = label; await nextFrame(); }
 
 async function buildStage(stageNum) {
-  if (stageNum) G.stage = Math.min(5, Math.max(1, stageNum));
+  if (stageNum) G.stage = Math.min(6, Math.max(1, stageNum));
   if (!params.has('weather')) weather.type = pickWeather(G.stage); // 每局真随机一种，全程不变（沼泽暴雨权重略高）
   show('loading'); await setLoad(0.06, t('building'));
   // clear previous
@@ -853,14 +907,25 @@ async function buildStage(stageNum) {
   minions = []; zones = []; projectiles = []; particles = []; drops = []; fx.length = 0; midGroup = null;
   resetBulletHoles();
   await setLoad(0.3, t('loadingTex'));
-  stage = G.stage === 5 ? buildScene5() : G.stage === 4 ? buildScene4() : G.stage === 3 ? buildScene3() : G.stage === 2 ? buildScene2() : buildScene1(); scene.add(stage.group);
+  stage = G.stage === 6 ? buildScene6() : G.stage === 5 ? buildScene5() : G.stage === 4 ? buildScene4() : G.stage === 3 ? buildScene3() : G.stage === 2 ? buildScene2() : buildScene1(); scene.add(stage.group);
+  { // 每关天空/阳光/天光配色明显区分（全部白天）：1烟尘暖 2蒸汽 sepia 3沼泽青绿 4冰蓝 5蜂蜜金
+    const ATM = { 1:{sky:0xf2e2c8,bg:0xe6d6ba,sun:0xffe2b8,hemi:[0xf0e0c4,0x8a6a52]},
+      2:{sky:0xb8ac9c,bg:0xa89a86,sun:0xe8d4ae,hemi:[0xcabfa8,0x5c4c3a]},
+      3:{sky:0x9ab89a,bg:0x86a486,sun:0xd8e8c2,hemi:[0xa8c2a4,0x3c5234]},
+      4:{sky:0xc2dcea,bg:0xaec9da,sun:0xe2f0f8,hemi:[0xc2dcea,0x6a7a62]},
+      5:{sky:0xdcc39a,bg:0xc9ad80,sun:0xf2d492,hemi:[0xe2cda2,0x6e5a3e]},
+      6:{sky:0xecc9a0,bg:0xe0b98e,sun:0xffd9a8,hemi:[0xf2d8b2,0x7a5a42]} }[G.stage]; // 6焦土烈日暖橙（白天可视不刺眼）
+    sky.material.color.set(ATM.sky); scene.background.set(ATM.bg);
+    sun.color.set(ATM.sun); hemi.color.set(ATM.hemi[0]); hemi.groundColor.set(ATM.hemi[1]);
+    if (window.__smoke) for (const sm of window.__smoke) sm.visible = G.stage <= 2; // 烟柱只在工厂关
+  }
   await setLoad(0.55, t('building'));
-  boss = G.stage === 5 ? buildBoss5() : G.stage === 4 ? buildBoss4() : G.stage === 3 ? buildBoss3() : G.stage === 2 ? buildBoss2() : buildBoss(); boss.group.scale.setScalar(BOSS_SCALE);
+  boss = G.stage === 6 ? buildBoss6() : G.stage === 5 ? buildBoss5() : G.stage === 4 ? buildBoss4() : G.stage === 3 ? buildBoss3() : G.stage === 2 ? buildBoss2() : buildBoss(); boss.group.scale.setScalar(BOSS_SCALE);
   boss.group.position.set(0, 0, -38); scene.add(boss.group);
   const maxHp = Math.round(stageDef().hp * DIFF.hp[G.diff]);
   bossState = { hp:maxHp, max:maxHp, pos:boss.group.position, yaw:0, speed:stageDef().speed*DIFF.sp[G.diff],
     skillCD:3.2, summonCD:14, weakCD:10, weakT:0, phase2:false, dead:false, attackT:0, hitFlash:0,
-    entranceT: G.stage === 2 || G.stage === 5 ? 2.8 : G.stage === 4 ? 2.6 : 2.4, entranceDur: G.stage === 2 || G.stage === 5 ? 2.8 : G.stage === 4 ? 2.6 : 2.4,
+    entranceT: G.stage === 2 || G.stage === 5 || G.stage === 6 ? 2.8 : G.stage === 4 ? 2.6 : 2.4, entranceDur: G.stage === 2 || G.stage === 5 || G.stage === 6 ? 2.8 : G.stage === 4 ? 2.6 : 2.4,
     halfSummoned:false, weakLineT:0, hopT:0, hopDur:0, hopFrom:null, hopTo:null, hopCD:0.6, crouch:0, jumping:false, jumpK:0, hopCount:0, pounceCD:5 };
   applyLang();
   await setLoad(0.75, t('building'));
@@ -939,6 +1004,173 @@ async function buildStage(stageNum) {
       crate.castShadow = true; midGroup.add(crate);
       stage.colliders.push({ x:crate.position.x, z:crate.position.z, hw:0.75, hd:0.75 });
     } }
+  if (G.stage >= 2) { midGroup = new THREE.Group(); scene.add(midGroup);
+    // 各关中场标志物（布局/造型完全不同，两侧留通道，碰撞准确）：
+    // 2烘焙鼓+麻袋豆堆 3巨菇+芦苇+荷叶 4冰晶簇+雪松 5蜂巢柱+蜜罐+花丛
+    const M = c => new THREE.MeshStandardMaterial({ color:c, roughness:0.8, envMapIntensity:0.25 });
+    const add = (geo, mat, x, y, z, rx=0, ry=0, rz=0) => {
+      const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z);
+      m.rotation.set(rx, ry, rz); m.castShadow = true; m.receiveShadow = true;
+      midGroup.add(m); return m; };
+    const spots = [[-15,36],[15,28],[-16,14],[16,4],[-15,-8],[15,-18],[-17,-28],[17,-32]];
+    if (G.stage === 2) {
+      const copper = new THREE.MeshStandardMaterial({ color:0x9a5c34, metalness:0.8, roughness:0.4, envMapIntensity:0.6 });
+      const sack = M(0x8a6f4a), beanPile = M(0x4a2a16), steel = M(0x8a8f96);
+      spots.forEach(([x,z],i) => {
+        if (i % 2 === 0) { // 巨型烘焙鼓横卧 + 烟囱
+          add(new THREE.CylinderGeometry(2.2,2.2,3.6,18), copper, x,2.3,z, 0,0,Math.PI/2);
+          add(new THREE.TorusGeometry(2.2,0.16,8,24), steel, x-1.8,2.3,z, 0,Math.PI/2,0);
+          add(new THREE.CylinderGeometry(0.35,0.45,3.2,10), steel, x+1.2,5.4,z);
+          stage.colliders.push({ x, z, hw:2.1, hd:2.3 });
+        } else { // 咖啡麻袋堆 + 豆堆
+          for (let k=0;k<4;k++) { const b = add(new THREE.SphereGeometry(1.15,12,9), sack,
+            x+(k%2?1.1:-1.1), 0.75+Math.floor(k/2)*1.05, z+(k%3-1)*0.7); b.scale.set(1.15,0.72,0.9); }
+          add(new THREE.ConeGeometry(1.7,1.5,14), beanPile, x,0.75,z+2.6);
+          stage.colliders.push({ x, z, hw:2.2, hd:2.4 });
+        } });
+      // 废弃都市街区：废弃车辆/路灯/咖啡馆招牌/垃圾堆
+      const carCols=[0x6a7076,0x7a4a3a,0x4a5a66,0x8a7a4a];
+      [[-11,20,0.4],[11,10,-0.3],[-11,-14,0.15],[11,-24,0.5]].forEach(([x,z,ry],i)=>{
+        const car=new THREE.Group(); car.position.set(x,0,z); car.rotation.y=ry; car.rotation.z=i%2?0.06:-0.03;
+        const bodyM=new THREE.Mesh(new THREE.BoxGeometry(2.0,0.75,4.6),M(carCols[i])); bodyM.position.y=0.75; bodyM.castShadow=true; car.add(bodyM);
+        const cab=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.7,2.3),M(0x2c3438)); cab.position.set(0,1.45,-0.2); cab.castShadow=true; car.add(cab);
+        for(const [wx,wz] of [[-0.95,1.6],[0.95,1.6],[-0.95,-1.6],[0.95,-1.6]]){
+          const w=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.3,12),M(0x1c1c1c));
+          w.rotation.z=Math.PI/2; w.position.set(wx,0.42,wz); car.add(w); }
+        midGroup.add(car); stage.colliders.push({x,z,hw:1.6,hd:2.6}); });
+      for(const [x,z] of [[-9,32],[9,22],[-9,2],[9,-12],[-9,-26]]){ // 路灯（白天微光）
+        add(new THREE.CylinderGeometry(0.09,0.12,5.6,8),M(0x3c4044),x,2.8,z);
+        add(new THREE.BoxGeometry(1.6,0.12,0.12),M(0x3c4044),x+(x<0?0.75:-0.75),5.6,z);
+        const lamp=add(new THREE.SphereGeometry(0.24,10,8),
+          new THREE.MeshStandardMaterial({color:0xffe2a8,emissive:0xffb84a,emissiveIntensity:0.9}),
+          x+(x<0?1.45:-1.45),5.45,z); lamp.castShadow=false; }
+      for(const [x,z,ry] of [[-13,26,0.3],[13,-2,-0.3],[-13,-20,0.2]]){ // 咖啡馆招牌+遮阳棚
+        add(new THREE.BoxGeometry(4.6,1.1,0.25),M(0x3a2416),x,4.4,z,0,ry,0);
+        add(new THREE.BoxGeometry(4.2,0.18,1.8),M(0x7a3a2a),x,3.6,z+(x<0?0.8:-0.8),0.35,ry,0);
+        add(new THREE.CylinderGeometry(0.5,0.62,1.1,12),M(0xe8e0ce),x,5.6,z); } // 巨咖啡杯招牌
+    } else if (G.stage === 3) {
+      const stem = M(0xd8e2c4), cap = M(0x5c8a3e), cap2 = M(0x7ab83a), reed = M(0x4e7a3a), pad = M(0x3e7a34);
+      spots.forEach(([x,z],i) => {
+        if (i % 2 === 0) { // 巨菇簇
+          for (const [dx,dz,h,r] of [[0,0,4.6,2.3],[2.2,1,3.0,1.5],[-2,1.2,2.4,1.2]]) {
+            add(new THREE.CylinderGeometry(r*0.32,r*0.45,h,10), stem, x+dx,h/2,z+dz);
+            const c = add(new THREE.SphereGeometry(r,14,9), h>4?cap:cap2, x+dx,h,z+dz);
+            c.scale.y = 0.45; }
+          stage.colliders.push({ x, z, hw:2.4, hd:2.0 });
+        } else { // 芦苇丛 + 荷叶
+          for (let k=0;k<9;k++) add(new THREE.CylinderGeometry(0.05,0.08,3.6+(k%3),6), reed,
+            x+(k%3-1)*1.1, 1.9, z+Math.floor(k/3)*1.1-1.1, (k%3-1)*0.08,0,(k%2?0.1:-0.1));
+          const p1 = add(new THREE.CircleGeometry(1.9,16), pad, x,0.09,z+2.8, -Math.PI/2,0,0);
+          p1.castShadow = false;
+          stage.colliders.push({ x, z, hw:1.8, hd:1.8 });
+        } });
+      // 危险沼泽：枯树/毒池/警示牌
+      for(const [x,z] of [[-12,30],[12,18],[-12,-2],[12,-16],[-12,-26]]){
+        add(new THREE.CylinderGeometry(0.28,0.5,5.2,8),M(0x3e3428),x,2.6,z,0,0,0.08);
+        for(let k=0;k<4;k++) add(new THREE.CylinderGeometry(0.07,0.14,2.6,6),M(0x3e3428),
+          x+(k%2?0.9:-0.9),4.6+k*0.35,z,0,0,(k%2?-1:1)*(0.7+k*0.14));
+        stage.colliders.push({x,z,hw:0.7,hd:0.7}); }
+      const poison=new THREE.MeshStandardMaterial({color:0x6abe2e,roughness:0.2,emissive:0x2e6a0e,emissiveIntensity:0.7,envMapIntensity:0.7});
+      for(const [x,z,r] of [[-8,24,3.2],[8,6,2.6],[-8,-12,3.6],[8,-22,2.8]]){
+        const pool=add(new THREE.CircleGeometry(r,20),poison,x,0.07,z,-Math.PI/2,0,0); pool.castShadow=false; }
+      for(const [x,z] of [[-9,38],[9,-6]]){ add(new THREE.CylinderGeometry(0.07,0.07,2.4,6),M(0x5a4a34),x,1.2,z);
+        add(new THREE.BoxGeometry(1.5,0.9,0.1),M(0xc23a22),x,2.5,z,0,x<0?0.3:-0.3,0.06); }
+    } else if (G.stage === 4) {
+      const ice = new THREE.MeshStandardMaterial({ color:0x9fd8ee, roughness:0.18, transparent:true,
+        opacity:0.9, emissive:0x2a7aa8, emissiveIntensity:0.55, envMapIntensity:0.8 });
+      const pine = M(0x2e5a3e), snow = M(0xf2f7fa), trunk = M(0x5a4230);
+      spots.forEach(([x,z],i) => {
+        if (i % 2 === 0) { // 冰晶簇
+          for (const [dx,dz,h,rz] of [[0,0,5.6,0.12],[1.6,0.8,3.8,-0.3],[-1.6,0.6,3.2,0.35],[0.6,-1.4,2.6,-0.15]])
+            add(new THREE.ConeGeometry(0.85,h,7), ice, x+dx,h/2,z+dz, 0,0,rz);
+          stage.colliders.push({ x, z, hw:2.2, hd:2.0 });
+        } else { // 雪松
+          add(new THREE.CylinderGeometry(0.32,0.45,2.2,8), trunk, x,1.1,z);
+          for (let k=0;k<3;k++) { add(new THREE.ConeGeometry(2.5-k*0.62,2.6,10), pine, x,2.6+k*1.55,z);
+            add(new THREE.ConeGeometry(1.9-k*0.55,1.5,10), snow, x,3.35+k*1.55,z); }
+          stage.colliders.push({ x, z, hw:1.4, hd:1.4 });
+        } });
+      // 原始森林军事基地：沙袋墙/瞭望塔/军用箱/路障（开阔与狭窄交替）
+      const sand=M(0x8a7c5c), army=M(0x4a5c3a), armyDark=M(0x36462c);
+      for(const [x,z,ry] of [[-10,26,0.2],[10,14,-0.2],[-10,-6,0.15],[10,-20,-0.25]]){
+        for(let row=0;row<3;row++) for(let k=0;k<5;k++){
+          const b=add(new THREE.SphereGeometry(0.55,9,7),sand,
+            x+Math.cos(ry)*(k-2)*0.95,0.42+row*0.62,z-Math.sin(ry)*(k-2)*0.95,0,ry,0);
+          b.scale.set(1.25,0.62,0.8); }
+        stage.colliders.push({x,z,hw:2.6,hd:0.9}); }
+      for(const [x,z] of [[-18,8],[18,-14]]){ // 瞭望塔
+        for(const [dx,dz] of [[-1.3,-1.3],[1.3,-1.3],[-1.3,1.3],[1.3,1.3]])
+          add(new THREE.CylinderGeometry(0.14,0.18,7.2,7),M(0x5a4632),x+dx,3.6,z+dz,dz*0.06,0,-dx*0.06);
+        add(new THREE.BoxGeometry(3.6,0.3,3.6),armyDark,x,7.3,z);
+        add(new THREE.BoxGeometry(3.2,1.1,3.2),army,x,8.0,z);
+        add(new THREE.ConeGeometry(2.9,1.5,4),armyDark,x,9.3,z,0,Math.PI/4,0);
+        stage.colliders.push({x,z,hw:1.8,hd:1.8}); }
+      for(const [x,z] of [[-12,38],[12,30],[-12,-18],[12,-30],[-7,8],[7,-8]]){
+        add(new THREE.BoxGeometry(1.5,1.1,1.5),army,x,0.55,z,0,x*0.13,0);
+        add(new THREE.BoxGeometry(1.2,0.9,1.2),armyDark,x+0.3,1.55,z+0.2,0,x*0.3,0);
+        stage.colliders.push({x,z,hw:1.0,hd:1.0}); }
+      for(const [x,z] of [[-6,18],[6,-2],[-6,-22]]){ // 红白路障
+        add(new THREE.BoxGeometry(3.4,0.45,0.18),M(0xd8d4c8),x,1.0,z,0,0.25,0);
+        add(new THREE.BoxGeometry(3.4,0.2,0.2),M(0xb02318),x,1.0,z,0,0.25,0);
+        stage.colliders.push({x,z,hw:1.8,hd:0.5}); }
+    } else if (G.stage === 5) { // stage 5
+      const comb = M(0xdda63c), wax = M(0xe6c46a), clay = M(0xa8643e),
+        honey = new THREE.MeshStandardMaterial({ color:0xe8940f, roughness:0.15, envMapIntensity:0.7 });
+      const flowerCols = [0xe86a9a,0xf2c83a,0xffffff,0xb07ae0];
+      spots.forEach(([x,z],i) => {
+        if (i % 2 === 0) { // 蜂巢六角柱
+          add(new THREE.CylinderGeometry(2.0,2.3,5.2,6), comb, x,2.6,z, 0,0.4,0);
+          add(new THREE.CylinderGeometry(1.5,1.8,3.4,6), wax, x+2.6,1.7,z+1, 0,0.9,0);
+          const drip = add(new THREE.SphereGeometry(0.55,10,8), honey, x+1.4,3.6,z+1.2);
+          drip.scale.set(0.7,1.6,0.7);
+          stage.colliders.push({ x, z, hw:2.3, hd:2.3 });
+        } else { // 巨蜜罐 + 花丛
+          const pot = add(new THREE.SphereGeometry(1.9,16,12), clay, x,1.7,z); pot.scale.y = 1.05;
+          add(new THREE.CylinderGeometry(1.15,1.35,0.7,14), clay, x,3.55,z);
+          add(new THREE.CircleGeometry(1.1,16), honey, x,3.92,z, -Math.PI/2,0,0);
+          for (let k=0;k<7;k++) add(new THREE.SphereGeometry(0.3,8,7), M(flowerCols[k%4]),
+            x+(k%3-1)*1.5, 0.55, z+2.7+Math.floor(k/3)*0.9);
+          stage.colliders.push({ x, z, hw:2.0, hd:2.0 });
+        } });
+      // 毁灭后城市废墟：倾倒楼板/断柱/瓦砾/残骸车
+      const conc=M(0x8d867c), concDark=M(0x6e675e), rebar=M(0x4c4238);
+      for(const [x,z,rz,ry] of [[-14,22,0.5,0.3],[14,8,-0.45,-0.2],[-14,-12,0.55,0.15],[14,-26,-0.5,0.4]]){
+        add(new THREE.BoxGeometry(6.5,0.7,4.2),conc,x,2.2,z,0,ry,rz); // 倾倒楼板
+        add(new THREE.BoxGeometry(4.5,2.6,0.6),concDark,x+(x<0?-2:2),1.3,z+1.5,0.1,ry,0.08);
+        for(let k=0;k<4;k++) add(new THREE.CylinderGeometry(0.05,0.05,2.4,5),rebar,
+          x+(k-1.5)*1.2,3.4,z+(k%2?0.8:-0.8),0.5,0,0.4-k*0.2);
+        stage.colliders.push({x,z,hw:3.2,hd:2.4}); }
+      for(const [x,z,h] of [[-10,34,4.2],[10,20,3.0],[-10,-2,5.0],[10,-16,2.6],[-10,-30,3.6]]){
+        add(new THREE.CylinderGeometry(0.65,0.8,h,10),conc,x,h/2,z,0,0,0.04); // 断柱
+        add(new THREE.CylinderGeometry(0.85,0.95,0.5,10),concDark,x,0.25,z);
+        stage.colliders.push({x,z,hw:0.9,hd:0.9}); }
+      for(const [x,z] of [[-8,14],[8,-6],[-8,-20],[8,28]])
+        for(let k=0;k<6;k++){ const r=add(new THREE.DodecahedronGeometry(0.5+((k*37)%10)/14,0),
+          k%2?conc:concDark,x+((k*53)%7-3)*0.7,0.4,z+((k*29)%5-2)*0.7,k,k*2,0); }
+    } else if (G.stage === 6) { // stage 6 焦土：太阳图腾柱+熔岩裂石+骨堆
+      const stone = M(0x8a7a68), stoneDark = M(0x66584a),
+        gold = new THREE.MeshStandardMaterial({ color:0xd89a2a, metalness:0.8, roughness:0.35, emissive:0x7a4204, emissiveIntensity:0.6 }),
+        lava = new THREE.MeshStandardMaterial({ color:0xff8a2a, emissive:0xc85a06, emissiveIntensity:1.3, roughness:0.4 }),
+        bone = M(0xd9c9a3);
+      spots.forEach(([x,z],i) => {
+        if (i % 2 === 0) { // 太阳图腾柱：石柱+金太阳盘+红横幅
+          add(new THREE.CylinderGeometry(0.85,1.15,5.4,10), stone, x,2.7,z);
+          add(new THREE.CylinderGeometry(1.35,1.55,0.7,10), stoneDark, x,0.35,z);
+          add(new THREE.CylinderGeometry(1.25,1.25,0.28,20), gold, x,6.1,z, Math.PI/2,0,0);
+          for (let k=0;k<8;k++){ const a=k/8*Math.PI*2;
+            add(new THREE.ConeGeometry(0.22,0.85,6), gold, x+Math.sin(a)*1.55, 6.1+Math.cos(a)*1.55, z, 0,0,-a); }
+          add(new THREE.SphereGeometry(0.55,14,10), lava, x,6.1,z+0.3);
+          add(new THREE.BoxGeometry(1.1,3.0,0.12), M(0xa81e12), x+1.5,3.4,z+0.4, 0,0.3,0);
+          stage.colliders.push({ x, z, hw:1.5, hd:1.5 });
+        } else { // 熔岩裂石 + 骨堆
+          for (let k=0;k<4;k++){ const r=add(new THREE.DodecahedronGeometry(0.9+((k*37)%10)/9,0),
+            k%2?stone:stoneDark,x+((k*53)%7-3)*0.65,0.7,z+((k*29)%5-2)*0.65,k,k*2,0); }
+          add(new THREE.BoxGeometry(3.2,0.14,0.5), lava, x,0.12,z+1.9, 0,0.5,0);
+          for (let k=0;k<3;k++) add(new THREE.SphereGeometry(0.34,12,9), bone, x-1.2+k*0.85,0.36,z-1.9);
+          stage.colliders.push({ x, z, hw:2.0, hd:2.0 });
+        } });
+    }
+  }
   // reset props
   for (const b of stage.explosives) { b.visible = true; b.userData.hp = 30;
     b.userData.dead = false; }
@@ -1083,7 +1315,7 @@ function explodeBarrel(b) {
 }
 function summonMinions(n) {
   for (let i=0;i<n && minions.filter(m=>!m.dead).length < 3;i++) {
-    const model = G.stage === 5 ? buildMinion5() : G.stage === 4 ? buildMinion4() : G.stage === 3 ? buildMinion3() : G.stage === 2 ? buildMinion2() : buildMinion(); model.group.scale.setScalar(1.45); const a = (i / Math.max(n,1)) * Math.PI*2 + G.time;
+    const model = G.stage === 6 ? buildMinion6() : G.stage === 5 ? buildMinion5() : G.stage === 4 ? buildMinion4() : G.stage === 3 ? buildMinion3() : G.stage === 2 ? buildMinion2() : buildMinion(); model.group.scale.setScalar(1.45); const a = (i / Math.max(n,1)) * Math.PI*2 + G.time;
     model.group.position.set(bossState.pos.x + Math.sin(a)*9, 0, bossState.pos.z + Math.cos(a)*9);
     scene.add(model.group);
     const hp = Math.round(stageDef().hp * DIFF.hp[G.diff] / 16); // 小弟血量 Boss 十六分之一
@@ -1318,7 +1550,7 @@ function fire() {
   // 辅助瞄准：准星接近 Boss/小弟时轻微吸附（设置 关/中/强）
   const aimDir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
   if (typeof SET !== 'undefined' && SET.aimAssist > 0 && bossState && !bossState.dead) {
-    const targets = [bossState.pos.clone().add(new THREE.Vector3(0, 6, 0)),
+    const targets = [bossState.pos.clone().add(new THREE.Vector3(0, (G.stage===3||G.stage===4) ? 3.2 : 6, 0)),
       ...minions.filter(m => !m.dead).map(m => m.model.group.position.clone().add(new THREE.Vector3(0, 2, 0)))];
     let bestA = 0.09 * SET.aimAssist, bestT = null;
     for (const tp of targets) { const to = tp.sub(G.pos); const d = to.length();
@@ -1339,7 +1571,19 @@ function fire() {
     if (bossState && !bossState.dead) { // 出场动画期间也可造成伤害，无入场无敌
       const bp = bossState.pos, fwd = new THREE.Vector3(Math.sin(bossState.yaw), 0, Math.cos(bossState.yaw));
       const by = bp.y || 0; // 跳跃/出场时命中球跟随 Boss 高度
-      if (G.stage === 5) { // 弱点：肚皮蜜罐发光核心（正面）
+      if (G.stage === 6) { // 弱点：巨肚太阳徽发光核心（正面）
+        if (bossState.weakT > 0) { const wc = bp.clone().add(fwd.clone().multiplyScalar(2.35))
+            .add(new THREE.Vector3(0, 7.4 + by, 0));
+          testSphere(wc, 1.5, hit => damageBoss(dmg * (G.combo>=50?5:4), hit, 'weak')); }
+        testSphere(bp.clone().add(new THREE.Vector3(0,10.9 + by,0)).add(fwd.clone().multiplyScalar(0.35)), 1.6,
+          hit => damageBoss(dmg*2, hit, 'head'));
+        testSphere(bp.clone().add(new THREE.Vector3(0,7.7 + by,0)), 3.2,
+          hit => damageBoss(dmg, hit, 'body'));
+        testSphere(bp.clone().add(new THREE.Vector3(0,4.6 + by,0)), 3.1,
+          hit => damageBoss(dmg, hit, 'body'));
+        testSphere(bp.clone().add(new THREE.Vector3(0,2.0 + by,0)), 2.4,
+          hit => damageBoss(dmg*0.7, hit, 'leg'));
+      } else if (G.stage === 5) { // 弱点：肚皮蜜罐发光核心（正面）
         if (bossState.weakT > 0) { const wc = bp.clone().add(fwd.clone().multiplyScalar(2.3))
             .add(new THREE.Vector3(0, 7.75 + by, 0));
           testSphere(wc, 1.45, hit => damageBoss(dmg * (G.combo>=50?5:4), hit, 'weak')); }
@@ -1351,30 +1595,32 @@ function fire() {
           hit => damageBoss(dmg, hit, 'body'));
         testSphere(bp.clone().add(new THREE.Vector3(0,2.0 + by,0)), 2.35,
           hit => damageBoss(dmg*0.7, hit, 'leg'));
-      } else if (G.stage === 4) { // 弱点：胸口冰晶发光核心（正面）
-        if (bossState.weakT > 0) { const wc = bp.clone().add(fwd.clone().multiplyScalar(2.0))
-            .add(new THREE.Vector3(0, 8.6 + by, 0));
-          testSphere(wc, 1.4, hit => damageBoss(dmg * (G.combo>=50?5:4), hit, 'weak')); }
-        testSphere(bp.clone().add(new THREE.Vector3(0,10.8 + by,0)).add(fwd.clone().multiplyScalar(0.35)), 1.6,
-          hit => damageBoss(dmg*2, hit, 'head'));
-        testSphere(bp.clone().add(new THREE.Vector3(0,7.7 + by,0)), 3.05,
-          hit => damageBoss(dmg, hit, 'body'));
-        testSphere(bp.clone().add(new THREE.Vector3(0,4.5 + by,0)), 2.95,
-          hit => damageBoss(dmg, hit, 'body'));
-        testSphere(bp.clone().add(new THREE.Vector3(0,2.0 + by,0)), 2.35,
-          hit => damageBoss(dmg*0.7, hit, 'leg'));
-      } else if (G.stage === 3) { // 弱点：喉部毒囊发光核心（正面）
-        if (bossState.weakT > 0) { const wc = bp.clone().add(fwd.clone().multiplyScalar(2.05))
-            .add(new THREE.Vector3(0, 8.85 + by, 0));
-          testSphere(wc, 1.4, hit => damageBoss(dmg * (G.combo>=50?5:4), hit, 'weak')); }
-        testSphere(bp.clone().add(new THREE.Vector3(0,10.9 + by,0)).add(fwd.clone().multiplyScalar(0.35)), 1.65,
-          hit => damageBoss(dmg*2, hit, 'head'));
-        testSphere(bp.clone().add(new THREE.Vector3(0,7.7 + by,0)), 3.05,
-          hit => damageBoss(dmg, hit, 'body'));
-        testSphere(bp.clone().add(new THREE.Vector3(0,4.5 + by,0)), 2.95,
-          hit => damageBoss(dmg, hit, 'body'));
-        testSphere(bp.clone().add(new THREE.Vector3(0,2.0 + by,0)), 2.35,
-          hit => damageBoss(dmg*0.7, hit, 'leg'));
+      } else if (G.stage === 4) { // 四肢猛虎：弱点胸口冰晶(前低)，头在前方
+        const side = new THREE.Vector3(fwd.z, 0, -fwd.x);
+        const at = (sx, y, fz) => bp.clone().add(side.clone().multiplyScalar(sx))
+          .add(fwd.clone().multiplyScalar(fz)).add(new THREE.Vector3(0, y + by, 0));
+        if (bossState.weakT > 0)
+          testSphere(at(0, 3.32, 4.61), 1.35, hit => damageBoss(dmg * (G.combo>=50?5:4), hit, 'weak'));
+        testSphere(at(0, 5.33, 4.82), 1.64, hit => damageBoss(dmg*2, hit, 'head'));
+        testSphere(at(0, 4.2, 1.74), 2.67, hit => damageBoss(dmg, hit, 'body'));
+        testSphere(at(0, 4.1, -2.46), 2.77, hit => damageBoss(dmg, hit, 'body'));
+        for (const sg of [-1, 1]) {
+          testSphere(at(1.74*sg, 1.95, 2.56), 1.13, hit => damageBoss(dmg*0.7, hit, 'leg'));
+          testSphere(at(1.95*sg, 2.05, -3.08), 1.33, hit => damageBoss(dmg*0.7, hit, 'leg'));
+        }
+      } else if (G.stage === 3) { // 四肢蛤蟆：弱点喉部毒囊(前低)，头在前方
+        const side = new THREE.Vector3(fwd.z, 0, -fwd.x);
+        const at = (sx, y, fz) => bp.clone().add(side.clone().multiplyScalar(sx))
+          .add(fwd.clone().multiplyScalar(fz)).add(new THREE.Vector3(0, y + by, 0));
+        if (bossState.weakT > 0)
+          testSphere(at(0, 2.3, 5.64), 1.35, hit => damageBoss(dmg * (G.combo>=50?5:4), hit, 'weak'));
+        testSphere(at(0, 4.2, 4.2), 1.74, hit => damageBoss(dmg*2, hit, 'head'));
+        testSphere(at(0, 3.28, 1.44), 2.77, hit => damageBoss(dmg, hit, 'body'));
+        testSphere(at(0, 3.18, -2.36), 2.87, hit => damageBoss(dmg, hit, 'body'));
+        for (const sg of [-1, 1]) {
+          testSphere(at(2.36*sg, 1.74, 2.36), 1.13, hit => damageBoss(dmg*0.7, hit, 'leg'));
+          testSphere(at(2.97*sg, 1.95, -2.36), 1.48, hit => damageBoss(dmg*0.7, hit, 'leg'));
+        }
       } else if (G.stage === 2) { // 弱点：胸口压力表发光核心（正面）
         if (bossState.weakT > 0) { const wc = bp.clone().add(fwd.clone().multiplyScalar(2.2))
             .add(new THREE.Vector3(0, 8.3, 0));
@@ -1399,16 +1645,28 @@ function fire() {
           hit => damageBoss(dmg*0.7, hit, 'leg'));
       }
     }
-    for (const m of minions) if (!m.dead) { // 小兵全身受击：头×2/躯干/双臂/双腿
+    for (const m of minions) if (!m.dead) { // 小兵全身受击：头×2/躯干/四肢
       const gp = m.model.group.position, ry = m.model.group.rotation.y;
       const side = new THREE.Vector3(Math.cos(ry), 0, -Math.sin(ry));
-      const at = (sx, y) => gp.clone().add(side.clone().multiplyScalar(sx)).add(new THREE.Vector3(0, y, 0));
-      testSphere(at(0, 3.05), 0.58, hit => damageMinion(m, dmg * 2, hit, 'head'));
-      testSphere(at(0, 1.95), 1.05, hit => damageMinion(m, dmg, hit, 'body'));
-      testSphere(at(0, 1.15), 0.95, hit => damageMinion(m, dmg, hit, 'body'));
-      for (const s of [-1, 1]) {
-        testSphere(at(1.18 * s, 1.95), 0.58, hit => damageMinion(m, dmg, hit, 'arm'));
-        testSphere(at(0.48 * s, 0.55), 0.62, hit => damageMinion(m, dmg, hit, 'leg'));
+      const fwdM = new THREE.Vector3(Math.sin(ry), 0, Math.cos(ry));
+      const at = (sx, y, fz = 0) => gp.clone().add(side.clone().multiplyScalar(sx))
+        .add(fwdM.clone().multiplyScalar(fz)).add(new THREE.Vector3(0, y, 0));
+      if (G.stage === 3 || G.stage === 4) { // 四肢小蛤蟆/小雪虎：头在前方低处
+        testSphere(at(0, 2.05, 1.75), 0.72, hit => damageMinion(m, dmg * 2, hit, 'head'));
+        testSphere(at(0, 1.5, 0.45), 1.12, hit => damageMinion(m, dmg, hit, 'body'));
+        testSphere(at(0, 1.45, -0.85), 1.05, hit => damageMinion(m, dmg, hit, 'body'));
+        for (const sg of [-1, 1]) {
+          testSphere(at(0.85*sg, 0.65, 0.95), 0.6, hit => damageMinion(m, dmg, hit, 'leg'));
+          testSphere(at(0.95*sg, 0.7, -1.05), 0.66, hit => damageMinion(m, dmg, hit, 'leg'));
+        }
+      } else {
+        testSphere(at(0, 3.05), 0.58, hit => damageMinion(m, dmg * 2, hit, 'head'));
+        testSphere(at(0, 1.95), 1.05, hit => damageMinion(m, dmg, hit, 'body'));
+        testSphere(at(0, 1.15), 0.95, hit => damageMinion(m, dmg, hit, 'body'));
+        for (const sg of [-1, 1]) {
+          testSphere(at(1.18*sg, 1.95), 0.58, hit => damageMinion(m, dmg, hit, 'arm'));
+          testSphere(at(0.48*sg, 0.55), 0.62, hit => damageMinion(m, dmg, hit, 'leg'));
+        }
       }
     }
     for (const b of stage.explosives) if (!b.userData.dead)
@@ -1574,13 +1832,52 @@ function makeHoneyPot() { // 蜂蜜暴君专属远程：甩出的蜜罐（陶罐
   grp.scale.setScalar(1.35);
   return grp;
 }
+function makeSunDisc() { // 太阳肥猪专属远程：旋转太阳盘（金盘+放射光芒+熔火核心+火焰拖尾，非通用球）
+  const grp = new THREE.Group();
+  const gold = new THREE.MeshStandardMaterial({ color: 0xd89a2a, metalness: 0.85,
+    roughness: 0.3, emissive: 0x7a4204, emissiveIntensity: 0.7, envMapIntensity: 0.9 });
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.16, 24), gold);
+  disc.rotation.x = Math.PI / 2; disc.castShadow = true; grp.add(disc);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.07, 9, 26), gold);
+  grp.add(rim);
+  for (let i = 0; i < 12; i++) { // rays, alternating length
+    const a = i / 12 * Math.PI * 2, len = i % 2 ? 0.34 : 0.52;
+    const ray = new THREE.Mesh(new THREE.ConeGeometry(0.09, len, 7), gold);
+    ray.position.set(Math.sin(a) * (0.52 + len * 0.34), Math.cos(a) * (0.52 + len * 0.34), 0);
+    ray.rotation.z = -a; grp.add(ray);
+  }
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.27, 16, 12),
+    new THREE.MeshStandardMaterial({ color: 0xffc23a, emissive: 0xff7a08,
+      emissiveIntensity: 2.0, roughness: 0.3 }));
+  core.position.z = 0.12; grp.add(core);
+  const trail = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.6, 12),
+    new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0.45,
+      blending: THREE.AdditiveBlending, depthWrite: false }));
+  trail.position.y = -1.3; trail.rotation.x = Math.PI; grp.add(trail); // 熔火拖尾
+  grp.scale.setScalar(1.35);
+  return grp;
+}
 function bossSkill() {
   const bp = bossState.pos;
   let kind = Math.floor(Math.random()*4);
   if (kind === 3 && bossState.summonCD > 0) kind = 0; // 召唤冷却40秒（半血固定召唤除外）
   bossState.attackT = 0.9;
   if (kind === 0) { // ring slam around boss
-    spawnZone(bp.x, bp.z, 14, 26, 1.1, G.stage === 5 ? 'honey' : G.stage === 4 ? 'frost' : G.stage === 3 ? 'poison' : G.stage === 2 ? 'steam' : 'slam'); // 放技能无声，落地才响
+    spawnZone(bp.x, bp.z, 14, 26, 1.1, G.stage === 6 ? 'sun' : G.stage === 5 ? 'honey' : G.stage === 4 ? 'frost' : G.stage === 3 ? 'poison' : G.stage === 2 ? 'steam' : 'slam'); // 放技能无声，落地才响
+  } else if (kind === 1 && G.stage === 6) { // 专属远程：甩旋转太阳盘扇形抛射（不锁玩家，释放无声，落地熔岩爆裂）
+    const offsets = [-0.95, -0.48, 0, 0.48, 0.95], dists = [17, 23, 28, 23, 17];
+    for (let i = 0; i < 5; i++) {
+      const a = bossState.yaw + offsets[i], d = dists[i];
+      const tx = clamp(bp.x + Math.sin(a) * d, -80, 80);
+      const tz = clamp(bp.z + Math.cos(a) * d, -80, 80);
+      const dur = 1.1 + d * 0.021; // 太阳盘旋转飞掷，弧高可读
+      spawnZone(tx, tz, 5.2, 24, dur, 'sun');
+      const mesh = makeSunDisc();
+      const from = bp.clone().add(new THREE.Vector3(Math.sin(a) * 2.4, 8.4 + (bp.y || 0), Math.cos(a) * 2.4));
+      mesh.position.copy(from); scene.add(mesh);
+      projectiles.push({ mesh, from, to:new THREE.Vector3(tx, 0.4, tz),
+        t:0, dur, dmg:0, life:dur, spin:7 + i * 1.6, sausage:true, sun:true });
+    }
   } else if (kind === 1 && G.stage === 5) { // 专属远程：甩蜜罐扇形抛射（不锁玩家，释放无声，落地陶罐碎裂+蜂群嗡鸣）
     const offsets = [-0.95, -0.48, 0, 0.48, 0.95], dists = [17, 23, 28, 23, 17];
     for (let i = 0; i < 5; i++) {
@@ -1655,7 +1952,7 @@ function bossSkill() {
   } else if (kind === 2) { // far ring zones around boss (self-centered)
     for (let i=0;i<6;i++){ const a = i/6*Math.PI*2 + G.time*0.7;
       spawnZone(bp.x + Math.sin(a)*20, bp.z + Math.cos(a)*20, 6, 24, 1.1,
-        G.stage === 5 ? 'honeyring' : G.stage === 4 ? 'icering' : G.stage === 3 ? 'poisonring' : G.stage === 2 ? 'steamring' : 'ring'); }
+        G.stage === 6 ? 'sunring' : G.stage === 5 ? 'honeyring' : G.stage === 4 ? 'icering' : G.stage === 3 ? 'poisonring' : G.stage === 2 ? 'steamring' : 'ring'); }
     // 放技能无声
   } else { summonMinions(2); bossState.summonCD = 40; }
 }
@@ -1665,7 +1962,7 @@ function updateBoss(dt) {
   if (bossState.dead) { bossState.deathT -= dt; // 专属结束动画（各关不同）
     boss.update(G.time, { dead:true, phase2:bossState.phase2 });
     if (Math.random() < dt*7) burst(bp.clone().add(new THREE.Vector3(0,4,0)),
-      G.stage === 5 ? 0xf2c86a : G.stage === 4 ? 0xd8f0fa : G.stage === 3 ? 0x9ae04a : G.stage === 2 ? 0xe8f0f2 : 0xcccccc, 9, 3.4); // 五关蜂蜜/四关雪尘/三关毒液/二关蒸汽/一关冒烟
+      G.stage === 6 ? 0xe8b07a : G.stage === 5 ? 0xf2c86a : G.stage === 4 ? 0xd8f0fa : G.stage === 3 ? 0x9ae04a : G.stage === 2 ? 0xe8f0f2 : 0xcccccc, 9, 3.4); // 六关热气/五关蜂蜜/四关雪尘/三关毒液/二关蒸汽/一关冒烟
     if (G.stage === 2 && Math.random() < dt*4)
       burst(bp.clone().add(new THREE.Vector3(0,6.5,0)), 0x3d2412, 10, 5); // 咖啡泼洒
     if (G.stage === 3 && Math.random() < dt*5)
@@ -1674,6 +1971,8 @@ function updateBoss(dt) {
       burst(bp.clone().add(new THREE.Vector3(0,3.2,0)), 0x9fd8ee, 12, 5.5); // 胸口冰晶碎裂
     if (G.stage === 5 && Math.random() < dt*6)
       burst(bp.clone().add(new THREE.Vector3(0,3.6,0)), 0xe8a81c, 14, 6); // 肚皮蜜罐打翻蜂蜜流淌
+    if (G.stage === 6 && Math.random() < dt*6)
+      burst(bp.clone().add(new THREE.Vector3(0,4.2,0)), 0xff8a2a, 14, 6); // 太阳徽熄灭余烬+热气蒸腾
     if (bossState.deathT <= 0 && G.state === 'fight') endStage(true);
     return; }
   const toPlayer = new THREE.Vector3().subVectors(G.pos, bp); toPlayer.y = 0;
@@ -1688,7 +1987,19 @@ function updateBoss(dt) {
     const prev = bossState.entranceT; bossState.entranceT -= dt;
     const dur = bossState.entranceDur || 2.4;
     const k = 1 - Math.max(bossState.entranceT, 0) / dur; // 0..1
-    if (G.stage === 5) { // 蜂蜜暴君：从北面巨型蜂巢破巢跃下，砸蜜怒吼蜂群四散
+    if (G.stage === 6) { // 太阳肥猪：从行宫台阶跃下砸裂焦土，权杖插地光环展开怒吼
+      const kk = Math.min(k / 0.55, 1);
+      bp.z = -54 + 16 * kk; // 行宫台阶(z=-54)跃向焦土竞技场(z=-38)
+      boss.group.position.y = k < 0.55 ? Math.sin(kk * Math.PI) * 7.0 + (1 - kk) * 5.5 : 0;
+      if (Math.random() < dt * 28) burst(bp.clone().add(new THREE.Vector3(
+        (Math.random()-.5)*7, Math.max(boss.group.position.y, 0.4), (Math.random()-.5)*7)), 0xe8b07a, 6, 5);
+      if (prev > dur * 0.45 && bossState.entranceT <= dur * 0.45) {
+        bp.z = -38; boss.group.position.y = 0; G.shake = Math.max(G.shake, 0.62);
+        skillImpactSound(bp.x, bp.z, 1.4, 'sun'); bossRoar('entrance');
+        banner(stageDef().lines[lang].entrance, 2100);
+        burst(bp.clone().add(new THREE.Vector3(0,0.6,0)), 0xff8a2a, 58, 11);
+        burst(bp.clone().add(new THREE.Vector3(0,0.6,0)), 0xe8b07a, 38, 8); }
+    } else if (G.stage === 5) { // 蜂蜜暴君：从北面巨型蜂巢破巢跃下，砸蜜怒吼蜂群四散
       const kk = Math.min(k / 0.55, 1);
       bp.z = -54 + 16 * kk; // 巨巢(z=-54)跃向蜜池竞技场(z=-38)
       boss.group.position.y = k < 0.55 ? Math.sin(kk * Math.PI) * 7.5 + (1 - kk) * 6 : 0;
@@ -1740,6 +2051,65 @@ function updateBoss(dt) {
         burst(bp.clone().add(new THREE.Vector3(0,0.4,0)), 0x9a7a5a, 46, 9); }
     }
     bossState.attackT = Math.max(bossState.attackT, 0.4);
+  }
+  else if (G.stage === 6 && (bossState.jumping || dist > 4.4)) { // 太阳肥猪：真迈步追近 + 周期举权杖怒吼后烈日重压砸地（红圈预警+近身冲击）
+    const sp = bossState.speed * (bossState.phase2 ? 1.15 : 1);
+    bossState.pounceCD = Math.max(0, (bossState.pounceCD ?? 5) - dt);
+    if (bossState.jumping) { // 权杖砸地跃砸：短距前扑，权杖砸裂焦土
+      bossState.hopT += dt;
+      const k = Math.min(bossState.hopT / bossState.hopDur, 1);
+      bossState.jumpK = k;
+      bp.lerpVectors(bossState.hopFrom, bossState.hopTo, k);
+      bp.y = Math.sin(k * Math.PI) * bossState.hopH;
+      moving = sp * 1.4;
+      if (k >= 1) {
+        bossState.jumping = false; bossState.jumpK = 0; bp.y = 0;
+        bossState.pounceCD = bossState.phase2 ? 5.5 : 7;
+        bossState.crouch = 0;
+        collide(bp, 2.6, true);
+        bossStepSound(dist);
+        skillImpactSound(bp.x, bp.z, 0.95, 'sun');
+        spawnZone(bp.x, bp.z, 9.5, 26, 0.55, 'sun'); // 烈日冲击红圈预警
+        burst(bp.clone().add(new THREE.Vector3(0,0.5,0)), 0xff8a2a, 38, 9);
+        burst(bp.clone().add(new THREE.Vector3(0,0.5,0)), 0xe8b07a, 22, 7);
+        if (dist < 32) G.shake = Math.max(G.shake, 0.26 * (1 - dist/32));
+        if (dist < 8) hurtPlayer(25, bp.x, bp.z); // 权杖砸地近身冲击
+      }
+    } else if (dist >= 10 && dist <= 30 && bossState.pounceCD <= 0) { // 举权杖怒吼蓄力后砸地
+      bossState.crouch = clamp((bossState.crouch || 0) + dt * 1.9, 0, 1);
+      bossState.attackT = Math.max(bossState.attackT, 0.3);
+      if (bossState.crouch >= 1) {
+        const dir = toPlayer.clone().normalize();
+        const probe = bp.clone().addScaledVector(dir, 6);
+        const blocked = stage?.colliders?.some(c => (c.r > 1.6 || c.hw > 2.2 || c.hd > 2.2) &&
+          Math.abs(probe.x - c.x) < (c.hw || c.r || 0) + 2.4 && Math.abs(probe.z - c.z) < (c.hd || c.r || 0) + 2.4);
+        if (blocked) dir.applyAxisAngle(new THREE.Vector3(0,1,0), 0.8);
+        const len = Math.min(11, Math.max(6, dist - 5));
+        bossState.hopFrom = bp.clone(); bossState.hopFrom.y = 0;
+        bossState.hopTo = bp.clone().addScaledVector(dir, len); bossState.hopTo.y = 0;
+        bossState.hopTo.x = clamp(bossState.hopTo.x, -82, 82);
+        bossState.hopTo.z = clamp(bossState.hopTo.z, -82, 82);
+        bossState.hopDur = clamp(len / 14, 0.5, 0.85);
+        bossState.hopH = 2.2 + len * 0.12;
+        bossState.hopT = 0; bossState.jumping = true; bossState.jumpK = 0;
+        bossState.crouch = 0; bossState.hopCount = (bossState.hopCount || 0) + 1;
+        bossRoar('weak');
+        burst(bp.clone().add(new THREE.Vector3(0,0.4,0)), 0xe8b07a, 16, 6);
+      }
+    } else { // 真迈步追近（肥猪步幅大、摇摆）
+      bossState.crouch = Math.max(0, (bossState.crouch || 0) - dt * 3);
+      const stepLen = Math.min(sp*dt, Math.max(dist-4.2, 0));
+      const beforeX = bp.x, beforeZ = bp.z;
+      if (stepLen > 0) { bp.add(toPlayer.clone().normalize().multiplyScalar(stepLen)); moving = sp; }
+      collide(bp, 2.6, true);
+      const moved = Math.hypot(bp.x-beforeX, bp.z-beforeZ);
+      if (stepLen > 0 && moved < stepLen*0.35 && dist > 6) {
+        const tn = toPlayer.clone().normalize();
+        bp.x += -tn.z * sp * dt * 0.9; bp.z += tn.x * sp * dt * 0.9; collide(bp, 2.6, true); }
+      bossStepAcc += stepLen;
+      if (bossStepAcc > 3.8) { bossStepAcc = 0; bossStepSound(dist);
+        if (dist < 26) G.shake = Math.max(G.shake, 0.13 * (1 - dist/26)); }
+    }
   }
   else if (G.stage === 5 && (bossState.jumping || dist > 4.4)) { // 蜂蜜暴君：真迈步追近 + 周期站立怒吼拍胸后熊掌拍地（红圈预警+近身冲击）
     const sp = bossState.speed * (bossState.phase2 ? 1.15 : 1);
@@ -1800,7 +2170,7 @@ function updateBoss(dt) {
         if (dist < 26) G.shake = Math.max(G.shake, 0.12 * (1 - dist/26)); }
     }
   }
-  else if (G.stage === 4 && (bossState.jumping || dist > 4.4)) { // 雪域猛虎：快速追近 + 周期扑击（蓄力蹲伏->扑出->砸雪）
+  else if (G.stage === 4 && (bossState.jumping || dist > 6.6)) { // 雪域猛虎：快速追近 + 周期扑击（蓄力蹲伏->扑出->砸雪）
     const sp = bossState.speed * (bossState.phase2 ? 1.18 : 1);
     bossState.pounceCD = Math.max(0, (bossState.pounceCD ?? 5) - dt);
     if (bossState.jumping) {
@@ -1830,7 +2200,7 @@ function updateBoss(dt) {
         const blocked = stage?.colliders?.some(c => (c.r > 1.6 || c.hw > 2.2 || c.hd > 2.2) &&
           Math.abs(probe.x - c.x) < (c.hw || c.r || 0) + 2.4 && Math.abs(probe.z - c.z) < (c.hd || c.r || 0) + 2.4);
         if (blocked) dir.applyAxisAngle(new THREE.Vector3(0,1,0), 0.8);
-        const len = Math.min(16, Math.max(8, dist - 4.5));
+        const len = Math.min(16, Math.max(7, dist - 6.2));
         bossState.hopFrom = bp.clone(); bossState.hopFrom.y = 0;
         bossState.hopTo = bp.clone().addScaledVector(dir, len); bossState.hopTo.y = 0;
         bossState.hopTo.x = clamp(bossState.hopTo.x, -82, 82);
@@ -1843,7 +2213,7 @@ function updateBoss(dt) {
       }
     } else { // 快速真迈步追近（七关最快档）
       bossState.crouch = Math.max(0, (bossState.crouch || 0) - dt * 3);
-      const stepLen = Math.min(sp*dt, Math.max(dist-4.2, 0));
+      const stepLen = Math.min(sp*dt, Math.max(dist-6.4, 0));
       const beforeX = bp.x, beforeZ = bp.z;
       if (stepLen > 0) { bp.add(toPlayer.clone().normalize().multiplyScalar(stepLen)); moving = sp; }
       collide(bp, 2.6, true);
@@ -1856,7 +2226,7 @@ function updateBoss(dt) {
         if (dist < 26) G.shake = Math.max(G.shake, 0.10 * (1 - dist/26)); }
     }
   }
-  else if (G.stage === 3 && dist > 4.4) { // 蛤蟆王：跳跃为主要接近方式（蹲伏蓄力->跃起->砸落，真动作不平移）
+  else if (G.stage === 3 && (bossState.jumping || dist > 6.2)) { // 蛤蟆王：跳跃为主要接近方式（蹲伏蓄力->跃起->砸落，真动作不平移）
     const sp = bossState.speed * (bossState.phase2 ? 1.18 : 1);
     if (bossState.jumping) {
       bossState.hopT += dt;
@@ -1886,7 +2256,7 @@ function updateBoss(dt) {
         const blocked = stage?.colliders?.some(c => (c.r > 1.6 || c.hw > 2.2 || c.hd > 2.2) &&
           Math.abs(probe.x - c.x) < (c.hw || c.r || 0) + 2.4 && Math.abs(probe.z - c.z) < (c.hd || c.r || 0) + 2.4);
         if (blocked) dir.applyAxisAngle(new THREE.Vector3(0,1,0), 0.8);
-        const len = Math.min(9.5, Math.max(3.5, dist - 3.6)) * (bossState.phase2 ? 1.12 : 1);
+        const len = Math.min(9.5, Math.max(3.5, dist - 5.9)) * (bossState.phase2 ? 1.12 : 1);
         bossState.hopFrom = bp.clone(); bossState.hopFrom.y = 0;
         bossState.hopTo = bp.clone().addScaledVector(dir, len); bossState.hopTo.y = 0;
         bossState.hopTo.x = clamp(bossState.hopTo.x, -82, 82);
@@ -1926,12 +2296,12 @@ function updateBoss(dt) {
   if (bossState.skillCD <= 0 && bossState.entranceT <= 0) {
     bossSkill(); bossState.skillCD = 3.4 + Math.random()*1.6; }
   bossState.attackT = Math.max(0, bossState.attackT - dt);
-  if ((G.stage === 3 || G.stage === 4 || G.stage === 5) && dist <= 4.4 && !bossState.jumping) bossState.crouch = 0;
+  if (((G.stage === 3 || G.stage === 4) && dist <= 6.6 || (G.stage === 5 || G.stage === 6) && dist <= 4.4) && !bossState.jumping) bossState.crouch = 0;
   boss.update(G.time, { speed:moving, attacking:bossState.attackT > 0,
     phase2:bossState.phase2, weakExposed:bossState.weakT > 0,
     jumping:!!bossState.jumping, jumpK:bossState.jumpK || 0, crouch:bossState.crouch || 0 });
   // melee touch
-  if (dist < 5.2 && bossState.entranceT <= 0 && !bossState.jumping) { bossState.meleeCD = (bossState.meleeCD||0) - dt;
+  if (dist < ((G.stage===3||G.stage===4) ? 7.2 : 5.2) && bossState.entranceT <= 0 && !bossState.jumping) { bossState.meleeCD = (bossState.meleeCD||0) - dt;
     if (bossState.meleeCD <= 0) { bossState.meleeCD = 1.4; bossRoar('weak'); hurtPlayer(24, bossState.pos.x, bossState.pos.z); } }
 }
 function collide(pos, radius, largeOnly=false) {
@@ -1950,11 +2320,11 @@ function collide(pos, radius, largeOnly=false) {
 function endStage(win) {
   if (G.state !== 'fight') return; G.state = 'result';
   if (win) { G.gold += stageDef().gold + 300; G.bossKills++; // Boss金币 + 通关300
-    save.unlockedStage = Math.max(save.unlockedStage || 1, Math.min(6, G.stage + 1)); }
+    save.unlockedStage = Math.max(save.unlockedStage || 1, Math.min(7, G.stage + 1)); }
   else if (G.snapshot) { G.mag = [...G.snapshot.mag]; G.reserve = [...G.snapshot.reserve]; }
   persist(); save = JSON.parse(localStorage.getItem(SAVE_KEY));
   $('result-title').textContent = win ? stageDef().win[lang] : t('lose');
-  $('btn-next').classList.toggle('hidden', !(win && G.stage < 5));
+  $('btn-next').classList.toggle('hidden', !(win && G.stage < 6));
   applyLang();
   $('result-text').textContent = (win ? t('winText') : t('loseText')) +
     ` ${t('gold')} ${G.gold} · ${t('combo')} ${G.combo}`;
@@ -2069,8 +2439,9 @@ $('btn-stage2').addEventListener('click', () => { G.stage = 2; G.freshRun = true
 $('btn-stage3').addEventListener('click', () => { G.stage = 3; G.freshRun = true; applyLang(); show('intro'); });
 $('btn-stage4').addEventListener('click', () => { G.stage = 4; G.freshRun = true; applyLang(); show('intro'); });
 $('btn-stage5').addEventListener('click', () => { G.stage = 5; G.freshRun = true; applyLang(); show('intro'); });
+$('btn-stage6').addEventListener('click', () => { G.stage = 6; G.freshRun = true; applyLang(); show('intro'); });
 $('btn-continue').addEventListener('click', () => { // 继续：保留弹药/进度
-  G.stage = Math.min(5, Math.max(1, save.stage || save.unlockedStage || 1));
+  G.stage = Math.min(6, Math.max(1, save.stage || save.unlockedStage || 1));
   G.freshRun = false; G.mag = [...save.ammo]; G.reserve = [...save.reserve];
   G.gold = save.score | 0; applyLang(); show('intro'); });
 $('btn-intro-back').addEventListener('click', () => show('diff'));
@@ -2082,7 +2453,7 @@ $('btn-restart').addEventListener('click', () => { G.freshRun = false;
   buildStage(); });
 $('btn-quit').addEventListener('click', () => { G.state='menu'; show('menu'); persist(); });
 $('btn-again').addEventListener('click', () => { G.freshRun = true; buildStage(); });
-$('btn-next').addEventListener('click', () => { G.freshRun = false; buildStage(Math.min(5, G.stage + 1)); });
+$('btn-next').addEventListener('click', () => { G.freshRun = false; buildStage(Math.min(6, G.stage + 1)); });
 $('btn-result-menu').addEventListener('click', () => { G.state='menu'; show('menu'); });
 document.querySelectorAll('[data-q]').forEach(b =>
   b.addEventListener('click', () => applyQuality(b.dataset.q)));
@@ -2176,7 +2547,7 @@ function frame() {
     for (let i=zones.length-1;i>=0;i--) { const z = zones[i]; z.t -= dt;
       z.mesh.material.opacity = 0.3 + 0.25*Math.abs(Math.sin(G.time*12));
       if (z.t <= 0) { scene.remove(z.mesh, z.ring); zones.splice(i,1);
-        burst(new THREE.Vector3(z.x, 0.5, z.z), (z.kind === 'honey' || z.kind === 'honeyring') ? 0xe8a81c : (z.kind === 'ice' || z.kind === 'frost' || z.kind === 'icering') ? 0x9fd8ee : (z.kind === 'venom' || z.kind === 'poison' || z.kind === 'poisonring') ? 0x7ab83a : 0xff5522, 34, 10);
+        burst(new THREE.Vector3(z.x, 0.5, z.z), (z.kind === 'sun' || z.kind === 'sunring') ? 0xff8a2a : (z.kind === 'honey' || z.kind === 'honeyring') ? 0xe8a81c : (z.kind === 'ice' || z.kind === 'frost' || z.kind === 'icering') ? 0x9fd8ee : (z.kind === 'venom' || z.kind === 'poison' || z.kind === 'poisonring') ? 0x7ab83a : 0xff5522, 34, 10);
         explosionFx(new THREE.Vector3(z.x, 0.7, z.z), Math.max(0.8, z.r / 6));
         skillImpactSound(z.x, z.z, Math.max(0.8, z.r / 7), z.kind); // 技能落地专属声
         if (Math.hypot(G.pos.x-z.x, G.pos.z-z.z) < z.r && G.pos.y < 3) hurtPlayer(z.dmg, z.x, z.z); } }
@@ -2187,9 +2558,9 @@ function frame() {
         p.mesh.position.lerpVectors(p.from, p.to, k);
         p.mesh.position.y += Math.sin(k * Math.PI) * 9.5; // 抛物线弧高
         p.mesh.rotation.x += p.spin * dt; p.mesh.rotation.z += p.spin * 0.6 * dt;
-        if (Math.random() < dt * 22) burst(p.mesh.position.clone(), p.honey ? 0xf2c86a : p.ice ? 0xe8f4fa : p.venom ? 0x9ae04a : p.coffee ? 0xdfe8ea : 0xff8a2a, 2, 1.2);
-        if (k >= 1) { burst(p.to.clone().add(new THREE.Vector3(0,0.5,0)), p.honey ? 0x9a5a34 : p.ice ? 0xffffff : p.venom ? 0x5a9a22 : p.coffee ? 0x3d2412 : 0x8a3a1e, 22, 8);
-          burst(p.to.clone().add(new THREE.Vector3(0,0.5,0)), p.honey ? 0xe8a81c : p.ice ? 0x9fd8ee : p.venom ? 0xc8ff5a : p.coffee ? 0xe8f0f2 : 0xffa03a, 18, 10);
+        if (Math.random() < dt * 22) burst(p.mesh.position.clone(), p.sun ? 0xffa03a : p.honey ? 0xf2c86a : p.ice ? 0xe8f4fa : p.venom ? 0x9ae04a : p.coffee ? 0xdfe8ea : 0xff8a2a, 2, 1.2);
+        if (k >= 1) { burst(p.to.clone().add(new THREE.Vector3(0,0.5,0)), p.sun ? 0xc85a06 : p.honey ? 0x9a5a34 : p.ice ? 0xffffff : p.venom ? 0x5a9a22 : p.coffee ? 0x3d2412 : 0x8a3a1e, 22, 8);
+          burst(p.to.clone().add(new THREE.Vector3(0,0.5,0)), p.sun ? 0xffc23a : p.honey ? 0xe8a81c : p.ice ? 0x9fd8ee : p.venom ? 0xc8ff5a : p.coffee ? 0xe8f0f2 : 0xffa03a, 18, 10);
           scene.remove(p.mesh); projectiles.splice(i,1); } // 爆炸声/伤害由同步红圈结算
         continue; }
       p.mesh.position.add(p.vel.clone().multiplyScalar(dt)); p.life -= dt;
@@ -2469,6 +2840,7 @@ const ACH = [
   ['stage3','推翻蛤蟆王','Overthrow the Toad King', () => (save.unlockedStage || 1) >= 4 || G.bossKills >= 3],
   ['stage4','推翻雪域猛虎','Overthrow the Frost Tiger', () => (save.unlockedStage || 1) >= 5 || G.bossKills >= 4],
   ['stage5','推翻蜂蜜暴君','Overthrow the Honey Tyrant', () => (save.unlockedStage || 1) >= 6 || G.bossKills >= 5],
+  ['stage6','推翻太阳肥猪独裁者','Overthrow the Sun Pig Dictator', () => (save.unlockedStage || 1) >= 7 || G.bossKills >= 6],
   ['combo50','50连击','50 combo', () => G.combo >= 50],
   ['rich','金币1000','1000 gold', () => G.gold >= 1000],
 ];
@@ -2480,14 +2852,16 @@ function renderCodex() {
        蛤蟆王：沼泽毒池里的巨蛤蟆，跳跃接近、喷吐毒液，弱点在喉部毒囊发光核心，暴露时×4。<br>
        雪域猛虎：雪域森林与山地的领主，速度极快、会扑击、甩冰锥，怕火不怕冰，弱点在胸口冰晶发光核心，暴露时×4。激光枪本关解锁。<br>
        蜂蜜暴君：蜂蜜城的黄色巨熊，会站立怒吼拍胸、熊掌拍地、甩蜜罐，惧冰，弱点在肚皮蜜罐发光核心，暴露时×4。冷冻枪本关解锁。<br>
-       其余两位暴君随关卡迁移逐个解锁：太阳肥猪独裁者 / 钢铁沙皇。<br>
+       太阳肥猪独裁者：烈日焦土行宫里的肥猪，自封太阳、红制服金肩章、皇冠光环太阳权杖，会举权杖砸地、甩旋转太阳盘，惧冰，弱点在巨肚太阳徽发光核心，暴露时×4。五把枪全部解锁。<br>
+       最后一位暴君随关卡迁移解锁：钢铁沙皇。<br>
        白纸革命者：主角，红围巾、白袖标。打发光弱点×4 推翻暴君。<br><br>成就：<br>`
     : `General Cured-Meat: weak point is the glowing navel core, x4 while exposed.<br>
        Dr. Coffee: weak point is the glowing pressure gauge on his chest, x4 while exposed.<br>
        Toad King: hops to approach and spits venom; weak point is the glowing throat poison sac, x4 while exposed.<br>
        The Frost Tiger: lord of the snowy forest, blindingly fast, pounces and hurls ice shards; fears fire, not ice. Weak point is the glowing chest ice crystal, x4 while exposed. Laser gun unlocks here.<br>
        The Honey Tyrant: giant yellow bear of Honey City; rears up roaring, slams its paws and hurls honey pots; fears ice. Weak point is the glowing belly honey-pot core, x4 while exposed. Freeze gun unlocks here.<br>
-       Two more tyrants unlock as stages migrate.<br><br>Achievements:<br>`)
+       The Sun Pig Dictator: a fat pig in a red uniform with gold epaulettes, crown, sun halo and scepter, ruling the scorched earth from its palace; slams its scepter and hurls spinning sun discs; fears ice. Weak point is the glowing sun-emblem core on its giant belly, x4 while exposed. All five guns unlocked.<br>
+       One last tyrant unlocks as the final stage migrates.<br><br>Achievements:<br>`)
     + ACH.map(a => `${a[3]() ? '✅' : '⬜'} ${lang==='zh' ? a[1] : a[2]}`).join('<br>');
 }
 let codexReturn = 'menu';
@@ -2590,7 +2964,7 @@ window.__game = { G, get bossState(){return bossState}, get stage(){return stage
 if (SHOT === 'loading') { show('loading'); setLoad(0.63, t('building')); }
 else if (['fight','boss','fx','ads','hands','feet','third','lookdown','entrance','midfield','jump'].includes(SHOT)) {
   const shotStage = parseInt(params.get('stage') || '1', 10);
-  buildStage(Math.min(5, Math.max(1, shotStage))).then(() => {
+  buildStage(Math.min(6, Math.max(1, shotStage))).then(() => {
     const wIdx = parseInt(params.get('w') || '0', 10);
     if (wIdx >= 0 && wIdx < 5) switchWeapon(wIdx, true);
     if (SHOT === 'boss' || SHOT === 'fx') { G.pos.set(6, 1.72, -18); G.yaw = 0.28; G.pitch = 0.10; }

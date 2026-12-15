@@ -5,8 +5,8 @@
 // respawn them. Layout is fully deterministic (seeded scatter).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, tex, pbr } from '../materials.js?v=20261215-0830';
-import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-0830';
+import { MAT, tex, pbr } from '../materials.js?v=20261215-1005';
+import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1005';
 
 // Low-segment rounded box / torus: helpers' versions (seg 4 / 10x28) cost
 // ~970 / ~560 tris each, too much for a whole 176 m map on a phone.
@@ -116,13 +116,13 @@ export function buildScene1() {
   // cached materials (MAT getters mint a new material per access, which
   // would defeat mergeByMaterial, so resolve each once here)
   const M = {
-    ground: MAT.ground,
+    ground: pbr('ground', { rx: 22, ry: 22, bump: 0.9, env: 0.2, color: 0x9a7f6e }),
     apron: pbr('ground', { rx: 40, ry: 40, bump: 0.6, env: 0.2, color: 0x6f6257 }),
-    brick: pbr('brick', { rx: 8, ry: 2.4, bump: 1.2 }),
+    brick: pbr('brick', { rx: 8, ry: 2.4, bump: 1.2, color: 0xc08a76 }),
     brickBig: pbr('brick', { rx: 16, ry: 3.2, bump: 1.0, color: 0xbfae9f }),
     brickWall: pbr('brick', { rx: 28, ry: 1.6, bump: 0.9, color: 0xa8988a }),
     conc: MAT.concrete,
-    avenue: pbr('concrete', { rx: 3, ry: 26, bump: 0.7, color: 0xb8b0a4 }),
+    avenue: pbr('concrete', { rx: 3, ry: 26, bump: 0.7, color: 0xa89a8c }),
     cross: pbr('concrete', { rx: 22, ry: 3, bump: 0.7, color: 0xaaa294 }),
     rust: MAT.rustMetal,
     wood: MAT.wood,

@@ -1,7 +1,7 @@
 // Shared PBR materials. All textures are original procedural work
 // (tools/make_textures.py) shipped as separate files under assets/textures/.
 import * as THREE from 'three';
-import { TEX_DATA } from './textures-data.js?v=20261215-0830'; // 内联贴图：线上 mf/ 无 assets 目录，必须走 data URL，否则贴图404全黑
+import { TEX_DATA } from './textures-data.js?v=20261215-1005'; // 内联贴图：线上 mf/ 无 assets 目录，必须走 data URL，否则贴图404全黑
 
 const loader = new THREE.TextureLoader();
 const cache = new Map();

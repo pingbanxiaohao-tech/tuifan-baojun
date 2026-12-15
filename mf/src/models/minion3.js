@@ -1,11 +1,12 @@
-// 小蛤蟆怪 — summoned minion of 蛤蟆王 (HP = Boss/16 = 810 in gameplay).
-// Squat warty toad: bulging eyes, wide fanged mouth, small throat sac,
-// poison warts, webbed claw hands/feet, reed sprout. Faces +Z, feet y=0,
-// height ≈ 2.6 (game scales 1.45x like stages 1-2). Hopping gait: both
-// hind legs fold/extend together with a body bounce (real hop, no glide).
+// 小蛤蟆怪 — summoned minion of 蛤蟆王 (HP = Boss/16 = 810).
+// QUADRUPED squat toad: low wide body on four limbs, front webbed hands
+// planted, folded hind legs at sides, bulging eyes, wide fanged mouth,
+// small throat sac, poison warts, reed sprout. Faces +Z, feet y=0,
+// length ≈ 2.7 (game scales 1.45x). Hopping gait: crouch -> airborne
+// (hind legs extend) -> land, body bounce, no glide.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-0830';
-import { sphere, capsule, cyl, torus, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-0830';
+import { MAT } from '../materials.js?v=20261215-1005';
+import { sphere, capsule, cyl, ell, group, mergeByMaterial } from './helpers.js?v=20261215-1005';
 
 export function buildMinion3() {
   const skin = new THREE.MeshStandardMaterial({ color: 0x55663a, roughness: 0.45, envMapIntensity: 0.5 });
@@ -19,6 +20,7 @@ export function buildMinion3() {
   const clawMat = new THREE.MeshStandardMaterial({ color: 0xcfc4a8, roughness: 0.3, envMapIntensity: 0.7 });
   const mouthMat = new THREE.MeshStandardMaterial({ color: 0x241a08, roughness: 0.6 });
   const root = group(0, 0, 0);
+  const rig = group(0, 0, 0); root.add(rig);
   const P = {};
   const claw = (parent, x, y, z, len, tiltX, rollZ) => {
     const c = new THREE.Mesh(new THREE.ConeGeometry(0.035, len, 10), clawMat);
@@ -30,105 +32,99 @@ export function buildMinion3() {
     const tip = sphere(r * 0.42, sacMat, x, y + r * 0.55, z, 8, 6);
     tip.castShadow = false; parent.add(tip);
   };
-
-  for (const s of [-1, 1]) { // frog hind legs
-    const hip = group(0.32 * s, 0.86, -0.02); root.add(hip);
-    const thigh = capsule(0.26, 0.34, skin, 0.09 * s, -0.26, 0.01);
-    thigh.rotation.z = 0.24 * s; hip.add(thigh);
-    wart(hip, 0.24 * s, -0.14, 0.16, 0.09);
-    const knee = group(0.13 * s, -0.54, 0.03); knee.userData.noMerge = true; hip.add(knee);
-    knee.add(capsule(0.16, 0.24, skinDark, 0, -0.2, -0.01));
-    const foot = group(0, -0.4, 0.02); foot.userData.noMerge = true; knee.add(foot);
-    foot.add(ell(sphere(0.2, skinDark, 0, -0.03, 0.1), 1.15, 0.45, 1.6));
+  const webbedFoot = (parent, scale = 1) => {
+    const foot = group(0, 0, 0); foot.userData.noMerge = true; parent.add(foot);
+    foot.add(ell(sphere(0.2 * scale, skinDark, 0, 0.01, 0.05 * scale), 1.2, 0.42, 1.55));
     for (let i = 0; i < 4; i++) {
-      const tx = (i - 1.5) * 0.11;
-      const seg = capsule(0.04, 0.18, skin, tx, 0.0, 0.34);
-      seg.rotation.x = Math.PI / 2.15; seg.rotation.y = (i - 1.5) * 0.22; foot.add(seg);
-      claw(foot, tx * 1.3, -0.01, 0.52, 0.16, Math.PI / 2 + 0.25, -i * 0.12);
+      const tx = (i - 1.5) * 0.12 * scale;
+      const seg = capsule(0.04 * scale, 0.2 * scale, skin, tx, 0.02, 0.3 * scale);
+      seg.rotation.x = Math.PI / 2.1; seg.rotation.y = (i - 1.5) * 0.24; foot.add(seg);
+      claw(foot, tx * 1.3, 0.01, 0.5 * scale, 0.17 * scale, Math.PI / 2 + 0.25, -i * 0.1);
     }
+    return foot;
+  };
+
+  // torso: low wide horizontal body
+  const torso = group(0, 0, 0); rig.add(torso); P.torso = torso;
+  const belly = ell(sphere(0.72, skin, 0, 0.82, -0.15, 22, 16), 1.05, 0.78, 1.5);
+  belly.userData.noMerge = true; torso.add(belly); P.belly = belly;
+  torso.add(ell(sphere(0.52, bellyMat, 0, 0.58, 0.42, 18, 13), 0.95, 0.7, 1.15));
+  wart(torso, -0.42, 1.28, 0.3, 0.12); wart(torso, 0.42, 1.28, 0.3, 0.12);
+  wart(torso, -0.55, 1.15, -0.45, 0.1); wart(torso, 0.55, 1.15, -0.45, 0.1);
+  wart(torso, 0, 1.34, -0.8, 0.13);
+  for (const s of [-1, 1]) {
+    const sac = ell(sphere(0.18, sacMat, 0.38 * s, 1.3, -0.35, 12, 9), 1, 0.9, 1);
+    sac.castShadow = false; torso.add(sac);
+  }
+
+  // front legs: planted webbed hands
+  for (const s of [-1, 1]) {
+    const shoulder = group(0.52 * s, 0.9, 0.58); shoulder.userData.noMerge = true; rig.add(shoulder);
+    shoulder.add(ell(sphere(0.27, skin, 0.06 * s, 0.06, 0), 1, 0.95, 1.1));
+    const upper = capsule(0.16, 0.28, skin, 0.07 * s, -0.24, 0.01);
+    upper.rotation.z = 0.16 * s; shoulder.add(upper);
+    const elbow = group(0.13 * s, -0.46, 0.03); elbow.userData.noMerge = true; shoulder.add(elbow);
+    elbow.add(capsule(0.12, 0.24, skinDark, 0.01 * s, -0.2, 0.02));
+    const hand = group(0.02 * s, -0.4, 0.08); hand.userData.noMerge = true; elbow.add(hand);
+    webbedFoot(hand, 0.9);
+    P[s < 0 ? 'shoulderL' : 'shoulderR'] = shoulder;
+    P[s < 0 ? 'elbowL' : 'elbowR'] = elbow;
+  }
+  // hind legs: folded thighs at the sides, long webbed feet
+  for (const s of [-1, 1]) {
+    const hip = group(0.58 * s, 0.8, -0.8); hip.userData.noMerge = true; rig.add(hip);
+    hip.add(ell(sphere(0.36, skin, 0.16 * s, -0.1, 0.24, 15, 11), 0.82, 0.92, 1.65));
+    wart(hip, 0.32 * s, 0.16, 0.35, 0.09);
+    const knee = group(0.2 * s, -0.24, 0.74); knee.userData.noMerge = true; hip.add(knee);
+    const shin = capsule(0.14, 0.34, skinDark, 0.01 * s, -0.17, -0.19);
+    shin.rotation.x = 0.72; knee.add(shin);
+    const foot = group(0.03 * s, -0.52, -0.44); foot.userData.noMerge = true; knee.add(foot);
+    webbedFoot(foot, 1.15);
     P[s < 0 ? 'hipL' : 'hipR'] = hip;
     P[s < 0 ? 'kneeL' : 'kneeR'] = knee;
     P[s < 0 ? 'footL' : 'footR'] = foot;
   }
 
-  const torso = group(0, 0, 0); root.add(torso); P.torso = torso;
-  const belly = lathe([[0.02, 0.54], [0.42, 0.6], [0.64, 0.84], [0.72, 1.18],
-    [0.66, 1.48], [0.5, 1.7], [0.29, 1.82], [0.02, 1.86]], skin, 0, 0, 0.04);
-  belly.userData.noMerge = true; torso.add(belly); P.belly = belly;
-  torso.add(ell(sphere(0.56, bellyMat, 0, 1.14, 0.3, 18, 13), 0.88, 1.15, 0.7)); // pale belly
-  wart(torso, -0.52, 1.62, -0.3, 0.12); wart(torso, 0.52, 1.62, -0.3, 0.12);
-  wart(torso, -0.62, 1.2, -0.22, 0.1); wart(torso, 0.62, 1.2, -0.22, 0.1);
-  wart(torso, 0, 1.72, -0.42, 0.13);
-  for (const s of [-1, 1]) { // back poison sacs
-    const sac = ell(sphere(0.17, sacMat, 0.34 * s, 1.78, -0.3, 12, 9), 1, 0.9, 1);
-    sac.castShadow = false; torso.add(sac);
-  }
-
-  for (const s of [-1, 1]) { // long arms, webbed claws
-    const shoulder = group(0.66 * s, 1.64, 0); shoulder.userData.noMerge = true; torso.add(shoulder);
-    shoulder.add(ell(sphere(0.26, skin, 0.07 * s, 0.02, 0), 1, 0.92, 1));
-    const upper = capsule(0.17, 0.36, skin, 0.11 * s, -0.28, 0);
-    upper.rotation.z = 0.16 * s; shoulder.add(upper);
-    const elbow = group(0.18 * s, -0.58, 0.01); elbow.userData.noMerge = true; shoulder.add(elbow);
-    elbow.add(capsule(0.14, 0.32, skinDark, 0.03 * s, -0.24, 0));
-    const hand = group(0.05 * s, -0.54, 0.03); elbow.add(hand);
-    hand.add(ell(sphere(0.17, skinDark, 0, -0.03, 0.01), 0.95, 1.1, 0.95));
-    for (let i = 0; i < 4; i++) {
-      const fx = (i - 1.5) * 0.085;
-      const fing = capsule(0.035, 0.17, skin, fx, -0.22, 0.05);
-      fing.rotation.x = 0.45; hand.add(fing);
-      claw(hand, fx, -0.38, 0.13, 0.18, Math.PI * 0.82, (i - 1.5) * 0.14);
-    }
-    P[s < 0 ? 'shoulderL' : 'shoulderR'] = shoulder;
-    P[s < 0 ? 'elbowL' : 'elbowR'] = elbow;
-  }
-
-  const neck = group(0, 1.82, 0.03); torso.add(neck);
-  // small throat sac (echoes boss weak point, decorative)
-  const throatSac = ell(sphere(0.26, sacMat, 0, -0.06, 0.42, 16, 12), 1.05, 1.1, 0.85);
+  // head low at front + small throat sac
+  const neck = group(0, 0.98, 0.88); rig.add(neck);
+  const throatSac = ell(sphere(0.27, sacMat, 0, -0.34, 0.38, 16, 12), 1.08, 1.1, 0.88);
   throatSac.castShadow = false; throatSac.userData.noMerge = true; neck.add(throatSac);
   P.throatSac = throatSac;
-  const head = group(0, 0.3, 0.04); head.userData.noMerge = true; neck.add(head); P.head = head;
-  head.add(ell(sphere(0.44, skin, 0, 0.18, 0, 20, 14), 1.05, 0.92, 0.98));
-  head.add(ell(sphere(0.2, skinDark, -0.34, 0.02, 0.2), 1, 0.9, 1));
-  head.add(ell(sphere(0.2, skinDark, 0.34, 0.02, 0.2), 1, 0.9, 1));
-  wart(head, 0, 0.52, -0.14, 0.09);
-  for (const s of [-1, 1]) { // bulging eyes
-    head.add(ell(sphere(0.16, skinDark, 0.22 * s, 0.48, 0.14, 13, 10), 1, 0.95, 1));
-    head.add(sphere(0.1, MAT.socketDark, 0.22 * s, 0.5, 0.26, 11, 8));
-    const eye = sphere(0.075, eyeMat, 0.22 * s, 0.5, 0.32, 11, 8);
+  const head = group(0, 0.12, 0.28); head.userData.noMerge = true; neck.add(head); P.head = head;
+  head.add(ell(sphere(0.46, skin, 0, 0.14, 0, 20, 14), 1.14, 0.88, 1.0));
+  head.add(ell(sphere(0.2, skinDark, -0.36, -0.02, 0.18), 1, 0.9, 1));
+  head.add(ell(sphere(0.2, skinDark, 0.36, -0.02, 0.18), 1, 0.9, 1));
+  wart(head, 0, 0.48, -0.16, 0.09);
+  for (const s of [-1, 1]) {
+    head.add(ell(sphere(0.17, skinDark, 0.24 * s, 0.42, 0.12, 13, 10), 1, 0.95, 1));
+    head.add(sphere(0.1, MAT.socketDark, 0.24 * s, 0.44, 0.24, 11, 8));
+    const eye = sphere(0.08, eyeMat, 0.24 * s, 0.45, 0.31, 11, 8);
     eye.castShadow = false; head.add(eye);
-    const pupil = ell(sphere(0.045, MAT.eyeDark, 0.22 * s, 0.5, 0.38, 9, 7), 1.5, 0.45, 0.5);
+    const pupil = ell(sphere(0.045, MAT.eyeDark, 0.24 * s, 0.44, 0.37, 9, 7), 1.5, 0.45, 0.5);
     pupil.castShadow = false; head.add(pupil);
-    head.add(sphere(0.032, MAT.socketDark, 0.1 * s, 0.24, 0.44, 8, 6)); // nostril
+    head.add(sphere(0.032, MAT.socketDark, 0.11 * s, 0.16, 0.44, 8, 6));
   }
-  const jaw = group(0, -0.04, 0.08); jaw.userData.noMerge = true; head.add(jaw); P.jaw = jaw;
-  jaw.add(ell(sphere(0.34, skinDark, 0, -0.1, 0.1), 1.12, 0.52, 1.05));
-  jaw.add(ell(sphere(0.26, mouthMat, 0, 0.02, 0.2), 1.15, 0.42, 0.95));
-  const tongue = ell(sphere(0.15, MAT.tongue, 0, -0.03, 0.34, 11, 8), 0.8, 0.32, 1.6);
+  const jaw = group(0, -0.1, 0.1); jaw.userData.noMerge = true; head.add(jaw); P.jaw = jaw;
+  jaw.add(ell(sphere(0.35, skinDark, 0, -0.1, 0.1), 1.14, 0.5, 1.06));
+  jaw.add(ell(sphere(0.27, mouthMat, 0, 0.01, 0.21), 1.16, 0.42, 0.96));
+  const tongue = ell(sphere(0.15, MAT.tongue, 0, -0.03, 0.35, 11, 8), 0.82, 0.32, 1.6);
   tongue.userData.noMerge = true; jaw.add(tongue); P.tongue = tongue;
   for (let i = 0; i < 6; i++) {
-    const fx = (i - 2.5) * 0.1;
+    const fx = (i - 2.5) * 0.105;
     const f = new THREE.Mesh(new THREE.ConeGeometry(0.032, i % 2 ? 0.2 : 0.14, 8), fangMat);
-    f.position.set(fx, 0.0, 0.4); f.rotation.x = Math.PI; f.castShadow = true; head.add(f);
+    f.position.set(fx, -0.04, 0.42); f.rotation.x = Math.PI; f.castShadow = true; head.add(f);
     const f2 = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.13, 8), fangMat);
-    f2.position.set(fx * 0.92, 0.07, 0.36); f2.castShadow = true; jaw.add(f2);
+    f2.position.set(fx * 0.92, 0.04, 0.38); f2.castShadow = true; jaw.add(f2);
   }
-  // reed sprout on head
-  const sprout = group(0.12, 0.6, -0.1); sprout.rotation.z = -0.25; head.add(sprout);
+  const sprout = group(0.12, 0.52, -0.12); sprout.rotation.z = -0.25; head.add(sprout);
   sprout.add(cyl(0.025, 0.04, 0.5, new THREE.MeshStandardMaterial({ color: 0x6a7a3a, roughness: 0.9 }), 0, 0.22, 0, 8));
   sprout.add(capsule(0.06, 0.18, new THREE.MeshStandardMaterial({ color: 0x5a4632, roughness: 0.9 }), 0, 0.56, 0));
 
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   throatSac.castShadow = false;
-  // merge per animated joint (noMerge subtrees stay articulated)
-  mergeByMaterial(P.footL); mergeByMaterial(P.footR);
-  mergeByMaterial(P.kneeL); mergeByMaterial(P.kneeR);
-  mergeByMaterial(P.hipL); mergeByMaterial(P.hipR);
-  mergeByMaterial(P.elbowL); mergeByMaterial(P.elbowR);
-  mergeByMaterial(P.shoulderL); mergeByMaterial(P.shoulderR);
-  mergeByMaterial(jaw);
-  mergeByMaterial(torso); mergeByMaterial(head); mergeByMaterial(neck);
+  for (const j of [P.footL, P.footR, P.kneeL, P.kneeR, P.hipL, P.hipR,
+      P.elbowL, P.elbowR, P.shoulderL, P.shoulderR, jaw, torso, head, neck])
+    mergeByMaterial(j);
   P.eyeMat = eyeMat;
 
   let lastT = null, phase = 0, deadAmt = 0;
@@ -138,53 +134,50 @@ export function buildMinion3() {
     lastT = t;
     const speed = Math.max(0, state.speed ?? 0);
     const hop = clamp01(speed / 3);
-    phase += dt * (3.2 + speed * 2.2); // hop cycle matched to move speed
+    phase += dt * (3.4 + speed * 2.3);
     deadAmt = clamp01(deadAmt + (state.dead ? dt * 2.2 : -dt * 4));
     const d = deadAmt, alive = 1 - d;
     const cyc = phase % (Math.PI * 2);
-    const air = Math.max(0, Math.sin(cyc)) * hop;          // airborne part
-    const crouch = Math.max(0, -Math.sin(cyc)) * hop;      // ground crouch part
+    const air = Math.max(0, Math.sin(cyc)) * hop;
+    const crouch = Math.max(0, -Math.sin(cyc)) * hop;
     const breathe = Math.sin(t * 2.6);
-    // real hop bounce: whole body leaves ground, legs fold then extend
-    root.position.y = air * 0.34 * alive + d * 0.5;
-    root.rotation.x = -air * 0.16 * alive + crouch * 0.1 * alive - d * Math.PI / 2 * 0.94;
-    const legFold = (crouch * 0.9 + air * 0.35) * alive;
-    P.hipL.rotation.x = -legFold + air * 0.55 * alive;
-    P.hipR.rotation.x = -legFold + air * 0.55 * alive;
-    P.hipL.rotation.z = 0.08 + crouch * 0.14 + d * 0.5;
-    P.hipR.rotation.z = -0.08 - crouch * 0.14 - d * 0.5;
-    P.kneeL.rotation.x = (crouch * 1.2 + air * 0.5) * alive + 0.06 + d * 0.4;
-    P.kneeR.rotation.x = (crouch * 1.2 + air * 0.5) * alive + 0.06 + d * 0.55;
-    P.footL.rotation.x = -crouch * 0.45 * alive + air * 0.5 * alive;
-    P.footR.rotation.x = -crouch * 0.45 * alive + air * 0.5 * alive;
-    P.belly.scale.set(1.04 + breathe * 0.016, 1 + breathe * 0.009, 0.92 + breathe * 0.018);
-    P.torso.position.y = breathe * 0.012 * alive - crouch * 0.09 * alive;
-    P.torso.rotation.x = (0.08 * hop + (state.attacking ? 0.18 : 0) + crouch * 0.16 - air * 0.12) * alive;
+    rig.position.y = air * 0.36 * alive - crouch * 0.1 * alive + d * 0.85;
+    rig.rotation.x = -air * 0.2 * alive + crouch * 0.12 * alive;
+    rig.rotation.z = d * 2.7;                       // death: belly up
+    rig.position.x = -d * 0.3;
+    for (const [hip, knee, foot, s] of [[P.hipL, P.kneeL, P.footL, -1],
+        [P.hipR, P.kneeR, P.footR, 1]]) {
+      hip.rotation.x = (-crouch * 0.3 + air * 0.85) * alive + d * 0.5;
+      hip.rotation.z = (0.05 + crouch * 0.14) * s * alive + d * 0.7 * s;
+      knee.rotation.x = (-crouch * 0.35 - air * 0.75) * alive - d * 0.3;
+      foot.rotation.x = (crouch * 0.3 + air * 0.6) * alive - d * 0.35;
+    }
+    P.belly.scale.set(1.05 + breathe * 0.018, 0.78 + breathe * 0.012, 1.5 + breathe * 0.02);
     P.head.rotation.y = Math.sin(t * 0.9) * 0.14 * (1 - hop) * alive;
-    P.head.rotation.x = crouch * 0.12 * alive - air * 0.1 * alive - (state.attacking ? 0.12 : 0) * alive;
-    const sacK = (1 + Math.max(breathe, 0) * 0.22 + (state.attacking ? 0.3 : 0)) * alive + d * 0.4;
-    P.throatSac.scale.set(1.05 * sacK, 1.1 * sacK, 0.85 * sacK);
+    P.head.rotation.x = (crouch * 0.14 - air * 0.12 - (state.attacking ? 0.1 : 0)) * alive;
+    const sacK = (1 + Math.max(breathe, 0) * 0.24 + (state.attacking ? 0.32 : 0)) * alive + d * 0.4;
+    P.throatSac.scale.set(1.08 * sacK, 1.1 * sacK, 0.88 * sacK);
     if (state.attacking && alive > 0) {
       const a = t * 8, sL = Math.sin(a), sR = Math.sin(a + Math.PI);
-      P.shoulderL.rotation.x = -1.9 + Math.max(0, sL) * 1.5;
-      P.shoulderR.rotation.x = -1.9 + Math.max(0, sR) * 1.5;
-      P.shoulderL.rotation.z = 0.55; P.shoulderR.rotation.z = -0.55;
-      P.elbowL.rotation.x = -0.5 - Math.max(0, -sL) * 0.7;
-      P.elbowR.rotation.x = -0.5 - Math.max(0, -sR) * 0.7;
-      P.jaw.rotation.x = 0.28 + Math.abs(Math.sin(a * 0.5)) * 0.5;
-      P.tongue.scale.set(0.8, 0.32, 2.6);
+      P.shoulderL.rotation.x = -1.5 + Math.max(0, sL) * 1.3;
+      P.shoulderR.rotation.x = -1.5 + Math.max(0, sR) * 1.3;
+      P.shoulderL.rotation.z = 0.4; P.shoulderR.rotation.z = -0.4;
+      P.elbowL.rotation.x = -0.4 - Math.max(0, -sL) * 0.6;
+      P.elbowR.rotation.x = -0.4 - Math.max(0, -sR) * 0.6;
+      P.jaw.rotation.x = 0.3 + Math.abs(Math.sin(a * 0.5)) * 0.5;
+      P.tongue.scale.set(0.82, 0.32, 2.7);
     } else {
-      P.shoulderL.rotation.x = (-0.15 * hop + air * 0.7 + crouch * 0.35) * alive;
-      P.shoulderR.rotation.x = (-0.15 * hop + air * 0.7 + crouch * 0.35) * alive;
-      P.shoulderL.rotation.z = 0.32 + breathe * 0.02 + d * 0.9;
-      P.shoulderR.rotation.z = -0.32 - breathe * 0.02 - d * 0.9;
-      P.elbowL.rotation.x = -0.38 - air * 0.3 * alive;
-      P.elbowR.rotation.x = -0.38 - air * 0.3 * alive;
+      P.shoulderL.rotation.x = (crouch * 0.32 - air * 0.7) * alive - d * 0.8;
+      P.shoulderR.rotation.x = (crouch * 0.32 - air * 0.7) * alive - d * 0.9;
+      P.shoulderL.rotation.z = 0.08 + breathe * 0.02 + d * 0.8;
+      P.shoulderR.rotation.z = -0.08 - breathe * 0.02 - d * 0.8;
+      P.elbowL.rotation.x = (-0.12 - crouch * 0.5 + air * 0.3) * alive + d * 0.35;
+      P.elbowR.rotation.x = (-0.12 - crouch * 0.5 + air * 0.3) * alive + d * 0.45;
       P.jaw.rotation.x = 0.07 + Math.max(0, Math.sin(t * 1.6)) * 0.1 * alive + d * 0.55;
-      P.tongue.scale.set(0.8, 0.32, 1.6);
+      P.tongue.scale.set(0.82, 0.32, 1.6);
     }
     eyeMat.emissiveIntensity = (1.9 + Math.sin(t * 5) * 0.5) * alive + 0.05;
   }
   update(0, {});
-  return { group: root, parts: P, update, height: 2.65 };
+  return { group: root, parts: P, update, height: 1.75 };
 }

@@ -6,9 +6,9 @@
 // boardwalk stays readable from spawn.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr } from '../materials.js?v=20261215-0830';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-0830';
-import { buildAmmoCrate } from './scene1.js?v=20261215-0830';
+import { MAT, pbr } from '../materials.js?v=20261215-1005';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1005';
+import { buildAmmoCrate } from './scene1.js?v=20261215-1005';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.4 || Math.max(w, h, d) > 20) ? 1 : 2, r), mat, x, y, z);
@@ -77,10 +77,10 @@ export function buildScene3() {
   const colliders = [];
   const rnd = mulberry32(20261216);
   const M = {
-    ground: pbr('ground', { rx: 22, ry: 22, bump: 1.0, env: 0.22, color: 0x6a7052 }),
+    ground: pbr('ground', { rx: 22, ry: 22, bump: 1.0, env: 0.22, color: 0x5c7a48 }),
     apron: pbr('ground', { rx: 40, ry: 40, bump: 0.6, env: 0.16, color: 0x4c5540 }),
-    mud: pbr('ground', { rx: 14, ry: 14, bump: 0.9, env: 0.25, color: 0x5c5a42 }),
-    brick: pbr('brick', { rx: 8, ry: 2.4, bump: 1.2, color: 0x9aa088 }),
+    mud: pbr('ground', { rx: 14, ry: 14, bump: 0.9, env: 0.25, color: 0x4a663c }),
+    brick: pbr('brick', { rx: 8, ry: 2.4, bump: 1.2, color: 0x86966e }),
     brickBig: pbr('brick', { rx: 16, ry: 3.2, bump: 1.0, color: 0x8f9782 }),
     brickWall: pbr('brick', { rx: 28, ry: 1.6, bump: 0.9, color: 0x828a74 }),
     conc: MAT.concrete,
