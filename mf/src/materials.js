@@ -4,18 +4,43 @@
 // roughness maps + metalness maps for metals. Normal replaces the old
 // bump-from-roughness trick (one less texture fetch, correct lighting).
 import * as THREE from 'three';
-import { TEX_DATA } from './textures-data.js?v=20261215-2205'; // 内联贴图：线上 mf/ 无 assets 目录，必须走 data URL，否则贴图404全黑
+import { TEX_DATA } from './textures-data.js?v=20261215-2225'; // 内联贴图：线上 mf/ 无 assets 目录，必须走 data URL，否则贴图404全黑
 
 const loader = new THREE.TextureLoader();
 const cache = new Map();
 
-export function tex(name, rx = 1, ry = 1, srgb = true, aniso = 8) { // aniso cap 8: Android bandwidth
+let MAX_ANISO = 16; // 平板大屏斜面发糊: 颜色图各向异性拉到设备上限(≤16), 粗糙/法线≤8省带宽
+export function setMaxAnisotropy(n) { MAX_ANISO = Math.max(1, Math.min(16, n || 1));
+  for (const t of cache.values()) { t.anisotropy = Math.min(t.anisotropy || 1, MAX_ANISO); t.needsUpdate = true; }
+  for (const t of _detailTexList) { t.anisotropy = MAX_ANISO; t.needsUpdate = true; } }
+const _detailTexList = [];
+// Poly Haven CC0 PBR sets (lazy-loaded at first stage build, menu untouched).
+// pbr() surface names map onto real scanned textures; ground/concrete are
+// stage-aware. Falls back to procedural TEX_DATA if the module fails.
+let PH_TEX = null, _phStage = 1;
+export function setTextureStage(n) { _phStage = Math.min(7, Math.max(1, n || 1)); }
+export async function loadPolyhavenTex(version) {
+  if (PH_TEX) return true;
+  try { PH_TEX = (await import(`./ph-tex.js?v=${version}`)).PH_TEX; return true; }
+  catch (e) { console.warn('ph-tex load fail, procedural fallback', e); return false; }
+}
+export function polyhavenTexReady() { return !!PH_TEX; }
+const PH_GROUND = { 1:'concrete_wall_008', 2:'asphalt_03', 3:'mud_cracked_dry_03',
+  4:'snow_02', 5:'asphalt_03', 6:'patterned_slate_tiles', 7:'snow_02' };
+function phSlug(name) {
+  if (!PH_TEX) return null;
+  if (name === 'ground') return PH_GROUND[_phStage];
+  if (name === 'concrete') return _phStage === 5 ? 'concrete_block_wall_03' : 'concrete_wall_008';
+  return { brick:'red_brick_03', wood:'brown_planks_03', rustmetal:'rusty_metal_02',
+    corrugated:'corrugated_iron' }[name] || null;
+}
+export function tex(name, rx = 1, ry = 1, srgb = true, aniso = 8) {
   const key = `${name}|${rx}|${ry}|${srgb}|${aniso}`;
   if (cache.has(key)) return cache.get(key);
-  const t = loader.load(TEX_DATA[name] || `./assets/textures/${name}.jpg`);
+  const t = loader.load((PH_TEX && PH_TEX[name]) || TEX_DATA[name] || `./assets/textures/${name}.jpg`);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(rx, ry);
-  t.anisotropy = aniso; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+  t.anisotropy = Math.min(aniso >= 8 ? 16 : 8, MAX_ANISO); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   cache.set(key, t);
   return t;
@@ -32,6 +57,7 @@ const SURFACE = {
   wood:      { normal: 0.65, metalness: 0,    env: 0.32 },
   cloth:     { normal: 0.35, metalness: 0,    env: 0.18 },
   rustmetal: { normal: 0.60, metalness: 0.85, env: 0.75 },
+  corrugated:{ normal: 0.80, metalness: 0.70, env: 0.65 },
   gunmetal:  { normal: 0.30, metalness: 0.95, env: 1.15 },
 };
 
@@ -42,6 +68,24 @@ export function pbr(name, { rx = 1, ry = 1, color = 0xffffff, roughness = 1,
   metalness, bump = 0.6, env } = {}) {
   const s = SURFACE[name] || { normal: 0.5, metalness: 0, env: 0.4 };
   const ns = Math.min(1.15, Math.max(0.08, s.normal * (0.45 + bump * 0.62)));
+  const slug = phSlug(name);
+  if (slug && PH_TEX[slug + '_diff']) {
+    // Real scanned set: diff + nor_gl + arm (R=AO G=Rough B=Metal in one map).
+    // Scene tints were authored for pale procedural maps, so lift dark
+    // tints toward white or asphalt/mud would go near-black.
+    const tint = new THREE.Color(color);
+    if (name === 'ground' && slug !== 'snow_02') tint.lerp(new THREE.Color(0xffffff), 0.55);
+    const arm = tex(slug + '_arm', rx, ry, false, 4);
+    return new THREE.MeshStandardMaterial({
+      map: tex(slug + '_diff', rx, ry),
+      normalMap: tex(slug + '_nor', rx, ry, false, 4),
+      normalScale: new THREE.Vector2(ns, ns),
+      roughnessMap: arm, metalnessMap: arm, aoMap: arm, aoMapIntensity: 0.65,
+      color: tint, roughness,
+      metalness: metalness !== undefined ? metalness : s.metalness,
+      envMapIntensity: (env !== undefined ? env : s.env) * 0.8,
+    });
+  }
   const mat = new THREE.MeshStandardMaterial({
     map: tex(name, rx, ry),
     roughnessMap: tex(name + '_rough', rx, ry, false, 4),
@@ -101,7 +145,7 @@ function surfaceTex(kind) {
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(kind === 'snow' ? 6 : 4, kind === 'snow' ? 6 : 4);
-  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAX_ANISO; _detailTexList.push(t);
   t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
   _surfTex[kind] = t; return t;
 }
@@ -140,6 +184,70 @@ export function wetSurface({ color, opacity = 1, emissive = 0x000000,
     emissive, emissiveIntensity, transparent: opacity < 1, opacity });
 }
 
+
+// ---- 人物细节贴图 (平板近景发糊修复): 程序化1024布纹/皮肤 + 512头发/皮革/纸纹,
+// 近白灰度图乘材质色, 零下载体积, 懒生成一次共享。纯色块 -> 有织纹褶皱缝线毛孔发丝。
+const _charTex = {};
+function charTex(kind) {
+  if (_charTex[kind]) return _charTex[kind];
+  const S = (kind === 'cloth' || kind === 'skin') ? 1024 : 512;
+  const c = document.createElement('canvas'); c.width = c.height = S;
+  const x = c.getContext('2d');
+  let seed = { cloth: 7101, skin: 7202, hair: 7303, leather: 7404, paper: 7505 }[kind];
+  const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+  x.fillStyle = kind === 'paper' ? '#f7f2e6' : '#e8e4dc'; x.fillRect(0, 0, S, S);
+  if (kind === 'cloth') {
+    for (let i = 0; i < S; i += 3) { // 经纬织纹
+      x.fillStyle = `rgba(90,84,74,${0.10 + (i % 6 === 0 ? 0.10 : 0)})`; x.fillRect(i, 0, 1, S);
+      x.fillStyle = `rgba(255,255,255,${0.08 + (i % 6 === 3 ? 0.08 : 0)})`; x.fillRect(0, i, S, 1); }
+    for (let i = 0; i < 90; i++) { // 褶皱阴影带
+      const px = rnd() * S, py = rnd() * S, len = 60 + rnd() * 260, a = rnd() * Math.PI;
+      x.strokeStyle = `rgba(70,64,54,${0.05 + rnd() * 0.10})`; x.lineWidth = 3 + rnd() * 9;
+      x.beginPath(); x.moveTo(px, py);
+      x.quadraticCurveTo(px + Math.cos(a) * len / 2, py + Math.sin(a) * len / 2 + 14,
+        px + Math.cos(a) * len, py + Math.sin(a) * len); x.stroke(); }
+    x.strokeStyle = 'rgba(60,54,44,.5)'; x.lineWidth = 2; x.setLineDash([9, 7]); // 缝线
+    for (const yy of [S * 0.25, S * 0.75]) { x.beginPath(); x.moveTo(0, yy); x.lineTo(S, yy); x.stroke(); }
+    x.setLineDash([]);
+    for (let i = 0; i < 2600; i++) { x.fillStyle = `rgba(80,74,64,${rnd() * 0.16})`;
+      x.fillRect(rnd() * S, rnd() * S, 2, 2); } // 磨损脏点
+  } else if (kind === 'skin') {
+    for (let i = 0; i < 5200; i++) { x.fillStyle = `rgba(150,104,78,${0.04 + rnd() * 0.10})`;
+      x.beginPath(); x.arc(rnd() * S, rnd() * S, 0.7 + rnd() * 1.8, 0, 7); x.fill(); } // 毛孔
+    for (let i = 0; i < 130; i++) { const px = rnd() * S, py = rnd() * S, a = rnd() * 6.28, len = 24 + rnd() * 90;
+      x.strokeStyle = `rgba(146,100,74,${0.05 + rnd() * 0.08})`; x.lineWidth = 1.2;
+      x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * len, py + Math.sin(a) * len); x.stroke(); } // 细纹
+    for (let i = 0; i < 60; i++) { const px = rnd() * S, py = rnd() * S, r = 20 + rnd() * 70;
+      x.fillStyle = `rgba(196,138,104,${0.04 + rnd() * 0.06})`;
+      x.beginPath(); x.ellipse(px, py, r, r * 0.6, rnd() * 3, 0, 7); x.fill(); } // 血色斑
+  } else if (kind === 'hair') {
+    for (let i = 0; i < 900; i++) { const px = rnd() * S, py = rnd() * S, len = 50 + rnd() * 190;
+      x.strokeStyle = rnd() < 0.35 ? `rgba(255,244,228,${0.10 + rnd() * 0.22})` : `rgba(38,28,20,${0.16 + rnd() * 0.30})`;
+      x.lineWidth = 1 + rnd() * 1.8; x.beginPath(); x.moveTo(px, py);
+      x.quadraticCurveTo(px + 8 - rnd() * 16, py + len / 2, px + 14 - rnd() * 28, py + len); x.stroke(); } // 发丝
+  } else if (kind === 'leather') {
+    for (let i = 0; i < 240; i++) { const px = rnd() * S, py = rnd() * S, r = 8 + rnd() * 34;
+      x.strokeStyle = `rgba(52,36,24,${0.10 + rnd() * 0.18})`; x.lineWidth = 1.4;
+      x.beginPath(); x.ellipse(px, py, r, r * (0.5 + rnd() * 0.5), rnd() * 3, 0, 7); x.stroke(); } // 皮纹格
+    for (let i = 0; i < 3200; i++) { x.fillStyle = `rgba(60,42,28,${rnd() * 0.18})`;
+      x.fillRect(rnd() * S, rnd() * S, 2, 2); }
+    for (let i = 0; i < 46; i++) { const px = rnd() * S, py = rnd() * S, a = rnd() * 6.28, len = 20 + rnd() * 80;
+      x.strokeStyle = `rgba(230,214,188,${0.10 + rnd() * 0.16})`; x.lineWidth = 1.3;
+      x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * len, py + Math.sin(a) * len); x.stroke(); } // 划痕磨损
+  } else { // paper: 极淡纤维, 保持空白白纸无字
+    for (let i = 0; i < 1500; i++) { const px = rnd() * S, py = rnd() * S, a = rnd() * 6.28, len = 6 + rnd() * 26;
+      x.strokeStyle = `rgba(190,178,154,${0.05 + rnd() * 0.09})`; x.lineWidth = 1;
+      x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * len, py + Math.sin(a) * len); x.stroke(); }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(kind === 'cloth' ? 2 : 1, kind === 'cloth' ? 2 : 1);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAX_ANISO;
+  t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+  t.userData.size = S; _detailTexList.push(t); _charTex[kind] = t; return t;
+}
+export function charTexInfo() { return Object.fromEntries(Object.entries(_charTex).map(([k, t]) => [k, t.userData.size])); }
+
 export const MAT = {
   get ground()    { return pbr('ground',    { rx: 22, ry: 22, bump: 1.0, env: 0.3, color: 0x9a8d80 }); },
   get brick()     { return pbr('brick',     { rx: 3, ry: 1.6, bump: 1.4 }); },
@@ -168,20 +276,20 @@ export const MAT = {
   get darkMetal() { return pbr('gunmetal',  { rx: 1, ry: 1, metalness: 0.8, color: 0x9aa0a4, bump: 0.1, env: 1.0 }); },
   gold:   new THREE.MeshStandardMaterial({ color: 0xc9973f, metalness: 1, roughness: 0.32, envMapIntensity: 1.3 }),
   brass:  new THREE.MeshStandardMaterial({ color: 0xa87f3d, metalness: 1, roughness: 0.42, envMapIntensity: 1.1 }),
-  leather:new THREE.MeshStandardMaterial({ color: 0x4a3220, roughness: 0.68, metalness: 0, envMapIntensity: 0.5, ...fabricNormal(0.14, 2, 2) }),
-  glove:  new THREE.MeshStandardMaterial({ color: 0x3d3a33, roughness: 0.9, envMapIntensity: 0.25, ...fabricNormal(0.2, 2, 2) }),
+  leather:new THREE.MeshStandardMaterial({ map: charTex('leather'), color: 0x8a6a4c, roughness: 0.68, metalness: 0, envMapIntensity: 0.5, ...fabricNormal(0.14, 2, 2) }),
+  glove:  new THREE.MeshStandardMaterial({ map: charTex('cloth'), color: 0x5a564c, roughness: 0.9, envMapIntensity: 0.25, ...fabricNormal(0.2, 2, 2) }),
   glovePad:new THREE.MeshStandardMaterial({ color: 0x6b5a43, roughness: 0.85, envMapIntensity: 0.3 }),
-  sleeve: new THREE.MeshStandardMaterial({ color: 0x4c4f3d, roughness: 0.95, envMapIntensity: 0.2, ...fabricNormal(0.28) }),
-  bootLeather:new THREE.MeshStandardMaterial({ color: 0x3a2617, roughness: 0.55, envMapIntensity: 0.65, ...fabricNormal(0.16, 2, 2) }),
+  sleeve: new THREE.MeshStandardMaterial({ map: charTex('cloth'), color: 0x6e725a, roughness: 0.95, envMapIntensity: 0.2, ...fabricNormal(0.28) }),
+  bootLeather:new THREE.MeshStandardMaterial({ map: charTex('leather'), color: 0x6e4e34, roughness: 0.55, envMapIntensity: 0.65, ...fabricNormal(0.16, 2, 2) }),
   bootSole:new THREE.MeshStandardMaterial({ color: 0x211a14, roughness: 0.92, envMapIntensity: 0.18 }),
-  skin:   new THREE.MeshStandardMaterial({ color: 0xc98e6b, roughness: 0.58, envMapIntensity: 0.45, ...fabricNormal(0.07, 2, 2) }),
-  shirtWhite:new THREE.MeshStandardMaterial({ color: 0xcabfa8, roughness: 0.95, envMapIntensity: 0.12, ...fabricNormal(0.24) }),
-  paperWhite:new THREE.MeshStandardMaterial({ color: 0xa99c82, roughness: 1, envMapIntensity: 0, side:THREE.DoubleSide }),
-  pants:  new THREE.MeshStandardMaterial({ color: 0x3e4148, roughness: 0.92, envMapIntensity: 0.22, ...fabricNormal(0.26) }),
-  scarfRed:new THREE.MeshStandardMaterial({ color: 0xa8231c, roughness: 0.85, envMapIntensity: 0.3, ...fabricNormal(0.24) }),
+  skin:   new THREE.MeshStandardMaterial({ map: charTex('skin'), color: 0xdba67e, roughness: 0.58, envMapIntensity: 0.45, ...fabricNormal(0.07, 2, 2) }),
+  shirtWhite:new THREE.MeshStandardMaterial({ map: charTex('cloth'), color: 0xe2d6bc, roughness: 0.95, envMapIntensity: 0.12, ...fabricNormal(0.24) }),
+  paperWhite:new THREE.MeshStandardMaterial({ map: charTex('paper'), color: 0xf7f1e2, roughness: 1, envMapIntensity: 0, side:THREE.DoubleSide }),
+  pants:  new THREE.MeshStandardMaterial({ map: charTex('cloth'), color: 0x5c6068, roughness: 0.92, envMapIntensity: 0.22, ...fabricNormal(0.26) }),
+  scarfRed:new THREE.MeshStandardMaterial({ map: charTex('cloth'), color: 0xc03228, roughness: 0.85, envMapIntensity: 0.3, ...fabricNormal(0.24) }),
   eyeWhite:new THREE.MeshStandardMaterial({ color: 0xf2ead8, roughness: 0.18, envMapIntensity: 0.9 }),
   eyeDark: new THREE.MeshStandardMaterial({ color: 0x1a120c, roughness: 0.08, envMapIntensity: 1.4 }),
-  hair:   new THREE.MeshStandardMaterial({ color: 0x2e2119, roughness: 0.85, envMapIntensity: 0.3 }),
+  hair:   new THREE.MeshStandardMaterial({ map: charTex('hair'), color: 0x4a382a, roughness: 0.85, envMapIntensity: 0.3 }),
   blade:  new THREE.MeshStandardMaterial({ color: 0xd8dee2, metalness: 1, roughness: 0.16, envMapIntensity: 1.5 }),
   glassDark: new THREE.MeshStandardMaterial({ color: 0x1c242c, metalness: 0.4, roughness: 0.12, envMapIntensity: 1.4 }),
   lens:   new THREE.MeshStandardMaterial({ color: 0x9fd4e8, metalness: 0.1, roughness: 0.05,
@@ -230,7 +338,7 @@ export function normalFromTex(srcTex, strength = 1.6) {
   }
   x.putImageData(out, 0, 0);
   const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(8, MAX_ANISO);
   normalCache.set(img, t);
   return t;
 }

@@ -96,15 +96,15 @@ input,select,textarea{font-size:16px}
 @media (max-height:430px){#bossplate{width:50vw}#minimap{width:92px;height:92px;top:calc(78px + var(--sat))}#joy{bottom:calc(98px + var(--sab))}#btn-roll{bottom:calc(176px + var(--sab))}#btn-jump{bottom:calc(142px + var(--sab))}#btn-weapon{bottom:calc(150px + var(--sab))}.tbtn{width:58px;height:58px}#btn-fire{width:78px;height:78px}.screen{gap:8px;padding:10px}.screen h1{font-size:42px}.btn{padding:10px 26px;min-height:44px}}
 </style>
 <link rel="modulepreload" href="./vendor/three.core.js">
-<link rel="modulepreload" href="./vendor/three.module.js?v=20261215-2205">
-<link rel="modulepreload" href="./src/game.js?v=20261215-2205">
-<link rel="modulepreload" href="./src/models/helpers.js?v=20261215-2205">
-<link rel="modulepreload" href="./src/weapon-system.js?v=20261215-2205">
-<link rel="modulepreload" href="./src/audio-manager.js?v=20261215-2205">
+<link rel="modulepreload" href="./vendor/three.module.js?v=20261215-2225">
+<link rel="modulepreload" href="./src/game.js?v=20261215-2225">
+<link rel="modulepreload" href="./src/models/helpers.js?v=20261215-2225">
+<link rel="modulepreload" href="./src/weapon-system.js?v=20261215-2225">
+<link rel="modulepreload" href="./src/audio-manager.js?v=20261215-2225">
 <link rel="modulepreload" href="./vendor/addons/postprocessing/EffectComposer.js">
 <link rel="modulepreload" href="./vendor/addons/postprocessing/UnrealBloomPass.js">
 <link rel="modulepreload" href="./vendor/addons/environments/RoomEnvironment.js">
-<script type="importmap">{"imports":{"three":"./vendor/three.module.js?v=20261215-2205","three/addons/":"./vendor/addons/"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js?v=20261215-2225","three/addons/":"./vendor/addons/"}}</script>
 </head>
 <body>
 <div id="app"></div>
@@ -216,6 +216,9 @@ d.onclick=function(){location.reload()};boot.appendChild(d);},20000);</script>
   <div class="setpage hidden" data-page="3">
     <div class="row"><span id="set-quality-label">画质</span>
       <button class="btn small cut" data-q="low">低</button><button class="btn small cut" data-q="medium">中</button><button class="btn small cut" data-q="high">高</button><button class="btn small cut" data-q="ultra">极高</button></div>
+    <div class="row"><span id="set-res-label">分辨率</span>
+      <button class="btn small cut" data-res="smooth">流畅</button><button class="btn small cut" data-res="balanced">均衡</button><button class="btn small cut" data-res="clear">清晰</button></div>
+    <div class="muted" id="set-res-hint">平板模糊选「清晰」，掉帧选「流畅」，平时用「均衡」。</div>
     <div class="row"><span>视野 FOV</span><input type="range" id="fov" min="60" max="100" step="1" value="72"><span id="fov-val">72</span></div>
     <div class="row"><button class="btn small cut" id="set-dmgnum">伤害数字：开</button>
       <button class="btn small cut" id="set-fps">帧率显示：关</button></div>
@@ -290,6 +293,6 @@ d.onclick=function(){location.reload()};boot.appendChild(d);},20000);</script>
   <button class="btn small cut hidden" id="loadretry">加载失败，点击重试 · Retry</button>
 </div>
 
-<script type="module" src="./src/main.js?v=20261215-2205"></script>
+<script type="module" src="./src/main.js?v=20261215-2225"></script>
 </body>
 </html>

@@ -14,21 +14,21 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 // Stage modules load on demand (only current stage parsed, not all 7):
 // cuts ~450KB JS parse from first load; idle-preloaded after menu shows.
 const STAGE_MODS = {
-  1: () => Promise.all([import('./models/scene1.js?v=20261215-2205'), import('./models/boss.js?v=20261215-2205'), import('./models/minion.js?v=20261215-2205')]),
-  2: () => Promise.all([import('./models/scene2.js?v=20261215-2205'), import('./models/boss2.js?v=20261215-2205'), import('./models/minion2.js?v=20261215-2205')]),
-  3: () => Promise.all([import('./models/scene3.js?v=20261215-2205'), import('./models/boss3.js?v=20261215-2205'), import('./models/minion3.js?v=20261215-2205')]),
-  4: () => Promise.all([import('./models/scene4.js?v=20261215-2205'), import('./models/boss4.js?v=20261215-2205'), import('./models/minion4.js?v=20261215-2205')]),
-  5: () => Promise.all([import('./models/scene5.js?v=20261215-2205'), import('./models/boss5.js?v=20261215-2205'), import('./models/minion5.js?v=20261215-2205')]),
-  6: () => Promise.all([import('./models/scene6.js?v=20261215-2205'), import('./models/boss6.js?v=20261215-2205'), import('./models/minion6.js?v=20261215-2205')]),
-  7: () => Promise.all([import('./models/scene7.js?v=20261215-2205'), import('./models/boss7.js?v=20261215-2205'), import('./models/minion7.js?v=20261215-2205')]),
+  1: () => Promise.all([import('./models/scene1.js?v=20261215-2225'), import('./models/boss.js?v=20261215-2225'), import('./models/minion.js?v=20261215-2225')]),
+  2: () => Promise.all([import('./models/scene2.js?v=20261215-2225'), import('./models/boss2.js?v=20261215-2225'), import('./models/minion2.js?v=20261215-2225')]),
+  3: () => Promise.all([import('./models/scene3.js?v=20261215-2225'), import('./models/boss3.js?v=20261215-2225'), import('./models/minion3.js?v=20261215-2225')]),
+  4: () => Promise.all([import('./models/scene4.js?v=20261215-2225'), import('./models/boss4.js?v=20261215-2225'), import('./models/minion4.js?v=20261215-2225')]),
+  5: () => Promise.all([import('./models/scene5.js?v=20261215-2225'), import('./models/boss5.js?v=20261215-2225'), import('./models/minion5.js?v=20261215-2225')]),
+  6: () => Promise.all([import('./models/scene6.js?v=20261215-2225'), import('./models/boss6.js?v=20261215-2225'), import('./models/minion6.js?v=20261215-2225')]),
+  7: () => Promise.all([import('./models/scene7.js?v=20261215-2225'), import('./models/boss7.js?v=20261215-2225'), import('./models/minion7.js?v=20261215-2225')]),
 };
 const stageModCache = {};
 let curMinionBuilder = null;
 async function loadStageMods(n) {
   if (!stageModCache[n]) {
     const [[sc, bo, mi], mat, wep, pla] = await Promise.all([STAGE_MODS[n](),
-      import('./materials.js?v=20261215-2205'), import('./models/weapons.js?v=20261215-2205'),
-      import('./models/player.js?v=20261215-2205')]);
+      import('./materials.js?v=20261215-2225'), import('./models/weapons.js?v=20261215-2225'),
+      import('./models/player.js?v=20261215-2225')]);
     tex = mat.tex; MAT = mat.MAT; buildWeapon = wep.buildWeapon;
     buildPlayer = pla.buildPlayer; buildFirstPersonBody = pla.buildFirstPersonBody;
     if (sky && !sky.material.map) { sky.material.map = tex('sky'); sky.material.needsUpdate = true; }
@@ -40,11 +40,12 @@ async function loadStageMods(n) {
 }
 let tex, MAT, buildWeapon, buildPlayer, buildFirstPersonBody;
 let fxDetail=null, sceneDetail=null, sceneDetailMod=null; // 3A阶段4/5细节层(动态加载,不拖菜单) // lazy: textures 1.1MB parse deferred past menu
-import { grimify } from './models/helpers.js?v=20261215-2205';
+import { grimify } from './models/helpers.js?v=20261215-2225';
+import { setMaxAnisotropy, charTexInfo, loadPolyhavenTex, setTextureStage, polyhavenTexReady } from './materials.js?v=20261215-2225';
 import { WEAPONS, INIT_RESERVE, RESERVE_MAX, AMMO_PICKUP, AMMO_CRATE_PICKUP,
   UPG_LINES, normalizeUpg, effectiveStats, upgradePrice, falloffMul, shotDamage,
-  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261215-2205';
-import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261215-2205';
+  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261215-2225';
+import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261215-2225';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -58,7 +59,7 @@ const T = {
     menuNote:'多文件版 · 七关完整可玩', coopNote:'联机将在后续阶段迁入（邀请码 WebRTC，架构已预留）',
     diff:'选择难度', easy:'简单', normal:'普通', hard:'困难', stage1:'第一关 · 腊味将军', cont:'继续游戏', restartGame:'重新开始', contLocked:'继续游戏使用存档难度，不能更改', restartPick:'重新开始可以选择难度', restartConfirm:'重新开始会清除关卡进度、金币、武器强化和子弹，确定吗？', back:'返回',
     intro:'废弃工业屠宰场里，腊味将军把整座城的肉都腌成了它的军粮。白纸革命者，举起你的枪——打碎它的肚脐弱点，推翻这个暴君。',
-    fight:'开始战斗', pause:'暂停', quality:'画质', low:'低', medium:'中', high:'高', ultra:'极高', sens:'灵敏度', vol:'音量',
+    fight:'开始战斗', pause:'暂停', quality:'画质', low:'低', medium:'中', high:'高', ultra:'极高', resMode:'分辨率', resSmooth:'流畅', resBalanced:'均衡', resClear:'清晰', resHint:'平板模糊选「清晰」，掉帧选「流畅」，平时用「均衡」。', sens:'灵敏度', vol:'音量',
     resume:'继续战斗', restart:'重开本关', quit:'返回标题', again:'再玩一次',
     gold:'金币', combo:'连击', hp:'生命', weak:'弱点!', head:'爆头!', win:'腊味将军倒下了！', lose:'你倒下了',
     winText:'通关！金币已保存（沿用老存档）。',
@@ -71,7 +72,7 @@ const T = {
     menuNote:'Multi-file edition · All 7 stages fully playable', coopNote:'Co-op arrives in a later phase (invite-code WebRTC, architecture reserved)',
     diff:'Select Difficulty', easy:'Easy', normal:'Normal', hard:'Hard', stage1:'Stage 1 · General Cured-Meat', cont:'Continue', restartGame:'Restart', contLocked:'Continue uses your saved difficulty', restartPick:'Restart lets you choose a difficulty', restartConfirm:'Restart clears stage progress, gold, weapon upgrades and ammo. Are you sure?', back:'Back',
     intro:'In the abandoned slaughterhouse, General Cured-Meat has cured the whole city\'s meat into its army rations. White-Paper Revolutionary, raise your gun — shatter its navel weak point and overthrow the tyrant.',
-    fight:'Start Battle', pause:'Paused', quality:'Quality', low:'Low', medium:'Med', high:'High', ultra:'Ultra', sens:'Sensitivity', vol:'Volume',
+    fight:'Start Battle', pause:'Paused', quality:'Quality', low:'Low', medium:'Med', high:'High', ultra:'Ultra', resMode:'Resolution', resSmooth:'Smooth', resBalanced:'Balanced', resClear:'Sharp', resHint:'Blurry on tablet: Sharp. Frame drops: Smooth. Everyday: Balanced.', sens:'Sensitivity', vol:'Volume',
     resume:'Resume', restart:'Restart Stage', quit:'Back to Title', again:'Play Again',
     gold:'Gold', combo:'Combo', hp:'HP', weak:'WEAK!', head:'HEADSHOT!', win:'General Cured-Meat has fallen!', lose:'You have fallen',
     winText:'Stage clear! Gold saved (legacy save).',
@@ -186,7 +187,7 @@ function applyLang() {
     ? '教程：左摇杆移动（推满冲刺）· 右侧拖动瞄准 · 瞄准点按切换 · 翻滚无敌帧躲红圈 · 打发光弱点×4 · 油桶可打爆 · 弹药箱每把已解锁枪备弹+50'
     : 'Tutorial: left stick move (push full to sprint) · drag right side to aim · tap Aim to toggle ADS · roll through red circles · hit the glowing weak point x4 · shoot barrels · ammo crates +50 reserve per unlocked gun';
   $('btn-fight').textContent = t('fight'); $('btn-intro-back').textContent = t('back');
-  $('pause-title').textContent = t('pause'); $('set-quality-label').textContent = t('quality');
+  $('pause-title').textContent = t('pause'); $('set-quality-label').textContent = t('quality'); const rl=$('set-res-label'); if(rl) rl.textContent=t('resMode'); const rh=$('set-res-hint'); if(rh) rh.textContent=t('resHint'); document.querySelectorAll('[data-res]').forEach(b=>b.textContent=t(b.dataset.res==='smooth'?'resSmooth':b.dataset.res==='clear'?'resClear':'resBalanced'));
   $('set-vol-label').textContent = t('vol');
   $('btn-resume').textContent = t('resume'); $('btn-restart').textContent = t('restart');
   $('btn-quit').textContent = t('quit'); $('btn-again').textContent = t('again');
@@ -251,10 +252,32 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false; // 阴影每帧更新（禁止隔帧阴影，真机曾更卡）
 $('app').appendChild(renderer.domElement);
+try { setMaxAnisotropy(renderer.capabilities.getMaxAnisotropy()); } catch {} // 纹理各向异性拉满(平板斜面清晰)
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xc7d6e2, 55, 205); // 白天雾色（无夜晚）
 let envReady = false; // PMREM deferred to first buildStage (menu first)
-scene.environmentIntensity = 0.34; // 画质加强：环境反射提升但仍收敛不刺眼
+scene.environmentIntensity = 0.5; // Poly Haven LDR天空环境光, 反射真实但不刺眼
+const _envCache = {}; let _envKey = '';
+async function applyPolyhavenEnv() {
+  const ty = weather.type;
+  const key = (G.stage === 7 || G.stage === 4) && ty !== 'sunny' ? 'snow'
+    : ty === 'sunny' ? 'clear' : ty === 'dust' ? 'partly'
+    : (G.stage <= 2 && ty === 'overcast') ? 'industrial' : 'overcast';
+  if (key === _envKey && scene.environment) return;
+  try {
+    if (!_envCache[key]) {
+      const { PH_HDRI } = await import('./ph-env.js?v=20261215-2225');
+      const tex = await new THREE.TextureLoader().loadAsync(PH_HDRI[key]);
+      tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace;
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      _envCache[key] = pmrem.fromEquirectangular(tex).texture; pmrem.dispose(); tex.dispose();
+    }
+    scene.environment = _envCache[key]; _envKey = key; envReady = true;
+    window.__phEnv = key;
+  } catch (e) { console.warn('ph env fail, RoomEnvironment fallback', e);
+    if (!scene.environment) { const pmrem = new THREE.PMREMGenerator(renderer);
+      scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; pmrem.dispose(); } }
+}
 scene.background = new THREE.Color(0xbfd9e8); // 白天亮度下限：贴图异常时也不黑天
 const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 18),
   new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog:false, color:0xf4f9ff }));
@@ -417,27 +440,55 @@ const QUALITY = { ultra:{dpr:2.2,shadow:4096,bloom:true,bloomS:0.24,samples:8,pa
                   medium:{dpr:1.6,shadow:2048,bloom:true,bloomS:0.16,samples:4,particles:0.75,shadowEvery:1,ssao:false,grade:0.5},
                   low:{dpr:1.15,shadow:1024,bloom:false,bloomS:0,samples:0,particles:0.45,shadowEvery:1,ssao:false,grade:0} };
 const QTIERS = ['low', 'medium', 'high', 'ultra'];
-let qualityCeil = null, autoLowStreak = 0, autoHighStreak = 0;
-function autoQualityStep(fpsNow) { // 自适应：帧率低自动降分辨率/粒子/阴影，恢复后升回用户上限
+// 平板清晰度: 大屏像素多, 高档 3.2MP+8xMSAA+3072阴影掉帧 -> 自适应整档降到低(1.07MP)发糊且46-56fps不回升。
+// 修: 分辨率模式(流畅/均衡/清晰)定像素预算+分辨率下限; 自适应先降特效/阴影/粒子, 分辨率不破下限; 回升门槛52fps。
+let resMode = params.get('res') || localStorage.getItem('tyrant_mf_resmode') || 'balanced';
+if (!['smooth','balanced','clear'].includes(resMode)) resMode = 'balanced';
+function deviceClass() { const touch = navigator.maxTouchPoints > 0;
+  const sw = Math.min(screen.width||innerWidth, screen.height||innerHeight);
+  const iw = Math.min(innerWidth, innerHeight), il = Math.max(innerWidth, innerHeight);
+  if (touch && (sw >= 600 || (iw >= 540 && il >= 1000))) return 'tablet';
+  return touch ? 'phone' : 'desktop'; }
+function effectiveCfg(q) { const base = QUALITY[q], cls = deviceClass();
+  const budget = { tablet:{smooth:1.6e6,balanced:2.6e6,clear:3.4e6},
+                   phone:{smooth:1.2e6,balanced:2.0e6,clear:2.6e6},
+                   desktop:{smooth:2.0e6,balanced:3.2e6,clear:4.6e6} }[cls][resMode];
+  const floor = cls === 'tablet' ? {smooth:1.15,balanced:1.5,clear:1.75}[resMode]
+              : cls === 'phone' ? {smooth:1.0,balanced:1.15,clear:1.3}[resMode] : 1;
+  const cssPx = Math.max(1, innerWidth * innerHeight);
+  let dpr = Math.min(devicePixelRatio || 1, base.dpr, Math.sqrt(budget / cssPx));
+  dpr = Math.max(dpr, Math.min(floor, devicePixelRatio || 1)); // 下限优先于预算: 宁降特效不糊
+  const cfg = { ...base, dpr, cls, budget, floor };
+  if (cls === 'tablet' && resMode !== 'clear') { // 大屏先砍MSAA/阴影, 保分辨率
+    cfg.samples = Math.min(cfg.samples, 4);
+    cfg.shadow = Math.min(cfg.shadow, q === 'ultra' ? 3072 : 2048); }
+  if (cls === 'tablet' && resMode === 'smooth') cfg.shadow = Math.min(cfg.shadow, 2048);
+  return cfg; }
+let currentCfg = null, qualityCeil = null, autoLowStreak = 0, autoHighStreak = 0, autoCooldownUntil = 0;
+function autoQualityStep(fpsNow) { // 自适应: 降档先降特效/阴影/粒子(分辨率有下限), 帧率恢复>52升回用户上限
   if (typeof SET !== 'undefined' && SET.autoQ === false) return quality;
+  if (performance.now() < autoCooldownUntil) return quality;
   const idx = QTIERS.indexOf(quality), ceil = QTIERS.indexOf(qualityCeil || quality);
   if (fpsNow < 45 && idx > 0) { autoHighStreak = 0;
-    if (++autoLowStreak >= 2) { autoLowStreak = 0; applyQuality(QTIERS[idx-1], true); } }
-  else if (fpsNow > 57 && idx < ceil) { autoLowStreak = 0;
-    if (++autoHighStreak >= 4) { autoHighStreak = 0; applyQuality(QTIERS[idx+1], true); } }
+    if (++autoLowStreak >= 3) { autoLowStreak = 0; autoCooldownUntil = performance.now() + 3000; applyQuality(QTIERS[idx-1], true); } }
+  else if (fpsNow > 52 && idx < ceil) { autoLowStreak = 0;
+    if (++autoHighStreak >= 3) { autoHighStreak = 0; autoCooldownUntil = performance.now() + 3000; applyQuality(QTIERS[idx+1], true); } }
   else { autoLowStreak = 0; autoHighStreak = 0; }
   return quality; }
 const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let quality = params.get('q') || localStorage.getItem('tyrant_mf_quality') || (IS_IOS ? 'medium' : 'high'); // iOS 默认中画质保帧率，自适应可升降
 if (!QUALITY[quality]) quality = 'high';
 function applyQuality(q, auto=false) { quality = q; if (!auto) { qualityCeil = q; localStorage.setItem('tyrant_mf_quality', q); }
-  const cfg = QUALITY[q], dpr = Math.min(devicePixelRatio || 1, cfg.dpr);
+  const cfg = effectiveCfg(q); currentCfg = cfg;
   if ([cfg.samples, cfg.ssao, cfg.grade, cfg.bloomS].join('|') !== composerKey) makeComposer(cfg);
-  renderer.setPixelRatio(dpr); composer.setPixelRatio(dpr);
+  renderer.setPixelRatio(cfg.dpr); composer.setPixelRatio(cfg.dpr);
   if (sun.shadow.mapSize.x !== cfg.shadow) { sun.shadow.mapSize.set(cfg.shadow, cfg.shadow);
     if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   document.querySelectorAll('[data-q]').forEach(b => b.classList.toggle('on', b.dataset.q === q));
+  document.querySelectorAll('[data-res]').forEach(b => b.classList.toggle('on', b.dataset.res === resMode));
   fxDetail?.setQuality(q); resize(); }
+function setResMode(m) { if (!['smooth','balanced','clear'].includes(m)) return;
+  resMode = m; localStorage.setItem('tyrant_mf_resmode', m); applyQuality(quality, true); }
 function resize() { camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
   fxDetail?.setViewport(innerHeight, renderer.getPixelRatio()); }
@@ -533,7 +584,7 @@ function updateRain(dt, active, storm, k, cx, cz) {
   rainWind.x = (storm ? 6.8 : 2.4) * (1 + gust * (storm ? 0.55 : 0.35));
   rainWind.z = (storm ? 1.9 : 0.8) * (1 + gust * 0.4);
   const vy = storm ? -35 : -25;
-  const qFrac = QUALITY[quality]?.particles ?? 1;
+  const qFrac = (currentCfg||QUALITY[quality])?.particles ?? 1;
   // 雨天掉帧优化: 近层保留密度, 中/远层减量; 大屏平板再缩放; 自适应降档经 particles 系数先降雨量
   const devF = (innerWidth * innerHeight > 1400000) ? 0.72 : (innerWidth * innerHeight > 900000) ? 0.85 : 1;
   const frac = Math.min(1, qFrac) * devF * (storm ? 1 : 0.46);
@@ -603,7 +654,7 @@ function respawnRipple(r, cx, cz) {
 function updateRipples(dt, active, storm, k, cx, cz) {
   ripples.visible = splashPts.visible = active && k > 0.02;
   if (!ripples.visible) { rippleActiveCount = 0; return; }
-  const qFrac = Math.min(1, QUALITY[quality]?.particles ?? 1);
+  const qFrac = Math.min(1, (currentCfg||QUALITY[quality])?.particles ?? 1);
   rippleActiveCount = Math.floor(RIPPLE_N * qFrac * (storm ? 0.8 : 0.42)); // 涟漪池上限下调保帧
   ripples.count = rippleActiveCount;
   rippleMat.uniforms.uOpacity.value = (storm ? 0.30 : 0.22) * k;
@@ -658,44 +709,44 @@ function updateWeather(dt) {
   const lk6 = snap ? 1 : Math.min(1, dt * .6);
   weather.intensity += ((on ? weather.target : 0) - weather.intensity) * (snap ? 1 : Math.min(1, dt * 1.4));
   const k = weather.intensity, ty = weather.type;
-  const fogCfg = { sunny:[62,225,0xcfe0ec], overcast:[46,170,0xa7b2ba], drizzle:[32,125,0x87969f], storm:[24,100,0x66737e],
-                   fog:[16,80,0xb4bcba], dust:[30,120,0xc2a678] }[ty]; // 雨天雾色深灰, 远景不再洗白成晴天
+  const fogCfg = { sunny:[62,225,0xcfe0ec], overcast:[46,170,0xb4bfc6], drizzle:[32,125,0x99a8b2], storm:[26,108,0x7d8b96],
+                   fog:[16,80,0xc0c8c6], dust:[30,120,0xcdb184] }[ty]; // 雨天雾色深灰, 远景不再洗白成晴天
   const fogK = (typeof G !== 'undefined') ? ({2:0.78,3:0.5,5:0.82,7:0.8}[G.stage] ?? 1) : 1; // 沼泽迷雾最浓/都市烟雾/废墟尘
   scene.fog.near += ((on ? fogCfg[0]*fogK : 52*fogK) - scene.fog.near) * lk6;
   scene.fog.far += ((on ? fogCfg[1]*fogK : 185*fogK) - scene.fog.far) * lk6;
   const fogCol = (typeof G !== 'undefined' && G.stage === 7 && on)
-    ? { sunny:0xaec6d4, overcast:0x8b9dab, drizzle:0x7e95a6, storm:0x66798a, fog:0x96a8b2, dust:0x9db0ba }[ty] // 暴风雪灰蓝阴沉
+    ? { sunny:0xaec6d4, overcast:0x9db0be, drizzle:0x90a7b8, storm:0x7a8fa0, fog:0xa8babf, dust:0xafc0c8 }[ty] // 暴风雪灰蓝阴沉
     : (typeof G !== 'undefined' && G.stage === 6 && on)
-    ? { sunny:0xe8d2ae, overcast:0xc0a888, drizzle:0xd3ac74, storm:0xa87c48, fog:0xc2ab88, dust:0xb98f56 }[ty] // 沙尘暴暖褐阴沉
+    ? { sunny:0xe8d2ae, overcast:0xcdb696, drizzle:0xdcbc86, storm:0xba905a, fog:0xcfbc9a, dust:0xc8a068 }[ty] // 沙尘暴暖褐阴沉
     : (typeof G !== 'undefined' && G.stage === 2 && on)
-    ? { sunny:0xb3a58c, overcast:0x857a68, drizzle:0x5f574c, storm:0x474139, fog:0x8f8474, dust:0x97835e }[ty]
+    ? { sunny:0xb3a58c, overcast:0x968b78, drizzle:0x71685c, storm:0x595148, fog:0x9e9484, dust:0xa6936e }[ty]
     : (typeof G !== 'undefined' && G.stage === 1 && on)
-    ? { sunny:0xbfb096, overcast:0x93876f, drizzle:0x655e50, storm:0x4e4a42, fog:0x998c74, dust:0xa28a62 }[ty]
+    ? { sunny:0xbfb096, overcast:0xa29880, drizzle:0x776f60, storm:0x605a50, fog:0xa89c84, dust:0xb19a72 }[ty]
     : (typeof G !== 'undefined' && G.stage === 5 && on)
-    ? { sunny:0xa8a184, overcast:0x7f7a62, drizzle:0x5a5644, storm:0x444234, fog:0x8a856c, dust:0x948258 }[ty]
+    ? { sunny:0xa8a184, overcast:0x8f8a72, drizzle:0x6c6854, storm:0x555242, fog:0x9a957c, dust:0xa49268 }[ty]
     : (typeof G !== 'undefined' && G.stage === 4 && on)
-    ? { sunny:0x9db2c0, overcast:0x7d8f9c, drizzle:0x728696, storm:0x5a6c7a, fog:0x8696a0, dust:0x8ea0aa }[ty]
+    ? { sunny:0x9db2c0, overcast:0x8ea1ae, drizzle:0x8498a8, storm:0x6c7e8c, fog:0x98a8b0, dust:0x9fb0ba }[ty]
     : (typeof G !== 'undefined' && G.stage === 3 && on)
-    ? { sunny:0x8a9c84, overcast:0x66765f, drizzle:0x495845, storm:0x384636, fog:0x6c7c64, dust:0x7e7458 }[ty] : (on ? fogCfg[2] : 0xc7d6e2);
+    ? { sunny:0x8a9c84, overcast:0x76866f, drizzle:0x5a6a55, storm:0x495846, fog:0x7c8c74, dust:0x8e8468 }[ty] : (on ? fogCfg[2] : 0xc7d6e2);
   scene.fog.color.lerp(new THREE.Color(fogCol), lk6);
   // 晴天要有太阳光影（用户2026-12-15）：晴天不受各关阴沉系数压暗，明亮+强投影；
   // 太阳本体/光晕随天气显隐，云层晴天变薄。
   const sunny = on && ty === 'sunny';
-  // 雨天大幅减光(2115只减一半仍像晴天, 用户反馈): 暴雨太阳光降到晴天约1/9, 无晴天硬阴影感
-  sun.intensity += (((!on ? 3.4 : sunny ? 4.4 : ty === 'storm' ? 0.65 : ty === 'drizzle' ? 0.95 : ty === 'overcast' ? 1.35 : ty === 'fog' ? 0.95 : 1.7) * (sunny || !on ? Math.max(sunK, 1.05) : sunK)) - sun.intensity)
+  // 雨天阴沉但战斗清楚(2205太暗用户反馈回调一档): 暴雨太阳光约晴天1/4, 仍无太阳/硬阴影感
+  sun.intensity += (((!on ? 3.4 : sunny ? 4.4 : ty === 'storm' ? 1.15 : ty === 'drizzle' ? 1.45 : ty === 'overcast' ? 1.85 : ty === 'fog' ? 1.35 : 2.05) * (sunny || !on ? Math.max(sunK, 1.05) : sunK)) - sun.intensity)
     * lk6;
-  hemi.intensity += (((sunny || !on) ? 1.05 : ty === 'storm' ? 0.58 : ty === 'drizzle' ? 0.66 : ty === 'overcast' ? 0.68 : ty === 'fog' ? 0.64 : 0.72) - hemi.intensity) * lk6;
-  rim.intensity += (((sunny || !on) ? 1.25 : ty === 'storm' ? 0.3 : ty === 'drizzle' ? 0.45 : ty === 'overcast' ? 0.6 : ty === 'fog' ? 0.5 : 0.8) - rim.intensity) * lk6;
-  renderer.toneMappingExposure += (((sunny || !on) ? 1.04 : ty === 'storm' ? 0.86 : ty === 'drizzle' ? 0.9 : ty === 'overcast' ? 0.94 : ty === 'fog' ? 0.92 : 0.96) - renderer.toneMappingExposure) * lk6;
+  hemi.intensity += (((sunny || !on) ? 1.05 : ty === 'storm' ? 0.78 : ty === 'drizzle' ? 0.84 : ty === 'overcast' ? 0.86 : ty === 'fog' ? 0.82 : 0.88) - hemi.intensity) * lk6;
+  rim.intensity += (((sunny || !on) ? 1.25 : ty === 'storm' ? 0.5 : ty === 'drizzle' ? 0.62 : ty === 'overcast' ? 0.75 : ty === 'fog' ? 0.65 : 0.9) - rim.intensity) * lk6;
+  renderer.toneMappingExposure += (((sunny || !on) ? 1.04 : ty === 'storm' ? 0.95 : ty === 'drizzle' ? 0.97 : ty === 'overcast' ? 1.0 : ty === 'fog' ? 0.98 : 1.0) - renderer.toneMappingExposure) * lk6;
   { // 天空与天气一致: 向天气目标色大幅混合(2115乘系数压暗不够, 暴雨天空仍111 vs 晴127)
     // 暴雨深灰蓝乌云天/小雨中等阴沉/阴天灰/大雾pale灰/沙尘暖黄灰/暴风雪灰蓝/沙尘暴暖褐
     const stg = typeof G !== 'undefined' ? G.stage : 1;
     const snowStg = stg === 4 || stg === 7, scorch = stg === 6;
     const tgt = !on || sunny ? null : scorch
-      ? { overcast:[0xe2d2b2,.9], drizzle:[0xf0d09a,.82], storm:[0xc49e68,.95], fog:[0xe8d6b6,.92], dust:[0xd4b07a,.93] }[ty]
+      ? { overcast:[0xe8dabE,.9], drizzle:[0xf4daaa,.82], storm:[0xd4b07c,.95], fog:[0xeee0c2,.92], dust:[0xdfc08c,.93] }[ty]
       : snowStg
-      ? { overcast:[0xc8d4da,.92], drizzle:[0xd2dee6,.9], storm:[0xabbcc6,.96], fog:[0xe4eaea,.93], dust:[0xd8e2e6,.92] }[ty]
-      : { overcast:[0xc6ced2,.92], drizzle:[0xaebac2,.95], storm:[0x87949e,.97], fog:[0xdde2dc,.93], dust:[0xd8bc90,.92] }[ty];
+      ? { overcast:[0xd4dee4,.92], drizzle:[0xdce8f0,.9], storm:[0xbccdd8,.96], fog:[0xecf2f2,.93], dust:[0xe2ecf0,.92] }[ty]
+      : { overcast:[0xd2dade,.92], drizzle:[0xbfccd4,.95], storm:[0x9fadb8,.97], fog:[0xe6eae4,.93], dust:[0xe2c8a0,.92] }[ty];
     const _c = new THREE.Color(atmSky), _b = new THREE.Color(atmBg);
     if (tgt) { _c.lerp(new THREE.Color(tgt[0]), tgt[1]); _b.lerp(new THREE.Color(tgt[0]).multiplyScalar(0.8), tgt[1]); }
     // 雨天换灰色乌云天空贴图: 晴天蓝天贴图乘灰色仍是饱和蓝(像黄昏), 灰贴图才是阴天
@@ -718,9 +769,9 @@ function updateWeather(dt) {
     sky.material.color.lerp(_c, snap ? 1 : Math.min(1, dt * 2.2));
     scene.background.lerp(_b, snap ? 1 : Math.min(1, dt * 2.2));
     // 天光/阳光颜色同步转冷灰, 雨天不再暖晴光
-    const cold = !on || sunny ? null : scorch ? [0xb08c5c,.6]
-      : ty === 'storm' ? [0x5a6672,.82] : ty === 'drizzle' ? [0x6a7680,.72]
-      : ty === 'overcast' ? [0x7e8890,.55] : ty === 'fog' ? [0x8a9290,.6] : [0x9a8464,.55];
+    const cold = !on || sunny ? null : scorch ? [0xc09c6c,.6]
+      : ty === 'storm' ? [0x72808c,.82] : ty === 'drizzle' ? [0x7e8a94,.72]
+      : ty === 'overcast' ? [0x909aa2,.55] : ty === 'fog' ? [0x9ca49e,.6] : [0xac9674,.55];
     const _h = new THREE.Color(atmHemi), _s = new THREE.Color(atmSun);
     if (cold) { _h.lerp(new THREE.Color(cold[0]), cold[1]); _s.lerp(new THREE.Color(0x9fb2c4), cold[1] * 0.85); }
     hemi.color.lerp(_h, snap ? 1 : Math.min(1, dt * 2));
@@ -729,8 +780,8 @@ function updateWeather(dt) {
     window.__sunCore.material.opacity += (0.98 * vis - window.__sunCore.material.opacity) * (snap ? 1 : Math.min(1, dt * 2.5));
     window.__sunCore.visible = window.__sunHalo.visible = vis > 0 || window.__sunCore.material.opacity > 0.02; // 雨天太阳彻底隐藏
     window.__sunHalo.material.opacity += (0.55 * vis - window.__sunHalo.material.opacity) * (snap ? 1 : Math.min(1, dt * 2.5)); }
-  if (window.__clouds) { const cloudCol = !on || sunny ? 0xc9ced4 : ty === 'storm' ? 0x232a32
-      : ty === 'drizzle' ? 0x3d454f : ty === 'overcast' ? 0x5d656f : ty === 'fog' ? 0x8b9290 : 0x8a7350;
+  if (window.__clouds) { const cloudCol = !on || sunny ? 0xc9ced4 : ty === 'storm' ? 0x3c454f
+      : ty === 'drizzle' ? 0x545e68 : ty === 'overcast' ? 0x727c86 : ty === 'fog' ? 0x9ba29e : 0x9c8460;
     const cloudOp = !on || sunny ? 0.38 : ty === 'storm' ? 1.7 : ty === 'drizzle' ? 1.4
       : ty === 'overcast' ? 1.15 : ty === 'fog' ? 0.85 : 0.95; // 暴雨乌云深灰厚重覆盖
     const cloudScale = !on || sunny ? 1 : ty === 'storm' ? 1.55 : ty === 'drizzle' ? 1.32 : ty === 'overcast' ? 1.18 : 1.05;
@@ -742,7 +793,7 @@ function updateWeather(dt) {
       c.material.opacity += ((Math.min(0.98, c.userData.baseOp * cloudOp)) - c.material.opacity) * (snap ? 1 : lk6);
       c.material.color.lerp(new THREE.Color(cloudCol).multiplyScalar(c.userData.tone ?? 1), snap ? 1 : Math.min(1, dt * 2)); } }
   if (window.__birds) for (const b of window.__birds) b.visible = !on || sunny || ty === 'overcast' || ty === 'dust'; // 雨雾天无鸟
-  scene.environmentIntensity += (((!on || sunny) ? 0.26 : ty === 'storm' ? 0.1 : ty === 'drizzle' ? 0.14 : ty === 'overcast' ? 0.18 : ty === 'fog' ? 0.16 : 0.2)
+  scene.environmentIntensity += (((!on || sunny) ? 0.44 : ty === 'storm' ? 0.27 : ty === 'drizzle' ? 0.32 : ty === 'overcast' ? 0.37 : ty === 'fog' ? 0.33 : 0.39)
     - scene.environmentIntensity) * lk6; // 雨天环境反射同步减弱(2115雨天反而更高)
   if (on && ty === 'storm' && G.stage !== 4 && G.stage !== 6 && G.stage !== 7 && G.state === 'fight') { lightningT -= dt; // 暴风雪/沙尘暴无闪电
     if (lightningT <= 0) { lightningT = 4 + Math.random() * 8; strikeLightning(); } }
@@ -1136,16 +1187,21 @@ async function buildStage(stageNum) {
   resetBulletHoles(); fxDetail?.clear(); fxDetail?.resetBulletHoles();
   await setLoad(0.18, t('loadingTex'));
   const mods = await loadStageMods(G.stage); curMinionBuilder = mods.minion;
-  if (!fxDetail) { const fxm = await import('./fx-detail.js?v=20261215-2205');
-    fxDetail = fxm.createFxDetail({ scene, camera, quality, particleScale: QUALITY[quality].particles, maxLights: 3 });
+  if (!fxDetail) { const fxm = await import('./fx-detail.js?v=20261215-2225');
+    fxDetail = fxm.createFxDetail({ scene, camera, quality, particleScale: (currentCfg||QUALITY[quality]).particles, maxLights: 3 });
     fxDetail.setViewport(innerHeight, renderer.getPixelRatio()); }
   fxDetail.setQuality(quality); fxDetail.setAmbient({ stage:G.stage, weather:weather.type });
-  sceneDetailMod ||= await import('./models/scene-detail.js?v=20261215-2205');
-  if (!envReady) { envReady = true; const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; pmrem.dispose(); }
+  sceneDetailMod ||= await import('./models/scene-detail.js?v=20261215-2225');
+  // Poly Haven CC0: real-sky HDRI environment (background stays game sky),
+  // picked by weather/stage; RoomEnvironment fallback if module fails.
+  await applyPolyhavenEnv();
+  await loadPolyhavenTex('20261215-2225'); setTextureStage(G.stage);
   await setLoad(0.3, t('building'));
   stage = mods.scene(); await setLoad(0.42, t('building'));
   sceneDetail = sceneDetailMod.enhanceSceneDetail(G.stage, stage.group, stage.colliders, { quality }); // 3A阶段4:立面/地面/残骸/远景/尘烟,不挡路不改碰撞
+  try { const ph = await import('./polyhaven.js?v=20261215-2225');
+    window.__phProps = await ph.addPolyhavenProps(G.stage, stage.group, stage.colliders, '20261215-2225');
+  } catch (e) { console.warn('polyhaven props fail', e); window.__phProps = 0; }
   if (G.stage <= 5) grimify(stage.group, { dark: 0.78, desat: 0.4, noise: 0, seed: 3, maxL: 0.56 });
   else if (G.stage === 7) grimify(stage.group, { dark: 0.9, desat: 0.22, noise: 0, seed: 7, maxL: 0.72 }); // 冰封帝国暗沉但雪面保持白天亮度 // 地图去卡通: 建筑地面暗沉去饱和
   await setLoad(0.5, t('building')); scene.add(stage.group);
@@ -1327,7 +1383,7 @@ function explosionFx(pos, scale = 1) { if (fxDetail) { fxDetail.explosionFx(pos,
   burst(pos, 0x554a42, Math.round(26 * scale), 5); // smoke/debris
 }
 function burst(pos, color, n=16, speed=7) { if (fxDetail) { fxDetail.burst(pos, color, n, speed); return; }
-  n = Math.max(2, Math.round(n * (QUALITY[quality]?.particles ?? 1)));
+  n = Math.max(2, Math.round(n * ((currentCfg||QUALITY[quality])?.particles ?? 1)));
   const geo = new THREE.BufferGeometry(), pts = new Float32Array(n*3), vel = [];
   for (let i=0;i<n;i++){ pts.set([pos.x,pos.y,pos.z], i*3);
     vel.push(new THREE.Vector3((Math.random()-.5)*2, Math.random()*1.4, (Math.random()-.5)*2)
@@ -3217,9 +3273,12 @@ $('btn-next').addEventListener('click', () => { G.freshRun = false; buildStage(M
 $('btn-result-menu').addEventListener('click', () => { G.state='menu'; show('menu'); getAudio().stopAmbience(0.6); getAudio().stopMusic(0.8); });
 document.querySelectorAll('[data-q]').forEach(b =>
   b.addEventListener('click', () => applyQuality(b.dataset.q)));
+document.querySelectorAll('[data-res]').forEach(b =>
+  b.addEventListener('click', () => setResMode(b.dataset.res)));
 
 // ---------------- minimap ----------------
-const mm = $('minimap').getContext('2d');
+const mmEl = $('minimap'), mm = mmEl.getContext('2d');
+{ const md = Math.min(devicePixelRatio || 1, 2); mmEl.width = 118 * md; mmEl.height = 118 * md; mm.setTransform(md, 0, 0, md, 0, 0); } // 平板小地图按DPR放大背板不糊
 function drawMinimap() {
   const S = 118, scale = S/176, cx = S/2, cy = S/2;
   mm.clearRect(0,0,S,S); mm.fillStyle = 'rgba(40,32,22,.9)'; mm.fillRect(0,0,S,S);
@@ -3582,10 +3641,10 @@ function frame() {
     if (sm.position.y > 36) sm.position.y = 17; });
   // sun shadow follows player
   sun.position.set(G.pos.x-45, 62, G.pos.z-55); sun.target.position.copy(G.pos);
-  renderer.shadowMap.needsUpdate = (frames % (QUALITY[quality].shadowEvery || 1)) === 0;
+  renderer.shadowMap.needsUpdate = (frames % ((currentCfg||QUALITY[quality]).shadowEvery || 1)) === 0;
   renderer.info.autoReset = false; renderer.info.reset();
   if (!Number.isFinite(sun.intensity) || !Number.isFinite(renderer.toneMappingExposure)) { sun.intensity = 3; renderer.toneMappingExposure = 0.95; } // 防黑屏兜底
-  if (!ctxLost) { if (QUALITY[quality].bloom) composer.render(); else renderer.render(scene, camera); }
+  if (!ctxLost) { if ((currentCfg||QUALITY[quality]).bloom) composer.render(); else renderer.render(scene, camera); }
   frames++; const now = performance.now();
   if (now - fpsT > 500) { fps = Math.round(frames*1000/(now-fpsT)); frames = 0; fpsT = now;
     const info = renderer.info.render;
@@ -3706,7 +3765,7 @@ function stopPreview() { if (preview) { cancelAnimationFrame(preview.raf); previ
 async function mountPreview(canvas, wi) {
   stopPreview();
   try {
-    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261215-2205');
+    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261215-2225');
       buildWeapon = wep.buildWeapon; }
     if (!canvas.isConnected) return;
     const renderer2 = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
@@ -3940,7 +3999,7 @@ window.__game = { G, get bossState(){return bossState}, get stage(){return stage
     hurtOpacity:parseFloat($('hurtflash').style.opacity||'0'), filter:renderer.domElement.style.filter,
     wmPos:weaponModels[G.weapon]?.position.toArray(), wmRot:weaponModels[G.weapon]?.rotation.toArray() }; },
   get projectiles(){return projectiles}, get zones(){return zones}, get SET(){return SET},
-  get boss(){return boss}, get fxDetail(){return fxDetail}, get sceneDetail(){return sceneDetail}, get player(){return player}, setThird(v){thirdPerson=v}, weather, setWeather, pickWeather, updateWeather, strikeLightning, get ambientGain(){return weatherAudio ? {rain:weatherAudio.rainGain.gain.value, patter:weatherAudio.patterGain?.gain.value ?? 0, wind:weatherAudio.windGain.gain.value} : null}, get rainInfo(){return {active:rainActiveCount, layers:rainLayers.map(l=>({visible:l.visible,draw:l.geometry.drawRange.count/2,opacity:+l.material.opacity.toFixed(3)})), ripples:rippleActiveCount, wet:+wetSheen.material.opacity.toFixed(3), mist:mistSprites.map(m=>+m.material.opacity.toFixed(3)), wind:{...rainWind}}}, applyQuality, autoQualityStep, findPath, navDir, lineClear, collide, renderer, disposeObject, get ctxLost(){return ctxLost}, get composer(){return composer}, get gradePass(){return gradePass}, get ssaoPass(){return ssaoPass}, QUALITY, pauseGame, resumeGame, persist, loadSaveData, parseSave, get quality(){return quality}, get saveRecovered(){return saveRecovered}, wallHitSound, isIndoor, hurtPlayer };
+  get boss(){return boss}, get fxDetail(){return fxDetail}, get sceneDetail(){return sceneDetail}, get player(){return player}, setThird(v){thirdPerson=v}, weather, setWeather, pickWeather, updateWeather, strikeLightning, get ambientGain(){return weatherAudio ? {rain:weatherAudio.rainGain.gain.value, patter:weatherAudio.patterGain?.gain.value ?? 0, wind:weatherAudio.windGain.gain.value} : null}, get rainInfo(){return {active:rainActiveCount, layers:rainLayers.map(l=>({visible:l.visible,draw:l.geometry.drawRange.count/2,opacity:+l.material.opacity.toFixed(3)})), ripples:rippleActiveCount, wet:+wetSheen.material.opacity.toFixed(3), mist:mistSprites.map(m=>+m.material.opacity.toFixed(3)), wind:{...rainWind}}}, applyQuality, autoQualityStep, setResMode, effectiveCfg, deviceClass, get resMode(){return resMode}, get currentCfg(){return currentCfg}, charTexInfo, findPath, navDir, lineClear, collide, renderer, disposeObject, get ctxLost(){return ctxLost}, get composer(){return composer}, get gradePass(){return gradePass}, get ssaoPass(){return ssaoPass}, QUALITY, pauseGame, resumeGame, persist, loadSaveData, parseSave, get quality(){return quality}, get saveRecovered(){return saveRecovered}, wallHitSound, isIndoor, hurtPlayer };
 if (SHOT === 'loading') { show('loading'); setLoad(0.63, t('building')); }
 else if (['fight','boss','fx','ads','hands','feet','third','lookdown','entrance','midfield','jump'].includes(SHOT)) {
   const shotStage = parseInt(params.get('stage') || '1', 10);
