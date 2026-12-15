@@ -4,8 +4,8 @@
 // height ≈ 2.6 (game scales 1.45x like stages 1-2). Hopping gait: both
 // hind legs fold/extend together with a body bounce (real hop, no glide).
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-0310';
-import { sphere, capsule, cyl, torus, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-0310';
+import { MAT } from '../materials.js?v=20261215-0830';
+import { sphere, capsule, cyl, torus, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-0830';
 
 export function buildMinion3() {
   const skin = new THREE.MeshStandardMaterial({ color: 0x55663a, roughness: 0.45, envMapIntensity: 0.5 });
@@ -36,9 +36,9 @@ export function buildMinion3() {
     const thigh = capsule(0.26, 0.34, skin, 0.09 * s, -0.26, 0.01);
     thigh.rotation.z = 0.24 * s; hip.add(thigh);
     wart(hip, 0.24 * s, -0.14, 0.16, 0.09);
-    const knee = group(0.13 * s, -0.54, 0.03); hip.add(knee);
+    const knee = group(0.13 * s, -0.54, 0.03); knee.userData.noMerge = true; hip.add(knee);
     knee.add(capsule(0.16, 0.24, skinDark, 0, -0.2, -0.01));
-    const foot = group(0, -0.4, 0.02); knee.add(foot);
+    const foot = group(0, -0.4, 0.02); foot.userData.noMerge = true; knee.add(foot);
     foot.add(ell(sphere(0.2, skinDark, 0, -0.03, 0.1), 1.15, 0.45, 1.6));
     for (let i = 0; i < 4; i++) {
       const tx = (i - 1.5) * 0.11;
@@ -54,7 +54,7 @@ export function buildMinion3() {
   const torso = group(0, 0, 0); root.add(torso); P.torso = torso;
   const belly = lathe([[0.02, 0.54], [0.42, 0.6], [0.64, 0.84], [0.72, 1.18],
     [0.66, 1.48], [0.5, 1.7], [0.29, 1.82], [0.02, 1.86]], skin, 0, 0, 0.04);
-  torso.add(belly); P.belly = belly;
+  belly.userData.noMerge = true; torso.add(belly); P.belly = belly;
   torso.add(ell(sphere(0.56, bellyMat, 0, 1.14, 0.3, 18, 13), 0.88, 1.15, 0.7)); // pale belly
   wart(torso, -0.52, 1.62, -0.3, 0.12); wart(torso, 0.52, 1.62, -0.3, 0.12);
   wart(torso, -0.62, 1.2, -0.22, 0.1); wart(torso, 0.62, 1.2, -0.22, 0.1);
@@ -65,11 +65,11 @@ export function buildMinion3() {
   }
 
   for (const s of [-1, 1]) { // long arms, webbed claws
-    const shoulder = group(0.66 * s, 1.64, 0); torso.add(shoulder);
+    const shoulder = group(0.66 * s, 1.64, 0); shoulder.userData.noMerge = true; torso.add(shoulder);
     shoulder.add(ell(sphere(0.26, skin, 0.07 * s, 0.02, 0), 1, 0.92, 1));
     const upper = capsule(0.17, 0.36, skin, 0.11 * s, -0.28, 0);
     upper.rotation.z = 0.16 * s; shoulder.add(upper);
-    const elbow = group(0.18 * s, -0.58, 0.01); shoulder.add(elbow);
+    const elbow = group(0.18 * s, -0.58, 0.01); elbow.userData.noMerge = true; shoulder.add(elbow);
     elbow.add(capsule(0.14, 0.32, skinDark, 0.03 * s, -0.24, 0));
     const hand = group(0.05 * s, -0.54, 0.03); elbow.add(hand);
     hand.add(ell(sphere(0.17, skinDark, 0, -0.03, 0.01), 0.95, 1.1, 0.95));
@@ -88,7 +88,7 @@ export function buildMinion3() {
   const throatSac = ell(sphere(0.26, sacMat, 0, -0.06, 0.42, 16, 12), 1.05, 1.1, 0.85);
   throatSac.castShadow = false; throatSac.userData.noMerge = true; neck.add(throatSac);
   P.throatSac = throatSac;
-  const head = group(0, 0.3, 0.04); neck.add(head); P.head = head;
+  const head = group(0, 0.3, 0.04); head.userData.noMerge = true; neck.add(head); P.head = head;
   head.add(ell(sphere(0.44, skin, 0, 0.18, 0, 20, 14), 1.05, 0.92, 0.98));
   head.add(ell(sphere(0.2, skinDark, -0.34, 0.02, 0.2), 1, 0.9, 1));
   head.add(ell(sphere(0.2, skinDark, 0.34, 0.02, 0.2), 1, 0.9, 1));
@@ -102,11 +102,11 @@ export function buildMinion3() {
     pupil.castShadow = false; head.add(pupil);
     head.add(sphere(0.032, MAT.socketDark, 0.1 * s, 0.24, 0.44, 8, 6)); // nostril
   }
-  const jaw = group(0, -0.04, 0.08); head.add(jaw); P.jaw = jaw;
+  const jaw = group(0, -0.04, 0.08); jaw.userData.noMerge = true; head.add(jaw); P.jaw = jaw;
   jaw.add(ell(sphere(0.34, skinDark, 0, -0.1, 0.1), 1.12, 0.52, 1.05));
   jaw.add(ell(sphere(0.26, mouthMat, 0, 0.02, 0.2), 1.15, 0.42, 0.95));
   const tongue = ell(sphere(0.15, MAT.tongue, 0, -0.03, 0.34, 11, 8), 0.8, 0.32, 1.6);
-  jaw.add(tongue); P.tongue = tongue;
+  tongue.userData.noMerge = true; jaw.add(tongue); P.tongue = tongue;
   for (let i = 0; i < 6; i++) {
     const fx = (i - 2.5) * 0.1;
     const f = new THREE.Mesh(new THREE.ConeGeometry(0.032, i % 2 ? 0.2 : 0.14, 8), fangMat);
@@ -121,6 +121,13 @@ export function buildMinion3() {
 
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   throatSac.castShadow = false;
+  // merge per animated joint (noMerge subtrees stay articulated)
+  mergeByMaterial(P.footL); mergeByMaterial(P.footR);
+  mergeByMaterial(P.kneeL); mergeByMaterial(P.kneeR);
+  mergeByMaterial(P.hipL); mergeByMaterial(P.hipR);
+  mergeByMaterial(P.elbowL); mergeByMaterial(P.elbowR);
+  mergeByMaterial(P.shoulderL); mergeByMaterial(P.shoulderR);
+  mergeByMaterial(jaw);
   mergeByMaterial(torso); mergeByMaterial(head); mergeByMaterial(neck);
   P.eyeMat = eyeMat;
 

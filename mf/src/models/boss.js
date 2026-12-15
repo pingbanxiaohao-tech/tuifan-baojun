@@ -8,8 +8,8 @@
 // static meshes merge by material inside each joint. weakCore + belly are
 // noMerge (they pulse / breathe).
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-0310';
-import { mesh, sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial } from './helpers.js?v=20261215-0310';
+import { MAT } from '../materials.js?v=20261215-0830';
+import { mesh, sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial } from './helpers.js?v=20261215-0830';
 
 export function buildBoss() {
   // cache getter materials once (each MAT getter access mints a new material,

@@ -8,8 +8,8 @@
 // update(t,{speed,attacking,phase2,dead,weakExposed,jumping,jumpK,crouch})
 // jumping = pounce (扑击) pose.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-0310';
-import { mesh, sphere, capsule, cyl, torus, lathe, ell, group, mergeByMaterial } from './helpers.js?v=20261215-0310';
+import { MAT } from '../materials.js?v=20261215-0830';
+import { mesh, sphere, capsule, cyl, torus, lathe, ell, group, mergeByMaterial } from './helpers.js?v=20261215-0830';
 
 function furTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 256;
@@ -271,7 +271,7 @@ export function buildBoss4() {
   jaw.add(ell(sphere(0.46, furDark, 0, -0.16, 0.18, 18, 12), 1.05, 0.5, 1.05));
   jaw.add(ell(sphere(0.36, MAT.mouthDark, 0, 0.02, 0.34, 16, 11), 1.1, 0.42, 0.95));
   const tongue = ell(sphere(0.22, MAT.tongue, 0, -0.04, 0.5, 14, 10), 0.85, 0.32, 1.6);
-  jaw.add(tongue); P.tongue = tongue;
+  tongue.userData.noMerge = true; jaw.add(tongue); P.tongue = tongue;
   for (let i = 0; i < 6; i++) {
     const fx = (i - 2.5) * 0.13;
     tooth(head, fx, -0.06, 0.68 - Math.abs(i - 2.5) * 0.03, 0.04, i % 2 ? 0.26 : 0.17, true, (i - 2.5) * 0.05);

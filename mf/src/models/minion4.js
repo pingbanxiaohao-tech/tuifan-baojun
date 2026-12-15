@@ -4,8 +4,8 @@
 // Faces +Z, feet y=0, height ≈ 2.6 (game scales 1.45x like stages 1-3).
 // Fast scurrying gait with arm/leg swing (real steps, no glide).
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-0310';
-import { sphere, capsule, cyl, torus, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-0310';
+import { MAT } from '../materials.js?v=20261215-0830';
+import { sphere, capsule, cyl, torus, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-0830';
 
 export function buildMinion4() {
   const fur = new THREE.MeshStandardMaterial({ color: 0xd97e36, roughness: 0.75, envMapIntensity: 0.3 });
@@ -52,7 +52,7 @@ export function buildMinion4() {
   const torso = group(0, 0, 0); root.add(torso); P.torso = torso;
   const belly = lathe([[0.02, 0.54], [0.42, 0.6], [0.64, 0.84], [0.72, 1.18],
     [0.66, 1.48], [0.5, 1.7], [0.29, 1.82], [0.02, 1.86]], fur, 0, 0, 0.04);
-  torso.add(belly); P.belly = belly;
+  belly.userData.noMerge = true; torso.add(belly); P.belly = belly;
   torso.add(ell(sphere(0.56, whiteFur, 0, 1.12, 0.3, 18, 13), 0.88, 1.15, 0.7)); // white belly
   for (let i = 0; i < 3; i++) // back stripes
     stripeBand(torso, 0, 1.62 - i * 0.34, -0.3 - i * 0.08, 0.52 - i * 0.05, 0.55);
@@ -128,7 +128,7 @@ export function buildMinion4() {
   jaw.add(ell(sphere(0.29, furDark, 0, -0.1, 0.12), 1.05, 0.5, 1.05));
   jaw.add(ell(sphere(0.23, mouthMat, 0, 0.01, 0.22), 1.1, 0.42, 0.95));
   const tongue = ell(sphere(0.14, MAT.tongue, 0, -0.02, 0.32, 11, 8), 0.85, 0.32, 1.6);
-  jaw.add(tongue); P.tongue = tongue;
+  tongue.userData.noMerge = true; jaw.add(tongue); P.tongue = tongue;
   for (let i = 0; i < 4; i++) {
     const fx = (i - 1.5) * 0.11;
     const f = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.15, 8), fangMat);

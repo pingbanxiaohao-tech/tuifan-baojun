@@ -7,8 +7,8 @@
 // Exclusive death: flips onto its back, belly up, legs twitching, sac deflates.
 // update(t,{speed,attacking,phase2,dead,weakExposed,jumping,jumpK,crouch})
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-0310';
-import { mesh, sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial } from './helpers.js?v=20261215-0310';
+import { MAT } from '../materials.js?v=20261215-0830';
+import { mesh, sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial } from './helpers.js?v=20261215-0830';
 
 function skinTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 256;
@@ -86,14 +86,14 @@ export function buildBoss3() {
     thigh.rotation.z = 0.22 * s; hip.add(thigh);
     lump(hip, 0.3 * s, -0.34, 0.22, 0.36, 1, 1.25, 1, skin);
     wart(hip, 0.42 * s, -0.2, 0.3, 0.14); wart(hip, 0.36 * s, -0.62, 0.28, 0.11);
-    const knee = group(0.2 * s, -0.96, 0.06); hip.add(knee);
+    const knee = group(0.2 * s, -0.96, 0.06); knee.userData.noMerge = true; hip.add(knee);
     knee.add(capsule(0.27, 0.56, skinDark, 0, -0.38, -0.02));
     lump(knee, 0, -0.34, -0.2, 0.24, 0.9, 1.3, 0.9, skin); // calf
-    const ankle = group(0, -0.84, 0.02); knee.add(ankle);
+    const ankle = group(0, -0.84, 0.02); ankle.userData.noMerge = true; knee.add(ankle);
     // webbed foot: flat pad + 4 long toes with webbing + claws (no boot: toad)
     const pad = ell(sphere(0.34, skinDark, 0, -0.1, 0.2, 16, 12), 1.15, 0.42, 1.6);
     ankle.add(pad);
-    const toe = group(0, -0.14, 0.62); ankle.add(toe);
+    const toe = group(0, -0.14, 0.62); toe.userData.noMerge = true; ankle.add(toe);
     for (let i = 0; i < 4; i++) {
       const tx = (i - 1.5) * 0.2;
       const seg = capsule(0.07, 0.34, skin, tx, 0.01, 0.2);
@@ -160,15 +160,15 @@ export function buildBoss3() {
 
   // ---------- arms: long, warty, webbed claw hands, bone club ----------
   for (const s of [-1, 1]) {
-    const shoulder = group(1.04 * s, 3.8, 0); torso.add(shoulder);
+    const shoulder = group(1.04 * s, 3.8, 0); shoulder.userData.noMerge = true; torso.add(shoulder);
     lump(shoulder, 0.14 * s, 0.06, 0, 0.52, 1, 0.95, 1, skin);
     wart(shoulder, 0.3 * s, 0.32, 0.18, 0.13);
     const upper = capsule(0.33, 0.64, skin, 0.15 * s, -0.44, 0);
     upper.rotation.z = 0.15 * s; shoulder.add(upper);
-    const elbow = group(0.26 * s, -0.92, 0.02); shoulder.add(elbow);
+    const elbow = group(0.26 * s, -0.92, 0.02); elbow.userData.noMerge = true; shoulder.add(elbow);
     elbow.add(capsule(0.23, 0.6, skinDark, 0.04 * s, -0.42, 0));
     lump(elbow, 0.1 * s, -0.36, 0.12, 0.21, 1, 1, 1, skin);
-    const hand = group(0.08 * s, -0.9, 0.05); elbow.add(hand);
+    const hand = group(0.08 * s, -0.9, 0.05); hand.userData.noMerge = true; elbow.add(hand);
     hand.add(ell(sphere(0.27, skinDark, 0, -0.05, 0.02, 14, 10), 0.95, 1.1, 0.95));
     for (let i = 0; i < 4; i++) { // long webbed claw fingers
       const fx = (i - 1.5) * 0.14;
@@ -181,7 +181,7 @@ export function buildBoss3() {
       }
     }
     if (s > 0) { // giant bone club in right hand
-      const club = group(0, -0.22, 0.14); club.rotation.x = 0.85; hand.add(club);
+      const club = group(0, -0.22, 0.14); club.rotation.x = 0.85; club.userData.noMerge = true; hand.add(club);
       club.add(cyl(0.09, 0.13, 1.5, MAT.bone, 0, 0.45, 0, 12));
       club.add(ell(sphere(0.3, MAT.bone, 0, 1.28, 0, 14, 10), 1, 1.25, 1));
       club.add(ell(sphere(0.2, MAT.bone, 0.18, 1.05, 0.1, 12, 9), 1, 1.2, 1));
@@ -201,7 +201,7 @@ export function buildBoss3() {
   const neck = group(0, 4.0, 0.05); torso.add(neck); P.neck = neck;
   neck.add(capsule(0.34, 0.3, skinDark, 0, 0.1, 0));
   // throat poison sac (front, below jaw): translucent sac + glowing core = WEAK
-  const throat = group(0, 0.02, 0.52); neck.add(throat); P.throat = throat;
+  const throat = group(0, 0.02, 0.52); throat.userData.noMerge = true; neck.add(throat); P.throat = throat;
   const sacOuter = ell(sphere(0.46, sacMat, 0, -0.18, 0.22, 22, 16), 1.05, 1.15, 0.85);
   sacOuter.castShadow = false; sacOuter.userData.noMerge = true; throat.add(sacOuter);
   P.throatSac = sacOuter;
@@ -214,7 +214,7 @@ export function buildBoss3() {
   weak.material.color.set(0xc8ff5a); weak.material.emissive.set(0x7ac80a);
   weak.castShadow = false; weak.userData.noMerge = true; throat.add(weak);
   P.weakCore = weak;
-  const head = group(0, 0.44, 0.08); neck.add(head); P.head = head;
+  const head = group(0, 0.44, 0.08); head.userData.noMerge = true; neck.add(head); P.head = head;
   const skull = ell(sphere(0.74, skin, 0, 0.3, 0, 24, 18), 1.08, 0.95, 1.0);
   head.add(skull);
   lump(head, -0.52, 0.08, 0.3, 0.27, 1, 0.9, 1, skin); // cheeks
@@ -238,11 +238,11 @@ export function buildBoss3() {
     wart(head, 0.36 * s, 0.5, 0.5, 0.09);
   }
   // wide mouth: dark maw + long tongue + fangs
-  const jaw = group(0, -0.06, 0.14); head.add(jaw); P.jaw = jaw;
+  const jaw = group(0, -0.06, 0.14); jaw.userData.noMerge = true; head.add(jaw); P.jaw = jaw;
   jaw.add(ell(sphere(0.52, skinDark, 0, -0.16, 0.16, 18, 12), 1.12, 0.52, 1.05));
   jaw.add(ell(sphere(0.4, MAT.mouthDark, 0, 0.03, 0.3, 16, 11), 1.15, 0.42, 0.95));
   const tongue = ell(sphere(0.24, MAT.tongue, 0, -0.05, 0.52, 14, 10), 0.8, 0.32, 1.7);
-  jaw.add(tongue); P.tongue = tongue;
+  tongue.userData.noMerge = true; jaw.add(tongue); P.tongue = tongue;
   for (let i = 0; i < 8; i++) {
     const fx = (i - 3.5) * 0.14;
     tooth(head, fx, 0.0, 0.58 - Math.abs(i - 3.5) * 0.03, 0.045, i % 2 ? 0.32 : 0.2, true, (i - 3.5) * 0.05);
@@ -263,6 +263,16 @@ export function buildBoss3() {
 
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   weak.castShadow = false; sacOuter.castShadow = false;
+  // merge per animated joint (noMerge subtrees stay articulated)
+  mergeByMaterial(P.toeL); mergeByMaterial(P.toeR);
+  mergeByMaterial(P.ankleL); mergeByMaterial(P.ankleR);
+  mergeByMaterial(P.kneeL); mergeByMaterial(P.kneeR);
+  mergeByMaterial(P.hipL); mergeByMaterial(P.hipR);
+  mergeByMaterial(P.weapon);
+  mergeByMaterial(P.handL); mergeByMaterial(P.handR);
+  mergeByMaterial(P.elbowL); mergeByMaterial(P.elbowR);
+  mergeByMaterial(P.shoulderL); mergeByMaterial(P.shoulderR);
+  mergeByMaterial(jaw); mergeByMaterial(throat);
   mergeByMaterial(torso); mergeByMaterial(head); mergeByMaterial(neck);
 
   const BASE = { hipL: 0.1, hipR: -0.1, shL: { x: -0.1, z: 0.38 }, shR: { x: -0.1, z: -0.38 },
