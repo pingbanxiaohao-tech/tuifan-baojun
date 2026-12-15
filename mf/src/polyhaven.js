@@ -1,0 +1,112 @@
+// Poly Haven CC0 props: real scanned/modelled dressing for the 7 stages.
+// Data modules are lazy-loaded per stage (menu first load untouched).
+// Props sit on the flanks (|x|>=13) so the centre lane, spawn and Boss
+// approach stay clear; solid props push AABB colliders matching their
+// footprint so player/Boss/minions path around them (no clipping).
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { pbr } from './materials.js?v=20261215-2310';
+
+const PACK_A = ['Barrel_01','barrel_03','wooden_crate_01','old_military_crate','cardboard_box_01',
+  'industrial_storage_cart','metal_tool_chest','cement_bag','hanging_industrial_lamp'];
+const PACK_B = ['covered_car','concrete_road_barrier','modular_chainlink_fence','dead_tree_trunk','boulder_01','marble_bust_01'];
+// collider half-extents at scale 1 (from processed bbox), y = ground offset
+const META = {
+  Barrel_01:{hw:.34,hd:.34}, barrel_03:{hw:.38,hd:.38}, wooden_crate_01:{hw:.45,hd:.25},
+  old_military_crate:{hw:.95,hd:.3}, cardboard_box_01:{hw:.28,hd:.34}, industrial_storage_cart:{hw:.85,hd:.6},
+  metal_tool_chest:{hw:.38,hd:.25}, cement_bag:{hw:.3,hd:.4}, hanging_industrial_lamp:{hw:0,hd:0},
+  covered_car:{hw:.95,hd:2.25}, concrete_road_barrier:{hw:.85,hd:.36},
+  modular_chainlink_fence:{hw:4.1,hd:.35}, dead_tree_trunk:{hw:1.55,hd:.22},
+  boulder_01:{hw:.7,hd:.95}, marble_bust_01:{hw:.45,hd:.45},
+};
+// [slug, x, z, rotY, scale, y]
+const PLACE = {
+  1:[['Barrel_01',-16,28,.4,1.35],['Barrel_01',-15.1,27.2,1.2,1.35],['barrel_03',17,14,0,1.3],
+     ['wooden_crate_01',-18,4,.3,2.3],['wooden_crate_01',16,-16,-.4,2.3],['industrial_storage_cart',-15,-24,.7,1.15],
+     ['metal_tool_chest',18,34,.5,1.5],['cardboard_box_01',-14,40,.8,2.2],['cardboard_box_01',-13.2,39.2,.2,1.8],
+     ['cement_bag',15,-30,.4,1.8],['cement_bag',15.8,-29.3,1.1,1.8],
+     ['hanging_industrial_lamp',-22,18,0,1.4,4.6],['hanging_industrial_lamp',22,-6,0,1.4,4.6]],
+  2:[['covered_car',-17,20,.45,1.05],['covered_car',18,-14,-.35,1.05],
+     ['concrete_road_barrier',-14,2,.15,1.7],['concrete_road_barrier',15,-28,-.1,1.7],
+     ['Barrel_01',16,32,.6,1.35],['barrel_03',16.9,31.2,0,1.3],['cardboard_box_01',-19,-20,.5,2.2],
+     ['cement_bag',19,8,.9,1.8],['wooden_crate_01',-16,-34,.2,2.3],
+     ['hanging_industrial_lamp',-22,-2,0,1.4,4.8],['hanging_industrial_lamp',22,24,0,1.4,4.8]],
+  3:[['dead_tree_trunk',-16,16,.7,1.5],['dead_tree_trunk',17,-18,-.5,1.5],
+     ['boulder_01',-18,-6,.4,1.7],['boulder_01',16,30,1.2,1.4],['wooden_crate_01',-15,36,.6,2.3],
+     ['barrel_03',18,-32,0,1.3],['barrel_03',-17,-28,.8,1.3],['cement_bag',15,6,.3,1.8]],
+  4:[['modular_chainlink_fence',-21,10,Math.PI/2,1],['modular_chainlink_fence',21,-16,Math.PI/2,1],
+     ['old_military_crate',-16,26,.2,1.15],['old_military_crate',-16,26,.2,1.15,.36],['old_military_crate',-16,26,.2,1.15,.72],
+     ['boulder_01',17,4,.9,1.8],['dead_tree_trunk',-17,-22,.4,1.5],['Barrel_01',16,-30,.3,1.35],
+     ['metal_tool_chest',-15,-8,.7,1.5]],
+  5:[['covered_car',-17,8,-.5,1.05],['concrete_road_barrier',14,24,.2,1.7],['concrete_road_barrier',-15,-26,-.15,1.7],
+     ['cement_bag',17,-8,.6,1.8],['cement_bag',17.8,-7.3,1.4,1.8],['cardboard_box_01',-18,32,.4,2.2],
+     ['boulder_01',18,-32,.7,1.9],['Barrel_01',-16,-14,.9,1.35],['wooden_crate_01',16,38,-.3,2.3]],
+  6:[['marble_bust_01',-16,-20,0,3.2,1.15],['marble_bust_01',16,-20,0,3.2,1.15],
+     ['concrete_road_barrier',-14,14,.1,1.7],['concrete_road_barrier',14,14,-.1,1.7],
+     ['old_military_crate',-17,32,.3,1.15],['old_military_crate',17,-34,-.2,1.15],
+     ['modular_chainlink_fence',-22,-2,Math.PI/2,1],['modular_chainlink_fence',22,-2,Math.PI/2,1],
+     ['hanging_industrial_lamp',-20,24,0,1.4,5],['hanging_industrial_lamp',20,24,0,1.4,5]],
+  7:[['modular_chainlink_fence',-21,16,Math.PI/2,1],['modular_chainlink_fence',21,-24,Math.PI/2,1],
+     ['boulder_01',-17,-10,.5,2],['boulder_01',16,28,1.1,1.6],['covered_car',18,2,.3,1.05],
+     ['old_military_crate',-16,34,.2,1.15],['old_military_crate',-16,34,.2,1.15,.36],
+     ['marble_bust_01',-15,-32,0,3.2,1.15],['marble_bust_01',15,-32,0,3.2,1.15],
+     ['concrete_road_barrier',-14,-20,.12,1.7],['Barrel_01',17,-36,.5,1.35]],
+};
+const cache = new Map(); // slug -> Promise<Object3D template>
+let loader = null;
+function b64ToBuffer(b64) {
+  const bin = atob(b64); const buf = new ArrayBuffer(bin.length); const u8 = new Uint8Array(buf);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return buf;
+}
+async function loadTemplate(slug, version) {
+  if (cache.has(slug)) return cache.get(slug);
+  const pack = PACK_A.includes(slug) ? 'ph-props-a' : 'ph-props-b';
+  const p = (async () => {
+    const mod = await import(`./${pack}.js?v=${version}`);
+    loader ||= new GLTFLoader();
+    const gltf = await loader.parseAsync(b64ToBuffer(mod.PH_PROPS[slug]), '');
+    const root = gltf.scene;
+    root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true;
+      if (o.material) { o.material.envMapIntensity = 0.55; } } });
+    return root;
+  })();
+  cache.set(slug, p);
+  return p;
+}
+// Returns count placed. Failures are non-fatal (dressing only).
+export async function addPolyhavenProps(stage, group, colliders, version) {
+  const list = PLACE[stage] || [];
+  const slugs = [...new Set(list.map(p => p[0]))];
+  const templates = {};
+  await Promise.all(slugs.map(async s => { try { templates[s] = await loadTemplate(s, version); } catch (e) { console.warn('ph prop fail', s, e); } }));
+  const pedestalMat = new THREE.MeshStandardMaterial({ color: 0x8a8578, roughness: 0.85 });
+  let placed = 0;
+  for (const [slug, x, z, ry, sc, y = 0] of list) {
+    const tpl = templates[slug]; if (!tpl) continue;
+    if (slug === 'marble_bust_01') { // pedestal so the bust reads as a statue
+      const ped = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.15, 1.1), pedestalMat);
+      ped.position.set(x, 0.57, z); ped.castShadow = ped.receiveShadow = true; group.add(ped);
+    }
+    const obj = tpl.clone(true);
+    obj.position.set(x, y, z); obj.rotation.y = ry; obj.scale.setScalar(sc);
+    group.add(obj); placed++;
+    const m = META[slug];
+    if (m && m.hw > 0 && y === 0) {
+      const c = Math.abs(Math.cos(ry)), s = Math.abs(Math.sin(ry));
+      colliders.push({ x, z, hw: (m.hw * c + m.hd * s) * sc, hd: (m.hw * s + m.hd * c) * sc });
+    }
+  }
+  // Corrugated-iron lean-to sheets (Poly Haven texture) as flank cover, st.1/2
+  if (stage === 1 || stage === 2) {
+    const sheetMat = pbr('corrugated', { rx: 3, ry: 1.2, bump: 1.1, env: 0.5, color: 0xb8a898 });
+    for (const [x, z, ry] of [[-20, -34, .5], [20, 40, -.4]]) {
+      const sheet = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.1, 0.08), sheetMat);
+      sheet.position.set(x, 1.0, z); sheet.rotation.y = ry; sheet.rotation.x = -0.12;
+      sheet.castShadow = sheet.receiveShadow = true; group.add(sheet); placed++;
+      const c = Math.abs(Math.cos(ry)), s = Math.abs(Math.sin(ry));
+      colliders.push({ x, z, hw: 2.1 * c + 0.1 * s, hd: 2.1 * s + 0.1 * c });
+    }
+  }
+  return placed;
+}
