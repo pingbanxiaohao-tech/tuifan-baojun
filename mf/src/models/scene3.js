@@ -6,10 +6,10 @@
 // boardwalk stays readable from spawn.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr } from '../materials.js?v=20261215-1515';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1515';
-import { buildAmmoCrate } from './scene1.js?v=20261215-1515';
-import { distinctLayout } from './layouts.js?v=20261215-1515';
+import { MAT, pbr, wetSurface } from '../materials.js?v=20261215-1645';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1645';
+import { buildAmmoCrate } from './scene1.js?v=20261215-1645';
+import { distinctLayout } from './layouts.js?v=20261215-1645';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.4 || Math.max(w, h, d) > 20) ? 1 : 2, r), mat, x, y, z);
@@ -92,10 +92,8 @@ export function buildScene3() {
     darkMetal: MAT.darkMetal,
     sandbag: MAT.sandbag,
     bulb: new THREE.MeshStandardMaterial({ color: 0xd8f0b8, emissive: 0x8ac83a, emissiveIntensity: 0.9 }),
-    water: new THREE.MeshStandardMaterial({ color: 0x3d5a44, roughness: 0.32, metalness: 0.0,
-      transparent: true, opacity: 0.88, envMapIntensity: 0.35 }), // 水洼反光克制
-    waterDeep: new THREE.MeshStandardMaterial({ color: 0x2c4634, roughness: 0.28, metalness: 0.0,
-      transparent: true, opacity: 0.92, envMapIntensity: 0.38 }),
+    water: wetSurface({ color: 0x3d5a44, opacity: 0.88, env: 0.35 }), // 沼泽水 clearcoat 湿膜
+    waterDeep: wetSurface({ color: 0x2c4634, opacity: 0.92, roughness: 0.36, env: 0.38 }),
     reed: new THREE.MeshStandardMaterial({ color: 0x5f7038, roughness: 0.92, envMapIntensity: 0.15 }),
     reedDry: new THREE.MeshStandardMaterial({ color: 0x9a945e, roughness: 0.95, envMapIntensity: 0.12 }),
     cattail: new THREE.MeshStandardMaterial({ color: 0x5a4632, roughness: 0.9, envMapIntensity: 0.15 }),

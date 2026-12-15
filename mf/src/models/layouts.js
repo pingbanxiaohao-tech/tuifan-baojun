@@ -7,7 +7,7 @@
 // blocks sit at |x|>=38 with 10m+ gaps between them, every solid prop pushes
 // a collider. All daytime, harsh environments.
 import * as THREE from 'three';
-import { mesh, group, sphere, cyl, ell } from './helpers.js?v=20261215-1515';
+import { mesh, group, sphere, cyl, ell } from './helpers.js?v=20261215-1645';
 
 const M = (c, r = 0.85, extra = {}) => new THREE.MeshStandardMaterial(
   { color: c, roughness: r, envMapIntensity: 0.25, ...extra });
@@ -19,7 +19,7 @@ function groundTex(draw, rx = 8, ry = 8) {
   draw(c.getContext('2d'));
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry);
-  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
   return new THREE.MeshStandardMaterial({ map: t, roughness: 0.92, envMapIntensity: 0.18 });
 }
 const noise = (x, base, cols, n = 900) => { x.fillStyle = base; x.fillRect(0, 0, 256, 256);

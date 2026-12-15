@@ -11,31 +11,35 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { buildBoss } from './models/boss.js?v=20261215-1515';
-import { buildBoss2 } from './models/boss2.js?v=20261215-1515';
-import { buildScene2 } from './models/scene2.js?v=20261215-1515';
-import { buildMinion2 } from './models/minion2.js?v=20261215-1515';
-import { buildBoss3 } from './models/boss3.js?v=20261215-1515';
-import { buildScene3 } from './models/scene3.js?v=20261215-1515';
-import { buildMinion3 } from './models/minion3.js?v=20261215-1515';
-import { buildBoss4 } from './models/boss4.js?v=20261215-1515';
-import { buildScene4 } from './models/scene4.js?v=20261215-1515';
-import { buildMinion4 } from './models/minion4.js?v=20261215-1515';
-import { buildBoss5 } from './models/boss5.js?v=20261215-1515';
-import { buildScene5 } from './models/scene5.js?v=20261215-1515';
-import { buildMinion5 } from './models/minion5.js?v=20261215-1515';
-import { buildBoss6 } from './models/boss6.js?v=20261215-1515';
-import { buildScene6 } from './models/scene6.js?v=20261215-1515';
-import { buildMinion6 } from './models/minion6.js?v=20261215-1515';
-import { buildBoss7 } from './models/boss7.js?v=20261215-1515';
-import { buildScene7 } from './models/scene7.js?v=20261215-1515';
-import { buildMinion7 } from './models/minion7.js?v=20261215-1515';
-import { buildScene1 } from './models/scene1.js?v=20261215-1515';
-import { buildWeapon } from './models/weapons.js?v=20261215-1515';
-import { buildMinion } from './models/minion.js?v=20261215-1515';
-import { buildPlayer, buildFirstPersonBody } from './models/player.js?v=20261215-1515';
-import { tex, MAT } from './materials.js?v=20261215-1515';
-import { grimify } from './models/helpers.js?v=20261215-1515';
+// Stage modules load on demand (only current stage parsed, not all 7):
+// cuts ~450KB JS parse from first load; idle-preloaded after menu shows.
+const STAGE_MODS = {
+  1: () => Promise.all([import('./models/scene1.js?v=20261215-1645'), import('./models/boss.js?v=20261215-1645'), import('./models/minion.js?v=20261215-1645')]),
+  2: () => Promise.all([import('./models/scene2.js?v=20261215-1645'), import('./models/boss2.js?v=20261215-1645'), import('./models/minion2.js?v=20261215-1645')]),
+  3: () => Promise.all([import('./models/scene3.js?v=20261215-1645'), import('./models/boss3.js?v=20261215-1645'), import('./models/minion3.js?v=20261215-1645')]),
+  4: () => Promise.all([import('./models/scene4.js?v=20261215-1645'), import('./models/boss4.js?v=20261215-1645'), import('./models/minion4.js?v=20261215-1645')]),
+  5: () => Promise.all([import('./models/scene5.js?v=20261215-1645'), import('./models/boss5.js?v=20261215-1645'), import('./models/minion5.js?v=20261215-1645')]),
+  6: () => Promise.all([import('./models/scene6.js?v=20261215-1645'), import('./models/boss6.js?v=20261215-1645'), import('./models/minion6.js?v=20261215-1645')]),
+  7: () => Promise.all([import('./models/scene7.js?v=20261215-1645'), import('./models/boss7.js?v=20261215-1645'), import('./models/minion7.js?v=20261215-1645')]),
+};
+const stageModCache = {};
+let curMinionBuilder = null;
+async function loadStageMods(n) {
+  if (!stageModCache[n]) {
+    const [[sc, bo, mi], mat, wep, pla] = await Promise.all([STAGE_MODS[n](),
+      import('./materials.js?v=20261215-1645'), import('./models/weapons.js?v=20261215-1645'),
+      import('./models/player.js?v=20261215-1645')]);
+    tex = mat.tex; MAT = mat.MAT; buildWeapon = wep.buildWeapon;
+    buildPlayer = pla.buildPlayer; buildFirstPersonBody = pla.buildFirstPersonBody;
+    if (sky && !sky.material.map) { sky.material.map = tex('sky'); sky.material.needsUpdate = true; }
+    stageModCache[n] = {
+      scene: sc['buildScene' + n], boss: bo[n === 1 ? 'buildBoss' : 'buildBoss' + n],
+      minion: mi[n === 1 ? 'buildMinion' : 'buildMinion' + n] };
+  }
+  return stageModCache[n];
+}
+let tex, MAT, buildWeapon, buildPlayer, buildFirstPersonBody; // lazy: textures 1.1MB parse deferred past menu
+import { grimify } from './models/helpers.js?v=20261215-1645';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -232,12 +236,11 @@ renderer.shadowMap.autoUpdate = false; // 阴影每帧更新（禁止隔帧阴�
 $('app').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xc7d6e2, 55, 205); // 白天雾色（无夜晚）
-const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+let envReady = false; // PMREM deferred to first buildStage (menu first)
 scene.environmentIntensity = 0.34; // 画质加强：环境反射提升但仍收敛不刺眼
 scene.background = new THREE.Color(0xbfd9e8); // 白天亮度下限：贴图异常时也不黑天
 const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 18),
-  new THREE.MeshBasicMaterial({ map: tex('sky'), side: THREE.BackSide, fog:false, color:0xf4f9ff }));
+  new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog:false, color:0xf4f9ff }));
 sky.rotation.y = Math.PI; scene.add(sky);
 const sun = new THREE.DirectionalLight(0xfff1da, 3.0); // 白天阳光（非黄昏橙）
 sun.position.set(-45, 62, -55); sun.castShadow = true; // 西北高空：出生朝北可见太阳，影子朝东南清晰落地
@@ -1090,8 +1093,12 @@ async function buildStage(stageNum) {
     if (o) scene.remove(o);
   minions = []; zones = []; projectiles = []; particles = []; drops = []; fx.length = 0; midGroup = null;
   resetBulletHoles();
-  await setLoad(0.3, t('loadingTex'));
-  stage = G.stage === 7 ? buildScene7() : G.stage === 6 ? buildScene6() : G.stage === 5 ? buildScene5() : G.stage === 4 ? buildScene4() : G.stage === 3 ? buildScene3() : G.stage === 2 ? buildScene2() : buildScene1();
+  await setLoad(0.18, t('loadingTex'));
+  const mods = await loadStageMods(G.stage); curMinionBuilder = mods.minion;
+  if (!envReady) { envReady = true; const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; pmrem.dispose(); }
+  await setLoad(0.3, t('building'));
+  stage = mods.scene();
   if (G.stage <= 5) grimify(stage.group, { dark: 0.78, desat: 0.4, noise: 0, seed: 3, maxL: 0.56 });
   else if (G.stage === 7) grimify(stage.group, { dark: 0.9, desat: 0.22, noise: 0, seed: 7, maxL: 0.72 }); // 冰封帝国暗沉但雪面保持白天亮度 // 地图去卡通: 建筑地面暗沉去饱和
   scene.add(stage.group);
@@ -1115,7 +1122,7 @@ async function buildStage(stageNum) {
     if (window.__smoke) for (const sm of window.__smoke) sm.visible = G.stage <= 2; // 烟柱只在工厂关
   }
   await setLoad(0.55, t('building'));
-  boss = G.stage === 7 ? buildBoss7() : G.stage === 6 ? buildBoss6() : G.stage === 5 ? buildBoss5() : G.stage === 4 ? buildBoss4() : G.stage === 3 ? buildBoss3() : G.stage === 2 ? buildBoss2() : buildBoss(); boss.group.scale.setScalar(BOSS_SCALE);
+  boss = mods.boss(); boss.group.scale.setScalar(BOSS_SCALE);
   boss.group.position.set(0, 0, -38); scene.add(boss.group);
   const maxHp = Math.round(stageDef().hp * DIFF.hp[G.diff]);
   bossState = { hp:maxHp, max:maxHp, pos:boss.group.position, yaw:0, speed:stageDef().speed*DIFF.sp[G.diff],
@@ -1123,7 +1130,7 @@ async function buildStage(stageNum) {
     entranceT: G.stage === 7 ? 3.0 : G.stage === 2 || G.stage === 5 || G.stage === 6 ? 2.8 : G.stage === 4 ? 2.6 : 2.4, entranceDur: G.stage === 7 ? 3.0 : G.stage === 2 || G.stage === 5 || G.stage === 6 ? 2.8 : G.stage === 4 ? 2.6 : 2.4,
     halfSummoned:false, weakLineT:0, hopT:0, hopDur:0, hopFrom:null, hopTo:null, hopCD:0.6, crouch:0, jumping:false, jumpK:0, hopCount:0, pounceCD:5 };
   applyLang();
-  await setLoad(0.75, t('building'));
+  await setLoad(0.68, t('building'));
   if (!weaponModels.length) { weaponModels = WEAPONS.map((_, i) => {
       const w = buildWeapon(i); w.position.set(0.38, -0.35, -0.55); w.scale.setScalar(1.34); // 占屏更大（参考视频校准）
       w.visible = false; camera.add(w); return w; });
@@ -1412,11 +1419,18 @@ async function buildStage(stageNum) {
   if (G.freshRun) { G.mag = WEAPONS.map((w,i) => magCap(i)); G.reserve = [...INIT_RESERVE]; }
   G.snapshot = { mag:[...G.mag], reserve:[...G.reserve] };
   switchWeapon(G.weapon, true);
-  await setLoad(0.92, t('ready'));
-  // wait textures (real progress), never trap
+  await setLoad(0.86, t('ready'));
+  // Pre-compile shaders + upload textures behind the loading screen so the
+  // first fight frame does not freeze compiling hundreds of materials.
+  try { const gl = renderer.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    const gpu = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : '';
+    if (!/swiftshader|software|llvmpipe/i.test(gpu))
+      await Promise.race([renderer.compileAsync(scene, camera),
+        new Promise(r => setTimeout(r, 6000))]); } catch {}
+  await setLoad(0.95, t('ready'));
   const t0 = performance.now();
-  while (assetsTotal && assetsLoaded < assetsTotal && performance.now() - t0 < 8000 && !loadFailed) {
-    await setLoad(0.92 + 0.08 * assetsLoaded / assetsTotal); await new Promise(r=>setTimeout(r,80)); }
+  while (assetsTotal && assetsLoaded < assetsTotal && performance.now() - t0 < 3000 && !loadFailed) {
+    await new Promise(r=>setTimeout(r,60)); }
   await setLoad(1, t('ready'));
   G.state = 'fight'; show(null); updateHUD(); persist(); // 存档记录当前关
   banner(stageDef().boss[lang]); bossRoar('entrance'); G.shake = 0.35;
@@ -1546,7 +1560,7 @@ function explodeBarrel(b) {
 }
 function summonMinions(n) {
   for (let i=0;i<n && minions.filter(m=>!m.dead).length < 3;i++) {
-    const model = G.stage === 7 ? buildMinion7() : G.stage === 6 ? buildMinion6() : G.stage === 5 ? buildMinion5() : G.stage === 4 ? buildMinion4() : G.stage === 3 ? buildMinion3() : G.stage === 2 ? buildMinion2() : buildMinion(); model.group.scale.setScalar(1.45); const a = (i / Math.max(n,1)) * Math.PI*2 + G.time;
+    const model = curMinionBuilder(); model.group.scale.setScalar(1.45); const a = (i / Math.max(n,1)) * Math.PI*2 + G.time;
     model.group.position.set(bossState.pos.x + Math.sin(a)*9, 0, bossState.pos.z + Math.cos(a)*9);
     collide(model.group.position, 0.9);
     scene.add(model.group);
@@ -3270,6 +3284,8 @@ setInterval(() => { if (SET.music && AC && G.state === 'fight')
 applyQuality(quality); applyLang(); show('menu'); frame();
 clearInterval(window.__bootTimer); $('bootbar').style.width='100%';
 setTimeout(() => $('boot').remove(), 180); // 模块加载完才撤遮罩，按钮此时已绑定
+// Idle-preload current stage modules behind the menu so Start is instant.
+(window.requestIdleCallback || (f => setTimeout(f, 600)))(() => loadStageMods(G.stage).catch(()=>{}));
 if (!params.has('stats')) $('stats').style.display='none';
 window.__game = { G, get bossState(){return bossState}, get stage(){return stage},
   get minions(){return minions}, get joyVec(){return joyVec}, get firing(){return firing}, WEAPONS, audioLog, materialAt, bossRoar, buildStage, fire, explodeBarrel, damageBoss, summonMinions, scene, camera,

@@ -43,15 +43,21 @@ export function grimify(root, { dark = 0.6, desat = 0.45, noise = 1, seed = 7, m
   const grimMat = (m) => {
     if (matCache.has(m.uuid)) return matCache.get(m.uuid);
     const c = m.clone();
+    // Phase 2: snow / wet-ice (userData.bright or clearcoat) must stay
+    // bright daytime and keep its wet film — grimify only kisses it.
+    const bright = !!(c.userData && c.userData.bright) || (c.clearcoat || 0) > 0;
+    const dk = bright ? Math.max(dark, 0.92) : dark;
+    const ds = bright ? desat * 0.4 : desat;
+    const ml = bright ? Math.max(maxL, 0.82) : maxL;
     if (c.color) {
       const hsl = {}; c.color.getHSL(hsl);
       // textured mats start white: tint them dirty grey-brown; coloured
       // mats get desaturated + darkened toward grime.
-      if (hsl.l > 0.92 && hsl.s < 0.08) c.color.setHex(0xa89880).multiplyScalar(dark + 0.35);
-      else c.color.setHSL(hsl.h, hsl.s * (1 - desat), Math.min(maxL, hsl.l * dark));
+      if (!bright && hsl.l > 0.92 && hsl.s < 0.08) c.color.setHex(0xa89880).multiplyScalar(dark + 0.35);
+      else c.color.setHSL(hsl.h, hsl.s * (1 - ds), Math.min(ml, hsl.l * dk));
     }
-    if ('roughness' in c) c.roughness = Math.min(1, c.roughness + 0.28);
-    if ('envMapIntensity' in c) c.envMapIntensity *= 0.4;
+    if ('roughness' in c) c.roughness = Math.min(1, c.roughness + (bright ? 0.05 : 0.28));
+    if ('envMapIntensity' in c) c.envMapIntensity *= bright ? 0.9 : 0.4;
     if (c.bumpMap) c.bumpScale = (c.bumpScale || 0.5) * 2.1;
     if (c.emissive && c.emissiveIntensity < 1) c.emissiveIntensity *= 0.55;
     matCache.set(m.uuid, c);

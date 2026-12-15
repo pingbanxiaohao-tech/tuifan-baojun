@@ -9,8 +9,8 @@
 // Exclusive death: collapses onto its side, chest crystal shatters.
 // update(t,{speed,attacking,phase2,dead,weakExposed,jumping,jumpK,crouch})
 import * as THREE from 'three';
-import { MAT, normalFromTex } from '../materials.js?v=20261215-1515';
-import { mesh, sphere, capsule, cyl, torus, ell, group, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1515';
+import { MAT, normalFromTex, wetIce } from '../materials.js?v=20261215-1645';
+import { mesh, sphere, capsule, cyl, torus, ell, group, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1645';
 
 function furTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 512;
@@ -54,9 +54,7 @@ export function buildBoss4() {
   const whiteFur = new THREE.MeshStandardMaterial({ color: 0x77684e, roughness: 0.8,
     envMapIntensity: 0.3 });
   const stripeMat = new THREE.MeshStandardMaterial({ color: 0x201612, roughness: 0.85, envMapIntensity: 0.18 });
-  const iceMat = new THREE.MeshStandardMaterial({ color: 0x9fd8ee, roughness: 0.16,
-    transparent: true, opacity: 0.86, emissive: 0x2a7aa8, emissiveIntensity: 0.85,
-    envMapIntensity: 0.9 });
+  const iceMat = wetIce({ opacity: 0.86, emissive: 0x2a7aa8, emissiveIntensity: 0.85, env: 0.9 });
   const eyeMat = new THREE.MeshStandardMaterial({ color: 0x330000,
     emissive: 0xff2010, emissiveIntensity: 2.6, roughness: 0.2 });
   const flagMats = [0x1e3a5e, 0x8a8272, 0x6e1e18, 0x274a30, 0x8a6c22].map(col =>

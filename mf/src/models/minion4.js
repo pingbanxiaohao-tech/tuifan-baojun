@@ -4,16 +4,15 @@
 // Faces +Z, feet y=0, length ≈ 2.8 (game scales 1.45x).
 // Diagonal-pair scurry gait matched to speed, no glide.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-1515';
-import { sphere, capsule, cyl, torus, ell, group, mesh, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1515';
+import { MAT, wetIce } from '../materials.js?v=20261215-1645';
+import { sphere, capsule, cyl, torus, ell, group, mesh, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1645';
 
 export function buildMinion4() {
   const fur = new THREE.MeshStandardMaterial({ color: 0xd97e36, roughness: 0.75, envMapIntensity: 0.3 });
   const furDark = new THREE.MeshStandardMaterial({ color: 0xb35f24, roughness: 0.8, envMapIntensity: 0.26 });
   const whiteFur = new THREE.MeshStandardMaterial({ color: 0xf0e9dc, roughness: 0.82, envMapIntensity: 0.28 });
   const stripeMat = new THREE.MeshStandardMaterial({ color: 0x201612, roughness: 0.85, envMapIntensity: 0.18 });
-  const iceMat = new THREE.MeshStandardMaterial({ color: 0x9fd8ee, roughness: 0.18,
-    transparent: true, opacity: 0.88, emissive: 0x2a7aa8, emissiveIntensity: 0.8, envMapIntensity: 0.85 });
+  const iceMat = wetIce({ opacity: 0.88, emissive: 0x2a7aa8, emissiveIntensity: 0.8, env: 0.85 });
   const eyeMat = new THREE.MeshStandardMaterial({ color: 0x330000,
     emissive: 0xff2010, emissiveIntensity: 2.3, roughness: 0.2 });
   const fangMat = new THREE.MeshStandardMaterial({ color: 0xe8dcc0, roughness: 0.35, envMapIntensity: 0.6 });

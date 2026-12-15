@@ -7,8 +7,8 @@
 // NOTE: game.js owns root position/rotation and rotates group.rotation.x
 // itself on death, so ALL walk/death motion lives on inner joints/body.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-1515';
-import { sphere, capsule, cyl, torus, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1515';
+import { MAT } from '../materials.js?v=20261215-1645';
+import { sphere, capsule, cyl, torus, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1645';
 
 export function buildMinion6() {
   const skin = new THREE.MeshStandardMaterial({ color: 0xd98d80, roughness: 0.58,

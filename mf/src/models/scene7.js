@@ -11,10 +11,10 @@
 // stay separate for gameplay.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr } from '../materials.js?v=20261215-1515';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1515';
-import { buildAmmoCrate } from './scene1.js?v=20261215-1515';
-import { distinctLayout } from './layouts.js?v=20261215-1515';
+import { MAT, pbr, snowMat, wetIce } from '../materials.js?v=20261215-1645';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1645';
+import { buildAmmoCrate } from './scene1.js?v=20261215-1645';
+import { distinctLayout } from './layouts.js?v=20261215-1645';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.5 || Math.max(w, h, d) > 5) ? 1 : 2, r), mat, x, y, z);
@@ -40,10 +40,8 @@ export function buildFrozenAmmoPile(x, z) {
       emissive: 0x7a1408, emissiveIntensity: 0.65 }),
     shell: new THREE.MeshStandardMaterial({ color: 0x4e5a52, metalness: 0.65,
       roughness: 0.38, envMapIntensity: 0.8 }),
-    ice: new THREE.MeshStandardMaterial({ color: 0x9fd8ee, roughness: 0.16,
-      transparent: true, opacity: 0.88, emissive: 0x2a7aa8, emissiveIntensity: 0.95,
-      envMapIntensity: 0.85 }),
-    snow: new THREE.MeshStandardMaterial({ color: 0xf2f6fa, roughness: 0.92, envMapIntensity: 0.25 }),
+    ice: wetIce({ opacity: 0.88, emissive: 0x2a7aa8, emissiveIntensity: 0.95, env: 0.85 }),
+    snow: snowMat(),
     ring: new THREE.MeshBasicMaterial({ color: 0xff5a2a, transparent: true,
       opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }),
     pillar: new THREE.MeshBasicMaterial({ color: 0x7ad4f2, transparent: true,
@@ -144,14 +142,11 @@ export function buildScene7() {
     gold: MAT.gold,
     slate: new THREE.MeshStandardMaterial({ color: 0x36464f, roughness: 0.82, envMapIntensity: 0.3 }),
     tealRoof: new THREE.MeshStandardMaterial({ color: 0x2e6a62, roughness: 0.55, metalness: 0.25, envMapIntensity: 0.55 }),
-    snow: new THREE.MeshStandardMaterial({ color: 0xf2f6fa, roughness: 0.92, envMapIntensity: 0.25 }),
-    snowBlue: new THREE.MeshStandardMaterial({ color: 0xdceaf4, roughness: 0.9, envMapIntensity: 0.28 }),
-    ice: new THREE.MeshStandardMaterial({ map: iceTex, roughness: 0.22, metalness: 0,
-      envMapIntensity: 0.42 }), // 冰面反光克制不刺眼
-    iceDeep: new THREE.MeshStandardMaterial({ color: 0x5e96bc, roughness: 0.2,
-      transparent: true, opacity: 0.95, envMapIntensity: 0.45 }),
-    crystal: new THREE.MeshStandardMaterial({ color: 0x9fd8ee, roughness: 0.16,
-      transparent: true, opacity: 0.88, emissive: 0x2a7aa8, emissiveIntensity: 0.7, envMapIntensity: 0.85 }),
+    snow: snowMat(),
+    snowBlue: snowMat(0xbdd4e6),
+    ice: wetIce({ map: iceTex, color: 0xd6e6f0, env: 0.42 }), // 河冰 clearcoat 湿面+裂纹法线
+    iceDeep: wetIce({ color: 0x5e96bc, opacity: 0.95, roughness: 0.3, env: 0.45 }),
+    crystal: wetIce({ opacity: 0.88, emissive: 0x2a7aa8, emissiveIntensity: 0.7, env: 0.85 }),
     redCloth: new THREE.MeshStandardMaterial({ color: 0x8e1a12, roughness: 0.9, envMapIntensity: 0.16 }),
     redGlow: new THREE.MeshStandardMaterial({ color: 0xd83828, roughness: 0.35,
       emissive: 0xa81608, emissiveIntensity: 1.35, envMapIntensity: 0.4 }),

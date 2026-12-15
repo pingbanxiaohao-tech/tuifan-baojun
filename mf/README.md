@@ -308,3 +308,39 @@ Boss 走路沉重脚步随距离衰减；玩家脚步按地面材质区分（混
 （比例服装装备面部/独特轮廓肌肉皮肤/武器结构磨损，不堆几何体）、
 四地图建筑窗门破损屋顶地面泥土碎石裂缝积水弹坑+碎片环境、五特效、
 六七关回归。每阶段分模块检查错误、安卓性能优先。
+
+## 3A画质升级第二阶段（贴图1024+法线+PBR，?v=20261215-1515，已上线 mf/ commit 141d3e1）
+关键贴图1024（地面/砖/混凝土/腊肉/木/锈铁/枪钢，程序化细节无缝平铺），
+8类材质法线图（高度图推导）+粗糙度图+金属度图，二至七关Boss皮肤512
+运行时法线，纯色材质微法线；内联 textures-data.js 1.10MB（WebP q82，
+iOS14+；旧设备兼容需切JPEG）。回滚 backups/multifile-pre-3a-phase2-20261215-1512.tgz。
+后续：三Boss/武器/人物模型重制、四地图、五特效、六七关回归。
+第七关+3A第一阶段已于 ?v=20261215-1400 上线（commit 742dd32），七关全部迁完。
+
+## 3A画质第二阶段（贴图/法线/PBR，?v=20261215-1645）
+- 关键面 1024 程序贴图（ground/brick/concrete/rustmetal/curedmeat/wood/
+  gunmetal，tools/make_textures.py 原创生成、无外部素材）：每种带高度场
+  Sobel 真法线（512，无缝平铺）+ roughness 图（512）；金属另带
+  metalness 图（256，锈斑处金属度掉落）。cloth 512、弹药标 768x480、
+  天空 1024x512。Boss 2-7 画布皮肤 512 + normalFromTex 亮度导法线
+  （256 缓存），一关腊肉走 1024 curedmeat 全套 PBR。
+- PBR 参数按表面分档（materials.js SURFACE）：石/木/布/肉非金属，
+  枪钢 metalness .95/锈铁 .85（乘 metalnessMap）；法线强度克制
+  0.08-1.15 防塑料感；旧 bump-from-roughness 已被真法线替代。
+- clearcoat 湿润面（MeshPhysicalMaterial）：四/七关冰面/冰晶/河冰
+  （wetIce，clearcoat .9 + 裂纹冰贴图与法线）、雪面程序贴图+法线
+  （snowMat，运行时画布零下载）、三关沼泽水/五关蜂蜜/一二关水洼
+  （wetSurface，clearcoat 1）。grimify 对 bright/clearcoat 材质只轻
+  压暗、不抬粗糙度，雪冰保持白天亮度与湿膜反光（不刺眼）。
+- 每关主题：共享 PBR 表面逐关主题色调（地面/砖/混凝土/木/钢每关
+  不同 tint+重复密度）+ Boss 专属画布皮肤 + 雪/冰/沼泽水/蜂蜜专属
+  湿面材质 + 标语画布 1024。
+- 体积/安卓性能：贴图内联 WebP data URL（textures-data.js 1.10MB，
+  gzip 约 0.83MB；线上 mf/ 无 assets 目录必须内联），雪/冰贴图运行时
+  生成不占下载；anisotropy 上限 8（法线/粗糙/金属 4），法线 512、
+  粗糙 512、金属 256 控显存；材质按表面合并绘制调用不变。
+  回滚点 hidden_files/backups/multifile-pre-3a-phase2-20261215-1512.tgz
+  与 multifile-pre-phase2-clearcoat-20261215-1515.tgz。
+- 验证：tools/probe-phase2.mjs（1关战斗/1,4,5,7关Boss，高画质晴天）
+  审计材质数/法线/粗糙/金属/clearcoat/贴图尺寸 + 截图
+  shots/phase2-*.png；真机帧率/发热待实测，探针不算真机验证。

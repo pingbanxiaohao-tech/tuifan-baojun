@@ -7,9 +7,9 @@
 // drives run / jump / roll-tuck / reload / raise-paper poses.
 // Also exports buildFirstPersonBody(): torso+legs seen looking down.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-1515';
-import { sphere, capsule, cyl, torus, rbox, ell, group, mergeByMaterial } from './helpers.js?v=20261215-1515';
-import { buildWeapon } from './weapons.js?v=20261215-1515';
+import { MAT } from '../materials.js?v=20261215-1645';
+import { sphere, capsule, cyl, torus, rbox, ell, group, mergeByMaterial } from './helpers.js?v=20261215-1645';
+import { buildWeapon } from './weapons.js?v=20261215-1645';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 function seg(parent, a, b, r, mat, rEnd = null) {

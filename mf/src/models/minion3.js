@@ -5,8 +5,8 @@
 // length ≈ 2.7 (game scales 1.45x). Hopping gait: crouch -> airborne
 // (hind legs extend) -> land, body bounce, no glide.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261215-1515';
-import { sphere, capsule, cyl, ell, group, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1515';
+import { MAT } from '../materials.js?v=20261215-1645';
+import { sphere, capsule, cyl, ell, group, mergeByMaterial, grimify, scarSlash } from './helpers.js?v=20261215-1645';
 
 export function buildMinion3() {
   const skin = new THREE.MeshStandardMaterial({ color: 0x55663a, roughness: 0.45, envMapIntensity: 0.5 });

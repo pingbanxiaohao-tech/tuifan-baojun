@@ -4,12 +4,12 @@
 // roughness maps + metalness maps for metals. Normal replaces the old
 // bump-from-roughness trick (one less texture fetch, correct lighting).
 import * as THREE from 'three';
-import { TEX_DATA } from './textures-data.js?v=20261215-1515'; // 内联贴图：线上 mf/ 无 assets 目录，必须走 data URL，否则贴图404全黑
+import { TEX_DATA } from './textures-data.js?v=20261215-1645'; // 内联贴图：线上 mf/ 无 assets 目录，必须走 data URL，否则贴图404全黑
 
 const loader = new THREE.TextureLoader();
 const cache = new Map();
 
-export function tex(name, rx = 1, ry = 1, srgb = true, aniso = 16) {
+export function tex(name, rx = 1, ry = 1, srgb = true, aniso = 8) { // aniso cap 8: Android bandwidth
   const key = `${name}|${rx}|${ry}|${srgb}|${aniso}`;
   if (cache.has(key)) return cache.get(key);
   const t = loader.load(TEX_DATA[name] || `./assets/textures/${name}.jpg`);
@@ -45,7 +45,7 @@ export function pbr(name, { rx = 1, ry = 1, color = 0xffffff, roughness = 1,
   const mat = new THREE.MeshStandardMaterial({
     map: tex(name, rx, ry),
     roughnessMap: tex(name + '_rough', rx, ry, false, 4),
-    normalMap: TEX_DATA[name + '_normal'] ? tex(name + '_normal', rx, ry, false, 8) : null,
+    normalMap: TEX_DATA[name + '_normal'] ? tex(name + '_normal', rx, ry, false, 4) : null,
     normalScale: new THREE.Vector2(ns, ns),
     color, roughness,
     metalness: metalness !== undefined ? metalness : s.metalness,
@@ -60,6 +60,84 @@ export function pbr(name, { rx = 1, ry = 1, color = 0xffffff, roughness = 1,
 function fabricNormal(scale, rx = 3, ry = 3) {
   return { normalMap: tex('cloth_normal', rx, ry, false, 4),
            normalScale: new THREE.Vector2(scale, scale) };
+}
+
+
+// ---- Phase-2 theme surfaces: snow / wet ice / standing liquid ----
+// Runtime canvas textures (512, seeded, zero download bytes): snow gets
+// drift blotches + sparkle grain, ice gets fracture webs + trapped
+// bubbles; both derive a real normal map via normalFromTex below.
+// Wet ice / water / honey use MeshPhysicalMaterial clearcoat: a glossy
+// wet film over a rougher base, env reflection kept restrained so
+// daytime snow/ice never blows out on a phone screen.
+const _surfTex = {};
+function surfaceTex(kind) {
+  if (_surfTex[kind]) return _surfTex[kind];
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S;
+  const x = c.getContext('2d');
+  let seed = kind === 'snow' ? 20261215 : 987123;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+  x.fillStyle = kind === 'snow' ? '#eef4f9' : '#a9cede'; x.fillRect(0, 0, S, S);
+  for (let i = 0; i < 300; i++) { // soft drift / depth blotches (wrap-drawn)
+    const px = rnd() * S, py = rnd() * S, r = 16 + rnd() * 74;
+    x.fillStyle = kind === 'snow'
+      ? (rnd() < 0.5 ? `rgba(205,222,238,${0.05 + rnd() * 0.13})` : `rgba(255,255,255,${0.06 + rnd() * 0.14})`)
+      : (rnd() < 0.5 ? `rgba(225,243,250,${0.05 + rnd() * 0.16})` : `rgba(96,150,185,${0.05 + rnd() * 0.15})`);
+    for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
+      x.beginPath(); x.ellipse(px + ox, py + oy, r, r * (0.35 + rnd() * 0.3), rnd() * 3, 0, 7); x.fill(); }
+  }
+  if (kind === 'ice') for (let i = 0; i < 52; i++) { // fracture webs
+    let px = rnd() * S, py = rnd() * S, a = rnd() * Math.PI * 2;
+    x.strokeStyle = i % 4 === 0 ? 'rgba(40,78,100,.55)' : 'rgba(242,250,255,.7)';
+    x.lineWidth = i % 4 === 0 ? 2.2 : 1.3; x.beginPath(); x.moveTo(px, py);
+    for (let k = 0; k < 7; k++) { a += (rnd() - 0.5) * 1.1;
+      px += Math.cos(a) * (18 + rnd() * 40); py += Math.sin(a) * (18 + rnd() * 40); x.lineTo(px, py); }
+    x.stroke();
+  }
+  for (let i = 0; i < (kind === 'snow' ? 2600 : 700); i++) { // sparkle / bubbles
+    x.fillStyle = `rgba(255,255,255,${0.12 + rnd() * 0.4})`;
+    x.beginPath(); x.arc(rnd() * S, rnd() * S, 0.6 + rnd() * (kind === 'snow' ? 1.4 : 2.2), 0, 7); x.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(kind === 'snow' ? 6 : 4, kind === 'snow' ? 6 : 4);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
+  _surfTex[kind] = t; return t;
+}
+function surfaceNormal(kind, strength) {
+  const n = normalFromTex(surfaceTex(kind), strength);
+  if (n) n.repeat.copy(surfaceTex(kind).repeat);
+  return n;
+}
+// Snow: textured + normal relief, stays bright in daytime (grimify
+// honours userData.bright). Colour is blue-white, not pure white, so
+// the map product reads as shaded snow instead of blown-out paper.
+export function snowMat(color = 0xcfe0ec) {
+  const m = new THREE.MeshStandardMaterial({ map: surfaceTex('snow'), color,
+    roughness: 0.88, metalness: 0, envMapIntensity: 0.3,
+    normalMap: surfaceNormal('snow', 1.1), normalScale: new THREE.Vector2(0.32, 0.32) });
+  m.userData.bright = true; return m;
+}
+// Wet ice: clearcoat film (wet sheen) over cracked-ice base.
+export function wetIce({ color = 0xa8d4e8, opacity = 1, emissive = 0x000000,
+  emissiveIntensity = 1, map = null, roughness = 0.36, env = 0.55 } = {}) {
+  const base = map || surfaceTex('ice');
+  const n = map ? normalFromTex(map, 1.4) : surfaceNormal('ice', 1.4);
+  if (n && map) n.repeat.copy(map.repeat);
+  const m = new THREE.MeshPhysicalMaterial({ map: base, color, roughness,
+    metalness: 0, clearcoat: 0.9, clearcoatRoughness: 0.16,
+    normalMap: n, normalScale: new THREE.Vector2(0.38, 0.38),
+    envMapIntensity: env, emissive, emissiveIntensity,
+    transparent: opacity < 1, opacity });
+  m.userData.bright = true; return m;
+}
+// Standing liquid (puddle / swamp water / honey): clearcoat wet film.
+export function wetSurface({ color, opacity = 1, emissive = 0x000000,
+  emissiveIntensity = 1, roughness = 0.42, env = 0.45 } = {}) {
+  return new THREE.MeshPhysicalMaterial({ color, roughness, metalness: 0,
+    clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: env,
+    emissive, emissiveIntensity, transparent: opacity < 1, opacity });
 }
 
 export const MAT = {
@@ -114,7 +192,7 @@ export const MAT = {
   weakCore: new THREE.MeshStandardMaterial({ color: 0xffb03a, emissive: 0xff7a12,
             emissiveIntensity: 3.2, roughness: 0.3 }),
   lampBulb: new THREE.MeshStandardMaterial({ color: 0xffe2b8, emissive: 0xffb45e, emissiveIntensity: 1.6 }), // 白天灯泡不刺眼
-  puddle: new THREE.MeshStandardMaterial({ color: 0x6a7a86, metalness: 0.0, roughness: 0.35, envMapIntensity: 0.35 }), // 水洼反光收敛
+  get puddle() { return wetSurface({ color: 0x5e6e7a, roughness: 0.45, env: 0.4 }); }, // 水洼 clearcoat 湿膜,反光收敛
   sandbag:new THREE.MeshStandardMaterial({ color: 0x77694e, roughness: 0.96, envMapIntensity: 0.22, ...fabricNormal(0.4, 2, 2) }),
   // monster Boss detail materials (cracks / scars / fangs / glowing eyes)
   crackDark: new THREE.MeshStandardMaterial({ color: 0x2a140e, roughness: 0.92, envMapIntensity: 0.15 }),

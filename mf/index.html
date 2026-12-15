@@ -94,17 +94,25 @@ input,select,textarea{font-size:16px}
 @media (hover:hover) and (pointer:fine){#touch{display:none!important}}
 @media (max-height:430px){#bossplate{width:50vw}#minimap{width:92px;height:92px;top:calc(78px + var(--sat))}#joy{bottom:calc(98px + var(--sab))}#btn-roll{bottom:calc(176px + var(--sab))}#btn-jump{bottom:calc(142px + var(--sab))}#btn-weapon{bottom:calc(150px + var(--sab))}.tbtn{width:58px;height:58px}#btn-fire{width:78px;height:78px}.screen{gap:8px;padding:10px}.screen h1{font-size:42px}.btn{padding:10px 26px;min-height:44px}}
 </style>
-<script type="importmap">{"imports":{"three":"./vendor/three.module.js?v=20261215-1515","three/addons/":"./vendor/addons/"}}</script>
+<link rel="modulepreload" href="./vendor/three.module.js?v=20261215-1645">
+<link rel="modulepreload" href="./src/game.js?v=20261215-1700">
+<link rel="modulepreload" href="./src/models/helpers.js?v=20261215-1645">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js?v=20261215-1645","three/addons/":"./vendor/addons/"}}</script>
 </head>
 <body>
 <div id="app"></div>
 <div id="boot" class="screen" style="z-index:60">
   <h1>推翻暴君</h1><div class="en">OVERTHROW THE TYRANTS</div>
-  <div class="muted">加载中… 首次打开约 3MB，请稍等 · Loading…</div>
+  <div class="muted">加载中… 首次打开约 2MB，请稍等 · Loading…</div>
   <div id="loadbar-wrap" class="cut"><div id="bootbar" style="height:100%;width:12%;transition:width .4s;background:repeating-linear-gradient(115deg,#b3271a 0 14px,#d13a24 14px 28px)"></div></div>
 </div>
 <script>var __bootP=12;window.__bootTimer=setInterval(function(){__bootP=Math.min(__bootP+7,88);
-var b=document.getElementById('bootbar');if(b)b.style.width=__bootP+'%';},450);</script>
+var b=document.getElementById('bootbar');if(b)b.style.width=__bootP+'%';},450);
+setTimeout(function(){var boot=document.getElementById('boot');if(!boot)return;
+var d=document.createElement('div');d.className='muted';
+d.innerHTML='加载较慢，网络不佳时请稍候，或点此重试 · Slow network, tap to retry';
+d.style.cssText='cursor:pointer;text-decoration:underline;margin-top:10px';
+d.onclick=function(){location.reload()};boot.appendChild(d);},20000);</script>
 <div id="hurtflash"></div><div id="hitdir"></div>
 
 <div id="hud" class="hidden">
@@ -267,6 +275,6 @@ var b=document.getElementById('bootbar');if(b)b.style.width=__bootP+'%';},450);<
   <button class="btn small cut hidden" id="loadretry">加载失败，点击重试 · Retry</button>
 </div>
 
-<script type="module" src="./src/main.js?v=20261215-1515"></script>
+<script type="module" src="./src/main.js?v=20261215-1700"></script>
 </body>
 </html>

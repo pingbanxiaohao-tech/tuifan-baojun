@@ -7,10 +7,10 @@
 // avenue stays readable from spawn. All daytime, reflection restrained.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr } from '../materials.js?v=20261215-1515';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1515';
-import { buildAmmoCrate } from './scene1.js?v=20261215-1515';
-import { distinctLayout } from './layouts.js?v=20261215-1515';
+import { MAT, pbr, snowMat, wetIce } from '../materials.js?v=20261215-1645';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1645';
+import { buildAmmoCrate } from './scene1.js?v=20261215-1645';
+import { distinctLayout } from './layouts.js?v=20261215-1645';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.4 || Math.max(w, h, d) > 20) ? 1 : 2, r), mat, x, y, z);
@@ -34,10 +34,8 @@ export function buildIceKeg(x, z) {
     wood: pbr('wood', { rx: 2, ry: 1.4, bump: 0.8, color: 0x9a7a5c }),
     band: new THREE.MeshStandardMaterial({ color: 0xc03028, roughness: 0.45,
       emissive: 0x7a1408, emissiveIntensity: 0.6 }),
-    ice: new THREE.MeshStandardMaterial({ color: 0x9fd8ee, roughness: 0.16,
-      transparent: true, opacity: 0.9, emissive: 0x2a7aa8, emissiveIntensity: 1.1,
-      envMapIntensity: 0.85 }),
-    snow: new THREE.MeshStandardMaterial({ color: 0xf2f6fa, roughness: 0.92, envMapIntensity: 0.25 }),
+    ice: wetIce({ opacity: 0.9, emissive: 0x2a7aa8, emissiveIntensity: 1.1, env: 0.85 }),
+    snow: snowMat(),
     ring: new THREE.MeshBasicMaterial({ color: 0xff5a2a, transparent: true,
       opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }),
     pillar: new THREE.MeshBasicMaterial({ color: 0x7ad4f2, transparent: true,
@@ -92,14 +90,11 @@ export function buildScene4() {
     darkMetal: MAT.darkMetal,
     sandbag: MAT.sandbag,
     bulb: new THREE.MeshStandardMaterial({ color: 0xffe2b8, emissive: 0xffb45e, emissiveIntensity: 0.9 }),
-    snow: new THREE.MeshStandardMaterial({ color: 0xf2f6fa, roughness: 0.92, envMapIntensity: 0.25 }),
-    snowBlue: new THREE.MeshStandardMaterial({ color: 0xdceaf4, roughness: 0.9, envMapIntensity: 0.28 }),
-    ice: new THREE.MeshStandardMaterial({ color: 0xa8d4e8, roughness: 0.24, metalness: 0.0,
-      transparent: true, opacity: 0.92, envMapIntensity: 0.42 }), // 冰面反光克制不刺眼
-    iceDeep: new THREE.MeshStandardMaterial({ color: 0x7ab4d4, roughness: 0.2, metalness: 0.0,
-      transparent: true, opacity: 0.95, envMapIntensity: 0.45 }),
-    crystal: new THREE.MeshStandardMaterial({ color: 0x9fd8ee, roughness: 0.16,
-      transparent: true, opacity: 0.88, emissive: 0x2a7aa8, emissiveIntensity: 0.7, envMapIntensity: 0.85 }),
+    snow: snowMat(),
+    snowBlue: snowMat(0xbdd4e6),
+    ice: wetIce({ opacity: 0.92, env: 0.42 }), // clearcoat 湿润冰面,反光克制不刺眼
+    iceDeep: wetIce({ color: 0x7ab4d4, opacity: 0.95, roughness: 0.3, env: 0.45 }),
+    crystal: wetIce({ opacity: 0.88, emissive: 0x2a7aa8, emissiveIntensity: 0.7, env: 0.85 }),
     pine: new THREE.MeshStandardMaterial({ color: 0x2e4a38, roughness: 0.92, envMapIntensity: 0.16 }),
     pineDark: new THREE.MeshStandardMaterial({ color: 0x243c2e, roughness: 0.95, envMapIntensity: 0.14 }),
     bark: pbr('wood', { rx: 1.5, ry: 3, bump: 1.1, color: 0x6a5644 }),

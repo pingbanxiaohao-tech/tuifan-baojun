@@ -10,10 +10,10 @@
 // spawn. All daytime, reflection restrained.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr } from '../materials.js?v=20261215-1515';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1515';
-import { buildAmmoCrate } from './scene1.js?v=20261215-1515';
-import { distinctLayout } from './layouts.js?v=20261215-1515';
+import { MAT, pbr, wetSurface } from '../materials.js?v=20261215-1645';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1645';
+import { buildAmmoCrate } from './scene1.js?v=20261215-1645';
+import { distinctLayout } from './layouts.js?v=20261215-1645';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.4 || Math.max(w, h, d) > 20) ? 1 : 2, r), mat, x, y, z);
@@ -38,8 +38,7 @@ export function buildHoneyBomb(x, z) {
     clay: pbr('brick', { rx: 1.6, ry: 1.2, bump: 0.7, color: 0xb0704e }),
     band: new THREE.MeshStandardMaterial({ color: 0xc03028, roughness: 0.45,
       emissive: 0x7a1408, emissiveIntensity: 0.6 }),
-    honey: new THREE.MeshStandardMaterial({ color: 0xe09a22, roughness: 0.3,
-      emissive: 0x8a4d08, emissiveIntensity: 0.55, envMapIntensity: 0.45 }),
+    honey: wetSurface({ color: 0xe09a22, roughness: 0.42, env: 0.45, emissive: 0x8a4d08, emissiveIntensity: 0.55 }),
     wood: pbr('wood', { rx: 1, ry: 1, bump: 0.6, color: 0xc9a06a }),
     ring: new THREE.MeshBasicMaterial({ color: 0xff5a2a, transparent: true,
       opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }),
@@ -108,8 +107,7 @@ export function buildScene5() {
     darkMetal: MAT.darkMetal,
     sandbag: MAT.sandbag,
     bulb: new THREE.MeshStandardMaterial({ color: 0xffe2b8, emissive: 0xffb45e, emissiveIntensity: 0.9 }),
-    honey: new THREE.MeshStandardMaterial({ color: 0xd98a1e, roughness: 0.32,
-      envMapIntensity: 0.4 }), // 蜂蜜反光克制不刺眼
+    honey: wetSurface({ color: 0xd98a1e, roughness: 0.42, env: 0.45 }), // 蜂蜜反光克制不刺眼
     honeyLight: new THREE.MeshStandardMaterial({ color: 0xe8a83a, roughness: 0.36,
       envMapIntensity: 0.38 }),
     honeyDark: new THREE.MeshStandardMaterial({ color: 0xa86414, roughness: 0.4,
