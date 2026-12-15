@@ -5,10 +5,10 @@
 // crates + pressurized coffee tanks stay separate for gameplay.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr } from '../materials.js?v=20261215-1050';
-import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1050';
-import { buildAmmoCrate } from './scene1.js?v=20261215-1050';
-import { distinctLayout } from './layouts.js?v=20261215-1050';
+import { MAT, pbr } from '../materials.js?v=20261215-1130';
+import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1130';
+import { buildAmmoCrate } from './scene1.js?v=20261215-1130';
+import { distinctLayout } from './layouts.js?v=20261215-1130';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.4 || Math.max(w, h, d) > 20) ? 1 : 2, r), mat, x, y, z);
@@ -241,22 +241,22 @@ export function buildScene2() {
   building(64, 10, 34, 18, 8.5, -Math.PI / 2, M.brickBig, 'gable');
   building(-58, 40, 26, 20, 7.5, Math.PI / 2, M.brick, 'vault');
   building(58, 40, 26, 20, 7.5, -Math.PI / 2, M.brick, 'gable');
-  building(-34, 24, 14, 10, 5, Math.PI / 2, M.brick, 'gable');
-  building(36, -2, 14, 10, 5, -Math.PI / 2, M.brick, 'vault');
-  building(-36, -30, 14, 10, 5.5, Math.PI / 2, M.brick, 'vault');
-  building(36, -30, 14, 10, 5.5, -Math.PI / 2, M.brick, 'gable');
-  building(-30, 68, 16, 10, 5, Math.PI, M.brick, 'gable');
-  building(30, 68, 16, 10, 5, Math.PI, M.brick, 'vault');
+  building(-45, 18, 14, 10, 5, Math.PI / 2, M.brick, 'gable');
+  building(47, -2, 14, 10, 5, -Math.PI / 2, M.brick, 'vault');
+  building(-47, -30, 14, 10, 5.5, Math.PI / 2, M.brick, 'vault');
+  building(47, -30, 14, 10, 5.5, -Math.PI / 2, M.brick, 'gable');
+  building(-42, 68, 16, 10, 5, Math.PI, M.brick, 'gable');
+  building(42, 68, 16, 10, 5, Math.PI, M.brick, 'vault');
   slogan('抓革命促生产', -50, 6.6, -45.85, 20, 0, 'wall');
   slogan('打倒一切牛鬼蛇神', 50, 6.6, -45.85, 20, 0, 'banner');
   slogan('为人民服务', -54.85, 7.0, -4, 18, Math.PI / 2, 'banner');
   slogan('自力更生艰苦奋斗', 54.85, 6.6, 10, 20, -Math.PI / 2, 'wall');
   slogan('星星之火可以燎原', -47.85, 5.6, 40, 18, Math.PI / 2, 'wall');
   slogan('革命无罪造反有理', 47.85, 5.6, 40, 18, -Math.PI / 2, 'wall');
-  slogan('咖啡豆仓库', -28.85, 3.9, 24, 11, Math.PI / 2, 'sign');
-  slogan('烘焙车间', 30.85, 3.9, -2, 11, -Math.PI / 2, 'sign');
-  slogan('革命到底', -28.85, 4.2, -30, 11, Math.PI / 2, 'wall');
-  slogan('打倒暴君', 30.85, 4.2, -30, 11, -Math.PI / 2, 'banner');
+  slogan('咖啡豆仓库', -39.85, 3.9, 18, 11, Math.PI / 2, 'sign');
+  slogan('烘焙车间', 41.85, 3.9, -2, 11, -Math.PI / 2, 'sign');
+  slogan('革命到底', -41.85, 4.2, -30, 11, Math.PI / 2, 'wall');
+  slogan('打倒暴君', 41.85, 4.2, -30, 11, -Math.PI / 2, 'banner');
 
   // bean silos (tall, ribbed, cone tops) + chimneys + water tower
   function silo(x, z, r, h) {

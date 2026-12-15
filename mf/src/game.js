@@ -9,28 +9,28 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { buildBoss } from './models/boss.js?v=20261215-1050';
-import { buildBoss2 } from './models/boss2.js?v=20261215-1050';
-import { buildScene2 } from './models/scene2.js?v=20261215-1050';
-import { buildMinion2 } from './models/minion2.js?v=20261215-1050';
-import { buildBoss3 } from './models/boss3.js?v=20261215-1050';
-import { buildScene3 } from './models/scene3.js?v=20261215-1050';
-import { buildMinion3 } from './models/minion3.js?v=20261215-1050';
-import { buildBoss4 } from './models/boss4.js?v=20261215-1050';
-import { buildScene4 } from './models/scene4.js?v=20261215-1050';
-import { buildMinion4 } from './models/minion4.js?v=20261215-1050';
-import { buildBoss5 } from './models/boss5.js?v=20261215-1050';
-import { buildScene5 } from './models/scene5.js?v=20261215-1050';
-import { buildMinion5 } from './models/minion5.js?v=20261215-1050';
-import { buildBoss6 } from './models/boss6.js?v=20261215-1050';
-import { buildScene6 } from './models/scene6.js?v=20261215-1050';
-import { buildMinion6 } from './models/minion6.js?v=20261215-1050';
-import { buildScene1 } from './models/scene1.js?v=20261215-1050';
-import { buildWeapon } from './models/weapons.js?v=20261215-1050';
-import { buildMinion } from './models/minion.js?v=20261215-1050';
-import { buildPlayer, buildFirstPersonBody } from './models/player.js?v=20261215-1050';
-import { tex, MAT } from './materials.js?v=20261215-1050';
-import { grimify } from './models/helpers.js?v=20261215-1050';
+import { buildBoss } from './models/boss.js?v=20261215-1130';
+import { buildBoss2 } from './models/boss2.js?v=20261215-1130';
+import { buildScene2 } from './models/scene2.js?v=20261215-1130';
+import { buildMinion2 } from './models/minion2.js?v=20261215-1130';
+import { buildBoss3 } from './models/boss3.js?v=20261215-1130';
+import { buildScene3 } from './models/scene3.js?v=20261215-1130';
+import { buildMinion3 } from './models/minion3.js?v=20261215-1130';
+import { buildBoss4 } from './models/boss4.js?v=20261215-1130';
+import { buildScene4 } from './models/scene4.js?v=20261215-1130';
+import { buildMinion4 } from './models/minion4.js?v=20261215-1130';
+import { buildBoss5 } from './models/boss5.js?v=20261215-1130';
+import { buildScene5 } from './models/scene5.js?v=20261215-1130';
+import { buildMinion5 } from './models/minion5.js?v=20261215-1130';
+import { buildBoss6 } from './models/boss6.js?v=20261215-1130';
+import { buildScene6 } from './models/scene6.js?v=20261215-1130';
+import { buildMinion6 } from './models/minion6.js?v=20261215-1130';
+import { buildScene1 } from './models/scene1.js?v=20261215-1130';
+import { buildWeapon } from './models/weapons.js?v=20261215-1130';
+import { buildMinion } from './models/minion.js?v=20261215-1130';
+import { buildPlayer, buildFirstPersonBody } from './models/player.js?v=20261215-1130';
+import { tex, MAT } from './materials.js?v=20261215-1130';
+import { grimify } from './models/helpers.js?v=20261215-1130';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -1001,7 +1001,7 @@ async function buildStage(stageNum) {
     const fatMat = new THREE.MeshStandardMaterial({ color:0xe8d8b8, roughness:0.5 });
     const crateMat = new THREE.MeshStandardMaterial({ color:0x8a6a42, roughness:0.85 });
     const lampMat = new THREE.MeshStandardMaterial({ color:0xffc873, emissive:0xff9a3c, emissiveIntensity:0.7 });
-    const spots = [[-11,34],[11,26],[-12,12],[12,2],[-11,-10],[11,-20],[-13,-30],[13,-34],[-6,18],[-16,44],[16,44]]; // 中路留空，出生点能直射Boss
+    const spots = [[-19,34],[19,26],[-20,12],[20,2],[-19,-10],[19,-20],[-21,-30],[21,-34],[-9,18],[-24,44],[24,44]]; // 中路留空，出生点能直射Boss
     for (const [x,z] of spots) {
       const rack = new THREE.Group();
       for (const dx of [-1.6,1.6]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.11,3.4,8), rackMat);
@@ -1029,7 +1029,7 @@ async function buildStage(stageNum) {
       const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z);
       m.rotation.set(rx, ry, rz); m.castShadow = true; m.receiveShadow = true;
       midGroup.add(m); return m; };
-    const spots = [[-15,36],[15,28],[-16,14],[16,4],[-15,-8],[15,-18],[-17,-28],[17,-32]];
+    const spots = [[-23,36],[23,28],[-24,14],[24,4],[-23,-8],[23,-18],[-25,-28],[25,-32]];
     if (G.stage === 2) {
       const copper = new THREE.MeshStandardMaterial({ color:0x9a5c34, metalness:0.8, roughness:0.4, envMapIntensity:0.6 });
       const sack = M(0x8a6f4a), beanPile = M(0x4a2a16), steel = M(0x8a8f96);
@@ -1047,7 +1047,7 @@ async function buildStage(stageNum) {
         } });
       // 废弃都市街区：废弃车辆/路灯/咖啡馆招牌/垃圾堆
       const carCols=[0x6a7076,0x7a4a3a,0x4a5a66,0x8a7a4a];
-      [[-11,20,0.4],[11,10,-0.3],[-11,-14,0.15],[11,-24,0.5]].forEach(([x,z,ry],i)=>{
+      [[-18,20,0.4],[18,10,-0.3],[-18,-14,0.15],[18,-24,0.5]].forEach(([x,z,ry],i)=>{
         const car=new THREE.Group(); car.position.set(x,0,z); car.rotation.y=ry; car.rotation.z=i%2?0.06:-0.03;
         const bodyM=new THREE.Mesh(new THREE.BoxGeometry(2.0,0.75,4.6),M(carCols[i])); bodyM.position.y=0.75; bodyM.castShadow=true; car.add(bodyM);
         const cab=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.7,2.3),M(0x2c3438)); cab.position.set(0,1.45,-0.2); cab.castShadow=true; car.add(cab);
@@ -1055,13 +1055,13 @@ async function buildStage(stageNum) {
           const w=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.3,12),M(0x1c1c1c));
           w.rotation.z=Math.PI/2; w.position.set(wx,0.42,wz); car.add(w); }
         midGroup.add(car); stage.colliders.push({x,z,hw:1.6,hd:2.6}); });
-      for(const [x,z] of [[-9,32],[9,22],[-9,2],[9,-12],[-9,-26]]){ // 路灯（白天微光）
+      for(const [x,z] of [[-16,32],[16,22],[-16,2],[16,-12],[-16,-26]]){ // 路灯（白天微光）
         add(new THREE.CylinderGeometry(0.09,0.12,5.6,8),M(0x3c4044),x,2.8,z);
         add(new THREE.BoxGeometry(1.6,0.12,0.12),M(0x3c4044),x+(x<0?0.75:-0.75),5.6,z);
         const lamp=add(new THREE.SphereGeometry(0.24,10,8),
           new THREE.MeshStandardMaterial({color:0xffe2a8,emissive:0xffb84a,emissiveIntensity:0.9}),
           x+(x<0?1.45:-1.45),5.45,z); lamp.castShadow=false; }
-      for(const [x,z,ry] of [[-13,26,0.3],[13,-2,-0.3],[-13,-20,0.2]]){ // 咖啡馆招牌+遮阳棚
+      for(const [x,z,ry] of [[-20,26,0.3],[20,-2,-0.3],[-20,-20,0.2]]){ // 咖啡馆招牌+遮阳棚
         add(new THREE.BoxGeometry(4.6,1.1,0.25),M(0x3a2416),x,4.4,z,0,ry,0);
         add(new THREE.BoxGeometry(4.2,0.18,1.8),M(0x7a3a2a),x,3.6,z+(x<0?0.8:-0.8),0.35,ry,0);
         add(new THREE.CylinderGeometry(0.5,0.62,1.1,12),M(0xe8e0ce),x,5.6,z); } // 巨咖啡杯招牌
@@ -1082,7 +1082,7 @@ async function buildStage(stageNum) {
           stage.colliders.push({ x, z, hw:1.8, hd:1.8 });
         } });
       // 危险沼泽：枯树/毒池/警示牌
-      for(const [x,z] of [[-12,30],[12,18],[-12,-2],[12,-16],[-12,-26]]){
+      for(const [x,z] of [[-20,30],[20,18],[-20,-2],[20,-16],[-20,-26]]){
         add(new THREE.CylinderGeometry(0.28,0.5,5.2,8),M(0x3e3428),x,2.6,z,0,0,0.08);
         for(let k=0;k<4;k++) add(new THREE.CylinderGeometry(0.07,0.14,2.6,6),M(0x3e3428),
           x+(k%2?0.9:-0.9),4.6+k*0.35,z,0,0,(k%2?-1:1)*(0.7+k*0.14));
@@ -1109,13 +1109,13 @@ async function buildStage(stageNum) {
         } });
       // 原始森林军事基地：沙袋墙/瞭望塔/军用箱/路障（开阔与狭窄交替）
       const sand=M(0x8a7c5c), army=M(0x4a5c3a), armyDark=M(0x36462c);
-      for(const [x,z,ry] of [[-10,26,0.2],[10,14,-0.2],[-10,-6,0.15],[10,-20,-0.25]]){
+      for(const [x,z,ry] of [[-17,26,0.2],[17,14,-0.2],[-17,-6,0.15],[17,-20,-0.25]]){
         for(let row=0;row<3;row++) for(let k=0;k<5;k++){
           const b=add(new THREE.SphereGeometry(0.55,9,7),sand,
             x+Math.cos(ry)*(k-2)*0.95,0.42+row*0.62,z-Math.sin(ry)*(k-2)*0.95,0,ry,0);
           b.scale.set(1.25,0.62,0.8); }
         stage.colliders.push({x,z,hw:2.6,hd:0.9}); }
-      for(const [x,z] of [[-18,8],[18,-14]]){ // 瞭望塔
+      for(const [x,z] of [[-27,8],[27,-14]]){ // 瞭望塔
         for(const [dx,dz] of [[-1.3,-1.3],[1.3,-1.3],[-1.3,1.3],[1.3,1.3]])
           add(new THREE.CylinderGeometry(0.14,0.18,7.2,7),M(0x5a4632),x+dx,3.6,z+dz,dz*0.06,0,-dx*0.06);
         add(new THREE.BoxGeometry(3.6,0.3,3.6),armyDark,x,7.3,z);
@@ -1151,13 +1151,13 @@ async function buildStage(stageNum) {
         } });
       // 毁灭后城市废墟：倾倒楼板/断柱/瓦砾/残骸车
       const conc=M(0x8d867c), concDark=M(0x6e675e), rebar=M(0x4c4238);
-      for(const [x,z,rz,ry] of [[-14,22,0.5,0.3],[14,8,-0.45,-0.2],[-14,-12,0.55,0.15],[14,-26,-0.5,0.4]]){
+      for(const [x,z,rz,ry] of [[-21,22,0.5,0.3],[21,8,-0.45,-0.2],[-21,-12,0.55,0.15],[21,-26,-0.5,0.4]]){
         add(new THREE.BoxGeometry(6.5,0.7,4.2),conc,x,2.2,z,0,ry,rz); // 倾倒楼板
         add(new THREE.BoxGeometry(4.5,2.6,0.6),concDark,x+(x<0?-2:2),1.3,z+1.5,0.1,ry,0.08);
         for(let k=0;k<4;k++) add(new THREE.CylinderGeometry(0.05,0.05,2.4,5),rebar,
           x+(k-1.5)*1.2,3.4,z+(k%2?0.8:-0.8),0.5,0,0.4-k*0.2);
         stage.colliders.push({x,z,hw:3.2,hd:2.4}); }
-      for(const [x,z,h] of [[-10,34,4.2],[10,20,3.0],[-10,-2,5.0],[10,-16,2.6],[-10,-30,3.6]]){
+      for(const [x,z,h] of [[-17,34,4.2],[17,20,3.0],[-17,-2,5.0],[17,-16,2.6],[-17,-30,3.6]]){
         add(new THREE.CylinderGeometry(0.65,0.8,h,10),conc,x,h/2,z,0,0,0.04); // 断柱
         add(new THREE.CylinderGeometry(0.85,0.95,0.5,10),concDark,x,0.25,z);
         stage.colliders.push({x,z,hw:0.9,hd:0.9}); }
@@ -1334,6 +1334,7 @@ function summonMinions(n) {
   for (let i=0;i<n && minions.filter(m=>!m.dead).length < 3;i++) {
     const model = G.stage === 6 ? buildMinion6() : G.stage === 5 ? buildMinion5() : G.stage === 4 ? buildMinion4() : G.stage === 3 ? buildMinion3() : G.stage === 2 ? buildMinion2() : buildMinion(); model.group.scale.setScalar(1.45); const a = (i / Math.max(n,1)) * Math.PI*2 + G.time;
     model.group.position.set(bossState.pos.x + Math.sin(a)*9, 0, bossState.pos.z + Math.cos(a)*9);
+    collide(model.group.position, 0.9);
     scene.add(model.group);
     const hp = Math.round(stageDef().hp * DIFF.hp[G.diff] / 16); // 小弟血量 Boss 十六分之一
     minions.push({ model, hp, max:hp, dead:false, atkCD:0, speed:3.46, stepAcc:0 }); }
@@ -2120,9 +2121,8 @@ function updateBoss(dt) {
       if (stepLen > 0) { bp.add(toPlayer.clone().normalize().multiplyScalar(stepLen)); moving = sp; }
       collide(bp, 2.6, true);
       const moved = Math.hypot(bp.x-beforeX, bp.z-beforeZ);
-      if (stepLen > 0 && moved < stepLen*0.35 && dist > 6) {
-        const tn = toPlayer.clone().normalize();
-        bp.x += -tn.z * sp * dt * 0.9; bp.z += tn.x * sp * dt * 0.9; collide(bp, 2.6, true); }
+      if (stepLen > 0 && moved < stepLen*0.35 && dist > 6)
+        tangentStep(bp, toPlayer.clone().normalize(), sp, dt, 2.6, true);
       bossStepAcc += stepLen;
       if (bossStepAcc > 3.8) { bossStepAcc = 0; bossStepSound(dist);
         if (dist < 26) G.shake = Math.max(G.shake, 0.13 * (1 - dist/26)); }
@@ -2179,9 +2179,8 @@ function updateBoss(dt) {
       if (stepLen > 0) { bp.add(toPlayer.clone().normalize().multiplyScalar(stepLen)); moving = sp; }
       collide(bp, 2.6, true);
       const moved = Math.hypot(bp.x-beforeX, bp.z-beforeZ);
-      if (stepLen > 0 && moved < stepLen*0.35 && dist > 6) {
-        const tn = toPlayer.clone().normalize();
-        bp.x += -tn.z * sp * dt * 0.9; bp.z += tn.x * sp * dt * 0.9; collide(bp, 2.6, true); }
+      if (stepLen > 0 && moved < stepLen*0.35 && dist > 6)
+        tangentStep(bp, toPlayer.clone().normalize(), sp, dt, 2.6, true);
       bossStepAcc += stepLen;
       if (bossStepAcc > 3.8) { bossStepAcc = 0; bossStepSound(dist);
         if (dist < 26) G.shake = Math.max(G.shake, 0.12 * (1 - dist/26)); }
@@ -2235,9 +2234,8 @@ function updateBoss(dt) {
       if (stepLen > 0) { bp.add(toPlayer.clone().normalize().multiplyScalar(stepLen)); moving = sp; }
       collide(bp, 2.6, true);
       const moved = Math.hypot(bp.x-beforeX, bp.z-beforeZ);
-      if (stepLen > 0 && moved < stepLen*0.35 && dist > 6) {
-        const tn = toPlayer.clone().normalize();
-        bp.x += -tn.z * sp * dt * 0.9; bp.z += tn.x * sp * dt * 0.9; collide(bp, 2.6, true); }
+      if (stepLen > 0 && moved < stepLen*0.35 && dist > 6)
+        tangentStep(bp, toPlayer.clone().normalize(), sp, dt, 2.6, true);
       bossStepAcc += stepLen;
       if (bossStepAcc > 3.6) { bossStepAcc = 0; bossStepSound(dist);
         if (dist < 26) G.shake = Math.max(G.shake, 0.10 * (1 - dist/26)); }
@@ -2293,9 +2291,8 @@ function updateBoss(dt) {
     collide(bp, 2.6, true);
     // 卡住绕障：实际位移远小于预期时切线绕行
     const moved = Math.hypot(bp.x-beforeX, bp.z-beforeZ);
-    if (moved < stepLen*0.35 && dist > 6) {
-      const tx = -toPlayer.z, tz = toPlayer.x;
-      bp.x += tx * sp * dt * 0.9; bp.z += tz * sp * dt * 0.9; collide(bp, 2.6, true); }
+    if (moved < stepLen*0.35 && dist > 6)
+      tangentStep(bp, toPlayer.clone().normalize(), sp, dt, 2.6, true);
     bossStepAcc += stepLen;
     if (bossStepAcc > 3.4) { bossStepAcc = 0; // 沉重脚步，距离衰减
       bossStepSound(dist); // 沉重脚步：震地+摩擦+碎石
@@ -2321,18 +2318,38 @@ function updateBoss(dt) {
   if (dist < ((G.stage===3||G.stage===4) ? 7.2 : 5.2) && bossState.entranceT <= 0 && !bossState.jumping) { bossState.meleeCD = (bossState.meleeCD||0) - dt;
     if (bossState.meleeCD <= 0) { bossState.meleeCD = 1.4; bossRoar('weak'); hurtPlayer(24, bossState.pos.x, bossState.pos.z); } }
 }
+function pointBlocked(x, z, radius, largeOnly=false) {
+  if (Math.abs(x) > 83.5 || Math.abs(z) > 83.5) return true;
+  return !!stage?.colliders?.some(c => {
+    if (largeOnly && !(c.r > 1.6 || c.hw > 2.2 || c.hd > 2.2)) return false;
+    return c.r ? Math.hypot(x-c.x, z-c.z) < c.r+radius
+      : Math.abs(x-c.x) < c.hw+radius && Math.abs(z-c.z) < c.hd+radius; });
+}
+// stuck against a building: slide along the wall, choosing the side whose
+// probe point is actually free (fixed-side tangent wedged into corners)
+function tangentStep(pos, dir, speed, dt, radius, largeOnly=false) {
+  const cands = [[-dir.z, dir.x], [dir.z, -dir.x]].map(([tx, tz]) => {
+    const px = pos.x + tx*speed*dt*2.2 + dir.x*1.2, pz = pos.z + tz*speed*dt*2.2 + dir.z*1.2;
+    return { tx, tz, free: !pointBlocked(px, pz, radius, largeOnly) }; });
+  const pick = cands.find(c => c.free) || cands[0];
+  pos.x += pick.tx*speed*dt*0.95; pos.z += pick.tz*speed*dt*0.95;
+  collide(pos, radius, largeOnly);
+}
 function collide(pos, radius, largeOnly=false) {
-  pos.x = clamp(pos.x, -83.5, 83.5); pos.z = clamp(pos.z, -83.5, 83.5);
-  if (!stage?.colliders) return;
-  for (const c of stage.colliders) { if (largeOnly && !(c.r > 1.6 || c.hw > 2.2 || c.hd > 2.2)) continue;
-    if (c.r) { const dx = pos.x-c.x, dz = pos.z-c.z, d = Math.hypot(dx,dz), min = c.r+radius;
-      if (d > 0.001 && d < min) { pos.x = c.x + dx/d*min; pos.z = c.z + dz/d*min; } }
-    else { const dx = pos.x-c.x, dz = pos.z-c.z;
-      if (Math.abs(dx) < c.hw+radius && Math.abs(dz) < c.hd+radius) {
-        if (c.hw+radius-Math.abs(dx) < c.hd+radius-Math.abs(dz))
-          pos.x = c.x + Math.sign(dx||1)*(c.hw+radius);
-        else pos.z = c.z + Math.sign(dz||1)*(c.hd+radius); } }
+  if (!stage?.colliders) { pos.x = clamp(pos.x, -83.5, 83.5); pos.z = clamp(pos.z, -83.5, 83.5); return; }
+  for (let pass = 0; pass < 2; pass++) { // 2 passes: corner overlaps resolve cleanly
+    pos.x = clamp(pos.x, -83.5, 83.5); pos.z = clamp(pos.z, -83.5, 83.5);
+    for (const c of stage.colliders) { if (largeOnly && !(c.r > 1.6 || c.hw > 2.2 || c.hd > 2.2)) continue;
+      if (c.r) { const dx = pos.x-c.x, dz = pos.z-c.z, d = Math.hypot(dx,dz), min = c.r+radius;
+        if (d > 0.001 && d < min) { pos.x = c.x + dx/d*min; pos.z = c.z + dz/d*min; } }
+      else { const dx = pos.x-c.x, dz = pos.z-c.z;
+        if (Math.abs(dx) < c.hw+radius && Math.abs(dz) < c.hd+radius) {
+          if (c.hw+radius-Math.abs(dx) < c.hd+radius-Math.abs(dz))
+            pos.x = c.x + Math.sign(dx||1)*(c.hw+radius);
+          else pos.z = c.z + Math.sign(dz||1)*(c.hd+radius); } }
+    }
   }
+  pos.x = clamp(pos.x, -83.5, 83.5); pos.z = clamp(pos.z, -83.5, 83.5);
 }
 function endStage(win) {
   if (G.state !== 'fight') return; G.state = 'result';
@@ -2552,7 +2569,10 @@ function frame() {
         if (mn.deathT <= 0) { scene.remove(mn.model.group); mn.gone = true; } continue; }
       const to = new THREE.Vector3().subVectors(G.pos, gp); to.y = 0; const d = to.length();
       mn.model.group.rotation.y = Math.atan2(to.x, to.z);
-      if (d > 2.6) { gp.add(to.normalize().multiplyScalar(mn.speed*dt)); collide(gp, 0.9);
+      if (d > 2.6) { const bx = gp.x, bz = gp.z, dir = to.clone().normalize();
+        gp.add(dir.clone().multiplyScalar(mn.speed*dt)); collide(gp, 0.9);
+        if (Math.hypot(gp.x-bx, gp.z-bz) < mn.speed*dt*0.35 && d > 4)
+          tangentStep(gp, dir, mn.speed, dt, 0.9); // 绕建筑追侧翼玩家，不卡墙
         mn.stepAcc = (mn.stepAcc || 0) + mn.speed * dt;
         if (mn.stepAcc > 2.2) { mn.stepAcc = 0; minionStepSound(d); } }
       else { mn.atkCD -= dt; if (mn.atkCD <= 0) { mn.atkCD = 1.2;

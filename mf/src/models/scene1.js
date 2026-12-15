@@ -5,9 +5,9 @@
 // respawn them. Layout is fully deterministic (seeded scatter).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, tex, pbr } from '../materials.js?v=20261215-1050';
-import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1050';
-import { distinctLayout } from './layouts.js?v=20261215-1050';
+import { MAT, tex, pbr } from '../materials.js?v=20261215-1130';
+import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261215-1130';
+import { distinctLayout } from './layouts.js?v=20261215-1130';
 
 // Low-segment rounded box / torus: helpers' versions (seg 4 / 10x28) cost
 // ~970 / ~560 tris each, too much for a whole 176 m map on a phone.
@@ -293,12 +293,12 @@ export function buildScene1() {
   building(64, 10, 34, 18, 8.5, -Math.PI / 2, M.brickBig, 'gable');    // E
   building(-58, 40, 26, 20, 7.5, Math.PI / 2, M.brick, 'vault');       // SW
   building(58, 40, 26, 20, 7.5, -Math.PI / 2, M.brick, 'gable');       // SE
-  building(-34, 24, 14, 10, 5, Math.PI / 2, M.brick, 'gable');         // mid-W shed
-  building(36, -2, 14, 10, 5, -Math.PI / 2, M.brick, 'vault');         // mid-E shed
-  building(-36, -30, 14, 10, 5.5, Math.PI / 2, M.brick, 'vault');      // N-W shed
-  building(36, -30, 14, 10, 5.5, -Math.PI / 2, M.brick, 'gable');      // N-E shed
-  building(-30, 68, 16, 10, 5, Math.PI, M.brick, 'gable');             // S sheds
-  building(30, 68, 16, 10, 5, Math.PI, M.brick, 'vault');
+  building(-45, 18, 14, 10, 5, Math.PI / 2, M.brick, 'gable');         // mid-W shed
+  building(47, -2, 14, 10, 5, -Math.PI / 2, M.brick, 'vault');         // mid-E shed
+  building(-47, -30, 14, 10, 5.5, Math.PI / 2, M.brick, 'vault');      // N-W shed
+  building(47, -30, 14, 10, 5.5, -Math.PI / 2, M.brick, 'gable');      // N-E shed
+  building(-42, 68, 16, 10, 5, Math.PI, M.brick, 'gable');             // S sheds
+  building(42, 68, 16, 10, 5, Math.PI, M.brick, 'vault');
   // 大字标语：主 hall 双横幅 + 周围建筑墙面刷字（朝向院内）
   slogan('打倒暴君', -13.5, 9.85, -57.8, 17, 0, 'banner');
   slogan('人民万岁', 13.5, 9.85, -57.8, 17, 0, 'banner');
@@ -308,10 +308,10 @@ export function buildScene1() {
   slogan('为人民服务', 54.85, 6.6, 10, 18, -Math.PI / 2, 'banner');
   slogan('自力更生艰苦奋斗', -47.85, 5.6, 40, 18, Math.PI / 2, 'wall');
   slogan('星星之火可以燎原', 47.85, 5.6, 40, 18, -Math.PI / 2, 'wall');
-  slogan('打倒腊味将军', -28.85, 3.9, 24, 11, Math.PI / 2, 'banner');
-  slogan('人民万岁', 30.85, 3.9, -2, 11, -Math.PI / 2, 'wall');
-  slogan('革命到底', -28.85, 4.2, -30, 11, Math.PI / 2, 'wall');
-  slogan('打倒暴君', 30.85, 4.2, -30, 11, -Math.PI / 2, 'banner');
+  slogan('打倒腊味将军', -39.85, 3.9, 18, 11, Math.PI / 2, 'banner');
+  slogan('人民万岁', 41.85, 3.9, -2, 11, -Math.PI / 2, 'wall');
+  slogan('革命到底', -41.85, 4.2, -30, 11, Math.PI / 2, 'wall');
+  slogan('打倒暴君', 41.85, 4.2, -30, 11, -Math.PI / 2, 'banner');
 
   // silos, water towers, free-standing chimneys
   function silo(x, z, r, h) {
