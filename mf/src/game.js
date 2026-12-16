@@ -14,21 +14,21 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 // Stage modules load on demand (only current stage parsed, not all 7):
 // cuts ~450KB JS parse from first load; idle-preloaded after menu shows.
 const STAGE_MODS = {
-  1: () => Promise.all([import('./models/scene1.js?v=20261216-1905'), import('./models/boss.js?v=20261216-1905'), import('./models/minion.js?v=20261216-1905')]),
-  2: () => Promise.all([import('./models/scene2.js?v=20261216-1905'), import('./models/boss2.js?v=20261216-1905'), import('./models/minion2.js?v=20261216-1905')]),
-  3: () => Promise.all([import('./models/scene3.js?v=20261216-1905'), import('./models/boss3.js?v=20261216-1905'), import('./models/minion3.js?v=20261216-1905')]),
-  4: () => Promise.all([import('./models/scene4.js?v=20261216-1905'), import('./models/boss4.js?v=20261216-1905'), import('./models/minion4.js?v=20261216-1905')]),
-  5: () => Promise.all([import('./models/scene5.js?v=20261216-1905'), import('./models/boss5.js?v=20261216-1905'), import('./models/minion5.js?v=20261216-1905')]),
-  6: () => Promise.all([import('./models/scene6.js?v=20261216-1905'), import('./models/boss6.js?v=20261216-1905'), import('./models/minion6.js?v=20261216-1905')]),
-  7: () => Promise.all([import('./models/scene7.js?v=20261216-1905'), import('./models/boss7.js?v=20261216-1905'), import('./models/minion7.js?v=20261216-1905')]),
+  1: () => Promise.all([import('./models/scene1.js?v=20261216-2110'), import('./models/boss.js?v=20261216-2110'), import('./models/minion.js?v=20261216-2110')]),
+  2: () => Promise.all([import('./models/scene2.js?v=20261216-2110'), import('./models/boss2.js?v=20261216-2110'), import('./models/minion2.js?v=20261216-2110')]),
+  3: () => Promise.all([import('./models/scene3.js?v=20261216-2110'), import('./models/boss3.js?v=20261216-2110'), import('./models/minion3.js?v=20261216-2110')]),
+  4: () => Promise.all([import('./models/scene4.js?v=20261216-2110'), import('./models/boss4.js?v=20261216-2110'), import('./models/minion4.js?v=20261216-2110')]),
+  5: () => Promise.all([import('./models/scene5.js?v=20261216-2110'), import('./models/boss5.js?v=20261216-2110'), import('./models/minion5.js?v=20261216-2110')]),
+  6: () => Promise.all([import('./models/scene6.js?v=20261216-2110'), import('./models/boss6.js?v=20261216-2110'), import('./models/minion6.js?v=20261216-2110')]),
+  7: () => Promise.all([import('./models/scene7.js?v=20261216-2110'), import('./models/boss7.js?v=20261216-2110'), import('./models/minion7.js?v=20261216-2110')]),
 };
 const stageModCache = {};
 let curMinionBuilder = null, createBossCurveLayer = null, bossCurve = null;
 async function loadStageMods(n) {
   if (!stageModCache[n]) {
     const [[sc, bo, mi], mat, wep, pla, bc] = await Promise.all([STAGE_MODS[n](),
-      import('./materials.js?v=20261216-1905'), import('./models/weapons.js?v=20261216-1905'),
-      import('./models/player.js?v=20261216-1905'), import('./boss-curves.js?v=20261216-1905')]);
+      import('./materials.js?v=20261216-2110'), import('./models/weapons.js?v=20261216-2110'),
+      import('./models/player.js?v=20261216-2110'), import('./boss-curves.js?v=20261216-2110')]);
     tex = mat.tex; MAT = mat.MAT; matMod = mat;
     if (pendingAniso) mat.setMaxAnisotropy(pendingAniso);
     buildWeapon = wep.buildWeapon;
@@ -50,13 +50,13 @@ const loadPolyhavenTex = (v, s) => matMod.loadPolyhavenTex(v, s);
 const setTextureStage = n => matMod?.setTextureStage(n);
 const polyhavenTexReady = () => !!matMod?.polyhavenTexReady();
 let fxDetail=null, sceneDetail=null, sceneDetailMod=null; // 3A阶段4/5细节层(动态加载,不拖菜单) // lazy: textures 1.1MB parse deferred past menu
-import { grimify, mergeByMaterial } from './models/helpers.js?v=20261216-1905';
+import { grimify, mergeByMaterial } from './models/helpers.js?v=20261216-2110';
 import { WEAPONS, INIT_RESERVE, RESERVE_MAX, AMMO_PICKUP, AMMO_CRATE_PICKUP,
   UPG_LINES, normalizeUpg, effectiveStats, upgradePrice, falloffMul, shotDamage,
-  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261216-1905';
-import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261216-1905';
-import { CoopNet, createCoopPanel, buildDiagText } from './coop.js?v=20261216-1905';
-import { createBossAudio } from './boss-audio.js?v=20261216-1905';
+  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261216-2110';
+import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261216-2110';
+import { CoopNet, createCoopPanel, buildDiagText } from './coop.js?v=20261216-2110';
+import { createBossAudio } from './boss-audio.js?v=20261216-2110';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -245,7 +245,7 @@ function loadSaveData() { // 存档损坏保护：主存档校验失败自动从
 loadSaveData();
 function persist() { if (SHOT) return; try { // 探针跳关不污染存档
   const data = { ammo:[...G.mag], reserve:[...G.reserve], frag:2, smoke:1,
-    armor:Math.round(clamp(G.armor, 0, 100)), score:G.gold, bossKills:G.bossKills,
+    armor:Math.round(clamp(G.armor, 0, 100)), hp:Math.round(clamp(G.hp, 0, 300)), score:G.gold, bossKills:G.bossKills,
     unlockedStage: (window.__coop?.net?.connected && window.__coop.net.role==='guest')
       ? Math.min(Math.max(save.unlockedStage || 1, G.stage), MP.ownUnlocked + (MP.ownUnlocked === G.stage ? 1 : 0))
       : Math.max(save.unlockedStage || 1, G.stage), upg: save.upg,
@@ -280,7 +280,7 @@ async function applyPolyhavenEnv() {
   if (key === _envKey && scene.environment) return;
   try {
     if (!_envCache[key]) {
-      const { PH_HDRI_ONE } = await import(`./ph-env-${key}.js?v=20261216-1905`);
+      const { PH_HDRI_ONE } = await import(`./ph-env-${key}.js?v=20261216-2110`);
       const tex = await new THREE.TextureLoader().loadAsync(PH_HDRI_ONE);
       tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace;
       const pmrem = new THREE.PMREMGenerator(renderer);
@@ -1245,17 +1245,20 @@ async function buildStageInner(stageNum) {
   // Parallel: stage modules, fx/detail, HDRI, PH textures, prop packs and
   // the current realistic weapon all download at once instead of serially.
   const modsP = loadStageMods(G.stage);
-  const fxP = fxDetail ? null : import('./fx-detail.js?v=20261216-1905');
-  const detailP = sceneDetailMod ? null : import('./models/scene-detail.js?v=20261216-1905');
+  const fxP = fxDetail ? null : import('./fx-detail.js?v=20261216-2110');
+  const detailP = sceneDetailMod ? null : import('./models/scene-detail.js?v=20261216-2110');
   const envP = applyPolyhavenEnv();
   const phTexP = modsP.then(() => { setTextureStage(G.stage);
-    return loadPolyhavenTex('20261216-1905', G.stage); });
-  const phPropsP = import('./polyhaven.js?v=20261216-1905')
-    .then(m => { m.preloadPolyhavenProps(G.stage, '20261216-1905'); return m; }).catch(() => null);
-  const mintP = import('./mint.js?v=20261216-1905')
-    .then(m => { m.preloadMintProps(G.stage, '20261216-1905'); return m; }).catch(() => null);
-  const rwFile = ['rw-ak','rw-shotgun','rw-sniper','rw-laser','rw-laser'][G.weapon];
-  if (!window.__rwInstall) import(`./${rwFile}.js?v=20261216-1905`).catch(() => {});
+    return loadPolyhavenTex('20261216-2110', G.stage); });
+  const phPropsP = import('./polyhaven.js?v=20261216-2110')
+    .then(m => { m.preloadPolyhavenProps(G.stage, '20261216-2110'); return m; }).catch(() => null);
+  const mintP = import('./mint.js?v=20261216-2110')
+    .then(m => { m.preloadMintProps(G.stage, '20261216-2110'); return m; }).catch(() => null);
+  // Preload all five realistic guns + character in parallel behind the
+  // loading screen: switching mid-fight must never flash the old
+  // procedural gun/hands while a GLB is still on its way.
+  if (!window.__rwInstall) for (const f of ['realistic','rw-ak','rw-shotgun','rw-sniper','rw-laser','rw-soldier'])
+    import(`./${f}.js?v=20261216-2110`).catch(() => {});
   const mods = await modsP; curMinionBuilder = mods.minion;
   if (!fxDetail) { const fxm = await fxP;
     fxDetail = fxm.createFxDetail({ scene, camera, quality, particleScale: (currentCfg||QUALITY[quality]).particles, maxLights: 3 });
@@ -1278,13 +1281,13 @@ async function buildStageInner(stageNum) {
   (async () => { try { const ph = await phPropsP;
       if (!ph || G.stage !== propStage || stage?.group !== propGroup) return;
       const sub = new THREE.Group(); propGroup.add(sub);
-      window.__phProps = await ph.addPolyhavenProps(propStage, sub, propColliders, '20261216-1905');
+      window.__phProps = await ph.addPolyhavenProps(propStage, sub, propColliders, '20261216-2110');
       grimify(sub, grimOpts);
     } catch (e) { console.warn('polyhaven props fail', e); } })();
   (async () => { try { const mt = await mintP;
       if (!mt || G.stage !== propStage || stage?.group !== propGroup) return;
       const sub = new THREE.Group(); propGroup.add(sub);
-      window.__mintProps = await mt.addMintProps(propStage, sub, propColliders, '20261216-1905');
+      window.__mintProps = await mt.addMintProps(propStage, sub, propColliders, '20261216-2110');
       grimify(sub, grimOpts);
     } catch (e) { console.warn('mint props fail', e); } })();
   await setLoad(0.5, t('building')); scene.add(stage.group);
@@ -1328,9 +1331,10 @@ async function buildStageInner(stageNum) {
   if (!player) { player = buildPlayer(); scene.add(player.group);
     fpBody = buildFirstPersonBody(); scene.add(fpBody.group); }
   if (!window.__rwInstall) { window.__rwInstall = true;
-    import('./realistic.js?v=20261216-1905').then(m => m.installRealistic(
-      { weaponModels, player, fpBody, version:'20261216-1905', currentWeapon:G.weapon }))
-      .then(api => { window.__rwApi = api; }).catch(e => console.warn('realistic fail', e)); }
+    window.__rwReady = import('./realistic.js?v=20261216-2110').then(m => m.installRealistic(
+      { weaponModels, player, fpBody, version:'20261216-2110', currentWeapon:G.weapon }))
+      .then(api => { window.__rwApi = api; return api.allReady; })
+      .catch(e => { console.warn('realistic fail', e); return false; }); }
   scene.add(camera);
   if (!window.__skyDone) { window.__skyDone = true;
     // 云层：柔边精灵簇（多团叠加、大小/透明度/高度分层），不要白色椭圆片
@@ -1406,13 +1410,39 @@ async function buildStageInner(stageNum) {
   for (const b of stage.explosives) { b.visible = true; b.userData.hp = 30;
     b.userData.dead = false; }
   for (const c of stage.ammoCrates) { c.visible = true; c.userData.cool = 0; }
-  G.pos.set(coopOn() ? (MP.net.role === 'host' ? -2.5 : 2.5) : 0, 1.72, 50); G.yaw = 0; G.pitch = 0; G.hp = 300; G.armor = clamp(save.armor ?? 100, 0, 100);
+  G.pos.set(coopOn() ? (MP.net.role === 'host' ? -2.5 : 2.5) : 0, 1.72, 50); G.yaw = 0; G.pitch = 0;
+  // Death-retry restores the pre-challenge snapshot (hp/armor/ammo);
+  // a fresh challenge entry snapshots its starting values instead.
+  // Gold is NOT snapshotted: existing death rule keeps earned gold.
+  const snap = (G.restoreSnapshot && G.snapshot && G.snapshot.stage === G.stage)
+    ? G.snapshot : null;
+  G.restoreSnapshot = false;
+  G.hp = snap ? snap.hp : 300;
+  G.armor = snap ? snap.armor : clamp(save.armor ?? 100, 0, 100);
   G.stamina = 100; G.combo = 0; G.reloadT = 0; G.ads = false; G.switchT = 0;
+  // Reset every viewmodel transient: leftover adsAmt/FOV/recoil from a
+  // death while ADS made the gun enter oversized, then shrink back.
+  // Gun screen size itself is unchanged (hip 1.34 / ADS 1.662).
+  G.adsAmt = 0; G.recoilGun = 0; G.recoilPitch = 0; G.recoilYaw = 0;
+  G.bloom = 0; G.pumpT = 0; G.boltT = 0; G.sprintAmt = 0; G.shake = 0;
+  camera.fov = SET?.fov || 72; camera.updateProjectionMatrix();
+  $('scope').style.display = 'none'; $('btn-aim').classList.remove('on');
   clearHurtFx(); // 满血开局画面干净,无红晕残留
   // 新战役/开始战斗：弹匣备弹重置初始（步枪30/180）；继续/下一关才保留进度。
-  if (G.freshRun) { G.mag = WEAPONS.map((w,i) => magCap(i)); G.reserve = [...INIT_RESERVE]; }
-  G.snapshot = { mag:[...G.mag], reserve:[...G.reserve] };
+  if (snap) { G.mag = [...snap.mag]; G.reserve = [...snap.reserve]; }
+  else if (G.freshRun) { G.mag = WEAPONS.map((w,i) => magCap(i)); G.reserve = [...INIT_RESERVE]; }
+  if (!snap) G.snapshot = { stage:G.stage, hp:G.hp, armor:G.armor,
+    mag:[...G.mag], reserve:[...G.reserve] };
+  // Snap every gun to hip size/pos so no ADS scale leaks into entry.
+  for (const wm of weaponModels) { wm.scale.setScalar(1.34);
+    wm.position.set(0.38, -0.35, -0.55); wm.rotation.set(0, 0, 0); }
   switchWeapon(G.weapon, true);
+  await setLoad(0.82, t('loadingTex'));
+  // Fight starts only once every gun + FP limbs are installed, so the
+  // first switch is instant with no old-gun/old-hand flash. Cap the wait
+  // so a hung download cannot trap the player on the loading screen.
+  if (window.__rwReady) await Promise.race([window.__rwReady,
+    new Promise(r => setTimeout(r, 30000))]);
   await setLoad(0.86, t('ready'));
   // Pre-compile shaders + upload textures behind the loading screen so the
   // first fight frame does not freeze compiling hundreds of materials.
@@ -1819,6 +1849,8 @@ function switchWeapon(i, force) {
   if (!force && G.stage < WEAPONS[i].unlock) { // 激光第4关/冷冻第5关解锁
     banner(t('locked')(t('weapons')[i], WEAPONS[i].unlock), 1400); return; }
   if (force) { G.weapon = i; G.reloadT = 0; G.switchT = 0; G.ads = false; G.adsAmt = 0;
+    G.recoilGun = 0; G.pumpT = 0; G.boltT = 0;
+    for (const wm of weaponModels) wm.scale.setScalar(1.34);
     $('btn-aim').classList.remove('on'); $('scope').style.display = 'none';
     weaponModels.forEach((w, k) => w.visible = k === i); updateHUD(); return; }
   if (i === G.weapon || G.switchT > 0) return; // 切枪中不重复触发刷动画
@@ -1896,17 +1928,21 @@ function fire() {
   // 射击间隔按真实时间戳判定（旧版口径 cd），低帧率下 dt 上限不会把间隔拉长
   const nowMs = performance.now();
   if (nowMs < G.nextShotAt || G.reloadT > 0 || G.switchT > 0 || G.state !== 'fight') return;
+  if (G.weapon === 2 && G.boltT > 0.02) return; // 拉栓中不能开火
   if (G.mag[G.weapon] <= 0) { banner(t('noAmmo'), 1200); ensureAudio(); getAudio().gunEmpty(G.weapon); startReload();
     G.nextShotAt = nowMs + 300; G.fireCD = 0.3; return; }
-  ejectShell(); if (G.weapon === 1) G.pumpT = 0.42; else if (G.weapon === 2) G.boltT = 0.55;
+  ejectShell(); if (G.weapon === 1) G.pumpT = 0.42;
+  else if (G.weapon === 2) { G.boltT = 0.55; $('scope').style.display = 'none'; } // 开枪即退镜拉栓
   else if (G.weapon >= 3) G.glowPulse = 1; // 泵动/拉栓/能量脉冲动作
   G.shotSeq = nowMs - (G.lastFireAt || 0) > 380 ? 0 : (G.shotSeq || 0) + 1; G.lastFireAt = nowMs; G.nextShotAt = nowMs + w.cd * 1000; G.fireCD = w.cd;
   // 后坐力：视角上跳+微横偏；ADS 只减弱不归零（红点明显跳动），连发累积后回正
   const adsMul = [0.82, 0.78, 0.82, 0.72, 0.76][G.weapon];
   const rk = w.recoil * (G.ads ? adsMul : 1);
-  G.recoilPitch = Math.min(G.recoilPitch + rk, 0.30);
+  // Scoped sniper recoil is capped tighter: full recoil during the
+  // un-scope/bolt/re-scope cycle threw the view and gun into the camera.
+  G.recoilPitch = Math.min(G.recoilPitch + rk, G.weapon === 2 && G.ads ? 0.12 : 0.30);
   G.recoilYaw += recoilYawAt(w, G.shotSeq, Math.random() * 2 - 1) * (G.ads ? adsMul : 1); // 可控图案+小抖动
-  G.recoilGun = Math.min(G.recoilGun + rk * 7, 0.85); G.mag[G.weapon]--; G.shake = Math.min(0.4, G.shake + (G.weapon===2?0.16:0.05));
+  G.recoilGun = Math.min(G.recoilGun + rk * 7, G.weapon === 2 && G.ads ? 0.42 : 0.85); G.mag[G.weapon]--; G.shake = Math.min(0.4, G.shake + (G.weapon===2?0.16:0.05));
   const _gs = gunSound(G.weapon); G.flashScale = _gs?.flashScale ?? 1; // 枪口附件影响火焰(消焰器只降火焰)
   // muzzle flash (color per weapon) + light kick
   const mfColors = [0xffd98a, 0xffb45e, 0xffe6a8, 0x7ae0ff, 0xa8e6ff];
@@ -3275,8 +3311,12 @@ function endStage(win) {
   if (win) getAudio().setMusicState('victory'); else getAudio().setMusicState('death');
   if (win) { G.gold += stageDef().gold + 300; G.bossKills++; // Boss金币 + 通关300
     save.unlockedStage = Math.max(save.unlockedStage || 1, Math.min(7, G.stage + 1)); }
-  else if (G.snapshot) { G.mag = [...G.snapshot.mag]; G.reserve = [...G.snapshot.reserve]; }
-  persist(); save = JSON.parse(localStorage.getItem(SAVE_KEY));
+  else if (G.snapshot) { // 死亡回弹到挑战前:血量/护甲/各枪弹药全恢复,金币按现有规则保留
+    G.hp = G.snapshot.hp; G.armor = G.snapshot.armor;
+    G.mag = [...G.snapshot.mag]; G.reserve = [...G.snapshot.reserve];
+    G.restoreSnapshot = true; }
+  G.lastWin = win;
+  persist(); save = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null') || save;
   $('result-title').textContent = win ? stageDef().win[lang] : t('lose');
   $('btn-next').classList.toggle('hidden', !(win && G.stage < 7));
   applyLang();
@@ -3428,12 +3468,16 @@ $('btn-resume').addEventListener('click', () => { $('btn-resume').textContent = 
 $('btn-restart').addEventListener('click', () => { MP.uiPause = false;
   if (coopGuest()) { coopHint(coopT('等房主重开','Wait for the host to restart')); show(null); return; }
   G.freshRun = false;
-  if (G.snapshot) { G.mag = [...G.snapshot.mag]; G.reserve = [...G.snapshot.reserve]; }
+  if (G.snapshot) { G.hp = G.snapshot.hp; G.armor = G.snapshot.armor;
+    G.mag = [...G.snapshot.mag]; G.reserve = [...G.snapshot.reserve];
+    G.restoreSnapshot = true; }
   if (coopHost()) coopStartHost(G.stage, G.diff); else buildStage(); });
 $('btn-quit').addEventListener('click', () => { if (coopOn()) { coopLeave(); return; } G.state='menu'; show('menu'); persist(); getAudio().stopAmbience(0.6); getAudio().stopMusic(0.8); });
 $('btn-again').addEventListener('click', () => {
   if (coopGuest()) { coopHint(coopT('等房主开始','Wait for the host')); return; }
   if (coopHost()) { coopStartHost(G.stage, G.diff); return; }
+  if (G.lastWin === false && G.snapshot) { // 死亡再挑战:恢复挑战前血量护甲弹药,不重置子弹
+    G.freshRun = false; G.restoreSnapshot = true; buildStage(); return; }
   G.freshRun = true; buildStage(); });
 $('btn-next').addEventListener('click', () => {
   if (coopGuest()) { coopHint(coopT('等房主进下一关','Wait for the host')); return; }
@@ -3480,7 +3524,9 @@ function advanceWeaponTimers(dt) {
       if (from && to) { to.position.copy(from.position); to.rotation.copy(from.rotation);
         to.userData.lagX = from.userData.lagX; to.userData.lagY = from.userData.lagY;
         to.userData.lastYaw = from.userData.lastYaw; to.userData.lastPitch = from.userData.lastPitch; }
-      weaponModels.forEach((w, k) => w.visible = k === G.weapon); }
+      G.adsAmt = 0; // new gun enters at hip size, no ADS scale leak
+      weaponModels.forEach((w, k) => { w.visible = k === G.weapon;
+        if (k === G.weapon) w.scale.setScalar(1.34); }); }
     if (!G.switchCueDone && sp >= 0.80) { G.switchCueDone = true; // 掏枪末尾标志动作声
       ensureAudio(); getAudio().gunReload(G.weapon,
         G.weapon === 1 ? 'pump' : G.weapon === 2 || G.weapon === 0 ? 'bolt' : 'charge'); }
@@ -3642,6 +3688,24 @@ if (wm) {
   if (fireHand) { fireHand.position.copy(firePos || fireHand.userData.basePos); fireHand.rotation.set(fireRotX, 0, fireRotZ); }
 }
   return wm;
+}
+function updateAdsState(dt) {
+  // Sniper bolt cycle: adsAmt eases down while un-scoped for the bolt
+  // animation, then back to full scope. Previously adsAmt stayed 1 with
+  // the gun at ADS size/pos while FOV snapped wide -- first scoped shot
+  // looked broken (huge gun + recoil into the camera).
+  const boltOut = G.weapon === 2 && G.boltT > 0.02;
+  const adsTarget = G.ads ? (boltOut ? 0.22 : 1) : 0;
+  G.adsAmt += (adsTarget - G.adsAmt) * (1 - Math.exp(-dt * (boltOut ? 9 : 11)));
+  G.recoilPitch *= Math.exp(-dt * 6.2); G.recoilYaw *= Math.exp(-dt * 6.2);
+  G.recoilGun *= Math.exp(-dt * 10);
+  const baseFov = SET?.fov || 72, adsFov = G.weapon === 2 ? 30 : 55;
+  const fovTgt = baseFov + (adsFov - baseFov) * clamp(G.adsAmt, 0, 1);
+  camera.fov += (fovTgt - camera.fov) * Math.min(1, dt * 10);
+  const scoped = G.ads && G.weapon === 2 && G.state === 'fight'
+    && G.boltT <= 0.02 && G.reloadT <= 0 && G.adsAmt > 0.85;
+  $('scope').style.display = scoped ? 'block' : 'none';
+  return scoped;
 }
 const clock = new THREE.Clock(); let frames = 0, fpsT = performance.now(), fps = 0, shotFrames = 0;
 function frame() {
@@ -3842,12 +3906,9 @@ function frame() {
       breathT -= dt; if (breathT <= 0) { breathT = low ? 0.85 : 1.3; breathSound(low); }
       if (low) { heartT -= dt; if (heartT <= 0) { heartT = 0.82; heartbeatSound(); } } }
   }
-  G.adsAmt += ((G.ads ? 1 : 0) - G.adsAmt) * (1 - Math.exp(-dt * 11)); // 开镜抬枪平滑
+  updateAdsState(dt);
   G.bloom *= Math.exp(-dt * 5); $('crosshair').style.transform = `translate(-50%,-50%) scale(${1 + G.bloom * 0.9 + (G.ads ? -0.25 : 0)})`;
-  G.recoilPitch *= Math.exp(-dt * 6.2); G.recoilYaw *= Math.exp(-dt * 6.2); // 回正稍慢，上跳看得见
-  G.recoilGun *= Math.exp(-dt * 10);
   camera.rotation.set(G.pitch + G.recoilPitch, G.yaw + G.recoilYaw, (typeof SET !== 'undefined' && SET.lowhp && G.hp < 75 && G.state==='fight' ? 0.045 : 0), 'YXZ'); // 翻滚视角保持水平不倾斜
-  camera.fov += ((G.ads && !(G.weapon===2 && G.boltT > 0.02) ? (G.weapon===2 ? 30 : 55) : (SET?.fov || 72)) - camera.fov) // 狙击倍镜视野扩大（约2.5倍） * Math.min(1, dt*10);
   if (Math.abs(camera.fov-(window.__lastFov||0))>0.01){camera.updateProjectionMatrix();window.__lastFov=camera.fov;}
   const wm = updateWeaponView(dt);
   // protagonist model kept for co-op teammate/death; own view is first-person only (fpBody legs/torso looking down)
@@ -3872,7 +3933,7 @@ function frame() {
     if (wm) wm.visible = SHOT !== 'feet';
   }
   const scoped = G.ads && G.weapon === 2 && G.state === 'fight'
-    && G.boltT <= 0.02 && G.reloadT <= 0; // 拉栓时退镜看动作,拉完自动回镜
+    && G.boltT <= 0.02 && G.reloadT <= 0 && G.adsAmt > 0.85; // 拉栓退镜,回镜到位才显示倍镜
   $('scope').style.display = scoped ? 'block' : 'none';
   $('crosshair').style.opacity = G.ads ? 0 : 1; // ADS 用红点/十字线，不叠准星
   if (wm && scoped) wm.visible = false; // 倍镜内不挡目标
@@ -4013,7 +4074,7 @@ function stopPreview() { if (preview) { cancelAnimationFrame(preview.raf); previ
 async function mountPreview(canvas, wi) {
   stopPreview();
   try {
-    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261216-1905');
+    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261216-2110');
       buildWeapon = wep.buildWeapon; }
     if (!canvas.isConnected) return;
     const renderer2 = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
@@ -4250,10 +4311,11 @@ if (!_conn.saveData && !/2g/.test(_conn.effectiveType || '')) {
   const warm = async () => { try {
     await loadStageMods(G.stage);
     setTextureStage(G.stage);
-    loadPolyhavenTex('20261216-1905', G.stage).catch(() => {});
-    import('./polyhaven.js?v=20261216-1905').then(m => m.preloadPolyhavenProps(G.stage, '20261216-1905')).catch(() => {});
-    import('./mint.js?v=20261216-1905').then(m => m.preloadMintProps(G.stage, '20261216-1905')).catch(() => {});
-    import(`./${['rw-ak','rw-shotgun','rw-sniper','rw-laser','rw-laser'][G.weapon]}.js?v=20261216-1905`).catch(() => {});
+    loadPolyhavenTex('20261216-2110', G.stage).catch(() => {});
+    import('./polyhaven.js?v=20261216-2110').then(m => m.preloadPolyhavenProps(G.stage, '20261216-2110')).catch(() => {});
+    import('./mint.js?v=20261216-2110').then(m => m.preloadMintProps(G.stage, '20261216-2110')).catch(() => {});
+    for (const f of ['realistic','rw-ak','rw-shotgun','rw-sniper','rw-laser','rw-soldier'])
+      import(`./${f}.js?v=20261216-2110`).catch(() => {}); // 五枪+肢体菜单期预载
   } catch {} };
   if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 2500 });
   else setTimeout(warm, 1200);
@@ -4265,7 +4327,7 @@ window.__game = { G, get bossState(){return bossState}, get stage(){return stage
   gunSound, bossStepSound, skillImpactSound, bossSkill, MELEE_MOVES, MELEE_POSES, applyBossSkillPose, startMelee, endStage, STAGES, stageDef, switchWeapon, toggleAds, minionScreech, muzzleFlash, get weaponModels(){return weaponModels}, ensureAudio, get audioState(){return AC?.state}, get audio(){return getAudio()}, MUZZLE_ATTACHMENTS,
   get holeTotal(){return fxDetail?.decalCount ?? holeTotal}, get holeCount(){return fxDetail?.decalCount ?? bulletHoles.count},
   envHit, spawnBulletHole, advanceWeaponTimers, updateWeaponView,
-  stepWeaponAnim(dt){ G.time+=dt; advanceWeaponTimers(dt); return updateWeaponView(dt); }, get fpBody(){return fpBody}, get thirdPerson(){return false},
+  stepWeaponAnim(dt){ G.time+=dt; advanceWeaponTimers(dt); updateAdsState(dt); return updateWeaponView(dt); }, get fpBody(){return fpBody}, get thirdPerson(){return false},
   get animState(){ return { switchT:G.switchT, switchDur:G.switchDur, dispW:(G.switchT>0&&!G.switchSwapped)?G.switchFrom:G.weapon,
     reloadP:G.reloadT>0?1-G.reloadT/(G.reloadDur||1):0, gaitPhase:G.gaitPhase,
     playerGait:player?.parts?.gait||null, fpGait:fpBody?.group?.userData?.gait||null,

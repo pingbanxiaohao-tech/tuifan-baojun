@@ -155,12 +155,15 @@ function findParts(root) {
 // grabbed air in front of the realistic magazine (AK mag centre
 // z=-0.273 vs prop z=-0.08, sniper z=-0.512 vs prop z=-0.06).
 // sup/fire = hand group positions; magHome = reload prop centre+tilt.
+// Support hand sits UNDER the fore-end/pump (palm cupping from below,
+// fingers curling up the far side) -- higher anchors put the baked
+// fingers across the top/side of the receiver ("hand grown onto gun").
 const ANCHORS = [
-  { sup:[0, -0.02, -0.36],  fire:[0, 0, 0.10],   magHome:null, magScale:null },
-  { sup:[0, -0.055, -0.08], fire:[0, 0, 0.12],   magHome:[0, -0.115, 0.16, 0], magScale:null },
-  { sup:[0, -0.08, -0.46],  fire:[0, 0.01, 0.10], magHome:null, magScale:null },
-  { sup:[0, -0.025, -0.30], fire:[0, -0.03, 0.04], magHome:[0, -0.255, -0.48, 1.35], magScale:[1.05, 1.05, 1.05] },
-  { sup:[0, -0.025, -0.30], fire:[0, -0.03, 0.04], magHome:[0, -0.255, -0.48, 1.35], magScale:[1.05, 1.05, 1.05] },
+  { sup:[-0.015, -0.060, -0.36], fire:[0.015, -0.030, 0.10], magHome:null, magScale:null },
+  { sup:[-0.015, -0.075, -0.08], fire:[0.015, -0.030, 0.12], magHome:[0, -0.115, 0.16, 0], magScale:null },
+  { sup:[-0.015, -0.095, -0.46], fire:[0.015, -0.020, 0.10], magHome:null, magScale:null },
+  { sup:[-0.020, -0.075, -0.40], fire:[0.015, -0.055, 0.04], magHome:[0, -0.255, -0.48, 1.35], magScale:[1.05, 1.05, 1.05] },
+  { sup:[-0.020, -0.075, -0.40], fire:[0.015, -0.055, 0.04], magHome:[0, -0.255, -0.48, 1.35], magScale:[1.05, 1.05, 1.05] },
 ];
 function localBox(wm, obj) {
   wm.updateWorldMatrix(true, true); obj.updateWorldMatrix(true, true);
@@ -183,7 +186,13 @@ export async function installRealistic({ weaponModels, player, fpBody, version, 
   window.__rw = api;
   const order = [currentWeapon, 0, 1, 2, 3, 4].filter((v, i, a) => a.indexOf(v) === i);
   const laserScene = { root: null };
-  async function installWeapon(idx) {
+  const installPromises = {};
+  function installWeapon(idx) {
+    // parallel preload: freeze (4) depends on laser (3); dedupe so the
+    // laser is never installed twice concurrently.
+    return installPromises[idx] ||= installWeaponOnce(idx);
+  }
+  async function installWeaponOnce(idx) {
     let root;
     if (idx === 4) {
       if (!laserScene.root) await installWeapon(3);
@@ -247,22 +256,15 @@ export async function installRealistic({ weaponModels, player, fpBody, version, 
       pump: wm.userData.rwPumpAnchor?.toArray() || null };
     api.ready[idx] = true;
   }
-  // Current weapon first (visible now). Other weapons load one at a time
-  // in idle gaps so fight start is not competing with ~4MB of GLBs;
-  // procedural fallback covers a swap before its GLB lands. The soldier
-  // body is never visible in first person, so it loads last on long idle.
-  const idle = (ms) => new Promise(r => {
-    if (window.requestIdleCallback) requestIdleCallback(r, { timeout: ms });
-    else setTimeout(r, Math.min(ms, 2000)); });
-  (async () => {
-    try { await installWeapon(order[0]); } catch (e) { console.warn('realistic weapon fail', order[0], e); }
-    await idle(2500);
-    try { await installSoldier(); } catch (e) { console.warn('realistic soldier fail', e); }
-    for (const idx of order.slice(1)) {
-      await idle(4000);
-      try { await installWeapon(idx); } catch (e) { console.warn('realistic weapon fail', idx, e); }
-    }
-  })();
+  // Preload ALL five weapons + character limbs in parallel during the
+  // loading screen (game.js awaits api.allReady before fight starts).
+  // The old idle-serial loading meant switching to a not-yet-loaded gun
+  // flashed the procedural gun + old hands, then swapped mid-fight.
+  api.allReady = Promise.all([
+    ...order.map(idx => installWeapon(idx)
+      .catch(e => console.warn('realistic weapon fail', idx, e))),
+    installSoldier().catch(e => console.warn('realistic soldier fail', e)),
+  ]).then(() => true);
 
 
   // ---- FP limbs from the character GLB (not procedural re-skin) ----
@@ -447,10 +449,12 @@ export async function installRealistic({ weaponModels, player, fpBody, version, 
             for (const c of [...grp.children]) c.visible = false;
             const holder = new THREE.Group();
             // character faces +Z, gun muzzle -Z: rotate PI so elbows
-            // run back toward camera and left/right land correctly.
+            // run back toward camera and fingers curl around the gun.
+            // (X-mirror tried: palm opened flat beside the gun, worse.)
             holder.rotation.y = Math.PI;
-            holder.scale.setScalar(0.70); // 1.97m char -> vm local (wm x1.34)
-            holder.position.set(0, -0.015, 0.01);
+            holder.rotation.x = grp === hands.sup ? 0.22 : 0.10; // curl fingers under
+            holder.scale.setScalar(0.70);
+            holder.position.set(0, -0.012, 0.01);
             holder.userData.fpArm = true;
             for (const part of parts) holder.add(new THREE.Mesh(part.geometry, part.material));
             holder.traverse(o => { o.frustumCulled = false; });
