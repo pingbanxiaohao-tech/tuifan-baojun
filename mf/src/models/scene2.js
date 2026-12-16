@@ -13,9 +13,9 @@
 // pressurized coffee tanks stay separate for gameplay. Deterministic layout.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr } from '../materials.js?v=20261216-2215';
-import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261216-2215';
-import { buildAmmoCrate } from './scene1.js?v=20261216-2215';
+import { MAT, pbr } from '../materials.js?v=20261217-0055';
+import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261217-0055';
+import { buildAmmoCrate } from './scene1.js?v=20261217-0055';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.4 || Math.max(w, h, d) > 20) ? 1 : 2, r), mat, x, y, z);
@@ -467,7 +467,7 @@ export function buildScene2() {
   tower(-55, -48, 22, 16, 17, 'E', M.plasterB, { chimney: true, roofTank: true });
   tower(-38, -70, 26, 16, 34, 'S', M.plasterC, { fireEscape: true, antenna: true });
   tower(18, -68, 30, 18, 22, 'S', M.brickA, { shop: true, sign: '咖啡烘焙厂', shopW: 18, chimney: true });
-  tower(41, -60, 12, 16, 14, 'S', M.plasterA, { shop: true, sign: '浓缩咖啡', neon: M.neonTeal });
+  tower(41, -66, 12, 16, 14, 'S', M.plasterA, { shop: true, sign: '浓缩咖啡', neon: M.neonTeal });
   tower(64, -52, 18, 20, 29, 'W', M.brickB, { fireEscape: true, roofTank: true });
   tower(56, 38, 20, 24, 21, 'W', M.plasterB, { shop: true, sign: '咖啡馆', neon: M.neonTeal, awning: M.awningB });
   tower(58, 6, 22, 20, 33, 'W', M.brickA, { shop: true, sign: '大前门香烟', signStyle: 'banner', fireEscape: true, antenna: true });
@@ -478,7 +478,7 @@ export function buildScene2() {
   tower(-20, 56, 14, 9, 6.5, 'E', M.plasterA, { shop: true, sign: '街角咖啡', neon: M.neonPink });
   tower(20, 54, 12, 9, 5.5, 'W', M.brickB, { shop: true, sign: '烟酒小卖部', awning: M.awningB });
   tower(-26, -46, 12, 12, 8, 'E', M.brickA, { shop: true, sign: '烘焙车间', chimney: true });
-  tower(26, -44, 11, 14, 9, 'W', M.plasterC, { shop: true, sign: '咖啡实验室', neon: M.neonTeal });
+  tower(26, -40, 11, 14, 9, 'W', M.plasterC, { shop: true, sign: '咖啡实验室', neon: M.neonTeal });
   tower(-15, -52, 10, 8, 7, 'S', M.plasterB, {});
   tower(14, -55, 12, 8, 8, 'S', M.brickB, { chimney: true });
   // 文革标语 on tower facades (朝向街道/广场)
@@ -528,14 +528,14 @@ export function buildScene2() {
     for (let x = 28; x <= 84; x += 7) // lane dashes on deck
       st.add(flat(bbox(2.6, 0.05, 0.3, M.lineWorn, x, deckY + 0.6, zc)));
     for (const px of [32, 48, 64, 79]) { // pillar pairs + cross beam
-      for (const s of [-1, 1]) {
-        st.add(cyl(0.85, 1.05, deckY, M.conc, px, deckY / 2, zc + 3.4 * s, 14));
-        st.add(rbox(2.4, 0.7, 2.4, 0.1, M.conc, px, 0.35, zc + 3.4 * s));
-        colCirc(px, zc + 3.4 * s, 1.15, deckY, { boss: true });
+      for (const s of [-1, 1]) { // 墩距±4.1(原±3.4): Boss半径2.6可从墩间穿过, 不再封死东侧走廊口袋
+        st.add(cyl(0.85, 1.05, deckY, M.conc, px, deckY / 2, zc + 4.1 * s, 14));
+        st.add(rbox(2.4, 0.7, 2.4, 0.1, M.conc, px, 0.35, zc + 4.1 * s));
+        colCirc(px, zc + 4.1 * s, 1.15, deckY, { boss: true });
       }
       st.add(bbox(1.7, 1.0, 9.6, M.conc, px, deckY - 0.95, zc));
       // nicotine/coffee stain streaks on pillars
-      st.add(flat(rbox(0.5, deckY - 1.4, 0.08, 0.02, M.stain, px, deckY / 2, zc + 3.4 - 1.0)));
+      st.add(flat(rbox(0.5, deckY - 1.4, 0.08, 0.02, M.stain, px, deckY / 2, zc + 4.1 - 1.0)));
     }
     // broken west end: 断板落地成实体(用户:没有实体卡 Boss)。板体降到低端触地,
     // 板下填瓦砾堆, 碰撞=整块板 footprint(此前只有中线 r1.5 圆链: 两侧可穿、
