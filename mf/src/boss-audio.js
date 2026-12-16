@@ -1,0 +1,152 @@
+// 《推翻暴君》BossAudioManager：七 Boss 专属声音人格层。
+// 真实采样（CC0/公有领域，见 assets-src/boss-audio/manifest.json）+ 程序化合成
+// （audio-manager.js，标记为临时合成）混合。技能释放瞬间静音：前摇只给蓄力/
+// 破风，命中/落地才响（用户既有规则优先）。
+// 采样署名：熊吼 NPS & MSU Acoustic Atlas / Jennifer Jerrett（公有领域）；
+// 其余 OpenGameArt CC0（rubberduck/bart/Independent.nu）、Kenney CC0、
+// Wikimedia 公有领域。老虎无合格真虎啸采样，用野兽咆哮代理+合成，不冒充。
+export const BOSS_AUDIO_PROFILES = [
+  { stage:1, name:'腊味将军', title:'腊肉屠夫', env:'血肉冷库', breathRate:3.8, stepRate:1.0,
+    roar:'beast-monster-01', hurt:'beast-roar-01', move:'chain-01', deathExtra:'chain-02', entrance:'chain-01' },
+  { stage:2, name:'咖啡博士', title:'黑烟暴徒', env:'黑烟工业区', breathRate:3.0, stepRate:1.25,
+    roar:'beast-roar-02', hurt:'cough-real-01', move:'steam-01', deathExtra:'cup-break-proxy-01', entrance:'steam-02' },
+  { stage:3, name:'蛤蟆', title:'腐蚀巨蛙', env:'腐蚀沼泽', breathRate:4.2, stepRate:0.8,
+    roar:'frog-real-01', hurt:'frog-croak-alt-01', move:'mud-01', deathExtra:'splash-01', entrance:'splash-02' },
+  { stage:4, name:'老虎', title:'丛林猎王', env:'失控野兽园', breathRate:3.4, stepRate:1.15,
+    roar:'beast-roar-01', hurt:'beast-roar-02', move:'mud-02', deathExtra:null, entrance:'beast-monster-01' },
+  { stage:5, name:'黄色巨熊', title:'冰原巨兽', env:'冰封熊穴', breathRate:4.6, stepRate:0.75,
+    roar:'bear-roar-real-01', hurt:'bear-roar-real-01', move:'ice-crack-02', deathExtra:'ice-crack-01', entrance:'ice-crack-01' },
+  { stage:6, name:'太阳肥猪独裁者', title:'铁幕统治者', env:'铁幕工业城', breathRate:2.9, stepRate:1.05,
+    roar:'beast-monster-01', hurt:'punch-heavy-01', move:'boots-2steps', deathExtra:'metal-01', entrance:'boots-2steps' },
+  { stage:7, name:'钢铁沙皇', title:'最终Boss', env:'钢铁王座', breathRate:3.9, stepRate:0.9,
+    roar:'beast-monster-01', hurt:'metal-02', move:'metal-03', deathExtra:'metal-01', entrance:'metal-03' },
+];
+let sampleData = null;
+async function loadSamples() {
+  if (!sampleData) {
+    const m = await import('./boss-samples.js');
+    sampleData = m.BOSS_SAMPLES;
+  }
+  return sampleData;
+}
+export function createBossAudio(mgr, opts = {}) {
+  const buffers = new Map(); const cooldowns = new Map(); const log = [];
+  let spatial = opts.spatial !== false; let voiceVol = 1, attackVol = 1; let disposed = false;
+  const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  function cool(key, ms) {
+    const t = nowMs(); if ((cooldowns.get(key) || 0) > t) return false;
+    cooldowns.set(key, t + ms); return true;
+  }
+  async function decode(name) {
+    if (buffers.has(name)) return buffers.get(name);
+    const ctx = mgr && mgr.ctx; if (!ctx) return null;
+    const data = await loadSamples(); const b64 = data[name]; if (!b64) return null;
+    const bin = atob(b64); const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    try {
+      const buf = await ctx.decodeAudioData(bytes.buffer.slice(0));
+      buffers.set(name, buf); return buf;
+    } catch (e) { buffers.set(name, null); return null; }
+  }
+  // 空间采样播放：PannerNode 距离衰减+左右定位，spatial 关则直连 boss 总线。
+  async function playSample(name, pos, { vol = 0.8, rate = 1, delay = 0, kind = 'voice' } = {}) {
+    if (disposed || !mgr || !mgr.ctx || !name) return false;
+    const buf = await decode(name); if (!buf || disposed) return false;
+    const ctx = mgr.ctx; const src = ctx.createBufferSource(); src.buffer = buf;
+    src.playbackRate.value = rate;
+    const g = ctx.createGain();
+    g.gain.value = vol * (kind === 'attack' ? attackVol : voiceVol);
+    src.connect(g);
+    const bus = mgr.buses && mgr.buses.boss;
+    if (spatial && pos && ctx.createPanner) {
+      const p = ctx.createPanner(); p.panningModel = 'equalpower';
+      p.distanceModel = 'inverse'; p.refDistance = 3; p.maxDistance = 120; p.rolloffFactor = 1;
+      if (p.positionX) { p.positionX.value = pos.x; p.positionY.value = pos.y ?? 1.4; p.positionZ.value = pos.z; }
+      else if (p.setPosition) p.setPosition(pos.x, pos.y ?? 1.4, pos.z);
+      g.connect(p); p.connect(bus || ctx.destination);
+    } else g.connect(bus || ctx.destination);
+    src.start(ctx.currentTime + delay);
+    log.push({ name, kind, t: nowMs() }); if (log.length > 80) log.shift();
+    return true;
+  }
+  const prof = (stage) => BOSS_AUDIO_PROFILES[Math.min(7, Math.max(1, stage | 0)) - 1];
+  return {
+    profiles: BOSS_AUDIO_PROFILES, log,
+    setSpatial(v) { spatial = !!v; return spatial; },
+    setSubVolumes({ voice, attack } = {}) {
+      if (voice !== undefined) voiceVol = Math.min(1, Math.max(0, voice));
+      if (attack !== undefined) attackVol = Math.min(1, Math.max(0, attack));
+      return { voice: voiceVol, attack: attackVol };
+    },
+    // 登场：环境让位由集成层调 ambience，低频氛围+专属采样+合成咆哮
+    entrance(stage, pos) {
+      const p = prof(stage);
+      playSample(p.entrance, pos, { vol: 0.55, rate: 0.92 });
+      playSample(p.roar, pos, { vol: 0.95, rate: stage === 5 ? 0.9 : 0.85, delay: 0.35 });
+      if (mgr.bossRoar) mgr.bossRoar(stage, 'entrance', pos);
+    },
+    // 呼吸：合成气息层（临时）+ 阶段专属采样点缀，冷却防叠
+    breath(stage, pos, enraged = false) {
+      if (!cool('breath' + stage, enraged ? 1400 : 2200)) return;
+      if (mgr.bossBreath) mgr.bossBreath(stage, pos);
+      const p = prof(stage);
+      if (stage === 2) playSample('cough-real-01', pos, { vol: 0.4, rate: 1.05, delay: 0.5 });
+      if (stage === 3) playSample('frog-real-01', pos, { vol: 0.35, rate: 0.8, delay: 0.4 });
+      if (enraged) playSample(p.roar, pos, { vol: 0.45, rate: 1.12, delay: 0.2 });
+    },
+    // 脚步：脚掌落地事件调用（集成层按步态相位触发），材质采样+合成重步
+    step(stage, pos, dist) {
+      if (!cool('step' + stage, 240)) return;
+      if (mgr.bossStep) mgr.bossStep(stage, pos, dist);
+      const p = prof(stage);
+      if (stage === 3) playSample('mud-02', pos, { vol: 0.4, kind: 'attack' });
+      if (stage === 5) playSample('ice-crack-02', pos, { vol: 0.3, rate: 0.9, kind: 'attack' });
+      if (stage === 6 || stage === 7) playSample('boots-step-01', pos, { vol: 0.45, kind: 'attack' });
+      if (stage === 1) playSample('chain-02', pos, { vol: 0.28, rate: 0.95, kind: 'attack' });
+    },
+    // 移动层：身体摩擦/装备/环境材质，低频点缀
+    move(stage, pos) {
+      if (!cool('move' + stage, 2600)) return;
+      playSample(prof(stage).move, pos, { vol: 0.32, rate: 0.95 });
+    },
+    // 前摇：蓄力/破风（释放瞬间不吼）；命中：采样重击+合成招式声
+    windup(stage, idx, pos) { if (mgr.bossWindup) mgr.bossWindup(stage, idx, pos); },
+    meleeHit(stage, idx, pos) {
+      if (mgr.bossMelee) mgr.bossMelee(stage, idx, pos, true);
+      const names = ['punch-heavy-01', 'punch-heavy-02', 'punch-kenney-01'];
+      playSample(names[idx % 3], pos, { vol: 0.7, rate: 0.9 + idx * 0.06, kind: 'attack' });
+      if (stage === 1) playSample('chain-01', pos, { vol: 0.4, kind: 'attack' });
+      if (stage === 2 && idx === 0) playSample('steam-01', pos, { vol: 0.55, kind: 'attack' });
+      if (stage === 3) playSample('splash-01', pos, { vol: 0.45, kind: 'attack' });
+      if (stage === 5) playSample('ice-crack-01', pos, { vol: 0.5, kind: 'attack' });
+      if (stage === 6 || stage === 7) playSample('metal-02', pos, { vol: 0.45, kind: 'attack' });
+    },
+    hurt(stage, pos) {
+      if (!cool('hurt' + stage, 900)) return;
+      if (mgr.bossHurt) mgr.bossHurt(stage, pos);
+      playSample(prof(stage).hurt, pos, { vol: 0.5, rate: 1.15 });
+    },
+    enrage(stage, pos) {
+      if (mgr.bossEnrage) mgr.bossEnrage(stage, pos);
+      playSample(prof(stage).roar, pos, { vol: 1.0, rate: 1.08 });
+      if (stage === 2) { playSample('cough-real-01', pos, { vol: 0.6, delay: 0.7 }); playSample('steam-02', pos, { vol: 0.5, delay: 1.1 }); }
+      if (stage === 7) playSample('metal-03', pos, { vol: 0.55, delay: 0.6 });
+    },
+    death(stage, pos) {
+      if (mgr.bossDeath) mgr.bossDeath(stage, pos);
+      const p = prof(stage);
+      playSample(p.roar, pos, { vol: 0.9, rate: 0.72 });
+      if (p.deathExtra) playSample(p.deathExtra, pos, { vol: 0.65, delay: 0.9, kind: 'attack' });
+      if (stage === 3) playSample('splash-02', pos, { vol: 0.6, delay: 1.4 });
+      if (stage === 5) playSample('ice-crack-01', pos, { vol: 0.6, delay: 1.2, rate: 0.85 });
+    },
+    roar(stage, pos, kind = 'entrance') {
+      if (mgr.bossRoar) mgr.bossRoar(stage, kind, pos);
+      if (cool('roar' + stage, 3000)) playSample(prof(stage).roar, pos, { vol: 0.85, rate: 0.9 });
+    },
+    dispose() { disposed = true; buffers.clear(); cooldowns.clear(); },
+    get spatial() { return spatial; },
+    get subVolumes() { return { voice: voiceVol, attack: attackVol }; },
+  };
+}
+export default createBossAudio;

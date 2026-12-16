@@ -100,18 +100,18 @@ input,select,textarea{font-size:16px}
 #rotate-tip b{font-size:20px;color:var(--gold);letter-spacing:.12em}
 </style>
 <link rel="modulepreload" href="./vendor/three.core.js">
-<link rel="modulepreload" href="./vendor/three.module.js?v=20261216-1710">
-<link rel="modulepreload" href="./src/game.js?v=20261216-1710">
-<link rel="modulepreload" href="./src/models/helpers.js?v=20261216-1710">
-<link rel="modulepreload" href="./src/weapon-system.js?v=20261216-1710">
-<link rel="modulepreload" href="./src/audio-manager.js?v=20261216-1710">
+<link rel="modulepreload" href="./vendor/three.module.js?v=20261216-1730">
+<link rel="modulepreload" href="./src/game.js?v=20261216-1730">
+<link rel="modulepreload" href="./src/models/helpers.js?v=20261216-1730">
+<link rel="modulepreload" href="./src/weapon-system.js?v=20261216-1730">
+<link rel="modulepreload" href="./src/audio-manager.js?v=20261216-1730">
 <link rel="modulepreload" href="./vendor/addons/postprocessing/EffectComposer.js">
 <link rel="modulepreload" href="./vendor/addons/postprocessing/UnrealBloomPass.js">
 <link rel="modulepreload" href="./vendor/addons/environments/RoomEnvironment.js">
-<link rel="modulepreload" href="./vendor/three.module.js?v=20261216-1710">
+<link rel="modulepreload" href="./vendor/three.module.js?v=20261216-1730">
 <link rel="modulepreload" href="./vendor/three.core.js">
-<link rel="modulepreload" href="./src/game.js?v=20261216-1710">
-<script type="importmap">{"imports":{"three":"./vendor/three.module.js?v=20261216-1710","three/addons/":"./vendor/addons/"}}</script>
+<link rel="modulepreload" href="./src/game.js?v=20261216-1730">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js?v=20261216-1730","three/addons/":"./vendor/addons/"}}</script>
 </head>
 <body>
 <div id="app"></div>
@@ -242,6 +242,9 @@ d.onclick=function(){location.reload()};boot.appendChild(d);},20000);</script>
     <div class="row"><span id="set-sfxvol-label">音效音量</span><input type="range" id="sfx-vol" min="0" max="1" step="0.05" value="0.9"><span id="sfx-vol-val">0.90</span></div>
     <div class="row"><span id="set-amb-label">环境音量</span><input type="range" id="amb-vol" min="0" max="1" step="0.05" value="0.7"><span id="amb-vol-val">0.70</span></div>
     <div class="row"><span id="set-bossvol-label">Boss音量</span><input type="range" id="boss-vol" min="0" max="1" step="0.05" value="0.9"><span id="boss-vol-val">0.90</span></div>
+    <div class="row"><span id="set-bossvoice-label">Boss呼吸咆哮</span><input type="range" id="boss-voice-vol" min="0" max="1" step="0.05" value="1"><span id="boss-voice-vol-val">1.00</span></div>
+    <div class="row"><span id="set-bossattack-label">Boss攻击音量</span><input type="range" id="boss-attack-vol" min="0" max="1" step="0.05" value="1"><span id="boss-attack-vol-val">1.00</span></div>
+    <div class="row"><button class="btn small cut" id="set-spatial">空间音频：开</button></div>
     <div class="row"><button class="btn small cut" id="set-music">音乐：开</button>
       <button class="btn small cut" id="set-sfx">音效：开</button>
       <button class="btn small cut" id="set-mute">静音：关</button></div>
@@ -301,7 +304,7 @@ d.onclick=function(){location.reload()};boot.appendChild(d);},20000);</script>
   <button class="btn small cut hidden" id="loadretry">加载失败，点击重试 · Retry</button>
 </div>
 
-<script type="module" src="./src/main.js?v=20261216-1710"></script>
+<script type="module" src="./src/main.js?v=20261216-1730"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',function(){
 navigator.serviceWorker.register('./sw.js').catch(function(){});});</script>
 </body>
