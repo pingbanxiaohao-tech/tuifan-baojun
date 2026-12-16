@@ -21,6 +21,7 @@
 // nodes are driven by the same pumpK/boltK/reload progress.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const FILES = ['rw-ak', 'rw-shotgun', 'rw-sniper', 'rw-laser'];
 // len/muzzleZ: the old alignment stretched every gun to ~1.5 units
@@ -176,7 +177,7 @@ function localBox(wm, obj) {
                 size: mx.clone().sub(mn) } : null;
 }
 
-export async function installRealistic({ weaponModels, player, version, currentWeapon = 0 }) {
+export async function installRealistic({ weaponModels, player, fpBody, version, currentWeapon = 0 }) {
   const api = { ready: [false, false, false, false, false], soldierReady: false,
     parts: [null, null, null, null, null], clip: '', update() {}, weaponAnim() {} };
   window.__rw = api;
@@ -216,7 +217,8 @@ export async function installRealistic({ weaponModels, player, version, currentW
     // ADS: sight line on screen centre (weapon scale is 1.34), gun far
     // enough that the receiver does not wall off the view.
     wm.userData.rwAdsY = -ALIGN[idx].sightY * 1.34 + 0.008;
-    wm.userData.rwAdsZ = idx === 1 ? -0.42 : idx === 2 ? -0.40 : -0.38; // ADS收枪:旧-0.56..-0.66枪太靠前
+    wm.userData.rwAdsZ = idx === 1 ? -0.35 : idx === 2 ? -0.38 : -0.32; // ADS枪放大+后收贴眼
+    wm.userData.rwSightY = ALIGN[idx].sightY;
     wm.userData.rwMagHome = A.magHome;
     wm.userData.rwMagScale = A.magScale;
     const partBox = name => api.parts[idx][name] ? localBox(wm, api.parts[idx][name].node) : null;
@@ -254,13 +256,103 @@ export async function installRealistic({ weaponModels, player, version, currentW
     else setTimeout(r, Math.min(ms, 2000)); });
   (async () => {
     try { await installWeapon(order[0]); } catch (e) { console.warn('realistic weapon fail', order[0], e); }
+    await idle(2500);
+    try { await installSoldier(); } catch (e) { console.warn('realistic soldier fail', e); }
     for (const idx of order.slice(1)) {
       await idle(4000);
       try { await installWeapon(idx); } catch (e) { console.warn('realistic weapon fail', idx, e); }
     }
-    await idle(20000);
-    try { await installSoldier(); } catch (e) { console.warn('realistic soldier fail', e); }
   })();
+
+
+  // ---- FP limbs from the character GLB (not procedural re-skin) ----
+  // The character is one skinned mesh; triangles are split by their
+  // dominant bone weight. Arms/hands are baked in the rifle-aim pose
+  // and mounted in each weapon's hand groups (grip/reload animation
+  // in game.js moves the groups, so contact alignment is preserved).
+  // Legs are a skeleton clone filtered to hip/leg bones, animated by
+  // the same mocap clips, replacing the procedural fpBody.
+  function dominantBones(mesh) {
+    const si = mesh.geometry.attributes.skinIndex, sw = mesh.geometry.attributes.skinWeight;
+    const bones = mesh.skeleton.bones, out = new Array(si.count);
+    for (let i = 0; i < si.count; i++) {
+      let best = 0, bw = -1;
+      for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k);
+        if (w > bw) { bw = w; best = si.getComponent(i, k); } }
+      out[i] = bones[best]?.name || '';
+    }
+    return out;
+  }
+  function bakeLimb(mesh, boneSet, origin) {
+    const geo = mesh.geometry, pos = geo.attributes.position,
+      nor = geo.attributes.normal, uv = geo.attributes.uv,
+      si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
+    const dom = dominantBones(mesh);
+    mesh.skeleton.update();
+    const bm = mesh.skeleton.boneMatrices, m4 = new THREE.Matrix4(), v = new THREE.Vector3();
+    const skinned = new Float32Array(pos.count * 3), skinnedN = new Float32Array(pos.count * 3);
+    const bindM = mesh.bindMatrix, bindInv = mesh.bindMatrixInverse;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(bindM);
+      let x = 0, y = 0, z = 0, nx = 0, ny = 0, nz = 0;
+      const nv = new THREE.Vector3().fromBufferAttribute(nor, i);
+      for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (!w) continue;
+        m4.fromArray(bm, si.getComponent(i, k) * 16);
+        const p2 = v.clone().applyMatrix4(m4), n2 = nv.clone().transformDirection(m4);
+        x += p2.x * w; y += p2.y * w; z += p2.z * w;
+        nx += n2.x * w; ny += n2.y * w; nz += n2.z * w; }
+      const bp = new THREE.Vector3(x, y, z).applyMatrix4(bindInv);
+      skinned.set([bp.x - origin.x, bp.y - origin.y, bp.z - origin.z], i * 3);
+      const nl = Math.hypot(nx, ny, nz) || 1;
+      skinnedN.set([nx / nl, ny / nl, nz / nl], i * 3);
+    }
+    const idx = geo.index.array, groups = geo.groups.length ? geo.groups
+      : [{ start: 0, count: idx.length, materialIndex: 0 }];
+    const remap = new Map(), P = [], N = [], U = [], I = [], G = [];
+    const pushVert = vi => { let r = remap.get(vi);
+      if (r === undefined) { r = P.length / 3; remap.set(vi, r);
+        P.push(skinned[vi*3], skinned[vi*3+1], skinned[vi*3+2]);
+        N.push(skinnedN[vi*3], skinnedN[vi*3+1], skinnedN[vi*3+2]);
+        if (uv) U.push(uv.getX(vi), uv.getY(vi)); }
+      return r; };
+    for (const g of groups) {
+      const start = I.length;
+      for (let t = g.start; t + 2 < g.start + g.count; t += 3) {
+        const a = idx[t], b = idx[t+1], c = idx[t+2];
+        const hits = [dom[a], dom[b], dom[c]].filter(n => boneSet.has(n)).length;
+        if (hits === 3) I.push(pushVert(a), pushVert(b), pushVert(c)); // all-vertex: edge tris stretch to excluded bones
+      }
+      if (I.length > start) G.push({ start, count: I.length - start, materialIndex: g.materialIndex || 0 });
+    }
+    const out = new THREE.BufferGeometry();
+    out.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    out.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+    if (uv) out.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+    out.setIndex(I); out.groups = G;
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    const m = new THREE.Mesh(out, mats.map(mt => mt.clone()));
+    m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false;
+    return m;
+  }
+  const ARM_L = new Set(['LeftForeArm','LeftHand', // forearm+hand only: upper arm reaches the eye and fills the screen
+    ...['Thumb','Index','Middle','Ring','Pinky'].flatMap(f => [1,2,3,4].map(i => `LeftHand${f}${i}`))]);
+  const ARM_R = new Set([...ARM_L].map(n => n.replace('Left', 'Right')));
+  const LEGS = new Set(['Hips','LeftUpLeg','LeftLeg','LeftFoot','LeftToeBase','LeftToe_End',
+    'RightUpLeg','RightLeg','RightFoot','RightToeBase','RightToe_End']);
+  function filterToBones(mesh, boneSet) {
+    mesh.geometry = mesh.geometry.clone();
+    const geo = mesh.geometry, dom = dominantBones(mesh), idx = geo.index.array;
+    const groups = geo.groups.length ? geo.groups : [{ start:0, count: idx.length, materialIndex:0 }];
+    const I = [], G = [];
+    for (const g of groups) { const start = I.length;
+      for (let t = g.start; t + 2 < g.start + g.count; t += 3) {
+        const a = idx[t], b = idx[t+1], c = idx[t+2];
+        if ([dom[a], dom[b], dom[c]].filter(n => boneSet.has(n)).length === 3) I.push(a, b, c);
+      }
+      if (I.length > start) G.push({ start, count: I.length - start, materialIndex: g.materialIndex || 0 });
+    }
+    geo.setIndex(I); geo.groups = G;
+  }
 
   async function installSoldier() {
     const gltf = await loadGlb('rw-soldier', version);
@@ -327,6 +419,66 @@ export async function installRealistic({ weaponModels, player, version, currentW
       for (const child of [...player.group.children]) child.visible = false;
       player.group.add(root);
     }
+    // FP arms/hands: bake in rifle-aim pose, mount into hand groups.
+    let legMixer = null, legPlay = null;
+    try {
+      play('Rifle aim idle'); mixer.update(0.05);
+      root.updateMatrixWorld(true);
+      const skinnedMeshes = [];
+      root.traverse(o => { if (o.isSkinnedMesh) skinnedMeshes.push(o); });
+      const handPos = name => { const b = root.getObjectByName(name);
+        const v = new THREE.Vector3(); b.getWorldPosition(v);
+        return root.worldToLocal(v.clone()); };
+      if (skinnedMeshes.length) {
+        // GLTFLoader splits multi-primitive skinned mesh into one
+        // SkinnedMesh per material primitive: bake every primitive.
+        const bakeAll = (set, origin) => skinnedMeshes
+          .map(m => bakeLimb(m, set, origin))
+          .filter(m => m.geometry.index.count > 0);
+        const armL = bakeAll(ARM_L, handPos('LeftHand'));
+        const armR = bakeAll(ARM_R, handPos('RightHand'));
+        const tris = a => a.reduce((n, m) => n + m.geometry.index.count / 3, 0);
+        api.fpArms = { leftTris: tris(armL), rightTris: tris(armR),
+          prims: skinnedMeshes.length };
+        for (const wm of weaponModels) {
+          const hands = wm.userData.hands; if (!hands) continue;
+          for (const [grp, parts] of [[hands.sup, armL], [hands.fire, armR]]) {
+            if (!grp) continue;
+            for (const c of [...grp.children]) c.visible = false;
+            const holder = new THREE.Group();
+            // character faces +Z, gun muzzle -Z: rotate PI so elbows
+            // run back toward camera and left/right land correctly.
+            holder.rotation.y = Math.PI;
+            holder.scale.setScalar(0.70); // 1.97m char -> vm local (wm x1.34)
+            holder.position.set(0, -0.015, 0.01);
+            holder.userData.fpArm = true;
+            for (const part of parts) holder.add(new THREE.Mesh(part.geometry, part.material));
+            holder.traverse(o => { o.frustumCulled = false; });
+            grp.add(holder);
+          }
+        }
+        api.fpArmsReady = tris(armL) > 0 && tris(armR) > 0;
+      }
+      // FP legs: skeleton clone filtered to hips/legs, mocap gait.
+      if (fpBody) {
+        const legsRoot = SkeletonUtils.clone(root);
+        legsRoot.traverse(o => { if (o.isSkinnedMesh) filterToBones(o, LEGS);
+          else if (o.isMesh) o.visible = false; });
+        legMixer = new THREE.AnimationMixer(legsRoot);
+        const legActions = {};
+        for (const clip of gltf.animations) legActions[clip.name] = legMixer.clipAction(clip);
+        let legCur = null;
+        legPlay = (name, speed = 1) => { const a = legActions[name]; if (!a) return;
+          a.timeScale = speed;
+          if (legCur === a) { a.paused = false; return; }
+          a.reset(); a.setLoop(THREE.LoopRepeat, Infinity); a.fadeIn(0.18); a.play();
+          if (legCur) legCur.fadeOut(0.18);
+          legCur = a; };
+        for (const c of [...fpBody.group.children]) c.visible = false;
+        legsRoot.rotation.y = Math.PI; legsRoot.position.z = -0.10; fpBody.group.add(legsRoot);
+        api.fpLegsReady = true;
+      }
+    } catch (e) { console.warn('fp limbs fail', e); }
     api.soldierReady = true; api.soldierRoot = root;
     api.update = (dt, st) => {
       if (!st) return;
@@ -346,6 +498,16 @@ export async function installRealistic({ weaponModels, player, version, currentW
       else if (st.recoil > 0.45) play('Rifle fire (full auto)', { speed: 2.2 });
       else play(st.ads ? 'Rifle aim idle' : 'Rifle idle (low ready)');
       mixer.update(dt);
+      if (legMixer && legPlay) {
+        if (sp > 6) legPlay('Rifle sprint', sp / 7.4);
+        else if (sp > 3.2) legPlay(st.dirF < -0.4 ? 'Rifle walk back (aiming)' : 'Rifle run', sp / 5.5);
+        else if (sp > 0.4) {
+          if (Math.abs(st.dirS) > 0.65) legPlay(st.dirS > 0 ? 'Rifle strafe right (aiming)' : 'Rifle strafe left (aiming)', sp / 2.2);
+          else if (st.dirF < -0.4) legPlay('Rifle walk back (aiming)', sp / 2.2);
+          else legPlay('Rifle walk (aiming)', sp / 2.2);
+        } else legPlay('Rifle idle (low ready)');
+        legMixer.update(dt);
+      }
     };
   }
   api.weaponAnim = (idx, { pumpK = 0, boltK = 0, rl = 0, reloading = false } = {}) => {
