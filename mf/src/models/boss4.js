@@ -9,8 +9,8 @@
 // Exclusive death: collapses onto its side, chest crystal shatters.
 // update(t,{speed,attacking,phase2,dead,weakExposed,jumping,jumpK,crouch})
 import * as THREE from 'three';
-import { MAT, normalFromTex, wetIce } from '../materials.js?v=20261216-2110';
-import { mesh, sphere, capsule, cyl, torus, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261216-2110';
+import { MAT, normalFromTex, wetIce } from '../materials.js?v=20261216-2215';
+import { mesh, sphere, capsule, cyl, torus, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261216-2215';
 
 function furTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 512;
@@ -308,6 +308,11 @@ export function buildBoss4() {
   function update(t, state = {}) {
     const dt = lastT === null || t < lastT ? 0.016 : clamp(t - lastT, 0, 0.05);
     lastT = t;
+    // Skill-pose layer adds torX/torZ/torY2 offsets after update();
+    // quadruped torso base must reset every frame or the offsets
+    // accumulate and the torso (frog bone club on its back) slowly
+    // flips to the front -- the jump "mirror image" on device.
+    torso.rotation.set(0, 0, 0); torso.position.y = 0;
     const speed = typeof state.speed === 'number' ? Math.max(0, state.speed) : 0;
     const attacking = state.attacking === true;
     const jumping = state.jumping === true;              // pounce

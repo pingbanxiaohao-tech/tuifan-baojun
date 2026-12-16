@@ -260,11 +260,13 @@ export async function installRealistic({ weaponModels, player, fpBody, version, 
   // loading screen (game.js awaits api.allReady before fight starts).
   // The old idle-serial loading meant switching to a not-yet-loaded gun
   // flashed the procedural gun + old hands, then swapped mid-fight.
-  api.allReady = Promise.all([
-    ...order.map(idx => installWeapon(idx)
-      .catch(e => console.warn('realistic weapon fail', idx, e))),
-    installSoldier().catch(e => console.warn('realistic soldier fail', e)),
-  ]).then(() => true);
+  // User decision 2026-12-16: all five guns back to the procedural
+  // code-built models. Realistic GLB guns are NOT installed or
+  // downloaded any more (cuts ~5MB from first stage entry); only the
+  // Zhongshan-suit character (FP arms/legs, co-op teammate) loads.
+  api.ready = [true, true, true, true, true]; // procedural guns always ready
+  api.allReady = installSoldier()
+    .catch(e => console.warn('realistic soldier fail', e)).then(() => true);
 
 
   // ---- FP limbs from the character GLB (not procedural re-skin) ----

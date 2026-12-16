@@ -6,10 +6,10 @@
 // group.userData.muzzle = THREE.Vector3 muzzle position (local space).
 // Laser/freeze also expose userData.glowMat (clone) for pulsing.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261216-2110';
-import { mesh, sphere, capsule, cyl, torus, rbox, ell, group, mergeByMaterial, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261216-2110';
-import { buildRifle } from './rifle.js?v=20261216-2110';
-import { addHands } from './hands.js?v=20261216-2110';
+import { MAT } from '../materials.js?v=20261216-2215';
+import { mesh, sphere, capsule, cyl, torus, rbox, ell, group, mergeByMaterial, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261216-2215';
+import { buildRifle } from './rifle.js?v=20261216-2215';
+import { addHands } from './hands.js?v=20261216-2215';
 
 // cylinder lying along Z (barrels, tubes, bells)
 function zcyl(rt, rb, len, mat, x, y, z, seg = 20) {
@@ -232,7 +232,10 @@ function buildLaser() {
   holo.add(rbox(0.07, 0.025, 0.11, 0.01, dm, 0, -0.045, 0));
   for (const s of [-1, 1]) holo.add(rbox(0.014, 0.085, 0.10, 0.006, gm, 0.038 * s, 0, 0));
   holo.add(rbox(0.09, 0.016, 0.10, 0.006, gm, 0, 0.048, 0));
-  holo.add(rbox(0.062, 0.075, 0.006, 0.003, glowDim, 0, 0, -0.02));
+  const holoGlass = new THREE.MeshStandardMaterial({ color: 0x9fe8f5, emissive: 0x18c8ee,
+    emissiveIntensity: 0.35, roughness: 0.1, transparent: true, opacity: 0.16, depthWrite: false });
+  const hg = rbox(0.062, 0.075, 0.006, 0.003, holoGlass, 0, 0, -0.02);
+  hg.userData.noMerge = true; holo.add(hg); // sight glass transparent, never blocks view
 
   // emitter barrel: slim spine wrapped in glowing coils
   g.add(zcyl(0.020, 0.020, 0.52, dm, 0, 0.01, -0.52, 18));
@@ -297,13 +300,13 @@ function buildFreeze() {
   rail(g, dm, 0.082, 0.18, 6);
 
   // coolant tank on top with valve wheel + pressure gauge
-  g.add(zcap(0.045, 0.24, frostPipe, 0, 0.135, -0.02));
-  for (const z of [-0.12, 0.08]) g.add(torus(0.048, 0.008, dm, 0, 0.135, z));
-  g.add(cyl(0.012, 0.012, 0.05, MAT.brass, 0, 0.20, 0.10, 12));
-  const wheel = torus(0.032, 0.008, shellValveMat(), 0, 0.235, 0.10);
+  g.add(zcap(0.045, 0.24, frostPipe, 0, 0.09, -0.02)); // tank low: ADS sight line over it
+  for (const z of [-0.12, 0.08]) g.add(torus(0.048, 0.008, dm, 0, 0.09, z));
+  g.add(cyl(0.012, 0.012, 0.05, MAT.brass, 0.075, 0.145, 0.10, 12)); // valve offset: ADS sight line clear
+  const wheel = torus(0.032, 0.008, shellValveMat(), 0.075, 0.18, 0.10);
   wheel.rotation.x = Math.PI / 2; g.add(wheel);
   for (let i = 0; i < 3; i++) {
-    const spoke = capsule(0.005, 0.05, MAT.brass, 0, 0.235, 0.10);
+    const spoke = capsule(0.005, 0.05, MAT.brass, 0.075, 0.18, 0.10);
     spoke.rotation.set(Math.PI / 2, 0, i * Math.PI / 3); g.add(spoke);
   }
   const gauge = cyl(0.026, 0.026, 0.018, MAT.brass, 0.055, 0.10, 0.16, 18);
