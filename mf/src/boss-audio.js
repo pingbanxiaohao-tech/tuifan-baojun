@@ -55,12 +55,12 @@ export function createBossAudio(mgr, opts = {}) {
     const ctx = mgr.ctx; const src = ctx.createBufferSource(); src.buffer = buf;
     src.playbackRate.value = rate;
     const g = ctx.createGain();
-    g.gain.value = vol * (kind === 'attack' ? attackVol : voiceVol);
+    g.gain.value = vol * 1.9 * (kind === 'attack' ? attackVol : voiceVol); // 真机无声:采样电平+距离衰减叠加太小,整体抬升
     src.connect(g);
     const bus = mgr.buses && mgr.buses.boss;
     if (spatial && pos && ctx.createPanner) {
       const p = ctx.createPanner(); p.panningModel = 'equalpower';
-      p.distanceModel = 'inverse'; p.refDistance = 3; p.maxDistance = 120; p.rolloffFactor = 1;
+      p.distanceModel = 'inverse'; p.refDistance = 14; p.maxDistance = 160; p.rolloffFactor = 0.45;
       if (p.positionX) { p.positionX.value = pos.x; p.positionY.value = pos.y ?? 1.4; p.positionZ.value = pos.z; }
       else if (p.setPosition) p.setPosition(pos.x, pos.y ?? 1.4, pos.z);
       g.connect(p); p.connect(bus || ctx.destination);
@@ -144,6 +144,7 @@ export function createBossAudio(mgr, opts = {}) {
       if (mgr.bossRoar) mgr.bossRoar(stage, kind, pos);
       if (cool('roar' + stage, 3000)) playSample(prof(stage).roar, pos, { vol: 0.85, rate: 0.9 });
     },
+    preload(stage) { const p = prof(stage); decode(p.roar); decode(p.entrance); decode(p.hurt); decode(p.move); },
     dispose() { disposed = true; buffers.clear(); cooldowns.clear(); },
     get spatial() { return spatial; },
     get subVolumes() { return { voice: voiceVol, attack: attackVol }; },

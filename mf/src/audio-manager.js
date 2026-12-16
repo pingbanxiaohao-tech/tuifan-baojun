@@ -330,8 +330,8 @@ export function createAudioManager(opts = {}) {
   function makePanner(pos) {
     const p = ctx.createPanner();
     p.panningModel = 'equalpower'; // 安卓省电且左右定位稳定
-    p.distanceModel = 'inverse'; p.refDistance = opts.refDistance ?? 3; p.maxDistance = opts.maxDistance ?? 120;
-    p.rolloffFactor = opts.rolloffFactor ?? 1; setPannerPos(p, pos); return p;
+    p.distanceModel = 'inverse'; p.refDistance = opts.refDistance ?? 14; p.maxDistance = opts.maxDistance ?? 160;
+    p.rolloffFactor = opts.rolloffFactor ?? 0.45; setPannerPos(p, pos); return p;
   }
   function setPannerPos(p, pos) {
     const { x, y, z } = pos;
@@ -843,8 +843,8 @@ export function createAudioManager(opts = {}) {
   function bossRoar(stage, kind = 'entrance', pos) {
     const st = clampStage(stage), v = BOSS_VOICES[st - 1]; const o = bossOpts(pos, { priority: 9, echo: 0.55 });
     const conf = {
-      entrance: { dur: 1.5, vol: 0.55, end: 0.82 }, phase2: { dur: 1.2, vol: 0.6, end: 1.18 },
-      weak: { dur: 0.8, vol: 0.34, end: 0.7 }, death: { dur: 2.0, vol: 0.6, end: 0.45 }, enrage: { dur: 1.4, vol: 0.62, end: 1.25 },
+      entrance: { dur: 1.5, vol: 0.95, end: 0.82 }, phase2: { dur: 1.2, vol: 1.0, end: 1.18 },
+      weak: { dur: 0.8, vol: 0.6, end: 0.7 }, death: { dur: 2.0, vol: 1.0, end: 0.45 }, enrage: { dur: 1.4, vol: 1.05, end: 1.25 },
     }[kind] || { dur: 1.2, vol: 0.5, end: 0.85 };
     // 锯齿基频 + 共振峰带通噪声 + 中频谐波，材质各异
     tn(v.roarFreq, v.roarFreq * conf.end, conf.dur, 'sawtooth', conf.vol,

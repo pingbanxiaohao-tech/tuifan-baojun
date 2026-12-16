@@ -123,6 +123,11 @@ function processWeapon(root, idx) {
   return glowMat;
 }
 function alignWeapon(root, idx) {
+  // Sniper GLB muzzle is at +Z (stock at -Z): without the flip the
+  // perforated barrel points at the camera and the scope sits at the
+  // far end -- held backwards on device. Other guns are muzzle -Z.
+  if (idx === 2) root.rotation.y = Math.PI;
+  root.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(root);
   const size = box.getSize(new THREE.Vector3());
   const s = ALIGN[idx].len / Math.max(size.z, 0.01);
@@ -152,7 +157,7 @@ function findParts(root) {
 const ANCHORS = [
   { sup:[0, -0.02, -0.36],  fire:[0, 0, 0.10],   magHome:null, magScale:null },
   { sup:[0, -0.055, -0.08], fire:[0, 0, 0.12],   magHome:[0, -0.115, 0.16, 0], magScale:null },
-  { sup:[0, -0.08, -0.42],  fire:[0, 0.01, 0.08], magHome:null, magScale:null },
+  { sup:[0, -0.08, -0.46],  fire:[0, 0.01, 0.10], magHome:null, magScale:null },
   { sup:[0, -0.025, -0.30], fire:[0, -0.03, 0.04], magHome:[0, -0.255, -0.48, 1.35], magScale:[1.05, 1.05, 1.05] },
   { sup:[0, -0.025, -0.30], fire:[0, -0.03, 0.04], magHome:[0, -0.255, -0.48, 1.35], magScale:[1.05, 1.05, 1.05] },
 ];
@@ -211,7 +216,7 @@ export async function installRealistic({ weaponModels, player, version, currentW
     // ADS: sight line on screen centre (weapon scale is 1.34), gun far
     // enough that the receiver does not wall off the view.
     wm.userData.rwAdsY = -ALIGN[idx].sightY * 1.34 + 0.008;
-    wm.userData.rwAdsZ = idx === 1 ? -0.66 : idx === 2 ? -0.60 : -0.56;
+    wm.userData.rwAdsZ = idx === 1 ? -0.42 : idx === 2 ? -0.40 : -0.38; // ADS收枪:旧-0.56..-0.66枪太靠前
     wm.userData.rwMagHome = A.magHome;
     wm.userData.rwMagScale = A.magScale;
     const partBox = name => api.parts[idx][name] ? localBox(wm, api.parts[idx][name].node) : null;

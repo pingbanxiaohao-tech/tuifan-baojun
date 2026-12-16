@@ -4,7 +4,7 @@
 // roughness maps + metalness maps for metals. Normal replaces the old
 // bump-from-roughness trick (one less texture fetch, correct lighting).
 import * as THREE from 'three';
-import { TEX_DATA as TEX_CORE } from './textures-core.js?v=20261216-1710'; // 核心贴图(肉/布/枪钢/天空); 砖木锈铁等由 Poly Haven 按关包提供
+import { TEX_DATA as TEX_CORE } from './textures-core.js?v=20261216-1800'; // 核心贴图(肉/布/枪钢/天空); 砖木锈铁等由 Poly Haven 按关包提供
 const TEX_DATA = { ...TEX_CORE }; // PH 包失败时并入 textures-fallback
 
 const loader = new THREE.TextureLoader();
@@ -285,9 +285,9 @@ export const MAT = {
   gold:   new THREE.MeshStandardMaterial({ color: 0xc9973f, metalness: 1, roughness: 0.32, envMapIntensity: 1.3 }),
   brass:  new THREE.MeshStandardMaterial({ color: 0xa87f3d, metalness: 1, roughness: 0.42, envMapIntensity: 1.1 }),
   leather:new THREE.MeshStandardMaterial({ map: charTex('leather'), color: 0x8a6a4c, roughness: 0.68, metalness: 0, envMapIntensity: 0.5, ...fabricNormal(0.14, 2, 2) }),
-  glove:  new THREE.MeshStandardMaterial({ map: charTex('cloth'), color: 0x5a564c, roughness: 0.9, envMapIntensity: 0.25, ...fabricNormal(0.2, 2, 2) }),
-  glovePad:new THREE.MeshStandardMaterial({ color: 0x6b5a43, roughness: 0.85, envMapIntensity: 0.3 }),
-  sleeve: new THREE.MeshStandardMaterial({ map: charTex('cloth'), color: 0x6e725a, roughness: 0.95, envMapIntensity: 0.2, ...fabricNormal(0.28) }),
+  glove:  new THREE.MeshStandardMaterial({ map: charTex('skin'), color: 0xd8a87e, roughness: 0.9, envMapIntensity: 0.25, ...fabricNormal(0.2, 2, 2) }),
+  glovePad:new THREE.MeshStandardMaterial({ color: 0xb98a64, roughness: 0.85, envMapIntensity: 0.3 }),
+  sleeve: new THREE.MeshStandardMaterial({ map: charTex('cloth'), color: 0x2e3440, roughness: 0.95, envMapIntensity: 0.2, ...fabricNormal(0.28) }),
   bootLeather:new THREE.MeshStandardMaterial({ map: charTex('leather'), color: 0x6e4e34, roughness: 0.55, envMapIntensity: 0.65, ...fabricNormal(0.16, 2, 2) }),
   bootSole:new THREE.MeshStandardMaterial({ color: 0x211a14, roughness: 0.92, envMapIntensity: 0.18 }),
   skin:   new THREE.MeshStandardMaterial({ map: charTex('skin'), color: 0xdba67e, roughness: 0.58, envMapIntensity: 0.45, ...fabricNormal(0.07, 2, 2) }),
