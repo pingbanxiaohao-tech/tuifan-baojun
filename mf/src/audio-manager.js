@@ -893,30 +893,34 @@ export function createAudioManager(opts = {}) {
     const echo = (opts2.indoor ? 0.5 : 0.2) * att.echo; const o = { bus: 'sfx', pos: opts2.pos || null, priority: 9, echo };
     const cap = (f) => Math.min(f, att.lowpass); const crackType = att.lowpass < 2000 ? 'lowpass' : 'highpass';
     const crackFreq = att.lowpass < 2000 ? att.lowpass : 1300;
-    if (i === 0) { // 步枪：清脆自动
-      nz({ dur: 0.13, type: crackType, freq: crackFreq, vol: 0.62 * att.gain, ...o });
-      nz({ dur: 0.2, type: 'lowpass', freq: cap(950), freqEnd: cap(320), vol: 0.55 * att.gain, ...o });
-      tn(168, 74, 0.14, 'triangle', 0.34 * att.gain, { ...o, harmonic: 0.9 });
-    } else if (i === 1) { // 霰弹：轰鸣 + 泵动
-      nz({ dur: 0.48, type: 'lowpass', freq: cap(760), freqEnd: cap(180), vol: 0.95 * att.gain, ...o });
-      nz({ dur: 0.16, type: crackType, freq: crackFreq, vol: 0.6 * att.gain, ...o });
-      tn(118, 46, 0.42, 'triangle', 0.55 * att.gain, { ...o, harmonic: 1.1 });
+    if (i === 0) { // AK: sharp crack + metallic bolt clack, short and dry
+      nz({ dur: 0.10, type: crackType, freq: crackFreq, vol: 0.70 * att.gain, ...o });
+      nz({ dur: 0.16, type: 'bandpass', freq: cap(2100), freqEnd: cap(900), q: 1.4, vol: 0.42 * att.gain, ...o });
+      nz({ dur: 0.18, type: 'lowpass', freq: cap(950), freqEnd: cap(320), vol: 0.50 * att.gain, ...o });
+      tn(190, 82, 0.12, 'triangle', 0.36 * att.gain, { ...o, harmonic: 0.9 });
+      mechClick(0.30 * att.mechGain, 0.055, o, 2400); mechClick(0.24 * att.mechGain, 0.105, o, 1800);
+    } else if (i === 1) { // 霰弹: deep boom, longest low body of the five + pump
+      nz({ dur: 0.62, type: 'lowpass', freq: cap(680), freqEnd: cap(150), vol: 1.0 * att.gain, ...o, echo: echo + 0.15 });
+      nz({ dur: 0.14, type: crackType, freq: crackFreq, vol: 0.66 * att.gain, ...o });
+      tn(104, 40, 0.55, 'triangle', 0.62 * att.gain, { ...o, harmonic: 1.15 });
       mechClick(0.2 * att.mechGain, 0.3, o, 1700); mechClick(0.24 * att.mechGain, 0.44, o, 1400);
-    } else if (i === 2) { // 狙击：深沉长回声 + 拉栓
-      nz({ dur: 0.22, type: crackType, freq: crackFreq, vol: 0.72 * att.gain, ...o, echo: echo + 0.3 });
-      nz({ dur: 0.85, type: 'lowpass', freq: cap(540), freqEnd: cap(140), vol: 0.8 * att.gain, ...o, echo: echo + 0.35 });
-      tn(96, 38, 0.7, 'triangle', 0.58 * att.gain, { ...o, harmonic: 1.2, echo: echo + 0.3 });
-      mechClick(0.18 * att.mechGain, 0.5, o, 2100); mechClick(0.22 * att.mechGain, 0.68, o, 1600);
-    } else if (i === 3) { // 激光：电弧
-      tn(1850, 310, 0.36, 'sawtooth', 0.36 * att.gain, { ...o, lowpass: cap(5200), harmonic: 0.4 });
-      tn(2480, 620, 0.26, 'square', 0.16 * att.gain, { ...o, lowpass: cap(6400) });
+    } else if (i === 2) { // 狙击: cannon crack + long rolling echo tail + bolt
+      nz({ dur: 0.20, type: crackType, freq: crackFreq, vol: 0.80 * att.gain, ...o, echo: echo + 0.45 });
+      nz({ dur: 1.15, type: 'lowpass', freq: cap(500), freqEnd: cap(120), vol: 0.85 * att.gain, ...o, echo: echo + 0.55 });
+      tn(88, 34, 0.95, 'triangle', 0.62 * att.gain, { ...o, harmonic: 1.25, echo: echo + 0.45 });
+      mechClick(0.26 * att.mechGain, 0.55, o, 2100); mechClick(0.30 * att.mechGain, 0.78, o, 1500);
+    } else if (i === 3) { // 激光: descending electric zap, no powder body
+      tn(2600, 240, 0.34, 'sawtooth', 0.40 * att.gain, { ...o, lowpass: cap(6000), harmonic: 0.4 });
+      tn(3400, 520, 0.24, 'square', 0.18 * att.gain, { ...o, lowpass: cap(7000) });
+      tn(880, 1760, 0.16, 'sine', 0.14 * att.gain, { ...o, delay: 0.02 });
       nz({ dur: 0.2, type: 'highpass', freq: cap(3400), vol: 0.2 * att.gain, ...o });
       tn(120, 70, 0.2, 'triangle', 0.18 * att.gain, { ...o, harmonic: 1.0 });
     } else { // 冷冻：冰晶
       nz({ dur: 0.52, type: 'bandpass', freq: cap(3300), freqEnd: cap(1150),
         q: 1.1, vol: 0.42 * att.gain, sustain: true, attack: 0.05, ...o });
-      [1568, 2093, 2637].forEach((f, k) => {
-        tn(f, f * 0.94, 0.34, 'sine', 0.13 * att.gain, { ...o, delay: k * 0.07 }); });
+      [1568, 2093, 2637, 3520].forEach((f, k) => {
+        tn(f, f * 0.92, 0.40, 'sine', 0.15 * att.gain, { ...o, delay: k * 0.06 }); });
+      nz({ dur: 0.30, type: 'highpass', freq: cap(5200), vol: 0.22 * att.gain, ...o, delay: 0.05 }); // ice shatter
       debrisClicks(5, 0.12 * att.gain, { ...o, priority: 7 }, 0.4);
       tn(140, 82, 0.3, 'triangle', 0.2 * att.gain, { ...o, harmonic: 0.9 });
     }

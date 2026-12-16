@@ -7,8 +7,8 @@
 // gun (userData.noMerge) so reload can move the support hand; each hand
 // is merged by material internally (~4 draw calls per hand).
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261216-1255';
-import { mesh, sphere, capsule, torus, rbox, ell, group, mergeByMaterial, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261216-1255';
+import { MAT } from '../materials.js?v=20261216-1710';
+import { mesh, sphere, capsule, torus, rbox, ell, group, mergeByMaterial, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261216-1710';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -159,6 +159,13 @@ function firingHand(gripZ) {
 export function addHands(gun, { supZ, supCY = 0, supR = 0.05, gripZ = 0.155 }) {
   const sup = supportHand(supZ, supCY, supR);
   const fire = firingHand(gripZ);
+  // Grip centres in each hand group's local space: the support fingers
+  // wrap around (0, supCY, 0), the firing palm wraps (0, -0.145, 0).
+  // Reload animation binds these points onto the magazine/shell so the
+  // hand visibly holds the part instead of grabbing air in front of it.
+  sup.userData.cy = supCY; sup.userData.cr = supR;
+  sup.userData.gripLocal = V(0, supCY, 0);
+  fire.userData.gripLocal = V(0, -0.145, 0);
   gun.add(sup, fire);
   gun.userData.hands = { sup, fire };
   return gun.userData.hands;

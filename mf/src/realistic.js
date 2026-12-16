@@ -23,12 +23,17 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const FILES = ['rw-ak', 'rw-shotgun', 'rw-sniper', 'rw-laser'];
+// len/muzzleZ: the old alignment stretched every gun to ~1.5 units
+// with the muzzle at z=-0.98, so the receiver/magazine sat far ahead
+// of the hands and the stock poked back through the camera (sniper
+// read as "held backwards", shotgun ADS was a wall of receiver).
+// Shorter guns, muzzle closer, stock clear of the near plane.
 const ALIGN = [
-  { len: 1.50, sightY: 0.105 },
-  { len: 1.52, sightY: 0.115 },
-  { len: 1.58, sightY: 0.115 },
-  { len: 1.26, sightY: 0.10 },
-  { len: 1.26, sightY: 0.10 },
+  { len: 1.12, sightY: 0.100, muzzleZ: -0.80 },
+  { len: 1.12, sightY: 0.098, muzzleZ: -0.80 },
+  { len: 1.18, sightY: 0.110, muzzleZ: -0.82 },
+  { len: 1.05, sightY: 0.095, muzzleZ: -0.75 },
+  { len: 1.05, sightY: 0.095, muzzleZ: -0.75 },
 ];
 let wearTex = null, woodTex = null;
 function makeTex(kind) {
@@ -96,7 +101,7 @@ function processWeapon(root, idx) {
       }
       if (idx === 4) {
         if (mat.emissive && mat.emissiveIntensity > 0.05) { mat.emissive.set(0x7fd4f2); glowMat = mat; }
-        else mat.color.lerp(new THREE.Color(0x9fc8dd), 0.45);
+        else mat.color.lerp(new THREE.Color(0x9fc8dd), 0.16);
       } else if (idx === 3 && mat.emissive && mat.emissiveIntensity > 0.05) glowMat = mat;
       mat.envMapIntensity = 0.7;
       return mat;
@@ -107,7 +112,7 @@ function processWeapon(root, idx) {
     const ice = new THREE.MeshStandardMaterial({ color: 0xaadcf2, roughness: 0.18, metalness: 0.1,
       emissive: 0x5fb8dd, emissiveIntensity: 0.85, transparent: true, opacity: 0.92 });
     const can = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.16, 6, 14), ice);
-    can.rotation.x = Math.PI / 2; can.position.set(0, -0.16, -0.02); root.add(can);
+    can.rotation.x = Math.PI / 2; can.position.set(0, -0.12, -0.21); root.add(can);
     for (let i = 0; i < 5; i++) {
       const cry = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.07 + (i % 3) * 0.025, 6), ice);
       cry.position.set((i - 2) * 0.02, -0.10, -0.30 + i * 0.035);
@@ -124,9 +129,9 @@ function alignWeapon(root, idx) {
   const wrap = new THREE.Group();
   root.scale.setScalar(s);
   root.position.set(-(box.min.x + box.max.x) / 2 * s,
-    ALIGN[idx].sightY - box.max.y * s, -0.98 - box.min.z * s);
+    ALIGN[idx].sightY - box.max.y * s, ALIGN[idx].muzzleZ - box.min.z * s);
   wrap.add(root);
-  wrap.userData.muzzle = new THREE.Vector3(0, ALIGN[idx].sightY - 0.03, -0.98);
+  wrap.userData.muzzle = new THREE.Vector3(0, ALIGN[idx].sightY - 0.03, ALIGN[idx].muzzleZ);
   return wrap;
 }
 function findParts(root) {
@@ -137,6 +142,33 @@ function findParts(root) {
     }
   });
   return parts;
+}
+// Hand/magazine anchors in weapon-local coords, measured from the GLB
+// part bounding boxes (probe-reload-grip). The procedural hands/props
+// were built for the procedural guns; without these the support hand
+// grabbed air in front of the realistic magazine (AK mag centre
+// z=-0.273 vs prop z=-0.08, sniper z=-0.512 vs prop z=-0.06).
+// sup/fire = hand group positions; magHome = reload prop centre+tilt.
+const ANCHORS = [
+  { sup:[0, -0.02, -0.36],  fire:[0, 0, 0.10],   magHome:null, magScale:null },
+  { sup:[0, -0.055, -0.08], fire:[0, 0, 0.12],   magHome:[0, -0.115, 0.16, 0], magScale:null },
+  { sup:[0, -0.08, -0.42],  fire:[0, 0.01, 0.08], magHome:null, magScale:null },
+  { sup:[0, -0.025, -0.30], fire:[0, -0.03, 0.04], magHome:[0, -0.255, -0.48, 1.35], magScale:[1.05, 1.05, 1.05] },
+  { sup:[0, -0.025, -0.30], fire:[0, -0.03, 0.04], magHome:[0, -0.255, -0.48, 1.35], magScale:[1.05, 1.05, 1.05] },
+];
+function localBox(wm, obj) {
+  wm.updateWorldMatrix(true, true); obj.updateWorldMatrix(true, true);
+  const inv = wm.matrixWorld.clone().invert();
+  let mn = null, mx = null;
+  obj.traverse(o => { if (!o.isMesh || !o.geometry) return;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    const bb = o.geometry.boundingBox;
+    for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y])
+      for (const z of [bb.min.z, bb.max.z]) {
+        const p = new THREE.Vector3(x, y, z).applyMatrix4(o.matrixWorld).applyMatrix4(inv);
+        if (!mn) { mn = p.clone(); mx = p.clone(); } else { mn.min(p); mx.max(p); } } });
+  return mn ? { min: mn, max: mx, center: mn.clone().add(mx).multiplyScalar(0.5),
+                size: mx.clone().sub(mn) } : null;
 }
 
 export async function installRealistic({ weaponModels, player, version, currentWeapon = 0 }) {
@@ -150,6 +182,9 @@ export async function installRealistic({ weaponModels, player, version, currentW
     if (idx === 4) {
       if (!laserScene.root) await installWeapon(3);
       root = laserScene.root.clone(true);
+      // The laser root already carries alignWeapon's scale/position;
+      // reset before re-aligning or the freeze gun gets double-transformed.
+      root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); root.scale.setScalar(1);
     } else {
       const gltf = await loadGlb(FILES[idx], version);
       root = gltf.scene;
@@ -168,6 +203,41 @@ export async function installRealistic({ weaponModels, player, version, currentW
     wm.userData.muzzle = wrap.userData.muzzle;
     if (glowMat) wm.userData.glowMat = glowMat;
     api.parts[idx] = findParts(root);
+    // Calibrate hands + reload prop onto the actual GLB parts.
+    const A = ANCHORS[idx], hands = wm.userData.hands;
+    if (hands?.sup) hands.sup.userData.basePos.set(...A.sup);
+    if (hands?.fire) hands.fire.userData.basePos.set(...A.fire);
+    wm.userData.rwReady = true;
+    // ADS: sight line on screen centre (weapon scale is 1.34), gun far
+    // enough that the receiver does not wall off the view.
+    wm.userData.rwAdsY = -ALIGN[idx].sightY * 1.34 + 0.008;
+    wm.userData.rwAdsZ = idx === 1 ? -0.66 : idx === 2 ? -0.60 : -0.56;
+    wm.userData.rwMagHome = A.magHome;
+    wm.userData.rwMagScale = A.magScale;
+    const partBox = name => api.parts[idx][name] ? localBox(wm, api.parts[idx][name].node) : null;
+    const magBox = partBox('magazine');
+    if (magBox) {
+      wm.userData.rwMagHome = [magBox.center.x, magBox.center.y, magBox.center.z,
+                               idx === 0 ? 0.28 : -0.10];
+      const prop = wm.userData.animProps?.mag;
+      const propBox = prop ? localBox(wm, prop) : null;
+      // Prop must match the GLB magazine size exactly: the old 1.3x
+      // fudge still left it visibly smaller than the real magazine, so
+      // the swap read as the hand holding a toy while the real mag
+      // stayed on the gun. propBox is measured at prop scale 1.3.
+      if (propBox) wm.userData.rwMagScale = [0, 1, 2].map(k => {
+        const axis = 'xyz'[k];
+        return THREE.MathUtils.clamp(1.3 * magBox.size[axis] / Math.max(propBox.size[axis], 0.01), 0.3, 2.6);
+      });
+    }
+    const boltBox = partBox('bolt') || partBox('charge');
+    if (boltBox) wm.userData.rwBoltAnchor = boltBox.center;
+    const pumpBox = partBox('pump');
+    if (pumpBox) wm.userData.rwPumpAnchor = pumpBox.center;
+    (api.anchors ||= [])[idx] = { magHome: wm.userData.rwMagHome,
+      magScale: wm.userData.rwMagScale,
+      bolt: wm.userData.rwBoltAnchor?.toArray() || null,
+      pump: wm.userData.rwPumpAnchor?.toArray() || null };
     api.ready[idx] = true;
   }
   // Current weapon first (visible now). Other weapons load one at a time
@@ -281,10 +351,11 @@ export async function installRealistic({ weaponModels, player, version, currentW
     if (parts.charge) parts.charge.node.position.z = parts.charge.base.z + boltK * 0.04;
     if (parts.magazine) {
       const m = parts.magazine;
-      if (reloading && rl > 0.12 && rl < 0.78) m.node.visible = false;
-      else { m.node.visible = true;
-        const k = reloading ? Math.sin(Math.min(rl / 0.12, 1) * Math.PI / 2) : 0;
-        m.node.position.y = m.base.y - k * 0.02; }
+      // Hand grabs at rl=0.16 and seats the new mag by rl=0.86; the
+      // reload prop (same centre/size) covers the gap so the swap is
+      // invisible and the hand is on the magazine the whole time.
+      m.node.visible = !(reloading && rl >= 0.16 && rl < 0.88);
+      m.node.position.y = m.base.y;
     }
   };
   return api;

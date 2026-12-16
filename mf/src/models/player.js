@@ -7,9 +7,9 @@
 // drives run / jump / roll-tuck / reload / raise-paper poses.
 // Also exports buildFirstPersonBody(): torso+legs seen looking down.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261216-1255';
-import { sphere, capsule, cyl, torus, rbox, ell, group, mergeByMaterial, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261216-1255';
-import { buildWeapon } from './weapons.js?v=20261216-1255';
+import { MAT } from '../materials.js?v=20261216-1710';
+import { sphere, capsule, cyl, torus, rbox, ell, group, mergeByMaterial, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261216-1710';
+import { buildWeapon } from './weapons.js?v=20261216-1710';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 function seg(parent, a, b, r, mat, rEnd = null) {
@@ -365,7 +365,11 @@ export function buildPlayer() {
 // it never blocks the view or the weapon.
 export function buildFirstPersonBody() {
   const root = group(0, 0, 0);
-  const waist = group(0, 0, 0); root.add(waist);
+  // Bob/sway must offset an inner group: writing root.position here
+  // overwrote the player position the game sets each frame, pinning
+  // the legs at x=0 so they mirror-moved against the player.
+  const inner = group(0, 0, 0); root.add(inner);
+  const waist = group(0, 0, 0); inner.add(waist);
   // flat belt + hip block only (no round torso ball blocking look-down view)
   waist.add(rbox(0.30, 0.13, 0.19, 0.045, MAT.pants, 0, 0.94, 0.06));
   waist.add(rbox(0.32, 0.055, 0.21, 0.02, MAT.glove, 0, 1.015, 0.06)); // belt
@@ -373,7 +377,7 @@ export function buildFirstPersonBody() {
   for (const s of [-1, 1])
     waist.add(rbox(0.075, 0.10, 0.05, 0.016, MAT.sleeve, 0.165 * s, 0.97, 0.07));
   const legL = leg(-1), legR = leg(1);
-  root.add(legL.hip, legR.hip);
+  inner.add(legL.hip, legR.hip);
   root.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } });
   const joints = [legL.hip, legR.hip, legL.knee, legR.knee, legL.ankle, legR.ankle];
   for (const j of joints) j.userData.noMerge = true;
@@ -400,15 +404,15 @@ export function buildFirstPersonBody() {
       const swingBend = Math.pow(Math.max(Math.cos(ph), 0), 1.5);
       lg.hip.rotation.x = sww * 0.68 * walkAmp - airSm * (side < 0 ? 0.72 : 0.32)
         - rollSm * 0.95 - crouch * 0.7;
-      lg.hip.rotation.z = side * 0.03 + (state.dirS || 0) * 0.10 * walkAmp;
+      lg.hip.rotation.z = side * 0.03 + (state.dirS || 0) * (0.10 + 0.22 * sww) * walkAmp;
       lg.knee.rotation.x = -((swingBend * 1.0 + Math.max(-sww, 0) * 0.26 + 0.06) * walkAmp
         + airSm * 0.98 + rollSm * 1.3 + crouch * 1.1);
       lg.ankle.rotation.x = (0.38 * Math.cos(ph) - 0.12) * walkAmp - airSm * 0.4 + crouch * 0.5;
     };
     legPose(legL, sw, walkPhase, -1);
     legPose(legR, sw2, walkPhase + Math.PI, 1);
-    root.position.y = Math.abs(Math.cos(walkPhase)) * 0.05 * walkAmp - rollSm * 0.35 - crouch * 0.5;
-    root.position.x = sw * 0.02 * walkAmp;
+    inner.position.y = Math.abs(Math.cos(walkPhase)) * 0.05 * walkAmp - rollSm * 0.35 - crouch * 0.5;
+    inner.position.x = sw * 0.02 * walkAmp;
     root.userData.gait = { phase: walkPhase, cadence: speed / stride, stride, amp: walkAmp };
   }
   update(0);

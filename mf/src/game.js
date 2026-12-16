@@ -14,21 +14,21 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 // Stage modules load on demand (only current stage parsed, not all 7):
 // cuts ~450KB JS parse from first load; idle-preloaded after menu shows.
 const STAGE_MODS = {
-  1: () => Promise.all([import('./models/scene1.js?v=20261216-1255'), import('./models/boss.js?v=20261216-1255'), import('./models/minion.js?v=20261216-1255')]),
-  2: () => Promise.all([import('./models/scene2.js?v=20261216-1255'), import('./models/boss2.js?v=20261216-1255'), import('./models/minion2.js?v=20261216-1255')]),
-  3: () => Promise.all([import('./models/scene3.js?v=20261216-1255'), import('./models/boss3.js?v=20261216-1255'), import('./models/minion3.js?v=20261216-1255')]),
-  4: () => Promise.all([import('./models/scene4.js?v=20261216-1255'), import('./models/boss4.js?v=20261216-1255'), import('./models/minion4.js?v=20261216-1255')]),
-  5: () => Promise.all([import('./models/scene5.js?v=20261216-1255'), import('./models/boss5.js?v=20261216-1255'), import('./models/minion5.js?v=20261216-1255')]),
-  6: () => Promise.all([import('./models/scene6.js?v=20261216-1255'), import('./models/boss6.js?v=20261216-1255'), import('./models/minion6.js?v=20261216-1255')]),
-  7: () => Promise.all([import('./models/scene7.js?v=20261216-1255'), import('./models/boss7.js?v=20261216-1255'), import('./models/minion7.js?v=20261216-1255')]),
+  1: () => Promise.all([import('./models/scene1.js?v=20261216-1710'), import('./models/boss.js?v=20261216-1710'), import('./models/minion.js?v=20261216-1710')]),
+  2: () => Promise.all([import('./models/scene2.js?v=20261216-1710'), import('./models/boss2.js?v=20261216-1710'), import('./models/minion2.js?v=20261216-1710')]),
+  3: () => Promise.all([import('./models/scene3.js?v=20261216-1710'), import('./models/boss3.js?v=20261216-1710'), import('./models/minion3.js?v=20261216-1710')]),
+  4: () => Promise.all([import('./models/scene4.js?v=20261216-1710'), import('./models/boss4.js?v=20261216-1710'), import('./models/minion4.js?v=20261216-1710')]),
+  5: () => Promise.all([import('./models/scene5.js?v=20261216-1710'), import('./models/boss5.js?v=20261216-1710'), import('./models/minion5.js?v=20261216-1710')]),
+  6: () => Promise.all([import('./models/scene6.js?v=20261216-1710'), import('./models/boss6.js?v=20261216-1710'), import('./models/minion6.js?v=20261216-1710')]),
+  7: () => Promise.all([import('./models/scene7.js?v=20261216-1710'), import('./models/boss7.js?v=20261216-1710'), import('./models/minion7.js?v=20261216-1710')]),
 };
 const stageModCache = {};
 let curMinionBuilder = null, createBossCurveLayer = null, bossCurve = null;
 async function loadStageMods(n) {
   if (!stageModCache[n]) {
     const [[sc, bo, mi], mat, wep, pla, bc] = await Promise.all([STAGE_MODS[n](),
-      import('./materials.js?v=20261216-1255'), import('./models/weapons.js?v=20261216-1255'),
-      import('./models/player.js?v=20261216-1255'), import('./boss-curves.js?v=20261216-1255')]);
+      import('./materials.js?v=20261216-1710'), import('./models/weapons.js?v=20261216-1710'),
+      import('./models/player.js?v=20261216-1710'), import('./boss-curves.js?v=20261216-1710')]);
     tex = mat.tex; MAT = mat.MAT; matMod = mat;
     if (pendingAniso) mat.setMaxAnisotropy(pendingAniso);
     buildWeapon = wep.buildWeapon;
@@ -50,12 +50,12 @@ const loadPolyhavenTex = (v, s) => matMod.loadPolyhavenTex(v, s);
 const setTextureStage = n => matMod?.setTextureStage(n);
 const polyhavenTexReady = () => !!matMod?.polyhavenTexReady();
 let fxDetail=null, sceneDetail=null, sceneDetailMod=null; // 3A阶段4/5细节层(动态加载,不拖菜单) // lazy: textures 1.1MB parse deferred past menu
-import { grimify, mergeByMaterial } from './models/helpers.js?v=20261216-1255';
+import { grimify, mergeByMaterial } from './models/helpers.js?v=20261216-1710';
 import { WEAPONS, INIT_RESERVE, RESERVE_MAX, AMMO_PICKUP, AMMO_CRATE_PICKUP,
   UPG_LINES, normalizeUpg, effectiveStats, upgradePrice, falloffMul, shotDamage,
-  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261216-1255';
-import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261216-1255';
-import { CoopNet, createCoopPanel, buildDiagText } from './coop.js?v=20261216-1255';
+  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261216-1710';
+import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261216-1710';
+import { CoopNet, createCoopPanel, buildDiagText } from './coop.js?v=20261216-1710';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -278,7 +278,7 @@ async function applyPolyhavenEnv() {
   if (key === _envKey && scene.environment) return;
   try {
     if (!_envCache[key]) {
-      const { PH_HDRI_ONE } = await import(`./ph-env-${key}.js?v=20261216-1255`);
+      const { PH_HDRI_ONE } = await import(`./ph-env-${key}.js?v=20261216-1710`);
       const tex = await new THREE.TextureLoader().loadAsync(PH_HDRI_ONE);
       tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace;
       const pmrem = new THREE.PMREMGenerator(renderer);
@@ -1229,17 +1229,17 @@ async function buildStageInner(stageNum) {
   // Parallel: stage modules, fx/detail, HDRI, PH textures, prop packs and
   // the current realistic weapon all download at once instead of serially.
   const modsP = loadStageMods(G.stage);
-  const fxP = fxDetail ? null : import('./fx-detail.js?v=20261216-1255');
-  const detailP = sceneDetailMod ? null : import('./models/scene-detail.js?v=20261216-1255');
+  const fxP = fxDetail ? null : import('./fx-detail.js?v=20261216-1710');
+  const detailP = sceneDetailMod ? null : import('./models/scene-detail.js?v=20261216-1710');
   const envP = applyPolyhavenEnv();
   const phTexP = modsP.then(() => { setTextureStage(G.stage);
-    return loadPolyhavenTex('20261216-1255', G.stage); });
-  const phPropsP = import('./polyhaven.js?v=20261216-1255')
-    .then(m => { m.preloadPolyhavenProps(G.stage, '20261216-1255'); return m; }).catch(() => null);
-  const mintP = import('./mint.js?v=20261216-1255')
-    .then(m => { m.preloadMintProps(G.stage, '20261216-1255'); return m; }).catch(() => null);
+    return loadPolyhavenTex('20261216-1710', G.stage); });
+  const phPropsP = import('./polyhaven.js?v=20261216-1710')
+    .then(m => { m.preloadPolyhavenProps(G.stage, '20261216-1710'); return m; }).catch(() => null);
+  const mintP = import('./mint.js?v=20261216-1710')
+    .then(m => { m.preloadMintProps(G.stage, '20261216-1710'); return m; }).catch(() => null);
   const rwFile = ['rw-ak','rw-shotgun','rw-sniper','rw-laser','rw-laser'][G.weapon];
-  if (!window.__rwInstall) import(`./${rwFile}.js?v=20261216-1255`).catch(() => {});
+  if (!window.__rwInstall) import(`./${rwFile}.js?v=20261216-1710`).catch(() => {});
   const mods = await modsP; curMinionBuilder = mods.minion;
   if (!fxDetail) { const fxm = await fxP;
     fxDetail = fxm.createFxDetail({ scene, camera, quality, particleScale: (currentCfg||QUALITY[quality]).particles, maxLights: 3 });
@@ -1262,13 +1262,13 @@ async function buildStageInner(stageNum) {
   (async () => { try { const ph = await phPropsP;
       if (!ph || G.stage !== propStage || stage?.group !== propGroup) return;
       const sub = new THREE.Group(); propGroup.add(sub);
-      window.__phProps = await ph.addPolyhavenProps(propStage, sub, propColliders, '20261216-1255');
+      window.__phProps = await ph.addPolyhavenProps(propStage, sub, propColliders, '20261216-1710');
       grimify(sub, grimOpts);
     } catch (e) { console.warn('polyhaven props fail', e); } })();
   (async () => { try { const mt = await mintP;
       if (!mt || G.stage !== propStage || stage?.group !== propGroup) return;
       const sub = new THREE.Group(); propGroup.add(sub);
-      window.__mintProps = await mt.addMintProps(propStage, sub, propColliders, '20261216-1255');
+      window.__mintProps = await mt.addMintProps(propStage, sub, propColliders, '20261216-1710');
       grimify(sub, grimOpts);
     } catch (e) { console.warn('mint props fail', e); } })();
   await setLoad(0.5, t('building')); scene.add(stage.group);
@@ -1312,8 +1312,8 @@ async function buildStageInner(stageNum) {
   if (!player) { player = buildPlayer(); scene.add(player.group);
     fpBody = buildFirstPersonBody(); scene.add(fpBody.group); }
   if (!window.__rwInstall) { window.__rwInstall = true;
-    import('./realistic.js?v=20261216-1255').then(m => m.installRealistic(
-      { weaponModels, player, version:'20261216-1255', currentWeapon:G.weapon }))
+    import('./realistic.js?v=20261216-1710').then(m => m.installRealistic(
+      { weaponModels, player, version:'20261216-1710', currentWeapon:G.weapon }))
       .then(api => { window.__rwApi = api; }).catch(e => console.warn('realistic fail', e)); }
   scene.add(camera);
   if (!window.__skyDone) { window.__skyDone = true;
@@ -1651,11 +1651,11 @@ function makeWeaponAnimProps(i) {
     ring.position.z = 0.05; mag.add(ring);
     const ring2 = ring.clone(); ring2.position.z = -0.05; mag.add(ring2);
   } else { // 步枪/狙击弹匣:匣身+肋纹+底板
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.052,i===0?0.19:0.21,0.088), dark);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.052,i===0?0.19:0.21,i===0?0.135:0.105), dark);
     mag.add(body);
-    for (let k=0;k<3;k++) { const rib = new THREE.Mesh(new THREE.BoxGeometry(0.058,0.014,0.094), dark);
+    for (let k=0;k<3;k++) { const rib = new THREE.Mesh(new THREE.BoxGeometry(0.058,0.014,i===0?0.142:0.112), dark);
       rib.position.y = -0.05 + k*0.05; mag.add(rib); }
-    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.062,0.022,0.098),
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.062,0.022,i===0?0.148:0.118),
       new THREE.MeshStandardMaterial({ color:0x1c1c20, roughness:0.5 }));
     plate.position.y = i===0 ? -0.105 : -0.115; mag.add(plate);
     const tip = new THREE.Mesh(new THREE.BoxGeometry(0.046,0.03,0.07),
@@ -3468,7 +3468,8 @@ const dispW = (G.switchT > 0 && !G.switchSwapped) ? G.switchFrom : G.weapon;
 const wm = weaponModels[dispW];
 if (wm) {
   const hipPos = _vmHip.set(0.38, -0.35, -0.55);
-  const adsPos = _vmAds.set(0, WEAPONS[dispW].adsY, WEAPONS[dispW].adsZ || -0.48);
+  const adsPos = _vmAds.set(0, wm.userData.rwAdsY ?? WEAPONS[dispW].adsY,
+    wm.userData.rwAdsZ ?? WEAPONS[dispW].adsZ ?? -0.48);
   const sprinting = G.sprintAmt > 0.4 && G.reloadT <= 0 && G.switchT <= 0
     && !firing && performance.now() - (G.lastFireAt || 0) > 380; // 冲刺点开枪立即回正
   const dYaw = G.yaw - (wm.userData.lastYaw ?? G.yaw), dPitch = G.pitch - (wm.userData.lastPitch ?? G.pitch);
@@ -3512,38 +3513,61 @@ if (wm) {
   wm.position.lerp(target, 1 - Math.exp(-dt * 18)); // 帧率无关平滑
   wm.rotation.set(rotX, rotY, rotZ);
   // ---- 动画件 + 双手跟随 ----
+  // 左手抓握点绑定弹匣/霰弹全程跟随(抓取-拔出-取新-插入-拍紧),
+  // 弹匣道具中心对齐写实 GLB 弹匣包围盒(realistic.js 校准锚点),
+  // 不再抓弹匣前面的空气。右手拉栓时伸到拉栓/拉机柄锚点。
   const ap = wm.userData.animProps, hands = wm.userData.hands;
   const sup = hands?.sup, fireHand = hands?.fire;
-  let supOffY = 0, supOffZ = 0, supRotX = 0, fireOffY = 0, fireOffZ = 0;
+  const rw = !!wm.userData.rwReady;
+  let supRotX = 0, supRotZ = 0, fireRotX = 0, fireRotZ = 0, supPos = null, firePos = null;
+  const supGrip = sup?.userData.gripLocal || new THREE.Vector3();
+  const bindSup = (x, y, z) => new THREE.Vector3(x - supGrip.x, y - supGrip.y, z - supGrip.z);
   if (ap) {
     const { mag, act, magMat, actMat } = ap;
-    const [hx,hy,hz,hrx] = MAG_HOME[dispW];
+    const [hx,hy,hz,hrx] = wm.userData.rwMagHome || MAG_HOME[dispW];
+    if (wm.userData.rwMagScale) mag.scale.set(...wm.userData.rwMagScale);
+    else mag.scale.setScalar(1.3);
     mag.visible = false; act.visible = false;
-    // 射击后动作:霰弹泵动 / 狙击拉栓 / 能量脉冲
     let pumpK = 0, boltK = 0, chargeK = 0;
     if (dispW === 1 && G.pumpT > 0) pumpK = Math.sin((1 - G.pumpT / 0.42) * Math.PI);
     if (dispW === 2 && G.boltT > 0) boltK = Math.sin((1 - G.boltT / 0.55) * Math.PI);
     if (dispW >= 3) chargeK = G.glowPulse;
     if (G.reloadT > 0 && dispW === G.weapon) {
-      if (dispW === 1) { // 逐发装填:每发红壳由左手推入弹仓口
+      if (dispW === 1) { // 逐发装填:红壳夹在左手指间推入弹仓口,手壳同轨
         const n = Math.max(1, Math.min(G.reloadShells, 8));
         const seg = clamp((rl - 0.08) / 0.74, 0, 0.999), cyc = seg * n, q = cyc - Math.floor(cyc);
-        const push = sstep(0.08, 0.52, q), back = sstep(0.62, 0.95, q);
-        mag.visible = q < 0.60;
-        mag.position.set(hx, hy - 0.36 * (1 - push) + 0.02 * push, hz + 0.06 * (1 - push));
-        mag.rotation.x = -0.5 * (1 - push);
-        supOffY = -0.34 * (1 - push) - 0.30 * back * push; supOffZ = 0.34 - 0.10 * push;
-        supRotX = 0.5 * (1 - push);
+        const offY = track(q, [[0,-0.30],[0.20,-0.02],[0.42,0.035],[0.62,-0.02],[1,-0.30]]);
+        const offZ = track(q, [[0,0.06],[0.20,0],[0.62,0],[1,0.06]]);
+        // shell sits in the fingers: grip point is shell centre, palm below-left
+        mag.position.set(hx - 0.01, hy + offY, hz + offZ);
+        mag.rotation.x = -0.5 + sstep(0.20, 0.42, q) * 0.5;
+        mag.visible = q < 0.55 && rl < 0.84;
+        supPos = bindSup(mag.position.x, mag.position.y - 0.02, mag.position.z);
+        if (rl < 0.08) supPos.lerpVectors(sup.userData.basePos, supPos, sstep(0, 0.08, rl));
+        if (rl > 0.82) supPos.lerp(sup.userData.basePos, sstep(0.82, 0.90, rl));
+        supRotX = 0.55; supRotZ = 0.25;
         if (rl > 0.84) pumpK = Math.sin(clamp((rl - 0.84) / 0.14, 0, 1) * Math.PI);
-      } else { // 卸匣 -> 取新匣 -> 插入拍紧 -> 拉栓/拉机柄/充能
-        mag.visible = rl < 0.40 || rl > 0.52;
-        mag.position.set(hx, hy + track(rl, TR_MAG_Y), hz + track(rl, TR_MAG_Z));
-        mag.rotation.x = hrx + track(rl, TR_CANT) * 0.35;
-        supOffY = track(rl, TR_HAND_Y); supOffZ = track(rl, TR_HAND_Z);
-        supRotX = cant * 0.55;
+      } else { // 抓匣下段 -> 摇出/拔出 -> 下去取新匣 -> 插入 -> 掌心拍紧 -> 回护木
+        const offY = track(rl, [[0,0],[0.16,0],[0.34,-0.17],[0.50,-0.30],[0.66,-0.20],[0.76,0],[0.82,-0.02],[0.88,0],[1,0]]);
+        const offZ = track(rl, [[0,0],[0.16,0],[0.34,0.045],[0.50,0.07],[0.66,0.03],[0.76,0],[1,0]]);
+        const rock = dispW === 0 ? track(rl, [[0,0],[0.16,0],[0.30,0.48],[0.50,0.22],[0.66,-0.30],[0.76,0],[1,0]])
+          : dispW === 2 ? track(rl, [[0,0],[0.16,0],[0.34,0.18],[0.66,-0.12],[0.76,0],[1,0]])
+          : track(rl, [[0,0],[0.16,0],[0.34,0.30],[0.66,-0.18],[0.76,0],[1,0]]);
+        mag.position.set(hx, hy + offY, hz + offZ);
+        mag.rotation.x = hrx + rock;
+        mag.visible = rw ? (rl >= 0.16 && rl < 0.88) : (rl < 0.40 || rl > 0.52);
+        // fingers wrap the lower third of the magazine, palm on its left face;
+        // at seat time the palm slides under the baseplate and pats it home.
+        const pat = sstep(0.76, 0.84, rl) * (1 - sstep(0.88, 0.96, rl));
+        const gripOffY = (dispW >= 3 ? 0 : -0.045) - pat * 0.055;
+        const bound = bindSup(mag.position.x, mag.position.y + gripOffY, mag.position.z);
+        if (rl < 0.16) supPos = sup.userData.basePos.clone().lerp(bound, sstep(0.02, 0.16, rl));
+        else if (rl < 0.88) supPos = bound;
+        else supPos = bound.lerp(sup.userData.basePos, sstep(0.88, 1, rl));
+        supRotX = 0.35 + rock * 0.7; supRotZ = 0.30 - pat * 0.15;
         if (dispW >= 3 && magMat.emissiveIntensity !== undefined)
-          magMat.emissiveIntensity = rl < 0.40 ? 0.12 : 0.25 + sstep(0.70, 0.97, rl) * 1.5; // 旧电池熄灭/新电池逐段点亮
-        if (rl > 0.82) { const ak = Math.sin(clamp((rl - 0.82) / 0.16, 0, 1) * Math.PI);
+          magMat.emissiveIntensity = rl < 0.40 ? 0.12 : 0.25 + sstep(0.70, 0.97, rl) * 1.5;
+        if (rl > 0.84) { const ak = Math.sin(clamp((rl - 0.84) / 0.15, 0, 1) * Math.PI);
           if (dispW === 2 || (dispW === 0 && G.reloadEmpty)) boltK = Math.max(boltK, ak);
           if (dispW >= 3) chargeK = Math.max(chargeK, sstep(0.74, 1, rl)); }
       }
@@ -3553,26 +3577,38 @@ if (wm) {
       else if (dispW === 2 || dispW === 0) boltK = Math.max(boltK, readyK);
       else chargeK = Math.max(chargeK, readyK);
     }
-    if (pumpK > 0.01) { act.visible = true; // 泵动护木后拉再前推,左手跟随
-      act.position.z = pumpK * 0.17; supOffZ += pumpK * 0.17; }
-    if (boltK > 0.01) { act.visible = true; // 拉栓/拉机柄:后拉+上抬,右手跟随
-      act.position.z = boltK * 0.13; act.position.y = boltK * 0.03;
-      act.rotation.x = boltK * (dispW === 2 ? -0.7 : 0);
-      fireOffZ = boltK * 0.10; fireOffY = boltK * 0.05; }
+    if (pumpK > 0.01) { // 泵动:写实泵节点移动,左手跟随同量;程序化回退用道具泵
+      const travel = rw ? 0.055 : 0.17;
+      if (!rw) { act.visible = true; act.position.z = pumpK * travel; }
+      if (!supPos) supPos = sup.userData.basePos.clone();
+      supPos.z += pumpK * travel; }
+    if (boltK > 0.01) { // 拉栓/拉机柄:右手伸到锚点抓握后拉
+      if (!rw) { act.visible = true;
+        act.position.z = boltK * 0.13; act.position.y = boltK * 0.03;
+        act.rotation.x = boltK * (dispW === 2 ? -0.7 : 0); }
+      const anchor = wm.userData.rwBoltAnchor ||
+        new THREE.Vector3(dispW === 2 ? 0.09 : 0, dispW === 2 ? 0 : 0.085, dispW === 2 ? 0.235 : 0.30);
+      const fg = fireHand?.userData.gripLocal || new THREE.Vector3(0, -0.145, 0);
+      const atBolt = new THREE.Vector3(anchor.x - fg.x, anchor.y - fg.y,
+                                       anchor.z - fg.z + boltK * 0.05);
+      firePos = fireHand.userData.basePos.clone().lerp(atBolt, boltK * 0.92);
+      fireRotX = -0.5 * boltK; fireRotZ = -0.35 * boltK; }
     if (dispW >= 3) { const glow = 0.85 + chargeK * 1.8 + Math.sin(G.time * 3.2) * 0.12;
       if (wm.userData.glowMat) wm.userData.glowMat.emissiveIntensity = glow;
       if (chargeK > 0.03) { act.visible = true;
+        if (rw) act.position.set(hx, hy, hz + 0.02); // 能量环套在电池上
         act.scale.setScalar(1 + chargeK * 0.35);
         if (actMat.emissiveIntensity !== undefined) actMat.emissiveIntensity = 1 + chargeK * 2.2; } }
     window.__rwPumpK = pumpK; window.__rwBoltK = boltK;
+    window.__gripDebug = { dispW, rl: +rl.toFixed(3), rw,
+      magPos: mag.position.toArray(), magVisible: mag.visible,
+      supGripPos: supPos ? supPos.clone().add(supGrip).toArray() : null };
   }
   if (window.__rwApi && ap) window.__rwApi.weaponAnim(dispW,
     { pumpK: window.__rwPumpK||0, boltK: window.__rwBoltK||0,
       rl: G.reloadT > 0 ? 1 - G.reloadT/(G.reloadDur||1) : 0, reloading: G.reloadT > 0 && dispW === G.weapon });
-  if (sup) { sup.position.copy(sup.userData.basePos);
-    sup.position.y += supOffY; sup.position.z += supOffZ; sup.rotation.x = supRotX; }
-  if (fireHand) { fireHand.position.copy(fireHand.userData.basePos);
-    fireHand.position.y += fireOffY; fireHand.position.z += fireOffZ; }
+  if (sup) { sup.position.copy(supPos || sup.userData.basePos); sup.rotation.set(supRotX, 0, supRotZ); }
+  if (fireHand) { fireHand.position.copy(firePos || fireHand.userData.basePos); fireHand.rotation.set(fireRotX, 0, fireRotZ); }
 }
   return wm;
 }
@@ -3938,7 +3974,7 @@ function stopPreview() { if (preview) { cancelAnimationFrame(preview.raf); previ
 async function mountPreview(canvas, wi) {
   stopPreview();
   try {
-    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261216-1255');
+    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261216-1710');
       buildWeapon = wep.buildWeapon; }
     if (!canvas.isConnected) return;
     const renderer2 = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
@@ -4173,10 +4209,10 @@ if (!_conn.saveData && !/2g/.test(_conn.effectiveType || '')) {
   const warm = async () => { try {
     await loadStageMods(G.stage);
     setTextureStage(G.stage);
-    loadPolyhavenTex('20261216-1255', G.stage).catch(() => {});
-    import('./polyhaven.js?v=20261216-1255').then(m => m.preloadPolyhavenProps(G.stage, '20261216-1255')).catch(() => {});
-    import('./mint.js?v=20261216-1255').then(m => m.preloadMintProps(G.stage, '20261216-1255')).catch(() => {});
-    import(`./${['rw-ak','rw-shotgun','rw-sniper','rw-laser','rw-laser'][G.weapon]}.js?v=20261216-1255`).catch(() => {});
+    loadPolyhavenTex('20261216-1710', G.stage).catch(() => {});
+    import('./polyhaven.js?v=20261216-1710').then(m => m.preloadPolyhavenProps(G.stage, '20261216-1710')).catch(() => {});
+    import('./mint.js?v=20261216-1710').then(m => m.preloadMintProps(G.stage, '20261216-1710')).catch(() => {});
+    import(`./${['rw-ak','rw-shotgun','rw-sniper','rw-laser','rw-laser'][G.weapon]}.js?v=20261216-1710`).catch(() => {});
   } catch {} };
   if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 2500 });
   else setTimeout(warm, 1200);
