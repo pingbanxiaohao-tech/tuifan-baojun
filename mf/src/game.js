@@ -14,21 +14,21 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 // Stage modules load on demand (only current stage parsed, not all 7):
 // cuts ~450KB JS parse from first load; idle-preloaded after menu shows.
 const STAGE_MODS = {
-  1: () => Promise.all([import('./models/scene1.js?v=20261216-0815'), import('./models/boss.js?v=20261216-0815'), import('./models/minion.js?v=20261216-0815')]),
-  2: () => Promise.all([import('./models/scene2.js?v=20261216-0815'), import('./models/boss2.js?v=20261216-0815'), import('./models/minion2.js?v=20261216-0815')]),
-  3: () => Promise.all([import('./models/scene3.js?v=20261216-0815'), import('./models/boss3.js?v=20261216-0815'), import('./models/minion3.js?v=20261216-0815')]),
-  4: () => Promise.all([import('./models/scene4.js?v=20261216-0815'), import('./models/boss4.js?v=20261216-0815'), import('./models/minion4.js?v=20261216-0815')]),
-  5: () => Promise.all([import('./models/scene5.js?v=20261216-0815'), import('./models/boss5.js?v=20261216-0815'), import('./models/minion5.js?v=20261216-0815')]),
-  6: () => Promise.all([import('./models/scene6.js?v=20261216-0815'), import('./models/boss6.js?v=20261216-0815'), import('./models/minion6.js?v=20261216-0815')]),
-  7: () => Promise.all([import('./models/scene7.js?v=20261216-0815'), import('./models/boss7.js?v=20261216-0815'), import('./models/minion7.js?v=20261216-0815')]),
+  1: () => Promise.all([import('./models/scene1.js?v=20261216-1115'), import('./models/boss.js?v=20261216-1115'), import('./models/minion.js?v=20261216-1115')]),
+  2: () => Promise.all([import('./models/scene2.js?v=20261216-1115'), import('./models/boss2.js?v=20261216-1115'), import('./models/minion2.js?v=20261216-1115')]),
+  3: () => Promise.all([import('./models/scene3.js?v=20261216-1115'), import('./models/boss3.js?v=20261216-1115'), import('./models/minion3.js?v=20261216-1115')]),
+  4: () => Promise.all([import('./models/scene4.js?v=20261216-1115'), import('./models/boss4.js?v=20261216-1115'), import('./models/minion4.js?v=20261216-1115')]),
+  5: () => Promise.all([import('./models/scene5.js?v=20261216-1115'), import('./models/boss5.js?v=20261216-1115'), import('./models/minion5.js?v=20261216-1115')]),
+  6: () => Promise.all([import('./models/scene6.js?v=20261216-1115'), import('./models/boss6.js?v=20261216-1115'), import('./models/minion6.js?v=20261216-1115')]),
+  7: () => Promise.all([import('./models/scene7.js?v=20261216-1115'), import('./models/boss7.js?v=20261216-1115'), import('./models/minion7.js?v=20261216-1115')]),
 };
 const stageModCache = {};
 let curMinionBuilder = null, createBossCurveLayer = null, bossCurve = null;
 async function loadStageMods(n) {
   if (!stageModCache[n]) {
     const [[sc, bo, mi], mat, wep, pla, bc] = await Promise.all([STAGE_MODS[n](),
-      import('./materials.js?v=20261216-0815'), import('./models/weapons.js?v=20261216-0815'),
-      import('./models/player.js?v=20261216-0815'), import('./boss-curves.js?v=20261216-0815')]);
+      import('./materials.js?v=20261216-1115'), import('./models/weapons.js?v=20261216-1115'),
+      import('./models/player.js?v=20261216-1115'), import('./boss-curves.js?v=20261216-1115')]);
     tex = mat.tex; MAT = mat.MAT; matMod = mat;
     if (pendingAniso) mat.setMaxAnisotropy(pendingAniso);
     buildWeapon = wep.buildWeapon;
@@ -50,11 +50,12 @@ const loadPolyhavenTex = (v, s) => matMod.loadPolyhavenTex(v, s);
 const setTextureStage = n => matMod?.setTextureStage(n);
 const polyhavenTexReady = () => !!matMod?.polyhavenTexReady();
 let fxDetail=null, sceneDetail=null, sceneDetailMod=null; // 3A阶段4/5细节层(动态加载,不拖菜单) // lazy: textures 1.1MB parse deferred past menu
-import { grimify, mergeByMaterial } from './models/helpers.js?v=20261216-0815';
+import { grimify, mergeByMaterial } from './models/helpers.js?v=20261216-1115';
 import { WEAPONS, INIT_RESERVE, RESERVE_MAX, AMMO_PICKUP, AMMO_CRATE_PICKUP,
   UPG_LINES, normalizeUpg, effectiveStats, upgradePrice, falloffMul, shotDamage,
-  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261216-0815';
-import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261216-0815';
+  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261216-1115';
+import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261216-1115';
+import { CoopNet, createCoopPanel, buildDiagText } from './coop.js?v=20261216-1115';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -243,9 +244,12 @@ loadSaveData();
 function persist() { if (SHOT) return; try { // 探针跳关不污染存档
   const data = { ammo:[...G.mag], reserve:[...G.reserve], frag:2, smoke:1,
     armor:Math.round(G.armor), score:G.gold, bossKills:G.bossKills,
-    unlockedStage:Math.max(save.unlockedStage||1, G.stage), upg:normalizeUpg(save.upg),
+    unlockedStage: (window.__coop?.net?.connected && window.__coop.net.role==='guest')
+      ? Math.min(Math.max(save.unlockedStage || 1, G.stage), MP.ownUnlocked + (MP.ownUnlocked === G.stage ? 1 : 0))
+      : Math.max(save.unlockedStage || 1, G.stage), upg: save.upg,
     ach:save.ach||[], cycle:save.cycle||0, runT:Math.round(G.runT),
-    mag:WEAPONS.map(w=>w.mag), stage:G.stage, diff:G.diff, weapon:G.weapon };
+    mag:WEAPONS.map(w=>w.mag), stage:(window.__coop?.net?.connected && window.__coop.net.role==='guest') ? (save.stage || 1) : G.stage,
+    diff:(window.__coop?.net?.connected && window.__coop.net.role==='guest') ? (save.diff ?? G.diff) : G.diff, weapon:G.weapon };
   const prev = localStorage.getItem(SAVE_KEY);
   if (prev && parseSave(prev)) localStorage.setItem(SAVE_KEY + '_bak', prev); // 备份上一份好存档
   data._sum = saveChecksum(JSON.stringify(data));
@@ -274,7 +278,7 @@ async function applyPolyhavenEnv() {
   if (key === _envKey && scene.environment) return;
   try {
     if (!_envCache[key]) {
-      const { PH_HDRI_ONE } = await import(`./ph-env-${key}.js?v=20261216-0815`);
+      const { PH_HDRI_ONE } = await import(`./ph-env-${key}.js?v=20261216-1115`);
       const tex = await new THREE.TextureLoader().loadAsync(PH_HDRI_ONE);
       tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace;
       const pmrem = new THREE.PMREMGenerator(renderer);
@@ -1186,7 +1190,8 @@ let buildingStage=false;
 async function buildStage(stageNum) { if (buildingStage) return; buildingStage=true; try { return await buildStageInner(stageNum); } finally { buildingStage=false; } }
 async function buildStageInner(stageNum) {
   if (stageNum) G.stage = Math.min(7, Math.max(1, stageNum));
-  if (!params.has('weather')) weather.type = pickWeather(G.stage); weatherSnap = true; // 每局真随机一种，全程不变（沼泽暴雨权重略高）
+  if (MP.forcedWeather) weather.type = MP.forcedWeather;
+  else if (!params.has('weather')) weather.type = pickWeather(G.stage); weatherSnap = true; // 每局真随机一种，全程不变（沼泽暴雨权重略高）
   show('loading'); await setLoad(0.06, t('building'));
   // clear previous: 必须 dispose 几何/材质/贴图, 只 remove 会泄漏 GPU 资源,
   // 死亡重开几次后手机 WebGL context lost 全白屏(左上角小图标, HUD 还在)。
@@ -1196,24 +1201,26 @@ async function buildStageInner(stageNum) {
                    ...projectiles.map(p=>p.mesh), ...drops.map(d=>d.mesh),
                    ...particles.map(p=>p.mesh), ...fx.map(f=>f.mesh)])
     if (o) { scene.remove(o); disposeObject(o); }
-  minions = []; zones = []; projectiles = []; particles = []; drops = []; fx.length = 0; midGroup = null;
+  minions = []; zones = []; projectiles = []; particles = []; drops = [];
+  MP.guestZones.clear(); MP.guestProjs.clear(); MP.snapBoss = null;
+  for (const d of MP.guestDrops) scene.remove(d); MP.guestDrops = []; fx.length = 0; midGroup = null;
   sceneDetail?.userData.dispose(); sceneDetail = null;
   resetBulletHoles(); fxDetail?.clear(); fxDetail?.resetBulletHoles();
   await setLoad(0.18, t('loadingTex'));
   // Parallel: stage modules, fx/detail, HDRI, PH textures, prop packs and
   // the current realistic weapon all download at once instead of serially.
   const modsP = loadStageMods(G.stage);
-  const fxP = fxDetail ? null : import('./fx-detail.js?v=20261216-0815');
-  const detailP = sceneDetailMod ? null : import('./models/scene-detail.js?v=20261216-0815');
+  const fxP = fxDetail ? null : import('./fx-detail.js?v=20261216-1115');
+  const detailP = sceneDetailMod ? null : import('./models/scene-detail.js?v=20261216-1115');
   const envP = applyPolyhavenEnv();
   const phTexP = modsP.then(() => { setTextureStage(G.stage);
-    return loadPolyhavenTex('20261216-0815', G.stage); });
-  const phPropsP = import('./polyhaven.js?v=20261216-0815')
-    .then(m => { m.preloadPolyhavenProps(G.stage, '20261216-0815'); return m; }).catch(() => null);
-  const mintP = import('./mint.js?v=20261216-0815')
-    .then(m => { m.preloadMintProps(G.stage, '20261216-0815'); return m; }).catch(() => null);
+    return loadPolyhavenTex('20261216-1115', G.stage); });
+  const phPropsP = import('./polyhaven.js?v=20261216-1115')
+    .then(m => { m.preloadPolyhavenProps(G.stage, '20261216-1115'); return m; }).catch(() => null);
+  const mintP = import('./mint.js?v=20261216-1115')
+    .then(m => { m.preloadMintProps(G.stage, '20261216-1115'); return m; }).catch(() => null);
   const rwFile = ['rw-ak','rw-shotgun','rw-sniper','rw-laser','rw-laser'][G.weapon];
-  if (!window.__rwInstall) import(`./${rwFile}.js?v=20261216-0815`).catch(() => {});
+  if (!window.__rwInstall) import(`./${rwFile}.js?v=20261216-1115`).catch(() => {});
   const mods = await modsP; curMinionBuilder = mods.minion;
   if (!fxDetail) { const fxm = await fxP;
     fxDetail = fxm.createFxDetail({ scene, camera, quality, particleScale: (currentCfg||QUALITY[quality]).particles, maxLights: 3 });
@@ -1236,13 +1243,13 @@ async function buildStageInner(stageNum) {
   (async () => { try { const ph = await phPropsP;
       if (!ph || G.stage !== propStage || stage?.group !== propGroup) return;
       const sub = new THREE.Group(); propGroup.add(sub);
-      window.__phProps = await ph.addPolyhavenProps(propStage, sub, propColliders, '20261216-0815');
+      window.__phProps = await ph.addPolyhavenProps(propStage, sub, propColliders, '20261216-1115');
       grimify(sub, grimOpts);
     } catch (e) { console.warn('polyhaven props fail', e); } })();
   (async () => { try { const mt = await mintP;
       if (!mt || G.stage !== propStage || stage?.group !== propGroup) return;
       const sub = new THREE.Group(); propGroup.add(sub);
-      window.__mintProps = await mt.addMintProps(propStage, sub, propColliders, '20261216-0815');
+      window.__mintProps = await mt.addMintProps(propStage, sub, propColliders, '20261216-1115');
       grimify(sub, grimOpts);
     } catch (e) { console.warn('mint props fail', e); } })();
   await setLoad(0.5, t('building')); scene.add(stage.group);
@@ -1269,7 +1276,8 @@ async function buildStageInner(stageNum) {
   await setLoad(0.6, t('building')); boss = mods.boss(); boss.group.scale.setScalar(BOSS_SCALE);
   boss.group.position.set(0, 0, -38); scene.add(boss.group);
   bossCurve = createBossCurveLayer ? createBossCurveLayer(G.stage) : null; // Mesh2Motion CC0 曲线层
-  const maxHp = Math.round(stageDef().hp * DIFF.hp[G.diff]);
+  const maxHp = Math.round(stageDef().hp * DIFF.hp[G.diff] * (coopOn() ? 1.6 : 1));
+  MP.mulApplied = coopOn(); MP.downed = false; MP.remoteDowned = false; MP.reviveT = 0;
   bossState = { hp:maxHp, max:maxHp, pos:boss.group.position, yaw:0, speed:stageDef().speed*DIFF.sp[G.diff],
     skillCD:3.2, summonCD:30, weakCD:10, weakT:0, phase2:false, dead:false, attackT:0, hitFlash:0,
     entranceT: G.stage === 7 ? 3.0 : G.stage === 2 || G.stage === 5 || G.stage === 6 ? 2.8 : G.stage === 4 ? 2.6 : 2.4, entranceDur: G.stage === 7 ? 3.0 : G.stage === 2 || G.stage === 5 || G.stage === 6 ? 2.8 : G.stage === 4 ? 2.6 : 2.4,
@@ -1285,8 +1293,8 @@ async function buildStageInner(stageNum) {
   if (!player) { player = buildPlayer(); scene.add(player.group);
     fpBody = buildFirstPersonBody(); scene.add(fpBody.group); }
   if (!window.__rwInstall) { window.__rwInstall = true;
-    import('./realistic.js?v=20261216-0815').then(m => m.installRealistic(
-      { weaponModels, player, version:'20261216-0815', currentWeapon:G.weapon }))
+    import('./realistic.js?v=20261216-1115').then(m => m.installRealistic(
+      { weaponModels, player, version:'20261216-1115', currentWeapon:G.weapon }))
       .then(api => { window.__rwApi = api; }).catch(e => console.warn('realistic fail', e)); }
   scene.add(camera);
   if (!window.__skyDone) { window.__skyDone = true;
@@ -1363,7 +1371,7 @@ async function buildStageInner(stageNum) {
   for (const b of stage.explosives) { b.visible = true; b.userData.hp = 30;
     b.userData.dead = false; }
   for (const c of stage.ammoCrates) { c.visible = true; c.userData.cool = 0; }
-  G.pos.set(0, 1.72, 50); G.yaw = 0; G.pitch = 0; G.hp = 300; G.armor = save.armor ?? 100;
+  G.pos.set(coopOn() ? (MP.net.role === 'host' ? -2.5 : 2.5) : 0, 1.72, 50); G.yaw = 0; G.pitch = 0; G.hp = 300; G.armor = save.armor ?? 100;
   G.stamina = 100; G.combo = 0; G.reloadT = 0; G.ads = false; G.switchT = 0;
   clearHurtFx(); // 满血开局画面干净,无红晕残留
   // 新战役/开始战斗：弹匣备弹重置初始（步枪30/180）；继续/下一关才保留进度。
@@ -1448,6 +1456,7 @@ function breathSound(urgent) { // 呼吸急促/喘息：带通噪声吸气
 function heartbeatSound() { audioLog.push({ kind:'heartbeat', t: performance.now() });
   toneLayer(64, 40, .16, 'sine', .55); toneLayer(58, 38, .13, 'sine', .4, .18); }
 function hurtPlayer(dmg, fromX, fromZ) {
+  if (MP.downed) return;
   if (G.rollT > 0.13 || G.state !== 'fight' || bossState?.dead) return; // Boss死亡演出中不判负
   dmg *= DIFF.dm[G.diff];
   const absorbed = Math.min(G.armor, dmg * 0.6); G.armor -= absorbed; G.hp -= dmg - absorbed;
@@ -1464,8 +1473,12 @@ function hurtPlayer(dmg, fromX, fromZ) {
     audioLog.push({ kind:'hit-direction', t: performance.now() }); }
   breathSound(G.hp < 90);
   ensureAudio(); getAudio().playerHurt(); updateHUD();
-  if (G.hp <= 0) { getAudio().playerDeath(); getAudio().setMusicState('death');
-    getAudio().stopAmbience(1.2); endStage(false); }
+  if (G.hp <= 0) {
+    if (coopOn() && !MP.remoteDowned) { MP.downed = true; G.hp = 1; MP.downT = 0;
+      MP.net.send({ t:'downed' });
+      banner(coopT('你倒地了！等队友救援','You are down! Wait for revive'), 2600); updateHUD(); }
+    else { getAudio().playerDeath(); getAudio().setMusicState('death');
+      getAudio().stopAmbience(1.2); endStage(false); } }
 }
 function addCombo() { G.combo++; G.comboT = G.combo >= 25 ? 2.5 : 2.0; // 25连熟手窗口2.5s
   if ([10,25,50,100].includes(G.combo))
@@ -1473,6 +1486,14 @@ function addCombo() { G.combo++; G.comboT = G.combo >= 25 ? 2.5 : 2.0; // 25连�
                        : {10:'10 Combo · Gale +10% speed',25:'25 Combo · Adept +25% reload',50:'50 Combo · Weak x5',100:'100 Combo · Revolutionary Wrath'}[G.combo], 1600); }
 function damageBoss(dmg, pos, kind) {
   if (!bossState || bossState.dead) return;
+  if (coopGuest() && kind !== 'boom') { const fc = MP.fireCtx || { w:G.weapon, lv:upgLvl(G.weapon,0), combo:G.combo };
+    MP.claim++;
+    MP.net.send({ t:'claim', stage:G.stage, dmg, part:kind, w:fc.w, lv:fc.lv, combo:fc.combo,
+      dist:pos ? G.pos.distanceTo(pos) : 20, x:pos?.x ?? bossState.pos.x, y:pos?.y ?? 3, z:pos?.z ?? bossState.pos.z });
+    addCombo(); dmgNum(pos, Math.round(dmg), kind==='weak' ? '#ff9933' : '#ffe9b0', kind==='weak' ? 23 : 17);
+    $('hitmark').style.opacity = 1; setTimeout(() => $('hitmark').style.opacity = 0, 90);
+    updateHUD(); return; }
+  if (coopHost()) MP.aggroHost += dmg;
   bossState.hp -= dmg; bossState.hitFlash = 0.12; if (G.weapon===4) bossState.freezeT = 1.2; // 冰冻枪减速
   if (performance.now() - (bossState.lastHurtSnd || 0) > 380) { bossState.lastHurtSnd = performance.now();
     ensureAudio(); getAudio().bossHurt(G.stage, bossPos3()); } bossState.hitReactT = kind === 'weak' ? 0.3 : 0.18; if (bossCurve) bossCurve.hit(); addCombo(); // 受击动作
@@ -1487,7 +1508,15 @@ function damageBoss(dmg, pos, kind) {
   if (bossState.hp <= 0) { bossState.dead = true; bossState.deathT = 2.8; if (bossState.melee) { scene.remove(bossState.melee.mesh, bossState.melee.edge); bossState.melee = null; } banner(stageDef().lines[lang].death, 2400); bossRoar('death'); boomSound(1.1, bossState.pos); G.shake = 0.5;
     burst(bossState.pos.clone().add(new THREE.Vector3(0,5,0)), 0xff7722, 60, 12); }
 }
-function damageMinion(m, dmg, pos, kind) {
+function damageMinion(m, dmg, pos, kind, byGuest = false) {
+  if (coopGuest() && !byGuest) { const fc = MP.fireCtx || { w:G.weapon, lv:upgLvl(G.weapon,0), combo:G.combo };
+    MP.claim++; const gp = m.model.group.position;
+    MP.net.send({ t:'claimMin', stage:G.stage, dmg, part:kind, w:fc.w, lv:fc.lv, combo:fc.combo,
+      dist:pos ? G.pos.distanceTo(pos) : 20, mx:gp.x, mz:gp.z,
+      x:pos?.x ?? gp.x, y:pos?.y ?? 2, z:pos?.z ?? gp.z });
+    addCombo(); dmgNum(pos, Math.round(dmg), '#cfe8a8', 15);
+    $('hitmark').style.opacity = 1; setTimeout(() => $('hitmark').style.opacity = 0, 90);
+    updateHUD(); return; }
   m.hp -= dmg; m.hitReactT = kind === 'head' ? 0.28 : 0.18; addCombo(); // 受击动作
   dmgNum(pos, (kind==='head' ? t('head')+' ' : '') + Math.round(dmg),
     kind==='head' ? '#ff6655' : '#cfe8a8', kind==='head' ? 19 : 15);
@@ -1496,7 +1525,7 @@ function damageMinion(m, dmg, pos, kind) {
   if (m.hp > 0 && performance.now() - (m.lastSqueal || 0) > 450) {
     m.lastSqueal = performance.now(); minionScreech('hurt', md, pos); }
   $('hitmark').style.opacity = 1; setTimeout(() => $('hitmark').style.opacity = 0, 90);
-  if (m.hp <= 0 && !m.dead) { m.dead = true; m.deathT = 0.8; G.gold += 200 + 50 * (G.stage - 1); minionScreech('death', md, pos); // 小弟金币第一关200往后每关+50（用户2026-12-15定）
+  if (m.hp <= 0 && !m.dead) { m.dead = true; m.deathT = 0.8; if (byGuest) MP.net.send({ t:'gold', n:200 + 50 * (G.stage - 1) }); else G.gold += 200 + 50 * (G.stage - 1); minionScreech('death', md, pos); // 小弟金币第一关200往后每关+50（用户2026-12-15定）
     if (Math.random() < 0.55) { // 掉落补给包：弹药+生命
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.55,0.35,0.55),
         new THREE.MeshStandardMaterial({ color:0x3f7a34, emissive:0x1d5a18, emissiveIntensity:0.7 }));
@@ -1505,7 +1534,10 @@ function damageMinion(m, dmg, pos, kind) {
     burst(pos, 0xa83226, 26, 8); beep(220, 60, 0.35, 'triangle', 0.16); updateHUD(); }
 }
 function explodeBarrel(b) {
-  if (b.userData.dead) return; b.userData.dead = true; b.visible = false;
+  if (b.userData.dead) return;
+  if (coopGuest()) { coopExplodeVisual(b); return; }
+  b.userData.dead = true; b.visible = false;
+  if (coopHost()) MP.net.send({ t:'expBoom', i:stage.explosives.indexOf(b) });
   const pos = b.position.clone().add(new THREE.Vector3(0, 0.6, 0));
   burst(pos, 0xff7722, 70, 14); burst(pos, 0xffcf3d, 40, 10); explosionFx(pos, 1.25); boomSound(1, pos);
   G.shake = Math.min(0.7, G.shake + 0.3);
@@ -1514,6 +1546,7 @@ function explodeBarrel(b) {
     const dmg = fall(d, 10, 400, 180); if (dmg) damageBoss(dmg, pos, 'boom'); }
   for (const m of minions) if (!m.dead) { const d = m.model.group.position.distanceTo(b.position);
     const dmg = fall(d, 8, 400, 160); if (dmg) damageMinion(m, dmg, pos); }
+  coopHurtGuestNear(b.position.x, b.position.z, 22, 6);
   const dp = G.pos.distanceTo(b.position), pd = fall(dp, 6, 30, 8);
   if (pd) hurtPlayer(pd);
   for (const other of stage.explosives) // 连锁
@@ -1851,6 +1884,9 @@ function fire() {
   const moveK = clamp(moveSpeed / 7.4, 0, 1); // 移动射击稳定性：每枪不同，速度连续插值
   const spread = (G.ads ? w.adsSpr : w.spr) * (1 + G.bloom) * (1 + (w.moveSpreadMul - 1) * moveK);
   G.bloom = Math.min(G.bloom + w.bloomPerShot, w.bloomMax);
+  MP.fireCtx = { w:G.weapon, lv:upgLvl(G.weapon,0), combo:G.combo };
+  if (coopOn()) { if (coopGuest()) MP.sent++;
+    MP.net.send({ t:'fx', w:G.weapon, x:G.pos.x, y:G.pos.y, z:G.pos.z, yaw:G.yaw }); }
   const hitDmg = (part, d) => part === 'weak' // 弱点连击倍率不变，叠加距离衰减
     ? w.dmg * falloffMul(w, d) * (G.combo >= 50 ? 5 : 4) : shotDamage(w, d, part);
   let firstEnd = null;
@@ -1997,8 +2033,11 @@ function fire() {
     }
     for (const b of stage.explosives) if (!b.userData.dead)
       testSphere(b.position.clone().add(new THREE.Vector3(0,0.7,0)), 0.85, 'chest', (dmg, hit) => {
-        b.userData.hp -= dmg; burst(hit, 0xffcf3d, 6, 4);
-        if (b.userData.hp <= 0) explodeBarrel(b); });
+        burst(hit, 0xffcf3d, 6, 4);
+        if (coopGuest()) MP.net.send({ t:'expHit', stage:G.stage,
+          i:stage.explosives.indexOf(b), dmg, w:G.weapon, lv:upgLvl(G.weapon,0),
+          dist:G.pos.distanceTo(hit) });
+        else { b.userData.hp -= dmg; if (b.userData.hp <= 0) explodeBarrel(b); } });
     const env = envHit(G.pos, dir); // 墙/地面/掩体挡弹并留弹孔
     if (env && (!best || env.d < best.d)) {
       if (!firstEnd) firstEnd = env.point;
@@ -2012,6 +2051,7 @@ function fire() {
     else { const end = G.pos.clone().add(dir.multiplyScalar(90));
       if (!firstEnd) firstEnd = end; burst(end, 0xccbbaa, 2, 1.5); }
   }
+  MP.fireCtx = null;
   spawnTracer(firstEnd); // 曳光到实际命中点
   if (G.mag[G.weapon] === 0) startReload();
   updateHUD();
@@ -2025,7 +2065,7 @@ function spawnZone(x, z, r, dmg, delay=1.1, kind='slam') {
   const ring = new THREE.Mesh(new THREE.RingGeometry(r-0.35, r, 40),
     new THREE.MeshBasicMaterial({ color:0xff5540, transparent:true, opacity:0.9, depthWrite:false, side:THREE.DoubleSide }));
   ring.rotation.x = -Math.PI/2; ring.position.set(x, 0.07, z); scene.add(ring);
-  zones.push({ mesh, ring, x, z, r, dmg, t:delay, kind });
+  zones.push({ mesh, ring, x, z, r, dmg, t:delay, kind, id:++MP.zoneSeq });
 }
 // 腊味将军专属远程：甩出燃烧的腊肠链（麻绳串联+肉钩），抛物线飞向落点，
 // 红圈预警，落地油脂爆炸。每关 Boss 远程攻击必须专属主题化，不用通用球体散射。
@@ -2345,6 +2385,17 @@ function strikeMelee(m, spec) {
   audioLog.push({ kind:'melee-strike-' + G.stage + '-' + m.idx + (hit?'-hit':'-miss'), t:performance.now() });
   if (mv.burn) spawnZone(ix, iz, 4.5, 10, 1.4, 'coffee'); // 烫液地面灼烧（红圈可躲）
   if (mv.smoke) for (let i=0;i<3;i++) burst(new THREE.Vector3(ix+(Math.random()-.5)*5,1.6,iz+(Math.random()-.5)*5), 0xcfd8da, 18, 3); // 烟雾短暂遮视线
+  if (coopHost() && MP.remote && !MP.remoteDowned) {
+    const gx = MP.remote.x - m.x, gz = MP.remote.z - m.z;
+    let gHit = false;
+    if (mv.shape === 'arc') { let da = Math.atan2(gx, gz) - m.yaw;
+      while (da > Math.PI) da -= Math.PI*2; while (da < -Math.PI) da += Math.PI*2;
+      gHit = Math.hypot(gx, gz) <= mv.r*rMul && Math.abs(da) <= mv.arc/2; }
+    else gHit = Math.hypot(MP.remote.x-m.cx, MP.remote.z-m.cz) <= mv.r*rMul;
+    if (MP.remote.y > 4.9) gHit = false;
+    if (gHit) coopHurtGuest(dmg, bp.x, bp.z, { knock:spec?.knock ?? mv.knock,
+      blind:!!mv.blind, throwOut:!!mv.throwOut, grab:!!mv.grab,
+      mx:m.x, mz:m.z, yaw:m.yaw }); }
   if (hit) { hurtPlayer(dmg, bp.x, bp.z);
     const knock = spec?.knock ?? mv.knock;
     if (knock) { const kd = Math.max(dBoss,1);
@@ -2673,6 +2724,7 @@ function bossSkill() {
 }
 function updateBoss(dt) {
   if (!bossState) return;
+  if (coopGuest()) { coopGuestBossVisual(dt); return; }
   const bp = bossState.pos;
   if (bossState.dead) { bossState.deathT -= dt; // 专属结束动画（各关不同）
     if (bossCurve) bossCurve.restore();
@@ -2694,10 +2746,11 @@ function updateBoss(dt) {
       burst(bp.clone().add(new THREE.Vector3(0,4.6,0)), 0xa8dcf0, 14, 6); // 双头鹰徽熄灭+冰晶崩碎
     if (bossState.deathT <= 0 && G.state === 'fight') endStage(true);
     return; }
-  const toPlayer = new THREE.Vector3().subVectors(G.pos, bp); toPlayer.y = 0;
+  const _tgt = coopBossTargetPos();
+  const toPlayer = new THREE.Vector3(_tgt.x - bp.x, 0, _tgt.z - bp.z);
   const dist = toPlayer.length();
   const navD = (bossState.entranceT > 0 || bossState.melee || bossState.jumping)
-    ? toPlayer.clone().normalize() : navDir(bossState, bp, G.pos, 2.6, true, dt);
+    ? toPlayer.clone().normalize() : navDir(bossState, bp, _tgt, 2.6, true, dt);
   bossState.navDir = navD;
   const faceVec = bossState._navBlocked && dist > 5 ? navD : toPlayer;
   const targetYaw = Math.atan2(faceVec.x, faceVec.z);
@@ -2977,7 +3030,7 @@ function updateBoss(dt) {
         burst(bp.clone().add(new THREE.Vector3(0,0.5,0)), 0x7ab83a, 26, 8);
         burst(bp.clone().add(new THREE.Vector3(0,0.5,0)), 0xd8f0b8, 16, 6);
         if (dist < 30) G.shake = Math.max(G.shake, 0.16 * (1 - dist/30));
-        if (dist < 7.5) hurtPlayer(18, bp.x, bp.z); // 砸落近身冲击
+        if (dist < 7.5) hurtPlayer(18, bp.x, bp.z); coopHurtGuestNear(bp.x, bp.z, 18, 7.5); // 砸落近身冲击
       }
     } else {
       bossState.hopCD -= dt;
@@ -3036,6 +3089,7 @@ function updateBoss(dt) {
   // 技能期间上半身由姿态层按招驱动，关掉模型通用挥砍/crouch 举臂避免串招；
   // 行走/呼吸/待机仍由模型层负责（分层混合，腿不停、手做招式动作）
   if (bossCurve) bossCurve.restore();
+  bossState.moving = moving;
   boss.update(G.time, { speed:moving, attacking:(!bossState.melee && !bossState.cast && bossState.attackT > 0),
     phase2:bossState.phase2, weakExposed:bossState.weakT > 0,
     jumping:!!bossState.jumping, jumpK:bossState.jumpK || 0,
@@ -3278,12 +3332,15 @@ addEventListener('fullscreenchange', () => setTimeout(resize, 60));
 addEventListener('orientationchange', () => setTimeout(resize, 120));
 
 // ---------------- menus ----------------
-function pauseGame() { if (G.state !== 'fight') return; G.state = 'pause'; show('pause'); persist();
+function pauseGame() { if (G.state !== 'fight') return;
+  if (coopOn()) { MP.uiPause = true; firing = false; show('pause'); persist(); return; } // 联机暂停独立，不冻结队友
+  G.state = 'pause'; show('pause'); persist();
   getAudio().handleVisibility(true); } // 暂停挂起音频+自动存档
-function resumeGame() { if (G.state !== 'pause') return; G.state = 'fight'; show(null);
+function resumeGame() { if (MP.uiPause) { MP.uiPause = false; show(null); ensureAudio(); return; }
+  if (G.state !== 'pause') return; G.state = 'fight'; show(null);
   ensureAudio(); getAudio().handleVisibility(false); } // 恢复音频上下文
 $('btn-start').addEventListener('click', () => { loadSaveData(); diffMode = null; refreshDiffMode(); show('diff'); });
-$('btn-coop').addEventListener('click', () => { $('menu-note').textContent = t('coopNote'); });
+$('btn-coop').addEventListener('click', () => coopOpenPanel());
 $('btn-settings-menu').addEventListener('click', () => { G.state = 'pause'; show('pause');
   $('btn-resume').textContent = t('back'); });
 $('btn-diff-back').addEventListener('click', () => show('menu'));
@@ -3314,14 +3371,23 @@ $('btn-to-intro').addEventListener('click', () => { // 选难度页确认：继�
 $('btn-intro-back').addEventListener('click', () => { refreshDiffMode(); show('diff'); });
 $('btn-fight').addEventListener('click', () => buildStage());
 $('btn-resume').addEventListener('click', () => { $('btn-resume').textContent = t('resume');
-  if (bossState && G.state === 'pause') resumeGame(); else { G.state='menu'; show('menu'); } });
-$('btn-restart').addEventListener('click', () => { G.freshRun = false;
+  if (MP.uiPause) resumeGame();
+  else if (bossState && G.state === 'pause') resumeGame(); else { G.state='menu'; show('menu'); } });
+$('btn-restart').addEventListener('click', () => { MP.uiPause = false;
+  if (coopGuest()) { coopHint(coopT('等房主重开','Wait for the host to restart')); show(null); return; }
+  G.freshRun = false;
   if (G.snapshot) { G.mag = [...G.snapshot.mag]; G.reserve = [...G.snapshot.reserve]; }
-  buildStage(); });
-$('btn-quit').addEventListener('click', () => { G.state='menu'; show('menu'); persist(); getAudio().stopAmbience(0.6); getAudio().stopMusic(0.8); });
-$('btn-again').addEventListener('click', () => { G.freshRun = true; buildStage(); });
-$('btn-next').addEventListener('click', () => { G.freshRun = false; buildStage(Math.min(7, G.stage + 1)); });
-$('btn-result-menu').addEventListener('click', () => { G.state='menu'; show('menu'); getAudio().stopAmbience(0.6); getAudio().stopMusic(0.8); });
+  if (coopHost()) coopStartHost(G.stage, G.diff); else buildStage(); });
+$('btn-quit').addEventListener('click', () => { if (coopOn()) { coopLeave(); return; } G.state='menu'; show('menu'); persist(); getAudio().stopAmbience(0.6); getAudio().stopMusic(0.8); });
+$('btn-again').addEventListener('click', () => {
+  if (coopGuest()) { coopHint(coopT('等房主开始','Wait for the host')); return; }
+  if (coopHost()) { coopStartHost(G.stage, G.diff); return; }
+  G.freshRun = true; buildStage(); });
+$('btn-next').addEventListener('click', () => {
+  if (coopGuest()) { coopHint(coopT('等房主进下一关','Wait for the host')); return; }
+  if (coopHost()) { coopStartHost(Math.min(7, G.stage + 1), G.diff); return; }
+  G.freshRun = false; buildStage(Math.min(7, G.stage + 1)); });
+$('btn-result-menu').addEventListener('click', () => { if (coopOn()) { coopLeave(); return; } G.state='menu'; show('menu'); getAudio().stopAmbience(0.6); getAudio().stopMusic(0.8); });
 document.querySelectorAll('[data-q]').forEach(b =>
   b.addEventListener('click', () => applyQuality(b.dataset.q)));
 document.querySelectorAll('[data-res]').forEach(b =>
@@ -3523,12 +3589,20 @@ function frame() {
     if (stage) for (const c of stage.ammoCrates) {
       if (c.userData.cool > 0) { c.userData.cool -= dt; if (c.userData.cool <= 0) c.visible = true; continue; }
       if (c.visible && G.pos.distanceTo(c.position.clone().setY(G.pos.y)) < 2.1) {
+        if (coopGuest()) { if (performance.now()-(c.userData.claimT||0)>900) {
+          c.userData.claimT = performance.now();
+          MP.net.send({ t:'ammoCrate', i:stage.ammoCrates.indexOf(c) }); } continue; }
         let gained = false;
         for (let i=0;i<5;i++) if (G.stage >= WEAPONS[i].unlock && G.reserve[i] < RESERVE_MAX[i]) { gained = true;
           G.reserve[i] = Math.min(RESERVE_MAX[i], G.reserve[i] + AMMO_CRATE_PICKUP); }
         if (gained) { c.visible = false; c.userData.cool = 45; beep(700, 1050, 0.15, 'sine', 0.1);
           banner(t('ammoCrate'), 1100); updateHUD(); }
         else if (performance.now()-(c.userData.fullT||0)>2500) { c.userData.fullT=performance.now(); banner(t('ammoFull'), 900); } } }
+    if (coopGuest()) for (const mesh of MP.guestDrops) if (mesh.visible &&
+        G.pos.distanceTo(mesh.position.clone().setY(G.pos.y)) < 1.9 &&
+        performance.now()-(mesh.userData.claimT||0)>900) {
+        mesh.userData.claimT = performance.now();
+        MP.net.send({ t:'dropClaim', x:mesh.position.x, z:mesh.position.z }); }
     for (let i=drops.length-1;i>=0;i--) { const d = drops[i]; d.t -= dt;
       d.mesh.rotation.y += dt*2.4; d.mesh.position.y = 0.35 + Math.sin(G.time*3+i)*0.07;
       if (d.t <= 0) { scene.remove(d.mesh); drops.splice(i,1); continue; }
@@ -3546,6 +3620,7 @@ function frame() {
       if (d>0.01 && d<3.4) { G.pos.x=bossState.pos.x+dx/d*3.4; G.pos.z=bossState.pos.z+dz/d*3.4; collide(G.pos,0.6); } }
     for (const mn of minions) if (!mn.dead) { const gp=mn.model.group.position, dx=G.pos.x-gp.x, dz=G.pos.z-gp.z, d=Math.hypot(dx,dz);
       if (d>0.01 && d<1.6) { G.pos.x=gp.x+dx/d*1.6; G.pos.z=gp.z+dz/d*1.6; collide(G.pos,0.6); } }
+    coopTick(dt);
     updateBoss(dt);
     // Boss 待机呼吸（材质专属，空间定位）+ 遮挡近似（0.25s 节流射线）
     bossBreathT -= dt;
@@ -3559,10 +3634,27 @@ function frame() {
       getAudio().setWeatherAudio({ type:weather.type, stage:G.stage, inFight:true }); }
     // minions
     for (const mn of minions) { const gp = mn.model.group.position;
+      if (coopGuest()) { // 客机小弟：快照插值，同款模型动画
+        if (mn.dead) { mn.deathT = (mn.deathT ?? 0.8) - dt;
+          mn.model.group.rotation.x = Math.min(1.4, mn.model.group.rotation.x + dt*3);
+          if (mn.deathT <= 0) mn.model.group.visible = false; continue; }
+        mn.model.group.visible = true; mn.model.group.rotation.x = 0;
+        if (mn.snap) { const k = 1 - Math.exp(-dt*10);
+          const ox = gp.x, oz = gp.z;
+          gp.x += (mn.snap.x-gp.x)*k; gp.y += (mn.snap.y-gp.y)*k; gp.z += (mn.snap.z-gp.z)*k;
+          let dy = mn.snap.yaw - mn.model.group.rotation.y;
+          while (dy > Math.PI) dy -= Math.PI*2; while (dy < -Math.PI) dy += Math.PI*2;
+          mn.model.group.rotation.y += dy*k;
+          const spd = Math.hypot(gp.x-ox, gp.z-oz) / Math.max(dt, 0.001);
+          mn.model.update(G.time, { speed:Math.min(spd, 4), attacking:!!mn.snap.atk }); }
+        continue; }
       if (mn.dead) { mn.deathT -= dt; mn.model.group.rotation.x = Math.min(1.4, mn.model.group.rotation.x + dt*3);
         if (mn.deathT <= 0) { scene.remove(mn.model.group); mn.gone = true; } continue; }
-      const to = new THREE.Vector3().subVectors(G.pos, gp); to.y = 0; const d = to.length();
-      const mdir = navDir(mn, gp, G.pos, 0.9, false, dt);
+      const _mt = (coopHost() && MP.remote && !MP.remoteDowned &&
+        Math.hypot(MP.remote.x-gp.x, MP.remote.z-gp.z) < Math.hypot(G.pos.x-gp.x, G.pos.z-gp.z))
+        ? { x:MP.remote.x, y:MP.remote.y, z:MP.remote.z, guest:true } : G.pos;
+      const to = new THREE.Vector3(_mt.x-gp.x, 0, _mt.z-gp.z); const d = to.length();
+      const mdir = navDir(mn, gp, _mt, 0.9, false, dt);
       mn.model.group.rotation.y = Math.atan2(mdir.x, mdir.z);
       if (d > 2.6) { const bx = gp.x, bz = gp.z, dir = mdir;
         gp.add(dir.clone().multiplyScalar(mn.speed*dt)); collide(gp, 0.9);
@@ -3571,7 +3663,8 @@ function frame() {
         mn.stepAcc = (mn.stepAcc || 0) + mn.speed * dt;
         if (mn.stepAcc > 2.2) { mn.stepAcc = 0; minionStepSound(d, { x:gp.x, y:1, z:gp.z }); } }
       else { mn.atkCD -= dt; if (mn.atkCD <= 0) { mn.atkCD = 1.2;
-        minionScreech('attack', d, { x:gp.x, y:1.6, z:gp.z }); hurtPlayer(17.6, gp.x, gp.z); } }
+        minionScreech('attack', d, { x:gp.x, y:1.6, z:gp.z });
+        if (_mt.guest) coopHurtGuest(17.6, gp.x, gp.z); else hurtPlayer(17.6, gp.x, gp.z); } }
       mn.model.update(G.time, { speed: d > 2.6 ? 3.46 : 0, attacking: d <= 2.6 });
       if (mn.hitReactT > 0) { mn.hitReactT -= dt;
         mn.model.group.rotation.x = -0.16 * Math.sin(Math.max(mn.hitReactT,0) / 0.28 * Math.PI); }
@@ -3584,7 +3677,8 @@ function frame() {
         burst(new THREE.Vector3(z.x, 0.5, z.z), (z.kind === 'eagle' || z.kind === 'eaglering') ? 0xa8dcf0 : (z.kind === 'sun' || z.kind === 'sunring') ? 0xff8a2a : (z.kind === 'honey' || z.kind === 'honeyring') ? 0xe8a81c : (z.kind === 'ice' || z.kind === 'frost' || z.kind === 'icering') ? 0x9fd8ee : (z.kind === 'venom' || z.kind === 'poison' || z.kind === 'poisonring') ? 0x7ab83a : 0xff5522, 34, 10);
         explosionFx(new THREE.Vector3(z.x, 0.7, z.z), Math.max(0.8, z.r / 6));
         skillImpactSound(z.x, z.z, Math.max(0.8, z.r / 7), z.kind); // 技能落地专属声
-        if (Math.hypot(G.pos.x-z.x, G.pos.z-z.z) < z.r && G.pos.y < 3) hurtPlayer(z.dmg, z.x, z.z); } }
+        if (coopHost()) MP.net.send({ t:'zoneBoom', stage:G.stage, x:z.x, z:z.z, r:z.r, dmg:z.dmg });
+        if (!coopGuest() && Math.hypot(G.pos.x-z.x, G.pos.z-z.z) < z.r && G.pos.y < 3) hurtPlayer(z.dmg, z.x, z.z); } }
     // projectiles
     for (let i=projectiles.length-1;i>=0;i--) { const p = projectiles[i];
       if (p.sausage) { // 腊肠链抛物线：旋转翻滚+火焰拖尾，落点与红圈同步爆炸
@@ -3817,7 +3911,7 @@ function stopPreview() { if (preview) { cancelAnimationFrame(preview.raf); previ
 async function mountPreview(canvas, wi) {
   stopPreview();
   try {
-    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261216-0815');
+    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261216-1115');
       buildWeapon = wep.buildWeapon; }
     if (!canvas.isConnected) return;
     const renderer2 = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
@@ -4043,10 +4137,10 @@ if (!_conn.saveData && !/2g/.test(_conn.effectiveType || '')) {
   const warm = async () => { try {
     await loadStageMods(G.stage);
     setTextureStage(G.stage);
-    loadPolyhavenTex('20261216-0815', G.stage).catch(() => {});
-    import('./polyhaven.js?v=20261216-0815').then(m => m.preloadPolyhavenProps(G.stage, '20261216-0815')).catch(() => {});
-    import('./mint.js?v=20261216-0815').then(m => m.preloadMintProps(G.stage, '20261216-0815')).catch(() => {});
-    import(`./${['rw-ak','rw-shotgun','rw-sniper','rw-laser','rw-laser'][G.weapon]}.js?v=20261216-0815`).catch(() => {});
+    loadPolyhavenTex('20261216-1115', G.stage).catch(() => {});
+    import('./polyhaven.js?v=20261216-1115').then(m => m.preloadPolyhavenProps(G.stage, '20261216-1115')).catch(() => {});
+    import('./mint.js?v=20261216-1115').then(m => m.preloadMintProps(G.stage, '20261216-1115')).catch(() => {});
+    import(`./${['rw-ak','rw-shotgun','rw-sniper','rw-laser','rw-laser'][G.weapon]}.js?v=20261216-1115`).catch(() => {});
   } catch {} };
   if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 2500 });
   else setTimeout(warm, 1200);
@@ -4094,6 +4188,459 @@ else if (['fight','boss','fx','ads','hands','feet','lookdown','entrance','midfie
     if (bossState && SHOT !== 'entrance') { bossState.weakT = 3.5; if (SHOT !== 'jump') bossState.entranceT = 0; }
     shotFrames = 0; });
 }
-// NET stub: co-op architecture reserved. Next phase ports invite-code WebRTC
-// (host-authoritative: boss/minions/barrels/crates state sync) from single-file.
-export const NET = { connected:false, role:null, connect(){ throw new Error('co-op not migrated yet'); } };
+
+// ---------------- 双人联机（邀请码 WebRTC，房主权威）----------------
+// 规则：Boss 血量×1.6；通关 Boss 金币+300 双方全额；小弟金币归击杀者；
+// 补给包归拾取者。客机金币/弹药/强化存自己存档；客机不改自己关卡进度，
+// 仅当客机自身进度正好等于本关时通关才解锁下一关（不跳关、不覆盖房主存档）。
+// 房主按继续/重新开始规则选关卡与难度（继续锁定存档难度），天气房主随机同步。
+const MP = { net:null, panel:null, started:false, downed:false, remoteDowned:false,
+  remote:null, mate:null, recv:0, sent:0, claim:0, bossTarget:null, aggroHost:0,
+  aggroGuest:0, targetT:0, posT:0, snapT:0, pingT:0, topT:0, fireCtx:null,
+  forcedWeather:null, mulApplied:false, ownUnlocked:1, reviveT:0, downT:0,
+  guestZones:new Map(), guestProjs:new Map(), guestDrops:[], zoneSeq:0,
+  claimWin:[], uiPause:false, mateRecoil:0, lastSnapStage:0 };
+const coopOn = () => !!(MP.net && MP.net.connected && MP.started);
+const coopGuest = () => coopOn() && MP.net.role === 'guest';
+const coopHost = () => coopOn() && MP.net.role === 'host';
+const coopT = (zh, en) => lang === 'zh' ? zh : en;
+function coopHint(s) { banner(s, 2200); }
+function coopEnsureMate() {
+  if (!buildPlayer || MP.mate) { if (MP.mate) MP.mate.group.visible = coopOn(); return; }
+  MP.mate = buildPlayer(); MP.mate.group.visible = false; scene.add(MP.mate.group);
+}
+function coopDiagText() {
+  return buildDiagText({ ...(MP.net ? MP.net.diagFields() : {}),
+    stageText: stageName(), started: MP.started, playing: G.state === 'fight',
+    topCounter: MP.panel ? MP.panel.statusEl.textContent : '-',
+    recv: MP.recv, sent: MP.sent, claim: MP.claim,
+    bossHp: bossState ? Math.round(bossState.hp) + ' / ' + Math.round(bossState.max) : '-',
+    bossTarget: MP.bossTarget, hp: Math.round(G.hp),
+    mateHp: MP.remote ? Math.round(MP.remote.hp) : '-' }, coopT);
+}
+function coopTopCounter() {
+  if (!MP.panel || !MP.net?.connected) return;
+  const c = MP.net.role === 'host'
+    ? coopT(`联机：收到伤害申领 ${MP.recv}`, `Co-op: claims received ${MP.recv}`)
+    : coopT(`联机：开火 ${MP.sent} · 命中申领 ${MP.claim}`,
+        `Co-op: shots ${MP.sent} · hit claims ${MP.claim}`);
+  MP.panel.setTopCounter(c + (MP.net.ping != null ? ` · ${MP.net.ping}ms` : ''));
+}
+function coopOpenPanel() {
+  ensureAudio();
+  if (!MP.net) {
+    MP.net = new CoopNet({
+      onMessage: coopOnMsg,
+      onState: (s, connected) => {
+        if (!MP.panel) return;
+        if (s === 'connected') {
+          MP.panel.setStatus(coopT('已连接 ✓ ', 'Connected ✓ ') +
+            (MP.net.role === 'host' ? coopT('你是房主', 'you are host') : coopT('你是队员', 'you are guest')), true);
+          coopHint(coopT('联机已连接！', 'Co-op connected!') +
+            (MP.net.role === 'host' ? coopT('点「开始联机战斗」', 'Tap Start Co-op Battle')
+              : coopT('等房主开始', 'Wait for the host')));
+          coopEnsureMate();
+        } else if (s === 'unstable')
+          MP.panel.setStatus(coopT('连接不稳，等待恢复…（别切后台）', 'Connection unstable, recovering...'), true);
+        else if (s === 'slow')
+          MP.panel.setStatus(coopT('连接较慢：确认应答码完整，或换个网络重试', 'Slow connection: check the answer code or network'), false);
+        coopTopCounter();
+      },
+      onDisconnect: reason => coopTeardown(reason),
+    });
+    MP.panel = createCoopPanel({ T: coopT, net: MP.net,
+      onHostStart: () => coopStartHost(), onLeave: () => coopLeave(),
+      getDiagText: coopDiagText });
+  }
+  MP.panel.open();
+  MP.panel.setStatus(MP.net.connected
+    ? coopT('已连接 ✓', 'Connected ✓')
+    : coopT('创建房间或粘贴邀请码加入', 'Create a room or paste an invite code'),
+    MP.net.connected);
+}
+function coopTeardown(reason) {
+  const wasStarted = MP.started;
+  MP.started = false; MP.downed = false; MP.remoteDowned = false; MP.remote = null;
+  MP.bossTarget = null; MP.forcedWeather = null;
+  if (MP.mate) MP.mate.group.visible = false;
+  if (MP.mulApplied && bossState && !bossState.dead) { // 剩余玩家继续，Boss 血按比例恢复
+    bossState.hp = Math.max(1, Math.round(bossState.hp / 1.6));
+    bossState.max = Math.round(bossState.max / 1.6); MP.mulApplied = false; updateHUD();
+  }
+  if (MP.panel) { MP.panel.setStatus(coopT('已断开（单机）', 'Disconnected (solo)'), false);
+    MP.panel.statusEl.style.display = 'none'; MP.panel.diagFloat.style.display = 'none'; }
+  if (wasStarted && G.state === 'fight')
+    coopHint(reason === 'failed'
+      ? coopT('连接失败：换个网络（如手机流量）或两人连同一 WiFi 重试',
+          'Connection failed: try mobile data or the same Wi-Fi')
+      : coopT('队友已离开，回到单机继续', 'Teammate left, continuing solo'));
+}
+function coopLeave() {
+  if (MP.net?.connected) MP.net.send({ t:'leave' });
+  MP.net?.close(false); coopTeardown('left');
+  if (MP.panel) MP.panel.close();
+  if (G.state === 'fight') { G.state = 'menu'; show('menu'); }
+}
+async function coopStartHost(stageNum, diff) {
+  if (!MP.net?.connected || MP.net.role !== 'host') return;
+  if (stageNum == null) { // 面板开始：继续锁定存档难度/进度，重新开始可选难度
+    loadSaveData();
+    if (hasSaveProgress()) restoreFromSave();
+    else { G.stage = 1; G.diff = restartDiff; G.freshRun = true; G.gold = 0;
+      G.bossKills = 0; G.weapon = 0; }
+    stageNum = G.stage; diff = G.diff;
+  } else { G.diff = diff ?? G.diff; G.freshRun = false; }
+  MP.ownUnlocked = save.unlockedStage || 1;
+  const weatherType = pickWeather(stageNum);
+  MP.forcedWeather = weatherType; MP.started = true;
+  MP.net.send({ t:'start', stage:stageNum, diff:G.diff, weather:weatherType });
+  if (MP.panel) MP.panel.close();
+  await buildStage(stageNum);
+}
+function coopGuestStart(m) {
+  loadSaveData(); MP.ownUnlocked = save.unlockedStage || 1;
+  G.diff = [0,1,2].includes(m.diff) ? m.diff : 1;
+  G.freshRun = false; MP.forcedWeather = m.weather; MP.started = true;
+  MP.downed = false; MP.remoteDowned = false;
+  if (MP.panel) MP.panel.close();
+  buildStage(m.stage);
+}
+function coopClaimCap(w, lv, part, dist, combo) {
+  const st = effectiveStats(w, { [w]:[Math.min(3, Math.max(0, lv|0)),0,0,0,0] });
+  const pm = part === 'weak' ? (combo >= 50 ? 5 : 4)
+    : part === 'head' ? st.headMul : (st.partMul[part] ?? 1);
+  return st.dmg * falloffMul(st, Math.max(0, dist || 0)) * pm * 1.15 + 1;
+}
+function coopRateOk() { // 申领限速：霰弹逐弹丸也够用，防刷
+  const now = performance.now();
+  MP.claimWin = MP.claimWin.filter(x => now - x < 1000);
+  if (MP.claimWin.length >= 60) return false;
+  MP.claimWin.push(now); return true;
+}
+function coopHurtGuest(dmg, fromX, fromZ, extra = {}) {
+  if (!coopHost() || MP.remoteDowned || !MP.remote) return;
+  MP.net.send({ t:'hurt', dmg, fromX, fromZ, ...extra });
+}
+function coopHurtGuestNear(x, z, dmg, r) {
+  if (!coopHost() || !MP.remote || MP.remoteDowned) return;
+  if (Math.hypot(MP.remote.x - x, MP.remote.z - z) < r && MP.remote.y < 3.2)
+    coopHurtGuest(dmg, x, z);
+}
+function coopBossTargetPos() { // 距离+仇恨衰减，1.5s 重评，倒地不选
+  if (!coopHost() || !MP.remote) { MP.bossTarget = coopOn() ? 'host' : MP.bossTarget; return G.pos; }
+  MP.targetT -= 1/60;
+  if (MP.targetT <= 0) {
+    MP.targetT = 1.5;
+    const bp = bossState.pos;
+    const dH = Math.hypot(G.pos.x - bp.x, G.pos.z - bp.z);
+    const dG = Math.hypot(MP.remote.x - bp.x, MP.remote.z - bp.z);
+    const sH = (MP.downed ? -1e9 : 60 / (10 + dH) + MP.aggroHost * 0.02);
+    const sG = (MP.remoteDowned ? -1e9 : 60 / (10 + dG) + MP.aggroGuest * 0.02);
+    MP.bossTarget = sG > sH ? 'guest' : 'host';
+  }
+  return MP.bossTarget === 'guest' && !MP.remoteDowned
+    ? { x:MP.remote.x, y:MP.remote.y, z:MP.remote.z } : G.pos;
+}
+function coopExplodeVisual(b) {
+  if (!b || b.userData.dead) return; b.userData.dead = true; b.visible = false;
+  const pos = b.position.clone().add(new THREE.Vector3(0, 0.6, 0));
+  burst(pos, 0xff7722, 70, 14); burst(pos, 0xffcf3d, 40, 10);
+  explosionFx(pos, 1.25); boomSound(1, pos);
+  G.shake = Math.min(0.7, G.shake + 0.3);
+  const d = G.pos.distanceTo(b.position);
+  if (d < 6) hurtPlayer(30 + (8 - 30) * (d / 6)); // 客机自判，翻滚无敌保留
+}
+function coopGrantAmmo() {
+  let gained = false;
+  for (let i = 0; i < 5; i++) if (G.stage >= WEAPONS[i].unlock && G.reserve[i] < RESERVE_MAX[i]) {
+    gained = true; G.reserve[i] = Math.min(RESERVE_MAX[i], G.reserve[i] + AMMO_CRATE_PICKUP); }
+  if (gained) { beep(700, 1050, 0.15, 'sine', 0.1); banner(t('ammoCrate'), 1100); updateHUD(); }
+  else banner(t('ammoFull'), 900);
+  return gained;
+}
+function coopOnMsg(m) {
+  if (!m || !m.t) return;
+  switch (m.t) {
+    case 'ping': MP.net.send({ t:'pong', ts:m.ts }); break;
+    case 'pong': MP.net.ping = Math.round(performance.now() - m.ts); coopTopCounter(); break;
+    case 'leave': MP.net.close(false); coopTeardown('left'); break;
+    case 'start': if (MP.net.role === 'guest') coopGuestStart(m); break;
+    case 'pos': MP.remote = m; MP.remoteDowned = !!m.downed; break;
+    case 'fx': { // 队友枪声空间化 + 枪口火光 + 持枪后坐
+      MP.mateRecoil = 1;
+      const p = { x:m.x, y:m.y, z:m.z };
+      ensureAudio(); getAudio().gun(m.w, { pos:p });
+      burst(new THREE.Vector3(m.x - Math.sin(m.yaw) * 0.8, m.y - 0.1,
+        m.z - Math.cos(m.yaw) * 0.8), 0xffc06a, 5, 3);
+      break; }
+    case 'claim': { // 房主：客机 Boss 伤害申领限幅结算
+      if (!coopHost() || !bossState || bossState.dead || m.stage !== G.stage) break;
+      if (!coopRateOk()) break;
+      MP.recv++;
+      const cap = coopClaimCap(m.w, m.lv, m.part, m.dist, m.combo);
+      const dmg = Math.min(Math.max(0, m.dmg || 0), cap);
+      if (dmg > 0) { MP.aggroGuest += dmg;
+        damageBoss(dmg, new THREE.Vector3(m.x, m.y, m.z), m.part); }
+      coopTopCounter(); break; }
+    case 'claimMin': {
+      if (!coopHost() || m.stage !== G.stage || !coopRateOk()) break;
+      MP.recv++;
+      let best = null, bd = 7;
+      for (const mn of minions) { if (mn.dead) continue;
+        const gp = mn.model.group.position;
+        const d = Math.hypot(gp.x - m.mx, gp.z - m.mz);
+        if (d < bd) { bd = d; best = mn; } } // 坐标就近匹配不串怪
+      if (best) { const cap = coopClaimCap(m.w, m.lv, m.part, m.dist, m.combo);
+        const dmg = Math.min(Math.max(0, m.dmg || 0), cap);
+        if (dmg > 0) { MP.aggroGuest += dmg * 0.5;
+          damageMinion(best, dmg, new THREE.Vector3(m.x, m.y, m.z), m.part, true); } }
+      coopTopCounter(); break; }
+    case 'expHit': {
+      if (!coopHost() || m.stage !== G.stage) break;
+      const b = stage?.explosives[m.i];
+      if (b && !b.userData.dead) {
+        const cap = coopClaimCap(m.w, m.lv, 'chest', m.dist, 0) * 2.6;
+        b.userData.hp -= Math.min(Math.max(0, m.dmg || 0), cap);
+        if (b.userData.hp <= 0) explodeBarrel(b); }
+      break; }
+    case 'expBoom': if (coopGuest()) coopExplodeVisual(stage?.explosives[m.i]); break;
+    case 'ammoCrate': {
+      if (!coopHost()) break;
+      const c = stage?.ammoCrates[m.i];
+      if (c && c.visible && !(c.userData.cool > 0) && MP.remote &&
+          Math.hypot(MP.remote.x - c.position.x, MP.remote.z - c.position.z) < 3.2) {
+        c.visible = false; c.userData.cool = 45; MP.net.send({ t:'ammoGrant' }); }
+      break; }
+    case 'ammoGrant': if (coopGuest()) coopGrantAmmo(); break;
+    case 'dropClaim': {
+      if (!coopHost()) break;
+      const i = drops.findIndex(d => Math.hypot(d.mesh.position.x - m.x,
+        d.mesh.position.z - m.z) < 2.6);
+      if (i >= 0 && MP.remote && Math.hypot(MP.remote.x - m.x, MP.remote.z - m.z) < 3.2) {
+        scene.remove(drops[i].mesh); drops.splice(i, 1);
+        MP.net.send({ t:'dropGrant' }); }
+      break; }
+    case 'dropGrant': if (coopGuest()) {
+      for (let k = 0; k < 5; k++) if (G.stage >= WEAPONS[k].unlock)
+        G.reserve[k] = Math.min(RESERVE_MAX[k], G.reserve[k] + AMMO_PICKUP[k]);
+      G.hp = Math.min(300, G.hp + 40);
+      banner(coopT('补给包：弹药+生命', 'Supply: ammo + HP'), 1100); updateHUD(); }
+      break;
+    case 'gold': G.gold += m.n | 0; updateHUD();
+      banner(coopT(`金币 +${m.n}`, `Gold +${m.n}`), 1100); break;
+    case 'hurt': if (!MP.downed) { hurtPlayer(m.dmg, m.fromX, m.fromZ);
+      if (m.knock) { const dx = G.pos.x - m.mx, dz = G.pos.z - m.mz;
+        const kd = Math.max(Math.hypot(dx, dz), 1);
+        G.pos.x = clamp(G.pos.x + dx/kd*m.knock*0.55, -83, 83);
+        G.pos.z = clamp(G.pos.z + dz/kd*m.knock*0.55, -83, 83); collide(G.pos, 0.6); }
+      if (m.blind) G.hurtT = Math.max(G.hurtT, 1.1);
+      if (m.throwOut && bossState) {
+        G.pos.x = clamp(bossState.pos.x + Math.sin(m.yaw)*4.2 + (G.pos.x-m.mx)/Math.max(Math.hypot(G.pos.x-m.mx,G.pos.z-m.mz),1)*7, -83, 83);
+        G.pos.z = clamp(bossState.pos.z + Math.cos(m.yaw)*4.2 + (G.pos.z-m.mz)/Math.max(Math.hypot(G.pos.x-m.mx,G.pos.z-m.mz),1)*7, -83, 83);
+        collide(G.pos, 0.6); }
+      else if (m.grab && bossState) {
+        G.pos.x += (bossState.pos.x - G.pos.x) * 0.45;
+        G.pos.z += (bossState.pos.z - G.pos.z) * 0.45; } }
+      break;
+    case 'zoneBoom': if (coopGuest() && m.stage === G.stage &&
+        Math.hypot(G.pos.x - m.x, G.pos.z - m.z) < m.r && G.pos.y < 3)
+      hurtPlayer(m.dmg, m.x, m.z); break; // 红圈客机自判，翻滚无敌保留
+    case 'downed': MP.remoteDowned = true;
+      coopHint(coopT('队友倒地！靠近救援', 'Teammate down! Get close to revive')); break;
+    case 'revive': if (MP.downed) { MP.downed = false; G.hp = Math.max(G.hp, 150);
+        clearHurtFx(); updateHUD();
+        coopHint(coopT('被队友救起！', 'Revived by teammate!')); } break;
+    case 'bothDown': if (G.state === 'fight') endStage(false); break;
+    case 'snap': if (coopGuest()) coopApplySnap(m); break;
+  }
+}
+function coopSendSnap() {
+  if (!coopHost() || !bossState) return;
+  const bs = bossState, m = bs.melee;
+  MP.net.send({ t:'snap', stage:G.stage,
+    boss:{ x:bs.pos.x, y:bs.pos.y, z:bs.pos.z, yaw:bs.yaw, hp:bs.hp, max:bs.max,
+      dead:bs.dead, deathT:bs.deathT || 0, phase2:bs.phase2, weakT:bs.weakT,
+      entranceT:bs.entranceT, attackT:bs.attackT, crouch:bs.crouch || 0,
+      jumping:!!bs.jumping, jumpK:bs.jumpK || 0, moving:bs.moving || 0,
+      hitReactT:bs.hitReactT || 0, target:MP.bossTarget,
+      melee:m ? { idx:m.idx, t:m.t, wind:m.wind, yaw:m.yaw, x:m.x, z:m.z,
+        cx:m.cx, cz:m.cz } : null,
+      cast:bs.cast ? { kind:bs.cast.kind, t:bs.cast.t } : null },
+    minions:minions.map(mn => ({ x:mn.model.group.position.x,
+      y:mn.model.group.position.y, z:mn.model.group.position.z,
+      yaw:mn.model.group.rotation.y, hp:mn.hp, max:mn.max, dead:mn.dead,
+      atk:mn.atkCD <= 0.2 })),
+    zones:zones.map(z => ({ id:z.id, x:z.x, z:z.z, r:z.r, t:z.t, kind:z.kind })),
+    projs:projectiles.filter(p => p.sausage).map(p => ({
+      fx:p.from.x, fy:p.from.y, fz:p.from.z, tx:p.to.x, ty:p.to.y, tz:p.to.z,
+      t:p.t, dur:p.dur, spin:p.spin })),
+    crates:stage ? stage.ammoCrates.map(c => Math.ceil(c.userData.cool || 0)) : [],
+    exps:stage ? stage.explosives.map(b => b.userData.dead ? 1 : 0) : [],
+    drops:drops.map(d => ({ x:d.mesh.position.x, z:d.mesh.position.z })) });
+}
+function coopApplySnap(m) {
+  if (m.stage !== G.stage || !bossState || G.state !== 'fight') return; // 切关不串扰
+  const b = m.boss, bs = bossState;
+  bs.hp = b.hp; bs.max = b.max; bs.phase2 = b.phase2; bs.weakT = b.weakT;
+  bs.entranceT = b.entranceT; bs.attackT = b.attackT; bs.crouch = b.crouch;
+  bs.jumping = b.jumping; bs.jumpK = b.jumpK; bs.moving = b.moving;
+  bs.hitReactT = b.hitReactT; MP.bossTarget = b.target;
+  if (b.dead && !bs.dead) { bs.dead = true; bs.deathT = Math.max(b.deathT, 0.1);
+    banner(stageDef().lines[lang].death, 2400); bossRoar('death'); }
+  if (b.dead) bs.deathT = Math.min(bs.deathT || b.deathT, b.deathT + 0.3);
+  MP.snapBoss = b; // 位置/朝向在 guestBossVisual 里插值
+  if (boss?.parts?.weakCore) boss.parts.weakCore.visible = b.weakT > 0;
+  // 近战预警+姿态：同招同时间线
+  if (b.melee) {
+    const mv = MELEE_MOVES[G.stage-1][b.melee.idx];
+    if (!bs.melee || bs.melee.idx !== b.melee.idx || b.melee.t < bs.melee.t - 0.3) {
+      if (bs.melee) scene.remove(bs.melee.mesh, bs.melee.edge);
+      const tel = meleeTelegraph(mv, b.melee.yaw, { x:b.melee.x, z:b.melee.z });
+      bs.melee = { mv, idx:b.melee.idx, t:b.melee.t, wind:b.melee.wind,
+        yaw:b.melee.yaw, x:b.melee.x, z:b.melee.z, ...tel, struck:true,
+        fromX:b.melee.x, fromZ:b.melee.z };
+    } else bs.melee.t = Math.max(bs.melee.t, b.melee.t);
+  } else if (bs.melee && bs.melee.t > bs.melee.wind + 0.6) {
+    scene.remove(bs.melee.mesh, bs.melee.edge); bs.melee = null; }
+  bs.cast = b.cast ? { kind:b.cast.kind, t:Math.max(bs.cast?.t || 0, b.cast.t) } : bs.cast;
+  // 小弟：同款模型插值
+  while (minions.length < m.minions.length && curMinionBuilder) {
+    const model = curMinionBuilder(); model.group.scale.setScalar(1.45);
+    scene.add(model.group);
+    minions.push({ model, hp:1, max:1, dead:false, atkCD:9, speed:3.46, stepAcc:0 }); }
+  m.minions.forEach((sm, i) => { const mn = minions[i]; if (!mn) return;
+    mn.hp = sm.hp; mn.max = sm.max; mn.snap = sm;
+    if (sm.dead && !mn.dead) { mn.dead = true; mn.deathT = 0.8; }
+    if (!sm.dead) mn.dead = false; });
+  for (let i = m.minions.length; i < minions.length; i++)
+    minions[i].model.group.visible = false;
+  // 红圈
+  const seen = new Set();
+  for (const sz of m.zones) { seen.add(sz.id);
+    let z = MP.guestZones.get(sz.id);
+    if (!z) { spawnZone(sz.x, sz.z, sz.r, 0, Math.max(sz.t, 0.05), sz.kind);
+      z = zones[zones.length-1]; z.id = sz.id; z.guest = true;
+      MP.guestZones.set(sz.id, z); }
+    z.t = Math.max(z.t, sz.t); }
+  for (const [id, z] of MP.guestZones) if (!seen.has(id)) {
+    scene.remove(z.mesh, z.ring);
+    zones = zones.filter(q => q !== z); MP.guestZones.delete(id); }
+  // 投射物（专属模型，本地抛物线）
+  const makers = [makeSausageChain, makeCoffeeBomb, makeVenomGlob, makeIceShards,
+    makeHoneyPot, makeSunDisc, makeEagleBlade];
+  const pseen = new Set();
+  for (const sp of m.projs) {
+    const key = `${sp.tx.toFixed(1)},${sp.tz.toFixed(1)},${sp.dur.toFixed(2)}`;
+    pseen.add(key);
+    if (!MP.guestProjs.has(key)) {
+      const mesh = makers[G.stage-1](); scene.add(mesh);
+      const p = { mesh, from:new THREE.Vector3(sp.fx, sp.fy, sp.fz),
+        to:new THREE.Vector3(sp.tx, sp.ty, sp.tz), t:sp.t, dur:sp.dur,
+        dmg:0, life:sp.dur, spin:sp.spin, sausage:true, guest:true };
+      projectiles.push(p); MP.guestProjs.set(key, p); } }
+  for (const [key, p] of MP.guestProjs) if (!pseen.has(key) && p.t >= p.dur)
+    MP.guestProjs.delete(key);
+  // 弹药箱/爆炸物/补给包
+  if (stage) { m.crates.forEach((cool, i) => { const c = stage.ammoCrates[i];
+      if (c) { c.userData.cool = cool; c.visible = cool <= 0; } });
+    m.exps.forEach((dead, i) => { const b = stage.explosives[i];
+      if (b && dead && !b.userData.dead) { b.userData.dead = true; b.visible = false; } }); }
+  while (MP.guestDrops.length < m.drops.length) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.55,0.35,0.55),
+      new THREE.MeshStandardMaterial({ color:0x3f7a34, emissive:0x1d5a18,
+        emissiveIntensity:0.7 }));
+    scene.add(mesh); MP.guestDrops.push(mesh); }
+  MP.guestDrops.forEach((mesh, i) => { const d = m.drops[i];
+    mesh.visible = !!d; if (d) mesh.position.set(d.x, 0.35, d.z); });
+  updateHUD(); // 血条只跟快照走，只降不回满
+}
+function coopGuestBossVisual(dt) {
+  const bs = bossState, bp = bs.pos, b = MP.snapBoss;
+  if (bs.dead) { bs.deathT -= dt;
+    if (bossCurve) bossCurve.restore();
+    boss.update(G.time, { dead:true, phase2:bs.phase2 });
+    if (bossCurve) bossCurve.apply(boss.parts, { dt, dead:true,
+      deathK:1 - Math.max(bs.deathT,0)/2.8 });
+    if (bs.deathT <= 0 && G.state === 'fight') endStage(true);
+    return; }
+  if (b) { const k = 1 - Math.exp(-dt * 10);
+    bp.x += (b.x - bp.x) * k; bp.y += (b.y - bp.y) * k; bp.z += (b.z - bp.z) * k;
+    let dy = b.yaw - bs.yaw;
+    while (dy > Math.PI) dy -= Math.PI*2; while (dy < -Math.PI) dy += Math.PI*2;
+    bs.yaw += dy * k; }
+  boss.group.rotation.y = bs.yaw;
+  if (bs.melee) { bs.melee.t += dt;
+    const mm = bs.melee;
+    if (mm.t < mm.wind) mm.mesh.material.opacity =
+      0.24 + 0.3 * (mm.t/mm.wind) * Math.abs(Math.sin(G.time * 12));
+    else if (mm.mesh.parent) scene.remove(mm.mesh, mm.edge);
+    if (mm.t > mm.wind + 1.2) { scene.remove(mm.mesh, mm.edge); bs.melee = null; } }
+  boss.update(G.time, { speed:bs.moving || 0,
+    attacking:(!bs.melee && !bs.cast && bs.attackT > 0), phase2:bs.phase2,
+    weakExposed:bs.weakT > 0, jumping:!!bs.jumping, jumpK:bs.jumpK || 0,
+    crouch:bs.melee ? 0 : (bs.crouch || 0) });
+  if (bossCurve) bossCurve.apply(boss.parts, { dt, moving:bs.moving || 0,
+    attacking:bs.attackT > 0, phase2:bs.phase2, weakExposed:bs.weakT > 0 });
+  applyBossSkillPose(dt);
+  if (bs.hitReactT > 0) { bs.hitReactT -= dt;
+    boss.group.rotation.x = -0.045 * Math.sin(Math.max(bs.hitReactT,0)/0.3*Math.PI); }
+  else boss.group.rotation.x = 0;
+  updateMeleeCracks(dt);
+}
+function coopTick(dt) {
+  if (!MP.net?.connected) return;
+  MP.aggroHost *= Math.exp(-dt * 0.05); MP.aggroGuest *= Math.exp(-dt * 0.05);
+  MP.pingT -= dt;
+  if (MP.pingT <= 0) { MP.pingT = 2; MP.net.send({ t:'ping', ts:performance.now() }); }
+  MP.topT -= dt; if (MP.topT <= 0) { MP.topT = 0.5; coopTopCounter(); }
+  if (G.state !== 'fight') return;
+  MP.posT -= dt;
+  if (MP.posT <= 0) { MP.posT = 1/15; // 位置+持枪/步态状态 15Hz
+    MP.net.send({ t:'pos', x:G.pos.x, y:G.pos.y, z:G.pos.z, yaw:G.yaw,
+      pitch:G.pitch, hp:G.hp, downed:MP.downed, speed:moveSpeed,
+      dirF:G.moveDirF, dirS:G.moveDirS, sprint:moveSpeed > 6, ads:G.ads,
+      weapon:G.weapon, roll:G.rollT > 0, airborne:G.pos.y > 1.74,
+      hurt:clamp(G.hurtT / 0.4, 0, 1), switching:G.switchT > 0,
+      reloading:G.reloadT > 0 ? 1 - G.reloadT/(G.reloadDur || stats(G.weapon).rl) : 0 }); }
+  if (coopHost()) { MP.snapT -= dt;
+    if (MP.snapT <= 0) { MP.snapT = 0.1; coopSendSnap(); } } // 快照 10Hz
+  // 倒地救援：靠近队友 3 秒救起；双方倒地才重开
+  if (MP.downed) { G.hp = Math.max(G.hp, 1); MP.downT += dt;
+    if (MP.remoteDowned && coopHost()) { MP.net.send({ t:'bothDown' }); endStage(false); } }
+  if (MP.remoteDowned && !MP.downed && MP.remote) {
+    const d = Math.hypot(G.pos.x - MP.remote.x, G.pos.z - MP.remote.z);
+    if (d < 3.2) { MP.reviveT += dt;
+      banner(coopT(`救援中… ${Math.min(100, Math.round(MP.reviveT/3*100))}%`,
+        `Reviving... ${Math.min(100, Math.round(MP.reviveT/3*100))}%`), 400);
+      if (MP.reviveT >= 3) { MP.reviveT = 0; MP.remoteDowned = false;
+        MP.net.send({ t:'revive' });
+        coopHint(coopT('已救起队友！', 'Teammate revived!')); } }
+    else MP.reviveT = 0;
+  }
+  // 队友模型：新版主角全身+步态+持枪体系
+  coopEnsureMate();
+  if (MP.mate && MP.remote) {
+    const r = MP.remote, g = MP.mate.group;
+    g.visible = true;
+    const k = 1 - Math.exp(-dt * 12);
+    g.position.x += (r.x - g.position.x) * k;
+    g.position.y += ((r.y - 1.72) - g.position.y) * k;
+    g.position.z += (r.z - g.position.z) * k;
+    let dy = r.yaw - g.rotation.y;
+    while (dy > Math.PI) dy -= Math.PI*2; while (dy < -Math.PI) dy += Math.PI*2;
+    g.rotation.y += dy * k;
+    g.rotation.x = r.roll ? Math.sin(G.time * 14) * -1.2 : 0;
+    MP.mateRecoil *= Math.exp(-dt * 9);
+    MP.mate.update(G.time, { speed:r.speed || 0, dirF:r.dirF ?? 1,
+      dirS:r.dirS || 0, ads:!!r.ads, paper:false, weapon:r.weapon | 0,
+      sprint:!!r.sprint, hurt:r.hurt || 0, dead:false, down:!!r.downed,
+      recoil:MP.mateRecoil, switching:!!r.switching,
+      reloading:r.reloading || 0, roll:!!r.roll, airborne:!!r.airborne });
+  } else if (MP.mate) MP.mate.group.visible = false;
+}
+window.__coop = { net:null, mp:MP, startHost:(s, d) => coopStartHost(s, d),
+  leave:() => coopLeave(), diagText:coopDiagText, open:coopOpenPanel };
+Object.defineProperty(window.__coop, 'net', { get:() => MP.net });
+
+export const NET = { get connected(){ return !!MP.net?.connected; },
+  get role(){ return MP.net?.role ?? null; }, connect:() => coopOpenPanel() };
