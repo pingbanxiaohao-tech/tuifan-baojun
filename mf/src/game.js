@@ -14,21 +14,21 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 // Stage modules load on demand (only current stage parsed, not all 7):
 // cuts ~450KB JS parse from first load; idle-preloaded after menu shows.
 const STAGE_MODS = {
-  1: () => Promise.all([import('./models/scene1.js?v=20261216-1115'), import('./models/boss.js?v=20261216-1115'), import('./models/minion.js?v=20261216-1115')]),
-  2: () => Promise.all([import('./models/scene2.js?v=20261216-1115'), import('./models/boss2.js?v=20261216-1115'), import('./models/minion2.js?v=20261216-1115')]),
-  3: () => Promise.all([import('./models/scene3.js?v=20261216-1115'), import('./models/boss3.js?v=20261216-1115'), import('./models/minion3.js?v=20261216-1115')]),
-  4: () => Promise.all([import('./models/scene4.js?v=20261216-1115'), import('./models/boss4.js?v=20261216-1115'), import('./models/minion4.js?v=20261216-1115')]),
-  5: () => Promise.all([import('./models/scene5.js?v=20261216-1115'), import('./models/boss5.js?v=20261216-1115'), import('./models/minion5.js?v=20261216-1115')]),
-  6: () => Promise.all([import('./models/scene6.js?v=20261216-1115'), import('./models/boss6.js?v=20261216-1115'), import('./models/minion6.js?v=20261216-1115')]),
-  7: () => Promise.all([import('./models/scene7.js?v=20261216-1115'), import('./models/boss7.js?v=20261216-1115'), import('./models/minion7.js?v=20261216-1115')]),
+  1: () => Promise.all([import('./models/scene1.js?v=20261216-1255'), import('./models/boss.js?v=20261216-1255'), import('./models/minion.js?v=20261216-1255')]),
+  2: () => Promise.all([import('./models/scene2.js?v=20261216-1255'), import('./models/boss2.js?v=20261216-1255'), import('./models/minion2.js?v=20261216-1255')]),
+  3: () => Promise.all([import('./models/scene3.js?v=20261216-1255'), import('./models/boss3.js?v=20261216-1255'), import('./models/minion3.js?v=20261216-1255')]),
+  4: () => Promise.all([import('./models/scene4.js?v=20261216-1255'), import('./models/boss4.js?v=20261216-1255'), import('./models/minion4.js?v=20261216-1255')]),
+  5: () => Promise.all([import('./models/scene5.js?v=20261216-1255'), import('./models/boss5.js?v=20261216-1255'), import('./models/minion5.js?v=20261216-1255')]),
+  6: () => Promise.all([import('./models/scene6.js?v=20261216-1255'), import('./models/boss6.js?v=20261216-1255'), import('./models/minion6.js?v=20261216-1255')]),
+  7: () => Promise.all([import('./models/scene7.js?v=20261216-1255'), import('./models/boss7.js?v=20261216-1255'), import('./models/minion7.js?v=20261216-1255')]),
 };
 const stageModCache = {};
 let curMinionBuilder = null, createBossCurveLayer = null, bossCurve = null;
 async function loadStageMods(n) {
   if (!stageModCache[n]) {
     const [[sc, bo, mi], mat, wep, pla, bc] = await Promise.all([STAGE_MODS[n](),
-      import('./materials.js?v=20261216-1115'), import('./models/weapons.js?v=20261216-1115'),
-      import('./models/player.js?v=20261216-1115'), import('./boss-curves.js?v=20261216-1115')]);
+      import('./materials.js?v=20261216-1255'), import('./models/weapons.js?v=20261216-1255'),
+      import('./models/player.js?v=20261216-1255'), import('./boss-curves.js?v=20261216-1255')]);
     tex = mat.tex; MAT = mat.MAT; matMod = mat;
     if (pendingAniso) mat.setMaxAnisotropy(pendingAniso);
     buildWeapon = wep.buildWeapon;
@@ -50,12 +50,12 @@ const loadPolyhavenTex = (v, s) => matMod.loadPolyhavenTex(v, s);
 const setTextureStage = n => matMod?.setTextureStage(n);
 const polyhavenTexReady = () => !!matMod?.polyhavenTexReady();
 let fxDetail=null, sceneDetail=null, sceneDetailMod=null; // 3A阶段4/5细节层(动态加载,不拖菜单) // lazy: textures 1.1MB parse deferred past menu
-import { grimify, mergeByMaterial } from './models/helpers.js?v=20261216-1115';
+import { grimify, mergeByMaterial } from './models/helpers.js?v=20261216-1255';
 import { WEAPONS, INIT_RESERVE, RESERVE_MAX, AMMO_PICKUP, AMMO_CRATE_PICKUP,
   UPG_LINES, normalizeUpg, effectiveStats, upgradePrice, falloffMul, shotDamage,
-  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261216-1115';
-import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261216-1115';
-import { CoopNet, createCoopPanel, buildDiagText } from './coop.js?v=20261216-1115';
+  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261216-1255';
+import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261216-1255';
+import { CoopNet, createCoopPanel, buildDiagText } from './coop.js?v=20261216-1255';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -77,7 +77,7 @@ const T = {
     building:'正在构建关卡…', loadingTex:'加载贴图…', ready:'准备战斗！', loadFail:'资源加载失败，请检查网络',
     fire:'开火', aim:'瞄准', roll:'翻滚', jump:'跳', reload:'换弹', swap:'换枪',
     weapons:['步枪','霰弹枪','狙击枪','激光枪','冰冻枪'], bossName:'腊 味 将 军', stageLabel:'第一关 · 腊味将军',
-    fullscreen:'⛶ 全屏', fsTitle:'iOS 全屏方法', fsText:'iPhone Safari 不支持网页全屏。点浏览器「分享」→「添加到主屏幕」，再从桌面图标打开，就是全屏横屏。', fsOk:'知道了', entrance:'腊 味 将 军', phase2:'它发狂了！', ammoFull:'备弹已满', ammoCrate:'弹药箱：每把已解锁枪备弹 +50', noAmmo:'没子弹了，找子弹箱！', locked:(n,st)=>`${n} 第${st}关解锁` },
+    fullscreen:'⛶ 全屏', fsTitle:'iOS 全屏方法', fsText:'iPhone Safari 不支持网页全屏。1) 点浏览器底部「分享」 2) 选「添加到主屏幕」 3) 从桌面「推翻暴君」图标打开 4) 横屏游玩。就是全屏，没有地址栏。', fsOk:'知道了', entrance:'腊 味 将 军', phase2:'它发狂了！', ammoFull:'备弹已满', ammoCrate:'弹药箱：每把已解锁枪备弹 +50', noAmmo:'没子弹了，找子弹箱！', locked:(n,st)=>`${n} 第${st}关解锁` },
   en: { title:'OVERTHROW THE TYRANTS', start:'Start Game', coop:'Invite-Code Co-op', settings:'Settings', best:'Best Score',
     menuNote:'Multi-file edition · All 7 stages fully playable', coopNote:'Co-op arrives in a later phase (invite-code WebRTC, architecture reserved)',
     diff:'Select Difficulty', easy:'Easy', normal:'Normal', hard:'Hard', stage1:'Stage 1 · General Cured-Meat', cont:'Continue', restartGame:'Restart', contLocked:'Continue uses your saved difficulty', restartPick:'Restart lets you choose a difficulty', restartConfirm:'Restart clears stage progress, gold, weapon upgrades and ammo. Are you sure?', back:'Back',
@@ -90,7 +90,7 @@ const T = {
     building:'Building stage…', loadingTex:'Loading textures…', ready:'Ready!', loadFail:'Failed to load assets, check network',
     fire:'Fire', aim:'Aim', roll:'Roll', jump:'Jump', reload:'Reload', swap:'Swap',
     weapons:['Rifle','Shotgun','Sniper','Laser Gun','Freeze Gun'], bossName:'GENERAL CURED-MEAT', stageLabel:'Stage 1 · General Cured-Meat',
-    fullscreen:'⛶ Fullscreen', fsTitle:'Fullscreen on iOS', fsText:'iPhone Safari does not allow web fullscreen. Tap Share → Add to Home Screen, then open from the home-screen icon for fullscreen landscape.', fsOk:'Got it', entrance:'GENERAL CURED-MEAT', phase2:'It is enraged!', ammoFull:'Reserve ammo full', ammoCrate:'Ammo crate: +50 reserve for each unlocked gun', noAmmo:'Out of ammo — find an ammo crate!', locked:(n,st)=>`${n} unlocks at Stage ${st}` },
+    fullscreen:'⛶ Fullscreen', fsTitle:'Fullscreen on iOS', fsText:'iPhone Safari does not allow web fullscreen. 1) Tap Share 2) Add to Home Screen 3) Open the home-screen icon 4) Play in landscape. Fullscreen, no address bar.', fsOk:'Got it', entrance:'GENERAL CURED-MEAT', phase2:'It is enraged!', ammoFull:'Reserve ammo full', ammoCrate:'Ammo crate: +50 reserve for each unlocked gun', noAmmo:'Out of ammo — find an ammo crate!', locked:(n,st)=>`${n} unlocks at Stage ${st}` },
 };
 const t = k => T[lang][k];
 // 关卡配置：血量/金币沿用旧版（Boss 7680/10560，金币750/900+通关300，小弟=Boss/16）
@@ -278,7 +278,7 @@ async function applyPolyhavenEnv() {
   if (key === _envKey && scene.environment) return;
   try {
     if (!_envCache[key]) {
-      const { PH_HDRI_ONE } = await import(`./ph-env-${key}.js?v=20261216-1115`);
+      const { PH_HDRI_ONE } = await import(`./ph-env-${key}.js?v=20261216-1255`);
       const tex = await new THREE.TextureLoader().loadAsync(PH_HDRI_ONE);
       tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace;
       const pmrem = new THREE.PMREMGenerator(renderer);
@@ -503,16 +503,35 @@ function applyQuality(q, auto=false) { quality = q; if (!auto) { qualityCeil = q
   fxDetail?.setQuality(q); resize(); }
 function setResMode(m) { if (!['smooth','balanced','clear'].includes(m)) return;
   resMode = m; localStorage.setItem('tyrant_mf_resmode', m); applyQuality(quality, true); }
-function resize() { camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
-  fxDetail?.setViewport(innerHeight, renderer.getPixelRatio()); }
+// iOS Safari: 画布/UI 跟随 visualViewport(地址栏伸缩/刘海), 不用 innerHeight 猜
+function viewportSize() { const vv = window.visualViewport;
+  return { w: Math.max(1, Math.round(vv ? vv.width : innerWidth)),
+           h: Math.max(1, Math.round(vv ? vv.height : innerHeight)),
+           top: Math.round(vv ? vv.offsetTop : 0) }; }
+let _resizeRaf = 0;
+function resize() { if (_resizeRaf) return;
+  const run = () => { if (!_resizeRaf) return; _resizeRaf = 0;
+    const { w, h, top } = viewportSize();
+    const root = document.documentElement.style;
+    root.setProperty('--vvw', w + 'px'); root.setProperty('--vvh', h + 'px');
+    root.setProperty('--vvtop', top + 'px');
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+    renderer.setSize(w, h); composer.setSize(w, h);
+    fxDetail?.setViewport(h, renderer.getPixelRatio());
+    const rt = document.getElementById('rotate-tip');
+    if (rt) { const coarse = matchMedia('(pointer:coarse)').matches;
+      rt.style.display = (coarse && h > w) ? 'flex' : 'none'; } };
+  _resizeRaf = requestAnimationFrame(run);
+  setTimeout(run, 120); } // rAF被节流时兜底, 防画布尺寸卡旧值
 addEventListener('resize', resize);
-addEventListener('orientationchange', () => setTimeout(resize, 120));
-if (window.visualViewport) { // iOS Safari 工具栏伸缩时画布跟随动态高度
+addEventListener('orientationchange', () => { resize();
+  [120, 350, 700].forEach(ms => setTimeout(resize, ms)); }); // iOS 转屏尺寸分步到位
+if (window.visualViewport) {
   visualViewport.addEventListener('resize', resize);
   visualViewport.addEventListener('scroll', resize); }
 // iOS 防双击缩放/捏合手势干扰多点触控
 document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('gesturechange', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
 
 
@@ -1210,17 +1229,17 @@ async function buildStageInner(stageNum) {
   // Parallel: stage modules, fx/detail, HDRI, PH textures, prop packs and
   // the current realistic weapon all download at once instead of serially.
   const modsP = loadStageMods(G.stage);
-  const fxP = fxDetail ? null : import('./fx-detail.js?v=20261216-1115');
-  const detailP = sceneDetailMod ? null : import('./models/scene-detail.js?v=20261216-1115');
+  const fxP = fxDetail ? null : import('./fx-detail.js?v=20261216-1255');
+  const detailP = sceneDetailMod ? null : import('./models/scene-detail.js?v=20261216-1255');
   const envP = applyPolyhavenEnv();
   const phTexP = modsP.then(() => { setTextureStage(G.stage);
-    return loadPolyhavenTex('20261216-1115', G.stage); });
-  const phPropsP = import('./polyhaven.js?v=20261216-1115')
-    .then(m => { m.preloadPolyhavenProps(G.stage, '20261216-1115'); return m; }).catch(() => null);
-  const mintP = import('./mint.js?v=20261216-1115')
-    .then(m => { m.preloadMintProps(G.stage, '20261216-1115'); return m; }).catch(() => null);
+    return loadPolyhavenTex('20261216-1255', G.stage); });
+  const phPropsP = import('./polyhaven.js?v=20261216-1255')
+    .then(m => { m.preloadPolyhavenProps(G.stage, '20261216-1255'); return m; }).catch(() => null);
+  const mintP = import('./mint.js?v=20261216-1255')
+    .then(m => { m.preloadMintProps(G.stage, '20261216-1255'); return m; }).catch(() => null);
   const rwFile = ['rw-ak','rw-shotgun','rw-sniper','rw-laser','rw-laser'][G.weapon];
-  if (!window.__rwInstall) import(`./${rwFile}.js?v=20261216-1115`).catch(() => {});
+  if (!window.__rwInstall) import(`./${rwFile}.js?v=20261216-1255`).catch(() => {});
   const mods = await modsP; curMinionBuilder = mods.minion;
   if (!fxDetail) { const fxm = await fxP;
     fxDetail = fxm.createFxDetail({ scene, camera, quality, particleScale: (currentCfg||QUALITY[quality]).particles, maxLights: 3 });
@@ -1243,13 +1262,13 @@ async function buildStageInner(stageNum) {
   (async () => { try { const ph = await phPropsP;
       if (!ph || G.stage !== propStage || stage?.group !== propGroup) return;
       const sub = new THREE.Group(); propGroup.add(sub);
-      window.__phProps = await ph.addPolyhavenProps(propStage, sub, propColliders, '20261216-1115');
+      window.__phProps = await ph.addPolyhavenProps(propStage, sub, propColliders, '20261216-1255');
       grimify(sub, grimOpts);
     } catch (e) { console.warn('polyhaven props fail', e); } })();
   (async () => { try { const mt = await mintP;
       if (!mt || G.stage !== propStage || stage?.group !== propGroup) return;
       const sub = new THREE.Group(); propGroup.add(sub);
-      window.__mintProps = await mt.addMintProps(propStage, sub, propColliders, '20261216-1115');
+      window.__mintProps = await mt.addMintProps(propStage, sub, propColliders, '20261216-1255');
       grimify(sub, grimOpts);
     } catch (e) { console.warn('mint props fail', e); } })();
   await setLoad(0.5, t('building')); scene.add(stage.group);
@@ -1293,8 +1312,8 @@ async function buildStageInner(stageNum) {
   if (!player) { player = buildPlayer(); scene.add(player.group);
     fpBody = buildFirstPersonBody(); scene.add(fpBody.group); }
   if (!window.__rwInstall) { window.__rwInstall = true;
-    import('./realistic.js?v=20261216-1115').then(m => m.installRealistic(
-      { weaponModels, player, version:'20261216-1115', currentWeapon:G.weapon }))
+    import('./realistic.js?v=20261216-1255').then(m => m.installRealistic(
+      { weaponModels, player, version:'20261216-1255', currentWeapon:G.weapon }))
       .then(api => { window.__rwApi = api; }).catch(e => console.warn('realistic fail', e)); }
   scene.add(camera);
   if (!window.__skyDone) { window.__skyDone = true;
@@ -3314,21 +3333,29 @@ bindBtn('btn-weapon', () => { let n = G.weapon;
 bindBtn('btn-pause', () => pauseGame());
 
 // ---------------- fullscreen ----------------
+const IS_STANDALONE = navigator.standalone === true ||
+  matchMedia('(display-mode: fullscreen)').matches ||
+  matchMedia('(display-mode: standalone)').matches;
 async function goFullscreen() {
-  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (isIOS || !document.documentElement.requestFullscreen) {
-    $('fs-guide').classList.remove('hidden'); return; }
-  try { await document.documentElement.requestFullscreen({ navigationUI:'hide' }); }
-  catch { try { await document.documentElement.requestFullscreen(); } catch {
+  if (IS_STANDALONE || document.fullscreenElement) { resize(); return; } // 已全屏
+  const isIPhone = /iPhone|iPod/.test(navigator.userAgent); // iPhone Safari 无元素全屏
+  const el = document.documentElement;
+  const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (isIPhone || !req) { $('fs-guide').classList.remove('hidden'); return; }
+  try { await req.call(el, { navigationUI:'hide' }); } // iPad Safari/安卓/桌面真全屏
+  catch { try { await req.call(el); } catch {
     $('fs-guide').classList.remove('hidden'); return; } }
   try { await screen.orientation?.lock?.('landscape'); } catch {}
-  setTimeout(resize, 60);
+  [60, 300].forEach(ms => setTimeout(resize, ms));
 }
+if (IS_STANDALONE) { // 主屏幕打开已全屏, 隐藏全屏按钮免误导
+  $('btn-fullscreen').style.display = 'none';
+  $('btn-fullscreen-pause').style.display = 'none'; }
 $('btn-fullscreen').addEventListener('click', goFullscreen);
 $('btn-fullscreen-pause').addEventListener('click', goFullscreen);
 $('btn-fs-guide-ok').addEventListener('click', () => $('fs-guide').classList.add('hidden'));
-addEventListener('fullscreenchange', () => setTimeout(resize, 60));
+addEventListener('fullscreenchange', () => [60,300].forEach(ms=>setTimeout(resize,ms)));
+addEventListener('webkitfullscreenchange', () => [60,300].forEach(ms=>setTimeout(resize,ms)));
 addEventListener('orientationchange', () => setTimeout(resize, 120));
 
 // ---------------- menus ----------------
@@ -3911,7 +3938,7 @@ function stopPreview() { if (preview) { cancelAnimationFrame(preview.raf); previ
 async function mountPreview(canvas, wi) {
   stopPreview();
   try {
-    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261216-1115');
+    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261216-1255');
       buildWeapon = wep.buildWeapon; }
     if (!canvas.isConnected) return;
     const renderer2 = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
@@ -4125,6 +4152,15 @@ $('set-gyro').addEventListener('click', () => setTimeout(() => {
   else $('gyro-note').textContent = ''; }, 1600));
 applySettings();
 // 动态音乐由 audio-manager 状态机驱动（登场/战斗/狂暴/胜利/死亡平滑切换）
+const MP = { net:null, panel:null, started:false, downed:false, remoteDowned:false,
+  remote:null, mate:null, recv:0, sent:0, claim:0, bossTarget:null, aggroHost:0,
+  aggroGuest:0, targetT:0, posT:0, snapT:0, pingT:0, topT:0, fireCtx:null,
+  forcedWeather:null, mulApplied:false, ownUnlocked:1, reviveT:0, downT:0,
+  guestZones:new Map(), guestProjs:new Map(), guestDrops:[], zoneSeq:0,
+  claimWin:[], uiPause:false, mateRecoil:0, lastSnapStage:0 };
+const coopOn = () => !!(MP.net && MP.net.connected && MP.started);
+const coopGuest = () => coopOn() && MP.net.role === 'guest';
+const coopHost = () => coopOn() && MP.net.role === 'host';
 // ---------------- boot / shot modes ----------------
 applyQuality(quality); applyLang(); show('menu'); frame();
 clearInterval(window.__bootTimer); $('bootbar').style.width='100%';
@@ -4137,10 +4173,10 @@ if (!_conn.saveData && !/2g/.test(_conn.effectiveType || '')) {
   const warm = async () => { try {
     await loadStageMods(G.stage);
     setTextureStage(G.stage);
-    loadPolyhavenTex('20261216-1115', G.stage).catch(() => {});
-    import('./polyhaven.js?v=20261216-1115').then(m => m.preloadPolyhavenProps(G.stage, '20261216-1115')).catch(() => {});
-    import('./mint.js?v=20261216-1115').then(m => m.preloadMintProps(G.stage, '20261216-1115')).catch(() => {});
-    import(`./${['rw-ak','rw-shotgun','rw-sniper','rw-laser','rw-laser'][G.weapon]}.js?v=20261216-1115`).catch(() => {});
+    loadPolyhavenTex('20261216-1255', G.stage).catch(() => {});
+    import('./polyhaven.js?v=20261216-1255').then(m => m.preloadPolyhavenProps(G.stage, '20261216-1255')).catch(() => {});
+    import('./mint.js?v=20261216-1255').then(m => m.preloadMintProps(G.stage, '20261216-1255')).catch(() => {});
+    import(`./${['rw-ak','rw-shotgun','rw-sniper','rw-laser','rw-laser'][G.weapon]}.js?v=20261216-1255`).catch(() => {});
   } catch {} };
   if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 2500 });
   else setTimeout(warm, 1200);
@@ -4194,15 +4230,6 @@ else if (['fight','boss','fx','ads','hands','feet','lookdown','entrance','midfie
 // 补给包归拾取者。客机金币/弹药/强化存自己存档；客机不改自己关卡进度，
 // 仅当客机自身进度正好等于本关时通关才解锁下一关（不跳关、不覆盖房主存档）。
 // 房主按继续/重新开始规则选关卡与难度（继续锁定存档难度），天气房主随机同步。
-const MP = { net:null, panel:null, started:false, downed:false, remoteDowned:false,
-  remote:null, mate:null, recv:0, sent:0, claim:0, bossTarget:null, aggroHost:0,
-  aggroGuest:0, targetT:0, posT:0, snapT:0, pingT:0, topT:0, fireCtx:null,
-  forcedWeather:null, mulApplied:false, ownUnlocked:1, reviveT:0, downT:0,
-  guestZones:new Map(), guestProjs:new Map(), guestDrops:[], zoneSeq:0,
-  claimWin:[], uiPause:false, mateRecoil:0, lastSnapStage:0 };
-const coopOn = () => !!(MP.net && MP.net.connected && MP.started);
-const coopGuest = () => coopOn() && MP.net.role === 'guest';
-const coopHost = () => coopOn() && MP.net.role === 'host';
 const coopT = (zh, en) => lang === 'zh' ? zh : en;
 function coopHint(s) { banner(s, 2200); }
 function coopEnsureMate() {
