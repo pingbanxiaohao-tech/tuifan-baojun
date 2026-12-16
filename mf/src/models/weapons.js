@@ -6,10 +6,10 @@
 // group.userData.muzzle = THREE.Vector3 muzzle position (local space).
 // Laser/freeze also expose userData.glowMat (clone) for pulsing.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261216-0055';
-import { mesh, sphere, capsule, cyl, torus, rbox, ell, group, mergeByMaterial, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261216-0055';
-import { buildRifle } from './rifle.js?v=20261216-0055';
-import { addHands } from './hands.js?v=20261216-0055';
+import { MAT } from '../materials.js?v=20261216-1115';
+import { mesh, sphere, capsule, cyl, torus, rbox, ell, group, mergeByMaterial, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261216-1115';
+import { buildRifle } from './rifle.js?v=20261216-1115';
+import { addHands } from './hands.js?v=20261216-1115';
 
 // cylinder lying along Z (barrels, tubes, bells)
 function zcyl(rt, rb, len, mat, x, y, z, seg = 20) {

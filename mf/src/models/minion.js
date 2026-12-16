@@ -10,8 +10,8 @@
 //   walk amplitude/frequency scale with it), attacking = melee swipe +
 //   jaw chomp, dead = fall over backwards and eyes go dark.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261216-0055';
-import { sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261216-0055';
+import { MAT } from '../materials.js?v=20261216-1115';
+import { sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261216-1115';
 
 export function buildMinion() {
   const meat = MAT.meatSmall, cloth = MAT.cloth, clothD = MAT.clothDark;
