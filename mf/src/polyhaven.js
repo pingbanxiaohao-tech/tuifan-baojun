@@ -5,11 +5,8 @@
 // footprint so player/Boss/minions path around them (no clipping).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { pbr } from './materials.js?v=20261216-0055';
+import { pbr } from './materials.js?v=20261216-0815';
 
-const PACK_A = ['Barrel_01','barrel_03','wooden_crate_01','old_military_crate','cardboard_box_01',
-  'industrial_storage_cart','metal_tool_chest','cement_bag','hanging_industrial_lamp'];
-const PACK_B = ['covered_car','concrete_road_barrier','modular_chainlink_fence','dead_tree_trunk','boulder_01','marble_bust_01'];
 // collider half-extents at scale 1 (from processed bbox), y = ground offset
 const META = {
   Barrel_01:{hw:.34,hd:.34}, barrel_03:{hw:.38,hd:.38}, wooden_crate_01:{hw:.45,hd:.25},
@@ -59,13 +56,21 @@ function b64ToBuffer(b64) {
   for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
   return buf;
 }
-async function loadTemplate(slug, version) {
+const packCache = new Map();
+function loadPack(stage, version) { // per-stage pack, shared promise
+  if (!packCache.has(stage)) {
+    const p = import(`./ph-props-s${stage}.js?v=${version}`).then(m => m.PH_PROPS);
+    packCache.set(stage, p); p.catch(() => packCache.delete(stage)); }
+  return packCache.get(stage);
+}
+export function preloadPolyhavenProps(stage, version) {
+  return loadPack(stage, version).catch(() => null); }
+async function loadTemplate(slug, stage, version) {
   if (cache.has(slug)) return cache.get(slug);
-  const pack = PACK_A.includes(slug) ? 'ph-props-a' : 'ph-props-b';
   const p = (async () => {
-    const mod = await import(`./${pack}.js?v=${version}`);
+    const props = await loadPack(stage, version);
     loader ||= new GLTFLoader();
-    const gltf = await loader.parseAsync(b64ToBuffer(mod.PH_PROPS[slug]), '');
+    const gltf = await loader.parseAsync(b64ToBuffer(props[slug]), '');
     const root = gltf.scene;
     root.traverse(o => { if (o.isMesh) { o.castShadow = !(slug.includes('fence')||slug.includes('lamp')); o.receiveShadow = true; // 镂空围栏不投实心黑影, 悬灯不投
       if (o.material) { o.material.envMapIntensity = 0.55; } } });
@@ -79,7 +84,7 @@ export async function addPolyhavenProps(stage, group, colliders, version) {
   const list = PLACE[stage] || [];
   const slugs = [...new Set(list.map(p => p[0]))];
   const templates = {};
-  await Promise.all(slugs.map(async s => { try { templates[s] = await loadTemplate(s, version); } catch (e) { console.warn('ph prop fail', s, e); } }));
+  await Promise.all(slugs.map(async s => { try { templates[s] = await loadTemplate(s, stage, version); } catch (e) { console.warn('ph prop fail', s, e); } }));
   const pedestalMat = new THREE.MeshStandardMaterial({ color: 0x8a8578, roughness: 0.85 });
   let placed = 0;
   for (const [slug, x, z, ry, sc, y = 0] of list) {

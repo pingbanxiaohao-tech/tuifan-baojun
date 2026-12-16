@@ -65,6 +65,8 @@ async function loadStagePack(stage, version) {
   cache.set(stage, p);
   return p;
 }
+export function preloadMintProps(stage, version) {
+  return loadStagePack(stage, version).catch(() => null); }
 // Returns count placed. Failures are non-fatal (dressing only).
 export async function addMintProps(stage, group, colliders, version) {
   const list = PLACE[stage] || [];

@@ -170,10 +170,20 @@ export async function installRealistic({ weaponModels, player, version, currentW
     api.parts[idx] = findParts(root);
     api.ready[idx] = true;
   }
+  // Current weapon first (visible now). Other weapons load one at a time
+  // in idle gaps so fight start is not competing with ~4MB of GLBs;
+  // procedural fallback covers a swap before its GLB lands. The soldier
+  // body is never visible in first person, so it loads last on long idle.
+  const idle = (ms) => new Promise(r => {
+    if (window.requestIdleCallback) requestIdleCallback(r, { timeout: ms });
+    else setTimeout(r, Math.min(ms, 2000)); });
   (async () => {
-    for (const idx of order) {
+    try { await installWeapon(order[0]); } catch (e) { console.warn('realistic weapon fail', order[0], e); }
+    for (const idx of order.slice(1)) {
+      await idle(4000);
       try { await installWeapon(idx); } catch (e) { console.warn('realistic weapon fail', idx, e); }
     }
+    await idle(20000);
     try { await installSoldier(); } catch (e) { console.warn('realistic soldier fail', e); }
   })();
 

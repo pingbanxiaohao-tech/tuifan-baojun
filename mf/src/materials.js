@@ -4,7 +4,8 @@
 // roughness maps + metalness maps for metals. Normal replaces the old
 // bump-from-roughness trick (one less texture fetch, correct lighting).
 import * as THREE from 'three';
-import { TEX_DATA } from './textures-data.js?v=20261216-0055'; // 内联贴图：线上 mf/ 无 assets 目录，必须走 data URL，否则贴图404全黑
+import { TEX_DATA as TEX_CORE } from './textures-core.js?v=20261216-0815'; // 核心贴图(肉/布/枪钢/天空); 砖木锈铁等由 Poly Haven 按关包提供
+const TEX_DATA = { ...TEX_CORE }; // PH 包失败时并入 textures-fallback
 
 const loader = new THREE.TextureLoader();
 const cache = new Map();
@@ -18,11 +19,18 @@ const _detailTexList = [];
 // pbr() surface names map onto real scanned textures; ground/concrete are
 // stage-aware. Falls back to procedural TEX_DATA if the module fails.
 let PH_TEX = null, _phStage = 1;
+const _phLoaded = new Set();
 export function setTextureStage(n) { _phStage = Math.min(7, Math.max(1, n || 1)); }
-export async function loadPolyhavenTex(version) {
-  if (PH_TEX) return true;
-  try { PH_TEX = (await import(`./ph-tex.js?v=${version}`)).PH_TEX; return true; }
-  catch (e) { console.warn('ph-tex load fail, procedural fallback', e); return false; }
+// Per-stage pack: only this stage's ground/concrete + shared surfaces
+// (~1.1-1.5MB) instead of the 2.1MB all-stage monolith.
+export async function loadPolyhavenTex(version, stage = _phStage) {
+  if (_phLoaded.has(stage)) return true;
+  try { const pack = (await import(`./ph-tex-s${stage}.js?v=${version}`)).PH_TEX;
+    PH_TEX = { ...(PH_TEX || {}), ...pack }; _phLoaded.add(stage); return true; }
+  catch (e) { console.warn('ph-tex load fail, procedural fallback', e);
+    try { Object.assign(TEX_DATA,
+      (await import(`./textures-fallback.js?v=${version}`)).TEX_FALLBACK); } catch {}
+    return false; }
 }
 export function polyhavenTexReady() { return !!PH_TEX; }
 const PH_GROUND = { 1:'concrete_wall_008', 2:'asphalt_03', 3:'mud_cracked_dry_03',
