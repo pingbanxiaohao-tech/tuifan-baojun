@@ -409,3 +409,65 @@ iOS14+；旧设备兼容需切JPEG）。回滚 backups/multifile-pre-3a-phase2-2
   衰减0.296×采样增益1.9≈0.56 量级（计算值，非真机听感）。
   回滚 hidden_files/backups/multifile-pre-audit-20261217-0910.tgz。
   真机待验：帧率/首载/手感/音量/陀螺仪/发热/联机双人/新周目手感。
+
+## 2026-12-17 热路径分配/对象池优化（随 ?v=20261217-1820 上线，commit 5709422）
+零玩法/零数值变化，只去每发/每帧分配：
+- 开火链路：fire() 全 scratch 化——辅助瞄准不再建 targets 数组/克隆，
+  每发散布内联（sampleSpread 同公式）、命中球中心/命中点/曳光终点
+  复用向量，testSphere 不再每球 new Sphere/Vector3/闭包（best 改
+  标量+scratch 后 dispatch），枪口位置/烟/火光颜色表外置，
+  MP.fireCtx 复用对象（联机客机同走 fire() 自动覆盖）。
+- envHit 标量重写：碰撞体循环不再建 slabs 数组/法线向量/consider
+  闭包，结果为复用对象（调用方同步消费）；材质判定 includes 数组
+  改布尔。spawnTracer/ejectShell/spawnBulletHole 回退路径 scratch。
+- 伤害数字 DOM 池（40 个复用 + 单一定时器），每发命中不再
+  createElement + 独立 setInterval。
+- effectiveStats 按（武器，五线等级）缓存，upgLevels 单枪读取
+  不再整表 normalize（返回对象只读）。
+- 每帧：updateBoss toPlayer/navDir（owner 自有复用向量）/跳跃
+  hopFrom-hopTo 复用、tangentStep 标量、Boss/小弟/投射物 burst
+  坐标 scratch、小弟循环免向量与声音坐标对象、minions 每帧
+  filter 改有 gone 才过滤、武器动画 track 表外置+手部位置
+  scratch+__gripDebug 复用。
+- 基准（探针 tools/probe-pool.mjs，无头软件渲染 CPU，非真机帧率）：
+  步枪连发 1500 发中位 691→307ms，envHit 20000 次 1082→482ms，
+  stats 20000 次 11→5.2ms；霰弹 1500 发 1123→1086ms（多弹丸
+  burst/音频主导，噪声大）。探针五枪腰射/ADS 扣弹、曳光/抛壳
+  产生、七关 fight Boss HP 7680/10560/12960/12000/17280/21600/
+  26000、爆炸物4/弹药箱6、零页面报错，截图
+  shots/pool-stage1-fight.png。回滚
+  hidden_files/backups/multifile-pre-pool-20261217-1815.tgz。
+  真机待验：帧率/手感/发热，探针不算真机。
+
+## 2026-12-17 fx/模型 opts 对象池（?v=20261217-2220）
+零玩法/零数值变化，只去每发/每帧分配（逐处核对同步消费、不保留引用）：
+- fx-detail：emit/emitDebris 的 opts 字面量改单 scratch 全字段重写
+  （eo()/do_()，含 undefined 复位防残留），burst/impactFx/muzzleFlash/
+  explosionFx/spawnBulletHole/dustPuff/smokePuff/setAmbient 默认
+  opts 改共享冻结空对象；弹孔 decalData/环境色数组字面量改直写；
+  weaponProfile 的 find/findIndex 闭包改下标循环。调用方 game.js 的
+  explosionFx kind 数组+opts、impactFx opts、setAmbient opts 改复用
+  对象+常量表，弹孔尺寸/颜色表外置。
+- 模型 update opts 复用：Boss（单人/客机/死亡）+ bossCurve ctx +
+  小弟（单人/客机）+ 玩家 fpBody/__rwApi + 联机队友 + weaponAnim，
+  全字段重写；各模型 update 同步读字段不保留引用已逐个核对。
+  realistic play() 改位置参数（每帧动画选择零分配）。
+- boss-curves 每帧池化：layers 元组/deltas/sampled 数组/saved
+  四元数克隆全复用（saved 保留到下帧 restore，池不外泄）。
+- 顺带：出场/近战/烟雾/联机 burst 的 new Vector3/clone 改 _vAt
+  scratch，油桶爆炸 pos 改 _boomV，bossPos3/天气音频 opts 复用，
+  鸟/烟/回退粒子 forEach 闭包改 for 循环，小弟 gone 检查免 some
+  闭包，audio weatherGainTarget 表外置。
+- 未改（保留语义不清/需真池设计，列待评估）：audio-manager 内部
+  每声 opts 层层传递、投射物/召唤物对象新建、联机快照 map（10Hz
+  且需序列化）、KTX2/instanced-mesh 大批处理。
+- 基准（探针 tools/probe-fxpool.mjs，无头软件渲染 CPU，非真机
+  帧率，噪声大取中位）：fx burst 20000 次 86.9→63.6ms，
+  spawnBulletHole/impactFx 20000 次 198.9→104.0ms，霰弹 1500 发
+  911.6→800.0ms，步枪 1500 发 285.3→291.5ms（噪声内）。
+  探针五枪腰射/ADS 扣弹 20→19→18、曳光/抛壳产生、fx 火花/粉尘/
+  碎屑/弹孔计数增长，七关 fight Boss HP 7680/10560/12960/12000/
+  17280/21600/26000、爆炸物4/弹药箱6、零页面报错，截图
+  shots/fxpool-stage1-fight.png。回滚
+  hidden_files/backups/multifile-pre-fxpool-20261217-2136.tgz。
+  真机待验：帧率/手感/发热，探针不算真机。

@@ -38,7 +38,7 @@ function sample(c, t, loop, out) {
     let y = (a[f0*3+1] + (a[f1*3+1] - a[f0*3+1]) * k) / 127;
     let z = (a[f0*3+2] + (a[f1*3+2] - a[f0*3+2]) * k) / 127;
     const w = Math.sqrt(Math.max(0, 1 - x*x - y*y - z*z));
-    (out[part] ||= []).push(x, y, z, w);
+    const arr = out[part] ||= [0, 0, 0, 1]; arr[0] = x; arr[1] = y; arr[2] = z; arr[3] = w;
   }
 }
 const smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
@@ -46,60 +46,80 @@ const smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a
 export function createBossCurveLayer(stage) {
   const conf = CONF[stage]; if (!conf) return null;
   const clips = {}; for (const k of ['walk','run','idle','attack','roar','hit','death']) clips[k] = clip(conf[k]);
-  let phase = 0, idleT = Math.random() * 2, atkT = 0, roarT = 99, hitT = 99, saved = null;
+  let phase = 0, idleT = Math.random() * 2, atkT = 0, roarT = 99, hitT = 99;
+  // 每帧池复用: layers 元组/deltas/sampled 数组/saved 四元数全复用, 零分配。
+  // saved 保留到下帧 restore() 才失效, 池对象不外泄故安全。
+  const layers = [], layerPool = [], deltas = {}, deltaKeys = [], deltaPool = {};
+  const sampled = {}, saved = [], savedPool = [];
+  const pushLayer = (c, t, loop, w) => {
+    const L = layerPool[layers.length] || (layerPool[layers.length] = [null, 0, false, 0]);
+    L[0] = c; L[1] = t; L[2] = loop; L[3] = w; layers.push(L); };
   return {
     roar() { roarT = 0; },
     hit() { if (hitT > 0.25) hitT = 0; },
-    restore() { if (saved) { for (const [n, q] of saved) n.quaternion.copy(q); saved = null; } },
+    restore() { for (let i = 0; i < saved.length; i++) saved[i][0].quaternion.copy(saved[i][1]); saved.length = 0; },
     // ctx: {dt, moving, attacking, melee, cast, jumping, dead, deathK}
     apply(parts, ctx) {
       const dt = Math.min(ctx.dt || 0.016, 0.05);
       idleT += dt; atkT += dt; roarT += dt; hitT += dt;
-      const layers = []; // [clip, time, loop, weight]
+      layers.length = 0; // [clip, time, loop, weight] 池复用
       if (ctx.dead) {
-        if (clips.death) layers.push([clips.death, (ctx.deathK || 0) * clips.death.dur, false, 0.85]);
+        if (clips.death) pushLayer(clips.death, (ctx.deathK || 0) * clips.death.dur, false, 0.85);
       } else {
         const moving = ctx.jumping ? 0 : (ctx.moving || 0);
         const walkW = smooth(0.4, 1.6, moving);
         if (clips.walk && walkW > 0.01) {
           phase += dt * moving / conf.stride; // 周期数，步长匹配防滑步
           const useRun = clips.run && moving > 5.6;
-          layers.push([useRun ? clips.run : clips.walk, phase * (useRun ? clips.run : clips.walk).dur, true, walkW * (conf.walkAmp ?? 0.55)]); // 与程序化步态叠加,幅度收敛防过摆
+          pushLayer(useRun ? clips.run : clips.walk, phase * (useRun ? clips.run : clips.walk).dur, true, walkW * (conf.walkAmp ?? 0.55)); // 与程序化步态叠加,幅度收敛防过摆
         }
         if (clips.idle && walkW < 0.99)
-          layers.push([clips.idle, idleT, true, (1 - walkW) * (conf.idleAmp ?? 0.55)]);
-        if (clips.attack && ctx.attacking) layers.push([clips.attack, atkT, true, 0.55]);
+          pushLayer(clips.idle, idleT, true, (1 - walkW) * (conf.idleAmp ?? 0.55));
+        if (clips.attack && ctx.attacking) pushLayer(clips.attack, atkT, true, 0.55);
         if (clips.roar && roarT < Math.min(clips.roar.dur, 2.2))
-          layers.push([clips.roar, roarT, false, 0.8 * smooth(0, 0.12, roarT) * (1 - smooth(1.8, 2.2, roarT))]);
+          pushLayer(clips.roar, roarT, false, 0.8 * smooth(0, 0.12, roarT) * (1 - smooth(1.8, 2.2, roarT)));
         if (clips.hit && hitT < Math.min(clips.hit.dur, 0.7))
-          layers.push([clips.hit, hitT, false, 0.65 * (1 - hitT / Math.min(clips.hit.dur, 0.7))]);
+          pushLayer(clips.hit, hitT, false, 0.65 * (1 - hitT / Math.min(clips.hit.dur, 0.7)));
       }
       if (!layers.length) return;
-      const deltas = {};
-      for (const [c, t, loop, w] of layers) {
-        const sampled = {}; sample(c, t, loop, sampled);
+      for (let i = 0; i < deltaKeys.length; i++) deltas[deltaKeys[i]] = null;
+      deltaKeys.length = 0;
+      for (let li = 0; li < layers.length; li++) {
+        const c = layers[li][0], t = layers[li][1], loop = layers[li][2], w = layers[li][3];
+        for (const k in sampled) sampled[k][3] = -2; // 标记未采样, 防上层残留
+        sample(c, t, loop, sampled);
         for (const part in sampled) {
-          const [x, y, z, qw] = sampled[part];
+          if (sampled[part][3] === -2) continue;
+          const x = sampled[part][0], y = sampled[part][1],
+                z = sampled[part][2], qw = sampled[part][3];
           let weight = w * (conf.amp?.[part] ?? 1);
           if ((ctx.melee || ctx.cast) && UPPER.has(part)) weight *= 0.22; // 技能姿势权威
           weight = Math.min(weight, 1);
           // slerp(identity, delta, weight) 近似：小角度下归一化插值足够
           const s = Math.sin(Math.acos(Math.min(1, qw)) * weight) / Math.max(1e-6, Math.sin(Math.acos(Math.min(1, qw))));
-          const q = [x * s, y * s, z * s, Math.cos(Math.acos(Math.min(1, qw)) * weight)];
-          if (!deltas[part]) deltas[part] = q;
-          else { const a = deltas[part]; // q = qNew * a（父空间复合）
-            deltas[part] = [q[3]*a[0]+q[0]*a[3]+q[1]*a[2]-q[2]*a[1],
-              q[3]*a[1]-q[0]*a[2]+q[1]*a[3]+q[2]*a[0],
-              q[3]*a[2]+q[0]*a[1]-q[1]*a[0]+q[2]*a[3],
-              q[3]*a[3]-q[0]*a[0]-q[1]*a[1]-q[2]*a[2]]; }
+          const qx = x * s, qy = y * s, qz = z * s,
+                qw2 = Math.cos(Math.acos(Math.min(1, qw)) * weight);
+          if (!deltas[part]) {
+            const d = deltaPool[part] || (deltaPool[part] = [0, 0, 0, 1]);
+            d[0] = qx; d[1] = qy; d[2] = qz; d[3] = qw2;
+            deltas[part] = d; deltaKeys.push(part);
+          } else { const a = deltas[part]; // q = qNew * a（父空间复合）
+            const ax = a[0], ay = a[1], az = a[2], aw = a[3];
+            a[0] = qw2*ax+qx*aw+qy*az-qz*ay;
+            a[1] = qw2*ay-qx*az+qy*aw+qz*ax;
+            a[2] = qw2*az+qx*ay-qy*ax+qz*aw;
+            a[3] = qw2*aw-qx*ax-qy*ay-qz*az; }
         }
       }
-      saved = [];
-      for (const part in deltas) {
-        const node = parts[part]; if (!node || !node.quaternion) continue;
-        saved.push([node, node.quaternion.clone()]);
-        const [x, y, z, w] = deltas[part];
-        node.quaternion.premultiply(_q.set(x,y,z,w));
+      saved.length = 0;
+      for (let i = 0; i < deltaKeys.length; i++) {
+        const part = deltaKeys[i], node = parts[part];
+        if (!node || !node.quaternion) continue;
+        const sv = savedPool[saved.length] ||
+          (savedPool[saved.length] = [null, new THREE.Quaternion()]);
+        sv[0] = node; sv[1].copy(node.quaternion); saved.push(sv);
+        const d = deltas[part];
+        node.quaternion.premultiply(_q.set(d[0], d[1], d[2], d[3]));
       }
     },
   };

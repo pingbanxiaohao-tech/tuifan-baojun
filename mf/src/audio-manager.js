@@ -111,17 +111,17 @@ export const MUSIC_PROFILES = [ { stage: 1, name: '腊味工厂', root: 73.42, r
     scaleName: '弗里吉亚减五', tempo: 96, timbre: '冰晶正弦+钢铁低鸣', wave: 'triangle',
     bassWave: 'sawtooth', leadWave: 'sine', progression: [0, 1, 6, 4], drum: 'steel', density: 0.52 }, ];
 // 天气与环境音的增益协调（纯函数）：暴雨时雨层抬升、环境事件降频，避免打架。
+const WEATHER_GAIN_TABLE = {
+  clear: { rain: 0, wind: 0.02, ambienceScale: 1, eventIntervalScale: 1 },
+  rain: { rain: 0.16, wind: 0.04, ambienceScale: 0.85, eventIntervalScale: 1.4 },
+  storm: { rain: 0.26, wind: 0.12, ambienceScale: 0.7, eventIntervalScale: 1.9 },
+  snow: { rain: 0.04, wind: 0.1, ambienceScale: 0.9, eventIntervalScale: 1.25 },
+  fog: { rain: 0.015, wind: 0.01, ambienceScale: 0.8, eventIntervalScale: 1.3 },
+  wind: { rain: 0, wind: 0.14, ambienceScale: 0.88, eventIntervalScale: 1.2 } };
 export function weatherGainTarget(input = {}) {
   const type = normalizeWeather(input.type ?? input.weather ?? 'clear'); const ambVol = clamp01(input.ambVol ?? 0.7);
   const inFight = input.inFight !== false;
-  const table = {
-    clear: { rain: 0, wind: 0.02, ambienceScale: 1, eventIntervalScale: 1 },
-    rain: { rain: 0.16, wind: 0.04, ambienceScale: 0.85, eventIntervalScale: 1.4 },
-    storm: { rain: 0.26, wind: 0.12, ambienceScale: 0.7, eventIntervalScale: 1.9 },
-    snow: { rain: 0.04, wind: 0.1, ambienceScale: 0.9, eventIntervalScale: 1.25 },
-    fog: { rain: 0.015, wind: 0.01, ambienceScale: 0.8, eventIntervalScale: 1.3 },
-    wind: { rain: 0, wind: 0.14, ambienceScale: 0.88, eventIntervalScale: 1.2 }, };
-  const t = table[type] || table.clear;
+  const t = WEATHER_GAIN_TABLE[type] || WEATHER_GAIN_TABLE.clear;
   const scale = inFight ? ambVol : 0; // 菜单不播环境/天气声，由集成层控制 start
   return { type, rain: t.rain * scale, wind: t.wind * scale,
     ambienceScale: t.ambienceScale, eventIntervalScale: t.eventIntervalScale, eventScale: t.eventIntervalScale };

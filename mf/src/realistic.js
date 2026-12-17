@@ -410,7 +410,7 @@ export async function installRealistic({ weaponModels, player, fpBody, version, 
     const actions = {};
     for (const clip of gltf.animations) actions[clip.name] = mixer.clipAction(clip);
     let cur = null;
-    function play(name, { loop = true, speed = 1, fade = 0.18 } = {}) {
+    function play(name, loop = true, speed = 1, fade = 0.18) { // 位置参数, 每帧调用零分配
       const a = actions[name]; if (!a) return;
       a.timeScale = speed;
       if (cur === a) { a.paused = false; return; }
@@ -479,19 +479,19 @@ export async function installRealistic({ weaponModels, player, fpBody, version, 
     api.update = (dt, st) => {
       if (!st) return;
       const sp = st.speed || 0;
-      if (st.dead) play('Rifle death (fall forward)', { loop: false });
-      else if (st.roll) play('Forward roll', { loop: false, speed: 1.6 });
-      else if (st.reloading > 0) play('Rifle reload', { speed: 1 / Math.max(st.reloadDur || 1.6, 0.4) * 1.9 });
-      else if (st.hurt > 0.55) play('Rifle hit from front', { loop: false, speed: 1.8 });
-      else if (st.airborne) play('Jump', { loop: false, speed: 1.3 });
-      else if (sp > 6) play('Rifle sprint', { speed: sp / 7.4 });
-      else if (sp > 3.2) play(st.dirF < -0.4 ? 'Rifle walk back (aiming)' : 'Rifle run', { speed: sp / 5.5 });
+      if (st.dead) play('Rifle death (fall forward)', false);
+      else if (st.roll) play('Forward roll', false, 1.6);
+      else if (st.reloading > 0) play('Rifle reload', true, 1 / Math.max(st.reloadDur || 1.6, 0.4) * 1.9);
+      else if (st.hurt > 0.55) play('Rifle hit from front', false, 1.8);
+      else if (st.airborne) play('Jump', false, 1.3);
+      else if (sp > 6) play('Rifle sprint', true, sp / 7.4);
+      else if (sp > 3.2) play(st.dirF < -0.4 ? 'Rifle walk back (aiming)' : 'Rifle run', true, sp / 5.5);
       else if (sp > 0.4) {
-        if (Math.abs(st.dirS) > 0.65) play(st.dirS > 0 ? 'Rifle strafe right (aiming)' : 'Rifle strafe left (aiming)', { speed: sp / 2.2 });
-        else if (st.dirF < -0.4) play('Rifle walk back (aiming)', { speed: sp / 2.2 });
-        else play('Rifle walk (aiming)', { speed: sp / 2.2 });
+        if (Math.abs(st.dirS) > 0.65) play(st.dirS > 0 ? 'Rifle strafe right (aiming)' : 'Rifle strafe left (aiming)', true, sp / 2.2);
+        else if (st.dirF < -0.4) play('Rifle walk back (aiming)', true, sp / 2.2);
+        else play('Rifle walk (aiming)', true, sp / 2.2);
       }
-      else if (st.recoil > 0.45) play('Rifle fire (full auto)', { speed: 2.2 });
+      else if (st.recoil > 0.45) play('Rifle fire (full auto)', true, 2.2);
       else play(st.ads ? 'Rifle aim idle' : 'Rifle idle (low ready)');
       mixer.update(dt);
       if (legMixer && legPlay) {

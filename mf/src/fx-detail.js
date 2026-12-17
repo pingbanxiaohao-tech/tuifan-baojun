@@ -603,6 +603,19 @@ export function createFxDetail(options = {}) {
   const _m1 = new THREE.Matrix4(), _s1 = new THREE.Vector3();
   const _basis = new THREE.Vector3(), _refl = new THREE.Vector3(), _wdir = new THREE.Vector3();
   const _c1 = new THREE.Color(), _c2 = new THREE.Color();
+  // 热路径 opts 复用: emit/emitDebris 同步消费不保留引用, 单 scratch 足够;
+  // 每处调用经 eo()/do_() 全字段重写(含 undefined 复位), 无残留串扰。
+  const EMPTY_OPTS = Object.freeze({});
+  const _eo = { spread:0, life:0, size:0, alpha:0, gravity:0, drag:0,
+    growth:0, upBias:0, jitter:0, fadePow:0 };
+  const eo = (spread, life, size, alpha, gravity, drag, growth, upBias, jitter, fadePow) => {
+    _eo.spread = spread; _eo.life = life; _eo.size = size; _eo.alpha = alpha;
+    _eo.gravity = gravity; _eo.drag = drag; _eo.growth = growth;
+    _eo.upBias = upBias; _eo.jitter = jitter; _eo.fadePow = fadePow; return _eo; };
+  const _do = { spread:0, life:0, size:0, gravity:0, bounce:0, groundY:0, splinter:false };
+  const do_ = (spread, life, size, gravity, bounce, groundY, splinter) => {
+    _do.spread = spread; _do.life = life; _do.size = size; _do.gravity = gravity;
+    _do.bounce = bounce; _do.groundY = groundY; _do.splinter = splinter; return _do; };
   const Z_AXIS = new THREE.Vector3(0, 0, 1), NEG_Z = new THREE.Vector3(0, 0, -1);
 
   const readVec = (p, out) => {
@@ -611,11 +624,12 @@ export function createFxDetail(options = {}) {
     return out.set(p.x || 0, p.y || 0, p.z || 0);
   };
   const scaled = (n, min = 0) => Math.max(min, Math.round(n * particleScale));
-  const weaponProfile = w => typeof w === 'string'
-    ? (FX_WEAPON_PROFILES.find(p => p.id === w) || FX_WEAPON_PROFILES[0])
-    : (FX_WEAPON_PROFILES[w | 0] || FX_WEAPON_PROFILES[0]);
-  const weaponIndex = w => typeof w === 'string'
-    ? Math.max(0, FX_WEAPON_PROFILES.findIndex(p => p.id === w)) : (w | 0);
+  const weaponIndex = w => {
+    if (typeof w !== 'string') return w | 0;
+    for (let i = 0; i < FX_WEAPON_PROFILES.length; i++)
+      if (FX_WEAPON_PROFILES[i].id === w) return i;
+    return 0; };
+  const weaponProfile = w => FX_WEAPON_PROFILES[weaponIndex(w)] || FX_WEAPON_PROFILES[0];
 
   function setQuality(q) {
     if (typeof q === 'number') {                       // 直接给 particles 系数
@@ -648,7 +662,7 @@ export function createFxDetail(options = {}) {
   }
 
   // 通用粒子喷射：dir 为主方向，spread 为锥半角弧度（>=PI 近似全向）
-  function emit(pool, pos, dir, count, speed, color, o = {}) {
+  function emit(pool, pos, dir, count, speed, color, o = EMPTY_OPTS) {
     if (count <= 0) return;
     _c1.set(color);
     const spread = o.spread ?? Math.PI, life = o.life ?? 0.7;
@@ -684,7 +698,7 @@ export function createFxDetail(options = {}) {
         gravity, drag, growth, o.fadePow ?? 1.4);
     }
   }
-  function emitDebris(pos, dir, count, speed, color, o = {}) {
+  function emitDebris(pos, dir, count, speed, color, o = EMPTY_OPTS) {
     if (count <= 0) return;
     const spread = o.spread ?? 1.1, base = o.size ?? 0.07;
     for (let i = 0; i < count; i++) {
@@ -705,26 +719,26 @@ export function createFxDetail(options = {}) {
   }
 
   // ---- burst：与 game.js 同签名 (pos,color,n,speed)，opts 可选增强
-  function burst(pos, color, n = 16, speed = 7, opts = {}) {
+  function burst(pos, color, n = 16, speed = 7, opts = EMPTY_OPTS) {
     if (disposed) return false;
     readVec(pos, _v1);
     const dir = opts.dir ? readVec(opts.dir, _v2).normalize() : _v2.set(0, 1, 0);
     const pool = opts.kind === 'dust' || opts.kind === 'smoke' ? dust : sparks;
-    emit(pool, _v1, dir, Math.max(2, scaled(n, 1)), speed, color, {
-      spread: opts.spread ?? Math.PI, life: opts.life ?? 0.8,
-      size: opts.size ?? (pool === dust ? 0.55 : 0.2),
-      alpha: opts.alpha ?? (pool === dust ? 0.4 : 0.95),
-      gravity: opts.gravity ?? (pool === dust ? -0.6 : 9),
-      drag: opts.drag ?? (pool === dust ? 1.6 : 0.5),
-      growth: opts.growth ?? (pool === dust ? 2.2 : 0),
-      upBias: opts.upBias ?? 0.35, jitter: opts.jitter ?? 0.1 });
+    emit(pool, _v1, dir, Math.max(2, scaled(n, 1)), speed, color, eo(
+      opts.spread ?? Math.PI, opts.life ?? 0.8,
+      opts.size ?? (pool === dust ? 0.55 : 0.2),
+      opts.alpha ?? (pool === dust ? 0.4 : 0.95),
+      opts.gravity ?? (pool === dust ? -0.6 : 9),
+      opts.drag ?? (pool === dust ? 1.6 : 0.5),
+      opts.growth ?? (pool === dust ? 2.2 : 0),
+      opts.upBias ?? 0.35, opts.jitter ?? 0.1));
     return true;
   }
 
   // ---- 枪口：多层火焰 + 烟 + 火花 + 预算光
   // opts: { position, direction, weapon(下标|id), parent(camera 时 position 为
   //         相机空间，与现有 muzzleFlash.position 一致), scale, ads, light=true }
-  function muzzleFlash(opts = {}) {
+  function muzzleFlash(opts = EMPTY_OPTS) {
     if (disposed) return false;
     const prof = weaponProfile(opts.weapon ?? 0);
     const rig = muzzleRigs[muzzleCursor++ % CAP.muzzleRigs];
@@ -757,12 +771,11 @@ export function createFxDetail(options = {}) {
       worldDir = _wdir.copy(dir).applyQuaternion(parent.getWorldQuaternion(_q1)).normalize();
     }
     const smokeN = scaled(prof.smoke, prof.smoke > 1 ? 1 : 0);
-    if (smokeN) emit(dust, worldPos, worldDir, smokeN, 1.5, prof.smokeColor, {
-      spread: 0.5, life: 0.85, size: 0.13, alpha: 0.3, gravity: -0.55,
-      drag: 2.4, growth: 3.2, upBias: 0.12, fadePow: 1.1 });
+    if (smokeN) emit(dust, worldPos, worldDir, smokeN, 1.5, prof.smokeColor,
+      eo(0.5, 0.85, 0.13, 0.3, -0.55, 2.4, 3.2, 0.12, undefined, 1.1));
     const sparkN = scaled(prof.sparks, 2);
-    emit(sparks, worldPos, worldDir, sparkN, 5.5, prof.colors[1], {
-      spread: 0.42, life: 0.16, size: 0.05, alpha: 0.95, gravity: 3.5, drag: 1.2 });
+    emit(sparks, worldPos, worldDir, sparkN, 5.5, prof.colors[1],
+      eo(0.42, 0.16, 0.05, 0.95, 3.5, 1.2));
     if (opts.light !== false)
       lights.request(_v1, parent, prof.light, prof.lightI * (opts.ads ? 0.8 : 1),
                      18, prof.life * 1.6, 1, 0.12);
@@ -771,7 +784,7 @@ export function createFxDetail(options = {}) {
 
   // ---- 爆炸：火球/冲击波/碎屑/烟尘/动态光（同 game.js explosionFx 签名）
   // opts: { kind:'fire|ice|venom|honey|coffee|sun|eagle', color, groundY, light }
-  function explosionFx(pos, scale = 1, opts = {}) {
+  function explosionFx(pos, scale = 1, opts = EMPTY_OPTS) {
     if (disposed) return false;
     readVec(pos, _v1);
     const kind = EXPLOSION_KINDS[opts.kind] || EXPLOSION_KINDS.fire;
@@ -791,19 +804,15 @@ export function createFxDetail(options = {}) {
     rig.pillar.position.set(0, 1.6 * scale, 0);
     // 火花 + 实体碎屑 + 上升烟柱 + 地面尘环，四层分离（旧版只有一层 burst）
     _v2.set(0, 1, 0);
-    emit(sparks, _v1, _v2, scaled(46 * scale, 8), 11 * Math.sqrt(scale), kind.spark, {
-      spread: Math.PI, life: 0.65, size: 0.17, alpha: 0.95, gravity: 7.5,
-      drag: 0.7, upBias: 0.5, jitter: 0.7 * scale });
-    emitDebris(_v1, _v2, scaled(20 * scale, 4), 8.5 * Math.sqrt(scale), kind.debris, {
-      spread: 1.25, life: 1.15, size: 0.11 * Math.cbrt(scale), gravity: 10.5,
-      bounce: 0.32, groundY: rig.groundY });
-    emit(dust, _v1, _v2, scaled(16 * scale, 4), 2.6, kind.smoke, {
-      spread: 0.85, life: 1.7, size: 1.15 * scale, alpha: 0.42, gravity: -1.5,
-      drag: 1.5, growth: 2.6, upBias: 0.9, jitter: 0.9 * scale, fadePow: 1.15 });
+    emit(sparks, _v1, _v2, scaled(46 * scale, 8), 11 * Math.sqrt(scale), kind.spark,
+      eo(Math.PI, 0.65, 0.17, 0.95, 7.5, 0.7, undefined, 0.5, 0.7 * scale));
+    emitDebris(_v1, _v2, scaled(20 * scale, 4), 8.5 * Math.sqrt(scale), kind.debris,
+      do_(1.25, 1.15, 0.11 * Math.cbrt(scale), 10.5, 0.32, rig.groundY));
+    emit(dust, _v1, _v2, scaled(16 * scale, 4), 2.6, kind.smoke,
+      eo(0.85, 1.7, 1.15 * scale, 0.42, -1.5, 1.5, 2.6, 0.9, 0.9 * scale, 1.15));
     _v3.set(_v1.x, rig.groundY + 0.35, _v1.z);
-    emit(dust, _v3, _v2, scaled(14 * scale, 3), 6.5 * Math.sqrt(scale), kind.dust, {
-      spread: 1.35, life: 1.05, size: 0.85 * scale, alpha: 0.34, gravity: 0.4,
-      drag: 2.1, growth: 2.4, upBias: -0.55, jitter: 0.5 * scale, fadePow: 1.2 });
+    emit(dust, _v3, _v2, scaled(14 * scale, 3), 6.5 * Math.sqrt(scale), kind.dust,
+      eo(1.35, 1.05, 0.85 * scale, 0.34, 0.4, 2.1, 2.4, -0.55, 0.5 * scale, 1.2));
     if (opts.light !== false)
       lights.request(_v3.set(_v1.x, _v1.y + 1.2, _v1.z), root, kind.light,
                      175 * scale, 44, 0.5, 3, 0.18);
@@ -812,7 +821,7 @@ export function createFxDetail(options = {}) {
 
   // ---- 命中：按材质分火花/碎屑/粉尘；opts {weapon, dir(入射方向), power,
   //      decal:true 同时留弹孔, groundY, light:金属命中闪光}
-  function impactFx(point, normal, mat = 'concrete', opts = {}) {
+  function impactFx(point, normal, mat = 'concrete', opts = EMPTY_OPTS) {
     if (disposed) return false;
     readVec(point, _v1);
     const n = normal ? readVec(normal, _v2).normalize() : _v2.set(0, 1, 0);
@@ -830,22 +839,21 @@ export function createFxDetail(options = {}) {
     const sparkCol = wi === 3 ? 0x7ae0ff : wi === 4 ? 0xa8e6ff : prof.spark[0];
     if (prof.spark[1] > 0 || energy)
       emit(sparks, _v1, refl, scaled(Math.max(prof.spark[1], energy ? 7 : 0) * power, 2),
-        (prof.spark[2] || 4) * power, sparkCol, {
-          spread: mat === 'metal' ? 0.55 : 0.95, life: mat === 'metal' ? 0.42 : 0.34,
-          size: 0.055, alpha: 0.95, gravity: prof.gravity * 0.85, drag: 0.35 });
+        (prof.spark[2] || 4) * power, sparkCol, eo(
+          mat === 'metal' ? 0.55 : 0.95, mat === 'metal' ? 0.42 : 0.34,
+          0.055, 0.95, prof.gravity * 0.85, 0.35));
     if (prof.debris[1] > 0)
       emitDebris(_v1, n, scaled(prof.debris[1] * power, 1), prof.debris[2] * power,
-        prof.debris[0], { spread: 1.05, life: 0.85, size: 0.055,
-          gravity: prof.gravity, bounce: prof.bounce,
-          groundY: opts.groundY ?? 0, splinter: !!prof.splinter });
+        prof.debris[0], do_(1.05, 0.85, 0.055, prof.gravity, prof.bounce,
+          opts.groundY ?? 0, !!prof.splinter));
     if (prof.dust[1] > 0)
       emit(dust, _v1, n, scaled(prof.dust[1] * power, 1), prof.dust[2] * power,
-        prof.dust[0], { spread: 1.15, life: 0.75, size: 0.3, alpha: 0.36,
-          gravity: mat === 'snow' || mat === 'ice' ? 1.2 : -0.25,
-          drag: 2.0, growth: 2.0, fadePow: 1.15 });
+        prof.dust[0], eo(1.15, 0.75, 0.3, 0.36,
+          mat === 'snow' || mat === 'ice' ? 1.2 : -0.25,
+          2.0, 2.0, undefined, undefined, 1.15));
     if (prof.ember)                                     // 焦土命中额外余烬上飘
-      emit(sparks, _v1, n, scaled(4 * power, 1), 1.1, 0xff8a2a, {
-        spread: 0.7, life: 0.9, size: 0.05, alpha: 0.9, gravity: -1.6, drag: 1.4 });
+      emit(sparks, _v1, n, scaled(4 * power, 1), 1.1, 0xff8a2a,
+        eo(0.7, 0.9, 0.05, 0.9, -1.6, 1.4));
     if (opts.light && (mat === 'metal' || energy))
       lights.request(_v1, root, sparkCol, 14 * power, 9, 0.14, 2, 0);
     if (opts.decal) spawnBulletHole(_v1, n, mat, opts);
@@ -853,7 +861,7 @@ export function createFxDetail(options = {}) {
   }
 
   // ---- 弹孔增强：图集变体/椭圆拉伸/材质染色/激光余烬（同 game.js 签名）
-  function spawnBulletHole(point, normal, mat = 'concrete', opts = {}) {
+  function spawnBulletHole(point, normal, mat = 'concrete', opts = EMPTY_OPTS) {
     if (disposed) return false;
     readVec(point, _v1);
     const n = normal ? readVec(normal, _v2).normalize() : _v2.set(0, 1, 0);
@@ -869,9 +877,12 @@ export function createFxDetail(options = {}) {
     _v3.copy(_v1).addScaledVector(n, 0.035);
     _m1.compose(_v3, _q1, _s1.set(size, size * (0.82 + Math.random() * 0.36), 1));
     decals.setMatrixAt(idx, _m1);
-    decalData.set([time, wi === 3 ? 1 : wi === 4 ? 2
-                   : mat === 'metal' ? 3 : mat === 'wood' ? 4 : mat === 'glass' ? 5 : 0,
-                   (Math.random() * 4) | 0, Math.random()], idx * 4);
+    const do4 = idx * 4;
+    decalData[do4] = time;
+    decalData[do4 + 1] = wi === 3 ? 1 : wi === 4 ? 2
+      : mat === 'metal' ? 3 : mat === 'wood' ? 4 : mat === 'glass' ? 5 : 0;
+    decalData[do4 + 2] = (Math.random() * 4) | 0;
+    decalData[do4 + 3] = Math.random();
     decalIdx++; decalTotal++;
     decals.count = Math.min(decalTotal, cap);
     decals.instanceMatrix.needsUpdate = true;
@@ -883,27 +894,25 @@ export function createFxDetail(options = {}) {
   }
 
   // ---- 地面尘土/烟雾团（脚步、落地、Boss 踏步、技能落地）
-  function dustPuff(pos, scale = 1, color = 0xa88a6c, opts = {}) {
+  function dustPuff(pos, scale = 1, color = 0xa88a6c, opts = EMPTY_OPTS) {
     if (disposed) return false;
     readVec(pos, _v1); _v2.set(0, 1, 0);
-    emit(dust, _v1, _v2, scaled(9 * scale, 2), 2.4 * Math.sqrt(scale), color, {
-      spread: 1.3, life: opts.life ?? 0.95, size: 0.62 * scale,
-      alpha: opts.alpha ?? 0.32, gravity: 0.3, drag: 2.2, growth: 2.4,
-      upBias: -0.4, jitter: 0.55 * scale, fadePow: 1.2 });
+    emit(dust, _v1, _v2, scaled(9 * scale, 2), 2.4 * Math.sqrt(scale), color, eo(
+      1.3, opts.life ?? 0.95, 0.62 * scale, opts.alpha ?? 0.32, 0.3, 2.2, 2.4,
+      -0.4, 0.55 * scale, 1.2));
     return true;
   }
-  function smokePuff(pos, scale = 1, color = 0x8a8078, opts = {}) {
+  function smokePuff(pos, scale = 1, color = 0x8a8078, opts = EMPTY_OPTS) {
     if (disposed) return false;
     readVec(pos, _v1); _v2.set(0, 1, 0);
-    emit(dust, _v1, _v2, scaled(7 * scale, 2), 1.3, color, {
-      spread: 0.8, life: opts.life ?? 1.8, size: 0.8 * scale,
-      alpha: opts.alpha ?? 0.38, gravity: -1.1, drag: 1.4, growth: 2.8,
-      upBias: 0.8, jitter: 0.4 * scale, fadePow: 1.1 });
+    emit(dust, _v1, _v2, scaled(7 * scale, 2), 1.3, color, eo(
+      0.8, opts.life ?? 1.8, 0.8 * scale, opts.alpha ?? 0.38, -1.1, 1.4, 2.8,
+      0.8, 0.4 * scale, 1.1));
     return true;
   }
 
   // ---- 环境氛围：setAmbient({stage, weather, intensity, enabled})
-  function setAmbient(opts = {}) {
+  function setAmbient(opts = EMPTY_OPTS) {
     if (typeof opts === 'number') opts = { stage: opts };
     if (opts.stage !== undefined) {
       ambient.stage = opts.stage;
@@ -917,7 +926,7 @@ export function createFxDetail(options = {}) {
     // 颜色/尺寸按档案刷新（仅 setAmbient 时写，不进每帧）
     _c1.set(ambient.profile.color);
     for (let i = 0; i < CAP.ambient; i++) {
-      ambCol.set([_c1.r, _c1.g, _c1.b], i * 3);
+      ambCol[i * 3] = _c1.r; ambCol[i * 3 + 1] = _c1.g; ambCol[i * 3 + 2] = _c1.b;
       ambSize[i] = ambient.profile.size * ambSeed[i * 4 + 2];
     }
     ambGeo.attributes.aColor.needsUpdate = true;
