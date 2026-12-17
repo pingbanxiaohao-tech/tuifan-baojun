@@ -434,36 +434,26 @@ export async function installRealistic({ weaponModels, player, fpBody, version, 
         const v = new THREE.Vector3(); b.getWorldPosition(v);
         return root.worldToLocal(v.clone()); };
       if (skinnedMeshes.length) {
-        // GLTFLoader splits multi-primitive skinned mesh into one
-        // SkinnedMesh per material primitive: bake every primitive.
-        const bakeAll = (set, origin) => skinnedMeshes
-          .map(m => bakeLimb(m, set, origin))
-          .filter(m => m.geometry.index.count > 0);
-        const armL = bakeAll(ARM_L, handPos('LeftHand'));
-        const armR = bakeAll(ARM_R, handPos('RightHand'));
-        const tris = a => a.reduce((n, m) => n + m.geometry.index.count / 3, 0);
-        api.fpArms = { leftTris: tris(armL), rightTris: tris(armR),
-          prims: skinnedMeshes.length };
+        // FP hands: keep the per-weapon procedural hands (skin + navy
+        // Zhongshan sleeves, fingers wrapped on each gun's fore-end /
+        // grip, reload animation binds them to the magazine). The
+        // baked GLB forearm/hands mounted here before were misaligned
+        // with the procedural guns: mostly hidden inside/behind the
+        // gun (no visible hand holding it) with stray pale hand chunks
+        // floating on the sniper. Remove any such holder and make
+        // sure the procedural hand children are visible on all five.
         for (const wm of weaponModels) {
           const hands = wm.userData.hands; if (!hands) continue;
-          for (const [grp, parts] of [[hands.sup, armL], [hands.fire, armR]]) {
+          for (const grp of [hands.sup, hands.fire]) {
             if (!grp) continue;
-            for (const c of [...grp.children]) c.visible = false;
-            const holder = new THREE.Group();
-            // character faces +Z, gun muzzle -Z: rotate PI so elbows
-            // run back toward camera and fingers curl around the gun.
-            // (X-mirror tried: palm opened flat beside the gun, worse.)
-            holder.rotation.y = Math.PI;
-            holder.rotation.x = grp === hands.sup ? 0.22 : 0.10; // curl fingers under
-            holder.scale.setScalar(0.70);
-            holder.position.set(0, -0.012, 0.01);
-            holder.userData.fpArm = true;
-            for (const part of parts) holder.add(new THREE.Mesh(part.geometry, part.material));
-            holder.traverse(o => { o.frustumCulled = false; });
-            grp.add(holder);
+            for (const c of [...grp.children]) {
+              if (c.userData && c.userData.fpArm) grp.remove(c);
+              else c.visible = true;
+            }
           }
         }
-        api.fpArmsReady = tris(armL) > 0 && tris(armR) > 0;
+        api.fpArms = { procedural: true };
+        api.fpArmsReady = true;
       }
       // FP legs: skeleton clone filtered to hips/legs, mocap gait.
       if (fpBody) {

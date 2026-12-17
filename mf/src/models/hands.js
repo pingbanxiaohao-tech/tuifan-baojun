@@ -7,8 +7,8 @@
 // gun (userData.noMerge) so reload can move the support hand; each hand
 // is merged by material internally (~4 draw calls per hand).
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261217-0931';
-import { mesh, sphere, capsule, torus, rbox, ell, group, mergeByMaterial, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261217-0931';
+import { MAT } from '../materials.js?v=20261217-1820';
+import { mesh, sphere, capsule, torus, rbox, ell, group, mergeByMaterial, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261217-1820';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -49,15 +49,15 @@ function finger(parent, pts, r0 = 0.0165) {
 // forearm from wrist out of frame: glove gauntlet, wrist strap, then a
 // thicker jacket sleeve with a folded cuff. elbow = out-of-frame end.
 function forearm(parent, wrist, elbow) {
-  const mid = wrist.clone().lerp(elbow, 0.42);
-  const cuffP = wrist.clone().lerp(elbow, 0.30);
+  const mid = wrist.clone().lerp(elbow, 0.20); // short skin wrist, navy Zhongshan sleeve takes over early
+  const cuffP = wrist.clone().lerp(elbow, 0.16);
   seg(parent, wrist, mid, 0.040, MAT.glove, 0.047);            // gauntlet
   seg(parent, mid, elbow, 0.052, MAT.sleeve, 0.066);           // sleeve
   // folded sleeve cuff: two rings oriented along the arm
   const dir = elbow.clone().sub(wrist).normalize();
-  for (const [t, r, tube, mat] of [[0.30, 0.054, 0.013, MAT.sleeve],
-                                   [0.38, 0.058, 0.011, MAT.glovePad],
-                                   [0.10, 0.044, 0.009, MAT.glovePad]]) { // wrist strap
+  for (const [t, r, tube, mat] of [[0.16, 0.054, 0.013, MAT.sleeve],
+                                   [0.24, 0.058, 0.011, MAT.glovePad],
+                                   [0.06, 0.044, 0.009, MAT.glovePad]]) { // wrist strap
     const ring = torus(r, tube, mat, 0, 0, 0);
     ring.position.copy(wrist).lerp(elbow, t);
     ring.quaternion.setFromUnitVectors(V(0, 0, 1), dir);
@@ -74,7 +74,7 @@ function forearm(parent, wrist, elbow) {
   for (let i = 0; i < 8; i++) {
     const a = i / 8 * Math.PI * 2;
     const dash = mesh(new THREE.CapsuleGeometry(0.0035, 0.014, 3, 8), MAT.glovePad, 0, 0, 0);
-    const base = wrist.clone().lerp(elbow, 0.34);
+    const base = wrist.clone().lerp(elbow, 0.20);
     const side = V(Math.cos(a), Math.sin(a), 0).cross(dir).normalize();
     dash.position.copy(base).addScaledVector(side, 0.058);
     dash.quaternion.setFromUnitVectors(V(0, 1, 0), dir);

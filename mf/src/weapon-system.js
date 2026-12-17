@@ -63,7 +63,16 @@ export function normalizeUpg(raw) {
   }
   return out;
 }
-export const upgLevels = (upg, w) => normalizeUpg(upg)[w];
+// 单枪等级读取(与 normalizeUpg 同口径, 不构建整表)
+function levelsOf(upg, w) {
+  const a = upg && (upg[w] ?? upg[String(w)]);
+  if (Array.isArray(a) && a.length >= 5)
+    return [clampLvl(a[0]), clampLvl(a[1]), clampLvl(a[2]), clampLvl(a[3]), clampLvl(a[4])];
+  if (Array.isArray(a) && a.length === 4) // 旧 4 线 [dmg,cd,mag,rl]
+    return [clampLvl(a[0]), clampLvl(a[1]), 0, clampLvl(a[3]), clampLvl(a[2])];
+  return [0, 0, 0, 0, 0];
+}
+export const upgLevels = (upg, w) => levelsOf(upg, w);
 
 export function upgradePrice(w, line, lvl) {
   if (lvl >= UPG_MAX) return 0;
@@ -71,11 +80,18 @@ export function upgradePrice(w, line, lvl) {
 }
 
 // 唯一生效属性：战斗、HUD、工作台对比全部读这里，杜绝显示与实际不一致。
+// 按 (武器, 五线等级) 缓存: 每发开火/HUD 不再整表 normalize + spread 拷贝。
+// 返回对象只读, 调用方不得修改(等级变化自动换键)。
+const _statsCache = new Map();
 export function effectiveStats(w, upg) {
-  const b = WEAPONS[w], lv = upgLevels(upg, w), g = b.growth;
+  const lv = levelsOf(upg, w);
+  const key = (((((w * 4 + lv[0]) * 4 + lv[1]) * 4 + lv[2]) * 4 + lv[3]) * 4 + lv[4]);
+  const hit = _statsCache.get(key);
+  if (hit) return hit;
+  const b = WEAPONS[w], g = b.growth;
   const stabK = Math.pow(1 - g.stab, lv[1]);          // 后坐力/扩散增长
   const accK = Math.pow(1 - g.acc, lv[2]);            // 基础散布
-  return {
+  const out = {
     ...b,
     lvl: lv,
     dmg: b.dmg * (1 + g.dmg * lv[0]),
@@ -89,6 +105,8 @@ export function effectiveStats(w, upg) {
     bloomMax: b.bloomMax * Math.pow(1 - g.stab * 0.6, lv[1]),
     moveSpreadMul: 1 + (b.moveSpreadMul - 1) * Math.pow(1 - g.stab, lv[1]),
   };
+  _statsCache.set(key, out);
+  return out;
 }
 
 // 距离衰减：rangeStart 内满伤，rangeEnd 外 minDmgMul，中间平滑插值。
