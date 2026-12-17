@@ -4,7 +4,7 @@
 // roughness maps + metalness maps for metals. Normal replaces the old
 // bump-from-roughness trick (one less texture fetch, correct lighting).
 import * as THREE from 'three';
-import { TEX_DATA as TEX_CORE } from './textures-core.js?v=20261217-2220'; // 核心贴图(肉/布/枪钢/天空); 砖木锈铁等由 Poly Haven 按关包提供
+import { TEX_DATA as TEX_CORE } from './textures-core.js?v=20261218-0005'; // 核心贴图(肉/布/枪钢/天空); 砖木锈铁等由 Poly Haven 按关包提供
 const TEX_DATA = { ...TEX_CORE }; // PH 包失败时并入 textures-fallback
 
 const loader = new THREE.TextureLoader();
@@ -19,14 +19,17 @@ const _detailTexList = [];
 // pbr() surface names map onto real scanned textures; ground/concrete are
 // stage-aware. Falls back to procedural TEX_DATA if the module fails.
 let PH_TEX = null, _phStage = 1;
-const _phLoaded = new Set();
+const _phLoaded = new Set(); const _phKeys = {}; // stage -> pack keys
 export function setTextureStage(n) { _phStage = Math.min(7, Math.max(1, n || 1)); }
 // Per-stage pack: only this stage's ground/concrete + shared surfaces
 // (~1.1-1.5MB) instead of the 2.1MB all-stage monolith.
 export async function loadPolyhavenTex(version, stage = _phStage) {
   if (_phLoaded.has(stage)) return true;
   try { const pack = (await import(`./ph-tex-s${stage}.js?v=${version}`)).PH_TEX;
-    PH_TEX = { ...(PH_TEX || {}), ...pack }; _phLoaded.add(stage); return true; }
+    _phKeys[stage] = Object.keys(pack);
+    // 只保留当前关贴图包: 旧关 dataURL/解码图不再驻留, 切关显存峰值不叠加
+    PH_TEX = { ...pack }; _phLoaded.clear(); _phLoaded.add(stage);
+    releaseStageTextures(stage); return true; }
   catch (e) { console.warn('ph-tex load fail, procedural fallback', e);
     try { Object.assign(TEX_DATA,
       (await import(`./textures-fallback.js?v=${version}`)).TEX_FALLBACK); } catch {}
@@ -350,3 +353,20 @@ export function normalFromTex(srcTex, strength = 1.6) {
   normalCache.set(img, t);
   return t;
 }
+
+// 切关释放: 当前关用不到的 Poly Haven 贴图 dispose 并出缓存(核心程序贴图保留)。
+// 旧关材质已随 buildStage dispose, 这里清的是 tex() 缓存里仍驻留 GPU 的副本。
+const PH_SLUGS = ['concrete_wall_008','asphalt_03','mud_cracked_dry_03','snow_02',
+  'patterned_slate_tiles','concrete_block_wall_03','red_brick_03','brown_planks_03',
+  'rusty_metal_02','corrugated_iron'];
+export function releaseStageTextures(stage) {
+  const keep = new Set([PH_GROUND[stage],
+    stage === 5 ? 'concrete_block_wall_03' : 'concrete_wall_008',
+    'red_brick_03','brown_planks_03','rusty_metal_02','corrugated_iron']);
+  let freed = 0;
+  for (const [key, t] of [...cache]) {
+    const base = key.split('|')[0].replace(/_(diff|nor|arm)$/, '');
+    if (PH_SLUGS.includes(base) && !keep.has(base)) { t.dispose(); cache.delete(key); freed++; } }
+  return freed;
+}
+export function texCacheInfo() { return { cached: cache.size, phStages: [..._phLoaded] }; }

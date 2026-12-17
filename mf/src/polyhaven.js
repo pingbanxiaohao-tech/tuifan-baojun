@@ -5,7 +5,7 @@
 // footprint so player/Boss/minions path around them (no clipping).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { pbr } from './materials.js?v=20261217-2220';
+import { pbr } from './materials.js?v=20261218-0005';
 
 // collider half-extents at scale 1 (from processed bbox), y = ground offset
 const META = {
@@ -115,4 +115,21 @@ export async function addPolyhavenProps(stage, group, colliders, version) {
     }
   }
   return placed;
+}
+
+// 切关释放: 非当前关的道具模板 dispose 几何/材质/贴图并出缓存, 包缓存同清。
+export function releasePolyhavenProps(stage) {
+  const keep = new Set((PLACE[stage] || []).map(p => p[0]));
+  let freed = 0;
+  for (const [slug, p] of [...cache]) {
+    if (keep.has(slug)) continue;
+    cache.delete(slug); freed++;
+    Promise.resolve(p).then(root => { const seen = new Set();
+      root?.traverse(o => { if (o.geometry && !seen.has(o.geometry)) { seen.add(o.geometry); o.geometry.dispose(); }
+        const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+        for (const m of ms) { if (seen.has(m)) continue; seen.add(m);
+          for (const v of Object.values(m)) if (v && v.isTexture) v.dispose();
+          m.dispose(); } }); }).catch(() => {}); }
+  for (const st of [...packCache.keys()]) if (st !== stage) packCache.delete(st);
+  return freed;
 }

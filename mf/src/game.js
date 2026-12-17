@@ -14,21 +14,21 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 // Stage modules load on demand (only current stage parsed, not all 7):
 // cuts ~450KB JS parse from first load; idle-preloaded after menu shows.
 const STAGE_MODS = {
-  1: () => Promise.all([import('./models/scene1.js?v=20261217-2220'), import('./models/boss.js?v=20261217-2220'), import('./models/minion.js?v=20261217-2220')]),
-  2: () => Promise.all([import('./models/scene2.js?v=20261217-2220'), import('./models/boss2.js?v=20261217-2220'), import('./models/minion2.js?v=20261217-2220')]),
-  3: () => Promise.all([import('./models/scene3.js?v=20261217-2220'), import('./models/boss3.js?v=20261217-2220'), import('./models/minion3.js?v=20261217-2220')]),
-  4: () => Promise.all([import('./models/scene4.js?v=20261217-2220'), import('./models/boss4.js?v=20261217-2220'), import('./models/minion4.js?v=20261217-2220')]),
-  5: () => Promise.all([import('./models/scene5.js?v=20261217-2220'), import('./models/boss5.js?v=20261217-2220'), import('./models/minion5.js?v=20261217-2220')]),
-  6: () => Promise.all([import('./models/scene6.js?v=20261217-2220'), import('./models/boss6.js?v=20261217-2220'), import('./models/minion6.js?v=20261217-2220')]),
-  7: () => Promise.all([import('./models/scene7.js?v=20261217-2220'), import('./models/boss7.js?v=20261217-2220'), import('./models/minion7.js?v=20261217-2220')]),
+  1: () => Promise.all([import('./models/scene1.js?v=20261218-0005'), import('./models/boss.js?v=20261218-0005'), import('./models/minion.js?v=20261218-0005')]),
+  2: () => Promise.all([import('./models/scene2.js?v=20261218-0005'), import('./models/boss2.js?v=20261218-0005'), import('./models/minion2.js?v=20261218-0005')]),
+  3: () => Promise.all([import('./models/scene3.js?v=20261218-0005'), import('./models/boss3.js?v=20261218-0005'), import('./models/minion3.js?v=20261218-0005')]),
+  4: () => Promise.all([import('./models/scene4.js?v=20261218-0005'), import('./models/boss4.js?v=20261218-0005'), import('./models/minion4.js?v=20261218-0005')]),
+  5: () => Promise.all([import('./models/scene5.js?v=20261218-0005'), import('./models/boss5.js?v=20261218-0005'), import('./models/minion5.js?v=20261218-0005')]),
+  6: () => Promise.all([import('./models/scene6.js?v=20261218-0005'), import('./models/boss6.js?v=20261218-0005'), import('./models/minion6.js?v=20261218-0005')]),
+  7: () => Promise.all([import('./models/scene7.js?v=20261218-0005'), import('./models/boss7.js?v=20261218-0005'), import('./models/minion7.js?v=20261218-0005')]),
 };
 const stageModCache = {};
 let curMinionBuilder = null, createBossCurveLayer = null, bossCurve = null;
 async function loadStageMods(n) {
   if (!stageModCache[n]) {
     const [[sc, bo, mi], mat, wep, pla, bc] = await Promise.all([STAGE_MODS[n](),
-      import('./materials.js?v=20261217-2220'), import('./models/weapons.js?v=20261217-2220'),
-      import('./models/player.js?v=20261217-2220'), import('./boss-curves.js?v=20261217-2220')]);
+      import('./materials.js?v=20261218-0005'), import('./models/weapons.js?v=20261218-0005'),
+      import('./models/player.js?v=20261218-0005'), import('./boss-curves.js?v=20261218-0005')]);
     tex = mat.tex; MAT = mat.MAT; matMod = mat;
     if (pendingAniso) mat.setMaxAnisotropy(pendingAniso);
     buildWeapon = wep.buildWeapon;
@@ -50,13 +50,13 @@ const loadPolyhavenTex = (v, s) => matMod.loadPolyhavenTex(v, s);
 const setTextureStage = n => matMod?.setTextureStage(n);
 const polyhavenTexReady = () => !!matMod?.polyhavenTexReady();
 let fxDetail=null, sceneDetail=null, sceneDetailMod=null; // 3A阶段4/5细节层(动态加载,不拖菜单) // lazy: textures 1.1MB parse deferred past menu
-import { grimify, mergeByMaterial } from './models/helpers.js?v=20261217-2220';
+import { grimify, mergeByMaterial } from './models/helpers.js?v=20261218-0005';
 import { WEAPONS, INIT_RESERVE, RESERVE_MAX, AMMO_PICKUP, AMMO_CRATE_PICKUP,
   UPG_LINES, normalizeUpg, effectiveStats, upgradePrice, falloffMul, shotDamage,
-  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261217-2220';
-import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261217-2220';
-import { CoopNet, createCoopPanel, buildDiagText } from './coop.js?v=20261217-2220';
-import { createBossAudio } from './boss-audio.js?v=20261217-2220';
+  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261218-0005';
+import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261218-0005';
+import { CoopNet, createCoopPanel, buildDiagText } from './coop.js?v=20261218-0005';
+import { createBossAudio } from './boss-audio.js?v=20261218-0005';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -120,7 +120,7 @@ const STAGES = {
     win: { zh: '蛤蟆王倒下了！', en: 'The Toad King has fallen!' },
     lines: { zh: { entrance: '呱——沼泽是我的王国！', half: '呱呱！毒囊要胀破了！', weak: '别碰我的毒囊！呱！', death: '呱……沼泽……安静了……' },
              en: { entrance: 'Croak — the swamp is my kingdom!', half: 'Croak! My sac is bursting!', weak: 'Hands off my poison sac!', death: 'Croak... the swamp... is quiet...' } } },
-  4: { hp: 12000, gold: 1200, speed: 6.2,
+  4: { hp: 12000, gold: 1200, speed: 5.27, // 雪域猛虎速度-15%(6.2*0.85,用户2026-12-17)
     name: { zh: '第四关 · 雪域猛虎', en: 'Stage 4 · The Frost Tiger' },
     boss: { zh: '雪 域 猛 虎', en: 'THE FROST TIGER' },
     intro: { zh: '雪域森林与山地是猛虎的领地，它速度极快、怕火不怕冰，胸口嵌着发光的冰晶核心。激光枪已解锁——白纸革命者，踩过雪原，打碎冰晶弱点，推翻这个暴君。',
@@ -325,13 +325,15 @@ async function applyPolyhavenEnv() {
   if (key === _envKey && scene.environment) return;
   try {
     if (!_envCache[key]) {
-      const { PH_HDRI_ONE } = await import(`./ph-env-${key}.js?v=20261217-2220`);
+      const { PH_HDRI_ONE } = await import(`./ph-env-${key}.js?v=20261218-0005`);
       const tex = await new THREE.TextureLoader().loadAsync(PH_HDRI_ONE);
       tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace;
       const pmrem = new THREE.PMREMGenerator(renderer);
       _envCache[key] = pmrem.fromEquirectangular(tex).texture; pmrem.dispose(); tex.dispose();
     }
     scene.environment = _envCache[key]; _envKey = key; envReady = true;
+    for (const k of Object.keys(_envCache)) // 只留当前环境图, 旧 PMREM 还显存
+      if (k !== key) { _envCache[k].dispose(); delete _envCache[k]; }
     window.__phEnv = key;
   } catch (e) { console.warn('ph env fail, RoomEnvironment fallback', e);
     if (!scene.environment) { const pmrem = new THREE.PMREMGenerator(renderer);
@@ -478,7 +480,8 @@ class SSAOPass extends Pass {
 }
 let composer = null, composerKey = '', gradePass = null, ssaoPass = null;
 function makeComposer(cfg) {
-  if (composer) { composer.dispose(); if (ssaoPass) ssaoPass.dispose(); }
+  if (composer) { for (const p of composer.passes) { try { p.dispose?.(); } catch {} }
+    composer.dispose(); ssaoPass = null; }
   const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight,
     { samples: cfg.samples, type: THREE.HalfFloatType });
   composer = new EffectComposer(renderer, rt);
@@ -1192,7 +1195,9 @@ let stage = null, boss = null, midGroup = null, bossState = null, player = null,
     particles = [], weaponModels = [], sens = 1;
 const raycaster = new THREE.Raycaster();
 
-function show(id) { for (const s of ['menu','diff','intro','pause','result','loading','shop','codex'])
+let curScreen = 'menu'; // 当前 UI 屏(null=战斗); 商店/图鉴/选难度不是 G.state, context 恢复靠它回原屏
+function show(id) { curScreen = id;
+  for (const s of ['menu','diff','intro','pause','result','loading','shop','codex'])
   $(s).classList.toggle('hidden', s !== id);
   const inGame = !id;
   $('hud').classList.toggle('hidden', !inGame);
@@ -1218,18 +1223,29 @@ let assetsLoaded = 0, assetsTotal = 0;
 THREE.DefaultLoadingManager.onProgress = (u, l, tot) => { assetsLoaded = l; assetsTotal = tot; };
 let loadFailed = false;
 THREE.DefaultLoadingManager.onError = () => { loadFailed = true;
-  $('loadstage').textContent = t('loadFail'); $('loadretry').classList.remove('hidden'); };
+  // 只有正在加载关卡时才弹重试; 商店/菜单期异步道具贴图失败不许跳加载失败屏
+  if (curScreen === 'loading' && !ctxLost) {
+    $('loadstage').textContent = t('loadFail'); $('loadretry').classList.remove('hidden'); } };
 $('loadretry').addEventListener('click', () => location.reload());
-// WebGL 上下文丢失(手机 GPU 内存压力):  preventDefault 允许恢复, 显示重载入口,
-// 恢复后重建后处理链并回到原界面, 不再永久白屏。
-let ctxLost = false, ctxPrevState = 'menu';
+// WebGL 上下文丢失(手机 GPU 内存压力/上下文数超限): preventDefault 允许恢复。
+// 菜单/商店/暂停/结算等 UI 屏保持原屏只提示, 不跳加载失败屏; 战斗/加载中才切
+// 恢复屏(进度条清零不卡旧 100%), 恢复后回到中断前界面。重试按钮延迟 8s 才出现。
+let ctxLost = false, ctxPrevScreen = 'menu', ctxRetryTimer = 0;
 renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault();
-  ctxLost = true; ctxPrevState = G.state; window.__ctxLost = true;
-  show('loading');
-  $('loadstage').textContent = lang === 'zh' ? '画面中断（显存不足），正在恢复…' : 'Graphics interrupted, recovering…';
-  $('loadretry').classList.remove('hidden'); });
+  if (ctxLost) return;
+  ctxLost = true; ctxPrevScreen = curScreen; window.__ctxLost = true;
+  const msg = lang === 'zh' ? '画面中断（显存不足），正在恢复…' : 'Graphics interrupted, recovering…';
+  if (curScreen === null || curScreen === 'loading') {
+    show('loading');
+    $('loadbar').style.width = '0%'; $('loadpct').textContent = ''; $('loadfile').textContent = '';
+    $('loadstage').textContent = msg;
+    $('loadretry').classList.add('hidden');
+    clearTimeout(ctxRetryTimer);
+    ctxRetryTimer = setTimeout(() => { if (ctxLost) $('loadretry').classList.remove('hidden'); }, 8000);
+  } else banner(msg, 4000); });
 renderer.domElement.addEventListener('webglcontextrestored', () => {
   ctxLost = false; window.__ctxLost = false; loadFailed = false;
+  clearTimeout(ctxRetryTimer);
   // 显存不足恢复:自动降一档画质+流畅分辨率,防再次丢失卡死
   const qi = QTIERS.indexOf(quality);
   if (qi > 0) { quality = QTIERS[qi - 1]; qualityCeil = quality;
@@ -1243,12 +1259,19 @@ renderer.domElement.addEventListener('webglcontextrestored', () => {
   if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
   resize();
   $('loadretry').classList.add('hidden');
-  show(ctxPrevState === 'fight' ? null : ctxPrevState === 'pause' ? 'pause'
-    : ctxPrevState === 'result' ? 'result' : 'menu'); });
+  // 回到中断前界面: 商店回商店(工作台预览重挂), 暂停/结算/菜单原样,
+  // 加载中若构建已完成(G.state=fight 且 curScreen 已被 buildStage 切走)进战斗,
+  // 构建未完成则留在加载屏等它走完。
+  if (curScreen === 'loading' && ctxPrevScreen === 'loading' && G.state !== 'fight') { /* 继续等构建 */ }
+  else if (G.state === 'fight' && (ctxPrevScreen === null || ctxPrevScreen === 'loading')) show(null);
+  else show(ctxPrevScreen || 'menu');
+  if (curScreen === 'shop') renderShop(); });
 const nextFrame = () => new Promise(r => requestAnimationFrame(r));
 async function setLoad(frac, label) { const pct = Math.round(frac*100);
   $('loadbar').style.width = pct + '%'; $('loadpct').textContent = pct + '%';
-  $('loadfile').textContent = assetsTotal ? `${assetsLoaded}/${assetsTotal}` : '';
+  // 文件数与总进度是两个口径: 全部下完(58/58)后不再显示, 免得和 82% 对不上
+  $('loadfile').textContent = (assetsTotal && assetsLoaded < assetsTotal)
+    ? `${assetsLoaded}/${assetsTotal}` : '';
   if (label) $('loadstage').textContent = label; await nextFrame(); }
 
 function disposeObject(root) {
@@ -1289,24 +1312,28 @@ async function buildStageInner(stageNum) {
   MP.guestZones.clear(); MP.guestProjs.clear(); MP.snapBoss = null;
   for (const d of MP.guestDrops) scene.remove(d); MP.guestDrops = []; fx.length = 0; midGroup = null;
   sceneDetail?.userData.dispose(); sceneDetail = null;
+  if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } // 旧关阴影图先还显存
+  matMod?.releaseStageTextures?.(G.stage); // 旧关 PH 贴图出缓存, 不与新关叠峰值
   resetBulletHoles(); fxDetail?.clear(); fxDetail?.resetBulletHoles();
   await setLoad(0.18, t('loadingTex'));
   // Parallel: stage modules, fx/detail, HDRI, PH textures, prop packs and
   // the current realistic weapon all download at once instead of serially.
   const modsP = loadStageMods(G.stage);
-  const fxP = fxDetail ? null : import('./fx-detail.js?v=20261217-2220');
-  const detailP = sceneDetailMod ? null : import('./models/scene-detail.js?v=20261217-2220');
+  const fxP = fxDetail ? null : import('./fx-detail.js?v=20261218-0005');
+  const detailP = sceneDetailMod ? null : import('./models/scene-detail.js?v=20261218-0005');
   const envP = applyPolyhavenEnv();
   const phTexP = modsP.then(() => { setTextureStage(G.stage);
-    return loadPolyhavenTex('20261217-2220', G.stage); });
-  const phPropsP = import('./polyhaven.js?v=20261217-2220')
-    .then(m => { m.preloadPolyhavenProps(G.stage, '20261217-2220'); return m; }).catch(() => null);
-  const mintP = import('./mint.js?v=20261217-2220')
-    .then(m => { m.preloadMintProps(G.stage, '20261217-2220'); return m; }).catch(() => null);
+    return loadPolyhavenTex('20261218-0005', G.stage); });
+  const phPropsP = import('./polyhaven.js?v=20261218-0005')
+    .then(m => { m.releasePolyhavenProps?.(G.stage);
+      m.preloadPolyhavenProps(G.stage, '20261218-0005'); return m; }).catch(() => null);
+  const mintP = import('./mint.js?v=20261218-0005')
+    .then(m => { m.releaseMintProps?.(G.stage);
+      m.preloadMintProps(G.stage, '20261218-0005'); return m; }).catch(() => null);
   // Preload character limbs behind the loading screen (guns are
   // procedural, instant; no GLB gun download any more).
   if (!window.__rwInstall) for (const f of ['realistic','rw-soldier'])
-    import(`./${f}.js?v=20261217-2220`).catch(() => {});
+    import(`./${f}.js?v=20261218-0005`).catch(() => {});
   const mods = await modsP; curMinionBuilder = mods.minion;
   if (!fxDetail) { const fxm = await fxP;
     fxDetail = fxm.createFxDetail({ scene, camera, quality, particleScale: (currentCfg||QUALITY[quality]).particles, maxLights: 3 });
@@ -1326,17 +1353,21 @@ async function buildStageInner(stageNum) {
   // Token guard: discard if the player already moved to another stage.
   const propStage = G.stage, propGroup = stage.group, propColliders = stage.colliders;
   window.__phProps = 0; window.__mintProps = 0;
-  (async () => { try { const ph = await phPropsP;
-      if (!ph || G.stage !== propStage || stage?.group !== propGroup) return;
-      const sub = new THREE.Group(); propGroup.add(sub);
-      window.__phProps = await ph.addPolyhavenProps(propStage, sub, propColliders, '20261217-2220');
-      grimify(sub, grimOpts);
-    } catch (e) { console.warn('polyhaven props fail', e); } })();
-  (async () => { try { const mt = await mintP;
-      if (!mt || G.stage !== propStage || stage?.group !== propGroup) return;
-      const sub = new THREE.Group(); propGroup.add(sub);
-      window.__mintProps = await mt.addMintProps(propStage, sub, propColliders, '20261217-2220');
-      grimify(sub, grimOpts);
+  // 道具串行错峰加入: PH 先、Mint 后, 各等一拍, 不与进关/登场峰值叠加解码上传
+  (async () => { const wait = ms => new Promise(r => setTimeout(r, ms));
+    await wait(900);
+    try { const ph = await phPropsP;
+      if (ph && G.stage === propStage && stage?.group === propGroup) {
+        const sub = new THREE.Group(); propGroup.add(sub);
+        window.__phProps = await ph.addPolyhavenProps(propStage, sub, propColliders, '20261218-0005');
+        grimify(sub, grimOpts); }
+    } catch (e) { console.warn('polyhaven props fail', e); }
+    await wait(1400);
+    try { const mt = await mintP;
+      if (mt && G.stage === propStage && stage?.group === propGroup) {
+        const sub = new THREE.Group(); propGroup.add(sub);
+        window.__mintProps = await mt.addMintProps(propStage, sub, propColliders, '20261218-0005');
+        grimify(sub, grimOpts); }
     } catch (e) { console.warn('mint props fail', e); } })();
   await setLoad(0.5, t('building')); scene.add(stage.group);
   { // 每关天空/阳光/天光配色明显区分（全部白天）：1烟尘暖 2蒸汽 sepia 3沼泽青绿 4冰蓝 5蜂蜜金
@@ -1379,8 +1410,8 @@ async function buildStageInner(stageNum) {
   if (!player) { player = buildPlayer(); scene.add(player.group);
     fpBody = buildFirstPersonBody(); scene.add(fpBody.group); }
   if (!window.__rwInstall) { window.__rwInstall = true;
-    window.__rwReady = import('./realistic.js?v=20261217-2220').then(m => m.installRealistic(
-      { weaponModels, player, fpBody, version:'20261217-2220', currentWeapon:G.weapon }))
+    window.__rwReady = import('./realistic.js?v=20261218-0005').then(m => m.installRealistic(
+      { weaponModels, player, fpBody, version:'20261218-0005', currentWeapon:G.weapon }))
       .then(api => { window.__rwApi = api; return api.allReady; })
       .catch(e => { console.warn('realistic fail', e); return false; }); }
   scene.add(camera);
@@ -1497,8 +1528,10 @@ async function buildStageInner(stageNum) {
   try { const gl = renderer.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info');
     const gpu = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : '';
     if (!/swiftshader|software|llvmpipe/i.test(gpu))
-      await Promise.race([renderer.compileAsync(scene, camera),
-        new Promise(r => setTimeout(r, 3500))]); } catch {} // 预编译上限3.5s防久等
+      // 只预编译本关场景+Boss, 不把全场景(含五枪/人物/云层)贴图一次全上传叠峰值
+      await Promise.race([Promise.all([renderer.compileAsync(stage.group, camera),
+          renderer.compileAsync(boss.group, camera)]),
+        new Promise(r => setTimeout(r, 2500))]); } catch {} // 预编译上限2.5s防久等
   await setLoad(0.95, t('ready'));
   const t0 = performance.now();
   while (assetsTotal && assetsLoaded < assetsTotal && performance.now() - t0 < 3000 && !loadFailed) {
@@ -2483,11 +2516,12 @@ const MELEE_MOVES = [
   { n:'巨蛙扑压', shape:'lunge', range:17, r:7.5, arc:6.29, wind:.8, dmg:34, lunge:10.5, cd:3.6, col:0x7ab83a },
   { n:'腹部碾压', shape:'ring', range:9, r:10.5, arc:6.29, wind:.95, dmg:32, knock:6, cd:4.0, col:0xa8d84a } ],
  [ // 4 雪域猛虎
-  { n:'猛虎扑杀', shape:'lunge', range:18, r:7, arc:6.29, wind:.65, dmg:34, lunge:11.5, cd:3.2, col:0xffffff },
-  { n:'双爪撕裂', shape:'arc', range:10, r:11.5, arc:1.8, wind:.5, dmg:20, cd:2.8, col:0xe8f4fa,
-    hits:[{at:0,rMul:.95,dmg:18},{at:.42,rMul:1.05,dmg:24}] },
-  { n:'旋身甩尾', shape:'ring', range:10, r:12, arc:6.29, wind:.7, dmg:28, knock:7, cd:3.2, col:0xa8dcf0 },
-  { n:'锁喉扑击', shape:'lunge', range:15, r:6, arc:6.29, wind:.6, dmg:30, lunge:9, grab:true, cd:3.8, col:0x9fd8ee } ],
+  // 雪域猛虎伤害-5%(用户2026-12-17): 34/20(18,24)/28/30 -> x0.95, 新周目倍率再叠加
+  { n:'猛虎扑杀', shape:'lunge', range:18, r:7, arc:6.29, wind:.65, dmg:32.3, lunge:11.5, cd:3.2, col:0xffffff },
+  { n:'双爪撕裂', shape:'arc', range:10, r:11.5, arc:1.8, wind:.5, dmg:19, cd:2.8, col:0xe8f4fa,
+    hits:[{at:0,rMul:.95,dmg:17.1},{at:.42,rMul:1.05,dmg:22.8}] },
+  { n:'旋身甩尾', shape:'ring', range:10, r:12, arc:6.29, wind:.7, dmg:26.6, knock:7, cd:3.2, col:0xa8dcf0 },
+  { n:'锁喉扑击', shape:'lunge', range:15, r:6, arc:6.29, wind:.6, dmg:28.5, lunge:9, grab:true, cd:3.8, col:0x9fd8ee } ],
  [ // 5 蜂蜜暴君/黄色巨熊
   { n:'巨熊拍击', shape:'arc', range:10, r:12, arc:1.9, wind:.7, dmg:32, knock:7, cd:3.4, col:0xf2c86a },
   { n:'双掌震地', shape:'circle', range:11, r:8, arc:6.29, wind:.95, dmg:36, knock:5, cd:3.8, col:0xe8a81c },
@@ -2823,7 +2857,7 @@ function bossSkill() {
   bossState.attackT = 0.9;
   bossState.cast = { kind, t:0 }; // 上半身施放姿态（蓄力->释放，与投射物同步）
   if (kind === 0) { // ring slam around boss
-    spawnZone(bp.x, bp.z, 14, 26, 1.1, G.stage === 7 ? 'eagle' : G.stage === 6 ? 'sun' : G.stage === 5 ? 'honey' : G.stage === 4 ? 'frost' : G.stage === 3 ? 'poison' : G.stage === 2 ? 'steam' : 'slam'); // 放技能无声，落地才响
+    spawnZone(bp.x, bp.z, 14, G.stage === 4 ? 24.7 : 26, 1.1, G.stage === 7 ? 'eagle' : G.stage === 6 ? 'sun' : G.stage === 5 ? 'honey' : G.stage === 4 ? 'frost' : G.stage === 3 ? 'poison' : G.stage === 2 ? 'steam' : 'slam'); // 四关霜冻红圈26*0.95 // 放技能无声，落地才响
   } else if (kind === 1 && G.stage === 7) { // 专属远程：甩旋转双头鹰钢刃扇形抛射（不锁玩家，释放无声，落地钢刃冰裂）
     const offsets = [-0.95, -0.48, 0, 0.48, 0.95], dists = [17, 23, 28, 23, 17];
     for (let i = 0; i < 5; i++) {
@@ -2873,7 +2907,7 @@ function bossSkill() {
       const tx = clamp(bp.x + Math.sin(a) * d, -80, 80);
       const tz = clamp(bp.z + Math.cos(a) * d, -80, 80);
       const dur = 1.05 + d * 0.02; // 冰锥更快（猛虎速度感）
-      spawnZone(tx, tz, 5.2, 24, dur, 'ice');
+      spawnZone(tx, tz, 5.2, 22.8, dur, 'ice') // 冰锥红圈24*0.95;
       const mesh = makeIceShards();
       const from = bp.clone().add(new THREE.Vector3(Math.sin(a) * 2.2, 8.4 + (bp.y || 0), Math.cos(a) * 2.2));
       mesh.position.copy(from); scene.add(mesh);
@@ -3097,7 +3131,7 @@ function updateBoss(dt) {
       if (stepLen > 0) { bp.addScaledVector(bossState.navDir||toPlayerN, stepLen); moving = sp; }
       collide(bp, 2.6, true);
       const moved = Math.hypot(bp.x-beforeX, bp.z-beforeZ);
-      if (stepLen > 0 && moved < stepLen*0.35 && dist > 6)
+      if (stepLen > 0 && moved < stepLen*0.65 && dist > 6)
         tangentStep(bp, bossState.navDir||toPlayerN, sp, dt, 2.6, true);
       bossStepAcc += stepLen;
       if (bossStepAcc > 3.8) { bossStepAcc = 0; bossStepSound(dist);
@@ -3155,7 +3189,7 @@ function updateBoss(dt) {
       if (stepLen > 0) { bp.addScaledVector(bossState.navDir||toPlayerN, stepLen); moving = sp; }
       collide(bp, 2.6, true);
       const moved = Math.hypot(bp.x-beforeX, bp.z-beforeZ);
-      if (stepLen > 0 && moved < stepLen*0.35 && dist > 6)
+      if (stepLen > 0 && moved < stepLen*0.65 && dist > 6)
         tangentStep(bp, bossState.navDir||toPlayerN, sp, dt, 2.6, true);
       bossStepAcc += stepLen;
       if (bossStepAcc > 3.8) { bossStepAcc = 0; bossStepSound(dist);
@@ -3182,7 +3216,7 @@ function updateBoss(dt) {
         burst(_offY(bp,0.5), 0xffffff, 34, 9);
         burst(_offY(bp,0.5), 0x9fd8ee, 18, 7);
         if (dist < 32) G.shake = Math.max(G.shake, 0.2 * (1 - dist/32));
-        if (dist < 8) hurtPlayer(22, bp.x, bp.z); // 扑击近身冲击
+        if (dist < 8) hurtPlayer(20.9, bp.x, bp.z); // 扑击近身冲击(22*0.95 伤害-5%)
       }
     } else if (dist >= 13 && dist <= 34 && bossState.pounceCD <= 0 && !bossState._navBlocked) { // 蓄力后扑出（朝玩家方向，不锁红圈）
       bossState.crouch = clamp((bossState.crouch || 0) + dt * 2.4, 0, 1);
@@ -3210,7 +3244,7 @@ function updateBoss(dt) {
       if (stepLen > 0) { bp.addScaledVector(bossState.navDir||toPlayerN, stepLen); moving = sp; }
       collide(bp, 2.6, true);
       const moved = Math.hypot(bp.x-beforeX, bp.z-beforeZ);
-      if (stepLen > 0 && moved < stepLen*0.35 && dist > 6)
+      if (stepLen > 0 && moved < stepLen*0.65 && dist > 6)
         tangentStep(bp, bossState.navDir||toPlayerN, sp, dt, 2.6, true);
       bossStepAcc += stepLen;
       if (bossStepAcc > 3.6) { bossStepAcc = 0; bossStepSound(dist);
@@ -3267,7 +3301,7 @@ function updateBoss(dt) {
     collide(bp, 2.6, true);
     // 卡住绕障：实际位移远小于预期时切线绕行
     const moved = Math.hypot(bp.x-beforeX, bp.z-beforeZ);
-    if (moved < stepLen*0.35 && dist > 6)
+    if (moved < stepLen*0.65 && dist > 6)
       tangentStep(bp, bossState.navDir||toPlayerN, sp, dt, 2.6, true);
     bossStepAcc += stepLen;
     if (bossStepAcc > 3.4) { bossStepAcc = 0; // 沉重脚步，距离衰减
@@ -3409,11 +3443,15 @@ function navDir(owner, pos, target, radius, largeOnly, dt) {
   if (owner._escT > 0) { owner._escT -= dt; return owner._escDir; }
   if (!owner._lastPos || Math.hypot(pos.x-owner._lastPos.x, pos.z-owner._lastPos.z) > 0.35) {
     owner._lastPos = { x:pos.x, z:pos.z }; owner._stuckT = 0;
-  } else if ((owner._stuckT = (owner._stuckT || 0) + dt) > 1.2) {
+  } else if ((owner._stuckT = (owner._stuckT || 0) + dt) > 1.0) {
     owner._stuckT = 0; owner._nav = null;
-    const cands = [[-direct.z, direct.x], [direct.z, -direct.x]];
-    const pick = cands.find(([tx,tz]) => !pointBlocked(pos.x + tx*3, pos.z + tz*3, radius, largeOnly)) || cands[0];
-    (owner._escDir ??= new THREE.Vector3()).set(pick[0], 0, pick[1]); owner._escT = 0.7;
+    // 墙角/房子旁楔住逃逸: 两侧探 6m 选通畅侧, 重复卡住换边, 滑出 1.1s 再重规划
+    owner._escFlip = !owner._escFlip;
+    let cands = [[-direct.z, direct.x], [direct.z, -direct.x]];
+    if (owner._escFlip) cands.reverse();
+    const pick = cands.find(([tx,tz]) => !pointBlocked(pos.x + tx*6, pos.z + tz*6, radius, largeOnly)
+      && !pointBlocked(pos.x + tx*3, pos.z + tz*3, radius, largeOnly)) || cands[0];
+    (owner._escDir ??= new THREE.Vector3()).set(pick[0], 0, pick[1]); owner._escT = 1.1;
     owner._lastPos = { x:pos.x, z:pos.z }; return owner._escDir; }
   const cur=owner._nav;
   while(cur.i<cur.pts.length-1 &&
@@ -4123,7 +4161,10 @@ function frame() {
   renderer.shadowMap.needsUpdate = (frames % ((currentCfg||QUALITY[quality]).shadowEvery || 1)) === 0;
   renderer.info.autoReset = false; renderer.info.reset();
   if (!Number.isFinite(sun.intensity) || !Number.isFinite(renderer.toneMappingExposure)) { sun.intensity = 3; renderer.toneMappingExposure = 0.95; } // 防黑屏兜底
-  if (!ctxLost) { if ((currentCfg||QUALITY[quality]).bloom) composer.render(); else renderer.render(scene, camera); }
+  // UI 屏(暂停/商店/结算/图鉴/选难度/介绍)与加载屏已有不透明底, 不再全屏渲染
+  // 场景叠加 GPU 峰值(商店买东西时主画面+预览双渲是显存中断元凶之一)
+  const uiCovered = curScreen && curScreen !== 'menu';
+  if (!ctxLost && !uiCovered) { if ((currentCfg||QUALITY[quality]).bloom) composer.render(); else renderer.render(scene, camera); }
   frames++; const now = performance.now();
   if (now - fpsT > 500) { fps = Math.round(frames*1000/(now-fpsT)); frames = 0; fpsT = now;
     const info = renderer.info.render;
@@ -4244,33 +4285,43 @@ const SHOP = [ // 用户规则:血量/护甲有上限满了不能买,子弹购�
   { name:['护甲','Armor'], price:150, full:()=>G.armor>=100, fn:()=>G.armor=Math.min(100,G.armor+60) },
 ];
 let shopTab = 0, shopReturn = 'menu', shopWeapon = 0, preview = null;
+// 工作台预览只用一个 WebGL 上下文(单 canvas+单 renderer 全程复用):
+// 旧实现每次 renderShop(每次购买/选枪)新建 renderer 且 stopPreview 只取消
+// RAF 使 tick 里的 dispose 永不执行, 上下文泄漏累积到浏览器上限后把主画面
+// 上下文回收 -> 商店买东西突然跳显存中断屏。
+let previewCanvas = null, previewRenderer = null, previewScene = null, previewWrap = null;
 function stopPreview() { if (preview) { cancelAnimationFrame(preview.raf); preview = null; } }
-async function mountPreview(canvas, wi) {
+async function mountPreview(wi) {
   stopPreview();
   try {
-    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261217-2220');
+    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261218-0005');
       buildWeapon = wep.buildWeapon; }
-    if (!canvas.isConnected) return;
-    const renderer2 = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
-    renderer2.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-    renderer2.setSize(canvas.clientWidth || 300, canvas.clientHeight || 150, false);
-    const sc = new THREE.Scene();
-    sc.add(new THREE.HemisphereLight(0xfff2dd, 0x40342a, 1.6));
-    const key = new THREE.DirectionalLight(0xffe2b0, 2.6); key.position.set(2, 3, 3); sc.add(key);
-    const rim2 = new THREE.DirectionalLight(0x9fc4e8, 1.4); rim2.position.set(-3, 1, -2); sc.add(rim2);
+    if (curScreen !== 'shop' || shopTab !== 1) return;
+    if (!previewCanvas) {
+      previewCanvas = document.createElement('canvas');
+      previewCanvas.style.cssText = 'flex:none;width:min(320px,86vw);height:160px;background:radial-gradient(ellipse at 50% 60%,rgba(227,179,78,.18),rgba(0,0,0,.35));border:1px solid rgba(227,179,78,.5)';
+      previewRenderer = new THREE.WebGLRenderer({ canvas: previewCanvas, antialias:true, alpha:true });
+      previewRenderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+      previewScene = new THREE.Scene();
+      previewScene.add(new THREE.HemisphereLight(0xfff2dd, 0x40342a, 1.6));
+      const key = new THREE.DirectionalLight(0xffe2b0, 2.6); key.position.set(2, 3, 3); previewScene.add(key);
+      const rim2 = new THREE.DirectionalLight(0x9fc4e8, 1.4); rim2.position.set(-3, 1, -2); previewScene.add(rim2);
+      window.__previewCtx = 1; }
+    const canvas = previewCanvas;
+    previewRenderer.setSize(canvas.clientWidth || 300, canvas.clientHeight || 150, false);
+    if (previewWrap) { previewScene.remove(previewWrap); disposeObject(previewWrap); previewWrap = null; }
     const model = buildWeapon(wi);
     if (model.userData.hands) { model.userData.hands.sup.visible = false; model.userData.hands.fire.visible = false; } // 预览只看枪
     const bb = new THREE.Box3().setFromObject(model), c = bb.getCenter(new THREE.Vector3()),
           size = bb.getSize(new THREE.Vector3());
     model.position.sub(c); const wrap = new THREE.Group(); wrap.add(model);
     wrap.scale.setScalar(2.1 / Math.max(size.x, size.y, size.z, 0.01));
-    wrap.rotation.set(0.12, -0.7, 0); sc.add(wrap);
+    wrap.rotation.set(0.12, -0.7, 0); previewScene.add(wrap); previewWrap = wrap;
     const cam = new THREE.PerspectiveCamera(38, (canvas.clientWidth||300)/(canvas.clientHeight||150), 0.05, 20);
     cam.position.set(0, 0.35, 2.6); cam.lookAt(0, 0, 0);
     const pv = { raf:0 }; preview = pv;
-    const tick = () => { if (preview !== pv || !canvas.isConnected) {
-        renderer2.dispose(); return; }
-      wrap.rotation.y += 0.012; renderer2.render(sc, cam);
+    const tick = () => { if (preview !== pv || !canvas.isConnected) return; // renderer 复用不 dispose
+      wrap.rotation.y += 0.012; previewRenderer.render(previewScene, cam);
       pv.raf = requestAnimationFrame(tick); };
     tick();
   } catch { /* 预览失败不挡强化 */ }
@@ -4319,9 +4370,9 @@ function renderShop() {
   box.appendChild(sel);
   const panel = document.createElement('div');
   panel.style.cssText = 'display:flex;gap:14px;flex-wrap:wrap;justify-content:center;align-items:flex-start;width:min(820px,94vw)';
-  const canvas = document.createElement('canvas');
-  canvas.style.cssText = 'flex:none;width:min(320px,86vw);height:160px;background:radial-gradient(ellipse at 50% 60%,rgba(227,179,78,.18),rgba(0,0,0,.35));border:1px solid rgba(227,179,78,.5)';
-  panel.appendChild(canvas);
+  if (!previewCanvas) { previewCanvas = document.createElement('canvas');
+    previewCanvas.style.cssText = 'flex:none;width:min(320px,86vw);height:160px;background:radial-gradient(ellipse at 50% 60%,rgba(227,179,78,.18),rgba(0,0,0,.35));border:1px solid rgba(227,179,78,.5)'; }
+  panel.appendChild(previewCanvas); // 同一 canvas 复用, 不新建 WebGL 上下文
   const info = document.createElement('div');
   info.style.cssText = 'flex:1;text-align:left;font-size:13.5px;line-height:1.75;min-width:min(280px,86vw)';
   const total = normalizeUpg(save.upg)[wi].reduce((a, v) => a + v, 0);
@@ -4329,7 +4380,7 @@ function renderShop() {
     (locked ? ` <span class="muted">${lang==='zh' ? `第${w.unlock}关解锁` : `Unlocks stage ${w.unlock}`}</span>` : '') +
     '<br>' + statRows(wi, save.upg, lang).map(([k, v]) => `${k} <b>${v}</b>`).join(' · ');
   panel.appendChild(info); box.appendChild(panel);
-  mountPreview(canvas, wi);
+  mountPreview(wi);
   const names = lang==='zh' ? ['伤害','稳定性','精准度','换弹','弹匣']
                             : ['Damage','Stability','Accuracy','Reload','Magazine'];
   const fmt = (li, s) => [s.dmg.toFixed(1), Math.round(s.recoil*1000),
@@ -4494,11 +4545,11 @@ if (!_conn.saveData && !/2g/.test(_conn.effectiveType || '')) {
   const warm = async () => { try {
     await loadStageMods(G.stage);
     setTextureStage(G.stage);
-    loadPolyhavenTex('20261217-2220', G.stage).catch(() => {});
-    import('./polyhaven.js?v=20261217-2220').then(m => m.preloadPolyhavenProps(G.stage, '20261217-2220')).catch(() => {});
-    import('./mint.js?v=20261217-2220').then(m => m.preloadMintProps(G.stage, '20261217-2220')).catch(() => {});
+    loadPolyhavenTex('20261218-0005', G.stage).catch(() => {});
+    import('./polyhaven.js?v=20261218-0005').then(m => m.preloadPolyhavenProps(G.stage, '20261218-0005')).catch(() => {});
+    import('./mint.js?v=20261218-0005').then(m => m.preloadMintProps(G.stage, '20261218-0005')).catch(() => {});
     for (const f of ['realistic','rw-soldier'])
-      import(`./${f}.js?v=20261217-2220`).catch(() => {}); // 人物肢体菜单期预载(枪为程序化)
+      import(`./${f}.js?v=20261218-0005`).catch(() => {}); // 人物肢体菜单期预载(枪为程序化)
   } catch {} };
   if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 2500 });
   else setTimeout(warm, 1200);
@@ -4517,7 +4568,7 @@ window.__game = { G, get bossState(){return bossState}, get stage(){return stage
     hurtOpacity:parseFloat($('hurtflash').style.opacity||'0'), filter:renderer.domElement.style.filter,
     wmPos:weaponModels[G.weapon]?.position.toArray(), wmRot:weaponModels[G.weapon]?.rotation.toArray() }; },
   get projectiles(){return projectiles}, get zones(){return zones}, get SET(){return SET},
-  get boss(){return boss}, get fxDetail(){return fxDetail}, get sceneDetail(){return sceneDetail}, get player(){return player}, weather, setWeather, pickWeather, updateWeather, strikeLightning, get ambientGain(){return weatherAudio ? {rain:weatherAudio.rainGain.gain.value, patter:weatherAudio.patterGain?.gain.value ?? 0, wind:weatherAudio.windGain.gain.value} : null}, get rainInfo(){return {active:rainActiveCount, layers:rainLayers.map(l=>({visible:l.visible,draw:l.geometry.drawRange.count/2,opacity:+l.material.opacity.toFixed(3)})), ripples:rippleActiveCount, wet:+wetSheen.material.opacity.toFixed(3), mist:mistSprites.map(m=>+m.material.opacity.toFixed(3)), wind:{...rainWind}}}, applyQuality, autoQualityStep, setResMode, effectiveCfg, deviceClass, get resMode(){return resMode}, get currentCfg(){return currentCfg}, charTexInfo, findPath, navDir, lineClear, collide, renderer, disposeObject, get ctxLost(){return ctxLost}, get composer(){return composer}, get gradePass(){return gradePass}, get ssaoPass(){return ssaoPass}, QUALITY, pauseGame, resumeGame, persist, loadSaveData, parseSave, get quality(){return quality}, get saveRecovered(){return saveRecovered}, wallHitSound, isIndoor, hurtPlayer };
+  get boss(){return boss}, get fxDetail(){return fxDetail}, get sceneDetail(){return sceneDetail}, get player(){return player}, weather, setWeather, pickWeather, updateWeather, strikeLightning, get ambientGain(){return weatherAudio ? {rain:weatherAudio.rainGain.gain.value, patter:weatherAudio.patterGain?.gain.value ?? 0, wind:weatherAudio.windGain.gain.value} : null}, get rainInfo(){return {active:rainActiveCount, layers:rainLayers.map(l=>({visible:l.visible,draw:l.geometry.drawRange.count/2,opacity:+l.material.opacity.toFixed(3)})), ripples:rippleActiveCount, wet:+wetSheen.material.opacity.toFixed(3), mist:mistSprites.map(m=>+m.material.opacity.toFixed(3)), wind:{...rainWind}}}, applyQuality, autoQualityStep, setResMode, effectiveCfg, deviceClass, get resMode(){return resMode}, get currentCfg(){return currentCfg}, charTexInfo, findPath, navDir, lineClear, collide, renderer, disposeObject, get ctxLost(){return ctxLost}, get curScreen(){return curScreen}, show, texCacheInfo:()=>matMod?.texCacheInfo?.(), get composer(){return composer}, get gradePass(){return gradePass}, get ssaoPass(){return ssaoPass}, QUALITY, pauseGame, resumeGame, persist, loadSaveData, parseSave, get quality(){return quality}, get saveRecovered(){return saveRecovered}, wallHitSound, isIndoor, hurtPlayer };
 if (SHOT === 'loading') { show('loading'); setLoad(0.63, t('building')); }
 else if (['fight','boss','fx','ads','hands','feet','lookdown','entrance','midfield','jump'].includes(SHOT)) {
   const shotStage = parseInt(params.get('stage') || '1', 10);
@@ -4986,8 +5037,12 @@ function coopTick(dt) {
     mo.sprint = !!r.sprint; mo.hurt = r.hurt || 0; mo.dead = false; mo.down = !!r.downed;
     mo.vy = 0; mo.recoil = MP.mateRecoil; mo.switching = !!r.switching;
     mo.reloading = r.reloading || 0; mo.roll = !!r.roll; mo.airborne = !!r.airborne;
-    mo.reloadDur = 0;
-    MP.mate.update(G.time, mo);
+    mo.reloadDur = 0; mo.crouch = !!r.crouch;
+    if (window.__rwApi?.attachMate && !MP.mate.userData.mxAttached)
+      window.__rwApi.attachMate(MP.mate);
+    if (window.__rwApi?.updateMate && MP.mate.userData.mxAttached)
+      window.__rwApi.updateMate(dt, mo);
+    else MP.mate.update(G.time, mo);
   } else if (MP.mate) MP.mate.group.visible = false;
 }
 window.__coop = { net:null, mp:MP, startHost:(s, d) => coopStartHost(s, d),

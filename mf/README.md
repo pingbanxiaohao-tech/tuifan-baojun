@@ -471,3 +471,50 @@ iOS14+；旧设备兼容需切JPEG）。回滚 backups/multifile-pre-3a-phase2-2
   shots/fxpool-stage1-fight.png。回滚
   hidden_files/backups/multifile-pre-fxpool-20261217-2136.tgz。
   真机待验：帧率/手感/发热，探针不算真机。
+
+## 2026-12-18 显存/商店跳屏/UI背景/四关Boss/Mixamo动作/海报图标（?v=20261218-0005）
+- 根因1 商店跳屏：工作台预览每次 renderShop 新建 WebGLRenderer 且
+  stopPreview 只停 RAF 不释放，买东西连点泄漏 WebGL 上下文，浏览器
+  回收主上下文→弹“画面中断/加载失败”。修：预览 canvas/renderer
+  全会话复用一个，切枪 dispose 旧模型，像素比封顶 1.5。
+- 根因2 context lost 误弹：商店/图鉴等是 screen 不是 G.state，旧恢复
+  逻辑把未知状态打回菜单且总弹加载屏（残留 100%+立即重试）。修：
+  show() 记录 curScreen；菜单/商店/暂停/结算等只出横幅不跳屏，
+  战斗/加载才进加载屏（进度归零、重试延迟 8s）；恢复降一档画质+
+  材质贴图重传+回中断前界面（商店回商店）。异步道具/贴图失败不再
+  在菜单/商店误弹加载失败。
+- 七关显存峰值：不透明 UI/加载屏后不再渲染主场景；Poly Haven 贴图
+  包只留当前关、切关 dispose 非当前关 PH/Mint 道具模板与贴图缓存；
+  PH/Mint 道具进战斗后错峰加入；着色器预编译只编当前关+Boss；
+  环境 PMREM 只留当前；composer 重建 dispose 全部 pass。
+- UI 白底/透明根因：index.html .screen 背景声明被孤立在规则外。
+  修：全部 screen 深色红棕底，暂停/结算/商店/图鉴半透明+模糊，
+  loading/boot 全不透明最高层，菜单初始 hidden 与加载互斥，竖屏
+  菜单可滚动不裁切；加载文件数下完后不再与总百分比并列显示。
+- 四关雪域猛虎：检查站房子 x ±29→±32（与拱门柱间通道 5m→8m），
+  navDir 卡住逃逸 1.0s 触发+双侧 3/6m 探路+换边滑出 1.1s，
+  Boss 切线滑步阈值 35%→65%。速度 6.2→5.27（-15%），伤害 -5%
+  （近战 34→32.3/20→19/28→26.6/30→28.5，扑落 22→20.9，
+  冰圈 24→22.8，霜震 26→24.7；新周目倍率照常叠加）。
+- Mixamo 持枪动作：10 个 FBX 离线重定向（tools/convert-mixamo.mjs，
+  世界空间重定向+int16 量化）为 src/mixamo-clips.js 约 225KB 懒加载，
+  原始 FBX 不进仓库。联机队友全身中山装克隆+持枪待机/走/跑/瞄准/
+  开火/换弹/蹲/跳/受击/死亡（旧 GLB 动作兜底 strafe/back/roll），
+  程序化步枪挂右手；第一人称腿同步走/跑/待机。人物细节：黑发/皮肤/
+  皮鞋材质、白袖标、腰带金扣。队友朝向翻转对齐 yaw。
+- Kevin Iglesias 八方向移动：免费士兵包走/跑横移/后退/斜向 14 个
+  动作离线重定向（tools/convert-kevin.mjs，Unity 人形骨骼映射+
+  整姿态 yaw 校正使身体朝向不变、腿横移后退）为
+  src/kevin-clips.js 约 38KB 懒加载，队友/全身/第一人称腿共用；
+  原始 FBX 不进仓库。分枪械换弹/扔雷/多死亡未接（Mixamo 已覆盖
+  主力动作），留待后续。
+- 海报/图标：写实海报压缩 1280px 约114KB，推送工具不支持二进制故以
+  base64 内嵌 index.html CSS 变量（只嵌一份），打开即显示；启动/加载/主菜单共用海报全屏
+  背景（标题在海报上，底部暗区放进度条/按钮，竖屏上图下暗不裁标题）。
+  头像裁黑边生成 icon-512/192/apple-touch/favicon-32，
+  同样 base64 内嵌（manifest 图标/ apple-touch / favicon）。
+- 探针：probe-ctxfix（五关 fight/商店连买12次不跳屏/强制 context
+  lost 回商店/暂停结算加载截图/七关 HP/零报错）、probe-nav（四关
+  房子东西两侧游戏时间模拟绕达 4.9/5.4s 卡住 0）、probe-poster
+  （海报菜单横竖屏/加载/队友近景六姿态/低头腿，零报错）、
+  probe-vram（七关两轮切关资源计数）。探针不算真机。

@@ -88,3 +88,19 @@ export async function addMintProps(stage, group, colliders, version) {
   }
   return placed;
 }
+
+// 切关释放: 非当前关 Mint 模板 dispose 并出缓存。
+export function releaseMintProps(stage) {
+  let freed = 0;
+  for (const [st, p] of [...cache]) {
+    if (st === stage) continue;
+    cache.delete(st); freed++;
+    Promise.resolve(p).then(tpls => { const seen = new Set();
+      for (const root of Object.values(tpls || {})) root?.traverse(o => {
+        if (o.geometry && !seen.has(o.geometry)) { seen.add(o.geometry); o.geometry.dispose(); }
+        const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+        for (const m of ms) { if (seen.has(m)) continue; seen.add(m);
+          for (const v of Object.values(m)) if (v && v.isTexture) v.dispose();
+          m.dispose(); } }); }).catch(() => {}); }
+  return freed;
+}

@@ -7,7 +7,7 @@
 // blocks sit at |x|>=38 with 10m+ gaps between them, every solid prop pushes
 // a collider. All daytime, harsh environments.
 import * as THREE from 'three';
-import { mesh, group, sphere, cyl, ell } from './helpers.js?v=20261217-2220';
+import { mesh, group, sphere, cyl, ell } from './helpers.js?v=20261218-0005';
 
 const M = (c, r = 0.85, extra = {}) => new THREE.MeshStandardMaterial(
   { color: c, roughness: r, envMapIntensity: 0.25, ...extra });
@@ -206,7 +206,7 @@ export function distinctLayout(stage, st, colliders) {
       const m = ell(sphere(r, snow, x, -r + h, z, 18, 12), 1, 1, 0.82); col(x, z, r * 0.45, r * 0.38); } // core only: slope edge walkable
     // military checkpoint arch + barrier at z=30 (overhead sign)
     for (const s of [-1, 1]) { box(1.4, 7.5, 1.4, M(0x4a5c3e), 20 * s, 3.75, 30); col(20 * s, 30, 1);
-      box(5.5, 3.2, 4.5, M(0x55684a), 29 * s, 1.6, 30); col(29 * s, 30, 3, 2.5); }
+      box(5.5, 3.2, 4.5, M(0x55684a), 32 * s, 1.6, 30); col(32 * s, 30, 3, 2.5); } // 房子外移: 与拱门柱间留8m通道,Boss(直径5.2)能绕过不卡口袋
     box(42, 1.7, 0.6, M(0x36462e), 0, 7.9, 30);
     box(18, 1.1, 0.3, E(0xffd24a, 0.65), 0, 7.9, 30.45);
     box(13, 0.42, 0.42, M(0xd8d4c8), -8.5, 1.15, 30, 0, 0.5); // raised barrier arm

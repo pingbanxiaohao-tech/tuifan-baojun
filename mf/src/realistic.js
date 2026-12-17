@@ -373,6 +373,10 @@ export async function installRealistic({ weaponModels, player, fpBody, version, 
       const mats = Array.isArray(o.material) ? o.material : [o.material];
       o.material = mats.map(m => { if (!m) return m; const mat = m.clone();
         if (mat.name === 'Outfit') { mat.map = cloth; mat.color.set(0xffffff); mat.roughness = 0.88; }
+        if (mat.name === 'Hair') { mat.color.set(0x14100c); mat.roughness = 0.55; } // 黑发更分明
+        if (mat.name === 'Skin') { mat.roughness = 0.62; } // 脸/手皮肤不塑料
+        if (mat.name === 'Oxford leather') { mat.roughness = 0.38; } // 皮鞋抛光
+        if (mat.name === 'Backpack') { mat.color.set(0x5a4a34); mat.roughness = 0.95; }
         if (mat.name === 'Gold watch' || mat.name === 'Watch face') mat.color.set(0x222222);
         return mat; });
       if (o.material.length === 1) o.material = o.material[0]; });
@@ -406,9 +410,84 @@ export async function installRealistic({ weaponModels, player, fpBody, version, 
         new THREE.MeshStandardMaterial({ color: 0xf2ead8, roughness: 0.9 }));
       paper.rotation.z = 0.5; paper.position.set(0.10, 0.02, -0.20); spine.add(paper);
     }
+    // 可见身份细节: 白袖标(左臂)+腰带, 队友/全身一眼可辨, 普通人非军人
+    const leftArm = root.getObjectByName('LeftArm');
+    if (leftArm) {
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.09, 18, 1, true),
+        new THREE.MeshStandardMaterial({ color: 0xf2ead8, roughness: 0.9, side: THREE.DoubleSide }));
+      band.position.y = 0.10; leftArm.add(band);
+    }
+    const hips = root.getObjectByName('Hips');
+    if (hips) {
+      const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.175, 0.055, 22, 1, true),
+        new THREE.MeshStandardMaterial({ color: 0x2a1c10, roughness: 0.55, side: THREE.DoubleSide }));
+      belt.scale.z = 0.78; belt.position.y = 0.10; hips.add(belt);
+      const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.04, 0.012),
+        new THREE.MeshStandardMaterial({ color: 0xc9973f, roughness: 0.35, metalness: 0.7 }));
+      buckle.position.set(0, 0.10, 0.135); hips.add(buckle);
+    }
     const mixer = new THREE.AnimationMixer(root);
     const actions = {};
     for (const clip of gltf.animations) actions[clip.name] = mixer.clipAction(clip);
+    // Mixamo 持枪动作(2026-12-17 下载, 已离线重定向为精简数据懒加载):
+    // 覆盖待机/走/跑/瞄准/开火/换弹/蹲/跳/受击/死亡, 旧 GLB 动作保留作
+    // strafe/back/roll 等 Mixamo 未覆盖项的兜底。
+    const decodeClips = DATA => {
+      const clips = {};
+      for (const [name, c] of Object.entries(DATA.clips)) {
+        const bin = atob(c.data), bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const vals = new Int16Array(bytes.buffer);
+        const stride = DATA.bones.length * 4 + 3, tracks = [];
+        const times = new Float32Array(c.frames);
+        for (let f = 0; f < c.frames; f++) times[f] = Math.min(f / c.fps, c.dur);
+        DATA.bones.forEach((bone, bi) => {
+          const q = new Float32Array(c.frames * 4);
+          for (let f = 0; f < c.frames; f++)
+            for (let k = 0; k < 4; k++) q[f * 4 + k] = vals[f * stride + bi * 4 + k] / 32767;
+          tracks.push(new THREE.QuaternionKeyframeTrack(bone + '.quaternion', times, q));
+        });
+        const hp = new Float32Array(c.frames * 3);
+        for (let f = 0; f < c.frames; f++)
+          for (let k = 0; k < 3; k++)
+            hp[f * 3 + k] = vals[f * stride + DATA.bones.length * 4 + k] / 32767 * 2;
+        tracks.push(new THREE.VectorKeyframeTrack('Hips.position', times, hp));
+        clips[name] = new THREE.AnimationClip(name, c.dur, tracks);
+      }
+      return clips;
+    };
+    // Kevin Iglesias 八方向移动(横移/后退/斜向), Mixamo 主力动作之外补齐
+    const moveClip = (st, run) => {
+      const f = st.dirF || 0, sd = st.dirS || 0, pre = run ? 'Kevin run-' : 'Kevin walk-';
+      if (f < -0.4 && sd < -0.65) return pre + 'backwardleft';
+      if (f < -0.4 && sd > 0.65) return pre + 'backwardright';
+      if (f > 0.4 && sd < -0.65) return pre + 'forwardleft';
+      if (f > 0.4 && sd > 0.65) return pre + 'forwardright';
+      if (f < -0.4) return pre + 'backward';
+      if (sd < -0.65) return pre + 'left';
+      if (sd > 0.65) return pre + 'right';
+      return null;
+    };
+    let mixamoClips = null, kevinClips = null;
+    try {
+      const { MIXAMO } = await import(`./mixamo-clips.js?v=${version}`);
+      mixamoClips = decodeClips(MIXAMO);
+      const map = { idle: 'Rifle idle (low ready)', aim: 'Rifle aim idle',
+        walk: 'Rifle walk (aiming)', run: 'Rifle run', fire: 'Rifle fire (full auto)',
+        reload: 'Rifle reload', jump: 'Jump', hit: 'Rifle hit from front',
+        death: 'Rifle death (fall forward)', crouch: 'Crouch aim idle' };
+      for (const [mx, slot] of Object.entries(map))
+        if (mixamoClips[mx]) actions[slot] = mixer.clipAction(mixamoClips[mx]);
+      actions['Rifle sprint'] = mixer.clipAction(mixamoClips.run);
+      api.mixamo = Object.keys(mixamoClips);
+    } catch (e) { console.warn('mixamo clips fail, GLB clips fallback', e); }
+    try {
+      const { KEVIN } = await import(`./kevin-clips.js?v=${version}`);
+      kevinClips = decodeClips(KEVIN);
+      for (const [name, clip] of Object.entries(kevinClips))
+        actions['Kevin ' + name] = mixer.clipAction(clip);
+      api.kevin = Object.keys(kevinClips);
+    } catch (e) { console.warn('kevin clips fail', e); }
     let cur = null;
     function play(name, loop = true, speed = 1, fade = 0.18) { // 位置参数, 每帧调用零分配
       const a = actions[name]; if (!a) return;
@@ -463,6 +542,14 @@ export async function installRealistic({ weaponModels, player, fpBody, version, 
         legMixer = new THREE.AnimationMixer(legsRoot);
         const legActions = {};
         for (const clip of gltf.animations) legActions[clip.name] = legMixer.clipAction(clip);
+        if (mixamoClips) { // 第一人称腿步态同步 Mixamo 走/跑/待机
+          legActions['Rifle walk (aiming)'] = legMixer.clipAction(mixamoClips.walk);
+          legActions['Rifle run'] = legMixer.clipAction(mixamoClips.run);
+          legActions['Rifle sprint'] = legMixer.clipAction(mixamoClips.run);
+          legActions['Rifle idle (low ready)'] = legMixer.clipAction(mixamoClips.idle);
+        }
+        if (kevinClips) for (const [name, clip] of Object.entries(kevinClips))
+          legActions['Kevin ' + name] = legMixer.clipAction(clip);
         let legCur = null;
         legPlay = (name, speed = 1) => { const a = legActions[name]; if (!a) return;
           a.timeScale = speed;
@@ -483,27 +570,85 @@ export async function installRealistic({ weaponModels, player, fpBody, version, 
       else if (st.roll) play('Forward roll', false, 1.6);
       else if (st.reloading > 0) play('Rifle reload', true, 1 / Math.max(st.reloadDur || 1.6, 0.4) * 1.9);
       else if (st.hurt > 0.55) play('Rifle hit from front', false, 1.8);
+      else if (st.crouch) play('Crouch aim idle');
       else if (st.airborne) play('Jump', false, 1.3);
-      else if (sp > 6) play('Rifle sprint', true, sp / 7.4);
-      else if (sp > 3.2) play(st.dirF < -0.4 ? 'Rifle walk back (aiming)' : 'Rifle run', true, sp / 5.5);
-      else if (sp > 0.4) {
-        if (Math.abs(st.dirS) > 0.65) play(st.dirS > 0 ? 'Rifle strafe right (aiming)' : 'Rifle strafe left (aiming)', true, sp / 2.2);
-        else if (st.dirF < -0.4) play('Rifle walk back (aiming)', true, sp / 2.2);
-        else play('Rifle walk (aiming)', true, sp / 2.2);
-      }
+      else if (sp > 6) play(moveClip(st, true) || 'Rifle sprint', true, sp / 7.4);
+      else if (sp > 3.2) play(moveClip(st, true) || 'Rifle run', true, sp / 5.5);
+      else if (sp > 0.4) play(moveClip(st, false) || 'Rifle walk (aiming)', true, sp / 2.2);
       else if (st.recoil > 0.45) play('Rifle fire (full auto)', true, 2.2);
       else play(st.ads ? 'Rifle aim idle' : 'Rifle idle (low ready)');
       mixer.update(dt);
       if (legMixer && legPlay) {
-        if (sp > 6) legPlay('Rifle sprint', sp / 7.4);
-        else if (sp > 3.2) legPlay(st.dirF < -0.4 ? 'Rifle walk back (aiming)' : 'Rifle run', sp / 5.5);
-        else if (sp > 0.4) {
-          if (Math.abs(st.dirS) > 0.65) legPlay(st.dirS > 0 ? 'Rifle strafe right (aiming)' : 'Rifle strafe left (aiming)', sp / 2.2);
-          else if (st.dirF < -0.4) legPlay('Rifle walk back (aiming)', sp / 2.2);
-          else legPlay('Rifle walk (aiming)', sp / 2.2);
-        } else legPlay('Rifle idle (low ready)');
+        if (sp > 6) legPlay(moveClip(st, true) || 'Rifle sprint', sp / 7.4);
+        else if (sp > 3.2) legPlay(moveClip(st, true) || 'Rifle run', sp / 5.5);
+        else if (sp > 0.4) legPlay(moveClip(st, false) || 'Rifle walk (aiming)', sp / 2.2);
+        else legPlay('Rifle idle (low ready)');
         legMixer.update(dt);
       }
+    };
+    // 联机队友: 克隆中山装全身 + Mixamo 持枪动作 + 程序化步枪挂右手
+    api.attachMate = async mate => {
+      if (!mate || mate.userData.mxAttached) return false;
+      mate.userData.mxAttached = true;
+      try {
+        const mateRoot = SkeletonUtils.clone(root);
+        mateRoot.scale.copy(root.scale);
+        mateRoot.rotation.y = Math.PI; // GLB 面朝 +Z, 游戏 yaw 0 朝 -Z(北), 翻转对齐队友朝向
+        for (const c of [...mate.group.children]) c.visible = false;
+        mate.group.add(mateRoot);
+        const mMixer = new THREE.AnimationMixer(mateRoot);
+        const mActions = {};
+        for (const clip of gltf.animations) mActions[clip.name] = mMixer.clipAction(clip);
+        if (mixamoClips) {
+          const map = { idle: 'Rifle idle (low ready)', aim: 'Rifle aim idle',
+            walk: 'Rifle walk (aiming)', run: 'Rifle run', fire: 'Rifle fire (full auto)',
+            reload: 'Rifle reload', jump: 'Jump', hit: 'Rifle hit from front',
+            death: 'Rifle death (fall forward)', crouch: 'Crouch aim idle' };
+          for (const [mx, slot] of Object.entries(map))
+            if (mixamoClips[mx]) mActions[slot] = mMixer.clipAction(mixamoClips[mx]);
+          mActions['Rifle sprint'] = mMixer.clipAction(mixamoClips.run);
+        }
+        if (kevinClips) for (const [name, clip] of Object.entries(kevinClips))
+          mActions['Kevin ' + name] = mMixer.clipAction(clip);
+        let mCur = null;
+        const mPlay = (name, loop = true, speed = 1) => { const a = mActions[name]; if (!a) return;
+          a.timeScale = speed;
+          if (mCur === a) { a.paused = false; return; }
+          a.reset(); a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
+          a.clampWhenFinished = !loop; a.fadeIn(0.18); a.play();
+          if (mCur) mCur.fadeOut(0.18);
+          mCur = a; api.mateClip = name; };
+        api.updateMate = (dt, st) => {
+          const sp = st.speed || 0;
+          if (st.dead || st.down) mPlay('Rifle death (fall forward)', false);
+          else if (st.roll) mPlay('Forward roll', false, 1.6);
+          else if (st.reloading > 0) mPlay('Rifle reload', true, 1.2);
+          else if (st.hurt > 0.55) mPlay('Rifle hit from front', false, 1.8);
+          else if (st.crouch) mPlay('Crouch aim idle');
+          else if (st.airborne) mPlay('Jump', false, 1.3);
+          else if (sp > 6) mPlay(moveClip(st, true) || 'Rifle sprint', true, sp / 7.4);
+          else if (sp > 3.2) mPlay(moveClip(st, true) || 'Rifle run', true, sp / 5.5);
+          else if (sp > 0.4) mPlay(moveClip(st, false) || 'Rifle walk (aiming)', true, sp / 2.2);
+          else if (st.recoil > 0.45) mPlay('Rifle fire (full auto)', true, 2.2);
+          else mPlay(st.ads ? 'Rifle aim idle' : 'Rifle idle (low ready)');
+          mMixer.update(dt);
+        };
+        // 程序化步枪挂右手骨骼(藏双手模型, 只留枪身)
+        try {
+          const wep = await import(`./models/weapons.js?v=${version}`);
+          const gun = wep.buildWeapon(0);
+          if (gun.userData.hands) { gun.userData.hands.sup.visible = false;
+            gun.userData.hands.fire.visible = false; }
+          gun.scale.setScalar(0.62);
+          gun.position.set(0.02, 0.05, 0.10);
+          gun.rotation.set(1.35, 0, 0.15);
+          const hand = mateRoot.getObjectByName('RightHand');
+          if (hand) hand.add(gun);
+          api.mateGun = gun;
+        } catch (e) { console.warn('mate gun fail', e); }
+        api.mateRoot = mateRoot;
+        return true;
+      } catch (e) { console.warn('attachMate fail', e); mate.userData.mxAttached = false; return false; }
     };
   }
   api.weaponAnim = (idx, { pumpK = 0, boltK = 0, rl = 0, reloading = false } = {}) => {
