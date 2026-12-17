@@ -18,9 +18,9 @@
 // Static geometry merged by material; ammo crates + sun oil tanks separate.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr } from '../materials.js?v=20261217-0055';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261217-0055';
-import { buildAmmoCrate } from './scene1.js?v=20261217-0055';
+import { MAT, pbr } from '../materials.js?v=20261217-0931';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261217-0931';
+import { buildAmmoCrate } from './scene1.js?v=20261217-0931';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.4 || Math.max(w, h, d) > 20) ? 1 : 2, r), mat, x, y, z);
@@ -470,7 +470,7 @@ export function buildScene6() {
   screenTower(-27, -4, Math.PI / 2 - 0.35, '忠于太阳', 0.9);
   screenTower(27, -4, -Math.PI / 2 + 0.35, '忠于领袖', 0.9);
   screenTower(-24, 66, 0.25, '永恒太阳城', 1.1);
-  screenTower(24, 66, -0.25, '打倒暴君', 1.1);
+  screenTower(24, 66, -0.25, '肥猪万岁', 1.1); // 第六关主题宣传屏, 不用第一关标语
 
   // ================= abandoned-residence street districts =================
   // Irregular leaning houses, boarded windows, collapsed roofs. Alleys

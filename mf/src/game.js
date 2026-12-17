@@ -14,21 +14,21 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 // Stage modules load on demand (only current stage parsed, not all 7):
 // cuts ~450KB JS parse from first load; idle-preloaded after menu shows.
 const STAGE_MODS = {
-  1: () => Promise.all([import('./models/scene1.js?v=20261217-0055'), import('./models/boss.js?v=20261217-0055'), import('./models/minion.js?v=20261217-0055')]),
-  2: () => Promise.all([import('./models/scene2.js?v=20261217-0055'), import('./models/boss2.js?v=20261217-0055'), import('./models/minion2.js?v=20261217-0055')]),
-  3: () => Promise.all([import('./models/scene3.js?v=20261217-0055'), import('./models/boss3.js?v=20261217-0055'), import('./models/minion3.js?v=20261217-0055')]),
-  4: () => Promise.all([import('./models/scene4.js?v=20261217-0055'), import('./models/boss4.js?v=20261217-0055'), import('./models/minion4.js?v=20261217-0055')]),
-  5: () => Promise.all([import('./models/scene5.js?v=20261217-0055'), import('./models/boss5.js?v=20261217-0055'), import('./models/minion5.js?v=20261217-0055')]),
-  6: () => Promise.all([import('./models/scene6.js?v=20261217-0055'), import('./models/boss6.js?v=20261217-0055'), import('./models/minion6.js?v=20261217-0055')]),
-  7: () => Promise.all([import('./models/scene7.js?v=20261217-0055'), import('./models/boss7.js?v=20261217-0055'), import('./models/minion7.js?v=20261217-0055')]),
+  1: () => Promise.all([import('./models/scene1.js?v=20261217-0931'), import('./models/boss.js?v=20261217-0931'), import('./models/minion.js?v=20261217-0931')]),
+  2: () => Promise.all([import('./models/scene2.js?v=20261217-0931'), import('./models/boss2.js?v=20261217-0931'), import('./models/minion2.js?v=20261217-0931')]),
+  3: () => Promise.all([import('./models/scene3.js?v=20261217-0931'), import('./models/boss3.js?v=20261217-0931'), import('./models/minion3.js?v=20261217-0931')]),
+  4: () => Promise.all([import('./models/scene4.js?v=20261217-0931'), import('./models/boss4.js?v=20261217-0931'), import('./models/minion4.js?v=20261217-0931')]),
+  5: () => Promise.all([import('./models/scene5.js?v=20261217-0931'), import('./models/boss5.js?v=20261217-0931'), import('./models/minion5.js?v=20261217-0931')]),
+  6: () => Promise.all([import('./models/scene6.js?v=20261217-0931'), import('./models/boss6.js?v=20261217-0931'), import('./models/minion6.js?v=20261217-0931')]),
+  7: () => Promise.all([import('./models/scene7.js?v=20261217-0931'), import('./models/boss7.js?v=20261217-0931'), import('./models/minion7.js?v=20261217-0931')]),
 };
 const stageModCache = {};
 let curMinionBuilder = null, createBossCurveLayer = null, bossCurve = null;
 async function loadStageMods(n) {
   if (!stageModCache[n]) {
     const [[sc, bo, mi], mat, wep, pla, bc] = await Promise.all([STAGE_MODS[n](),
-      import('./materials.js?v=20261217-0055'), import('./models/weapons.js?v=20261217-0055'),
-      import('./models/player.js?v=20261217-0055'), import('./boss-curves.js?v=20261217-0055')]);
+      import('./materials.js?v=20261217-0931'), import('./models/weapons.js?v=20261217-0931'),
+      import('./models/player.js?v=20261217-0931'), import('./boss-curves.js?v=20261217-0931')]);
     tex = mat.tex; MAT = mat.MAT; matMod = mat;
     if (pendingAniso) mat.setMaxAnisotropy(pendingAniso);
     buildWeapon = wep.buildWeapon;
@@ -50,13 +50,13 @@ const loadPolyhavenTex = (v, s) => matMod.loadPolyhavenTex(v, s);
 const setTextureStage = n => matMod?.setTextureStage(n);
 const polyhavenTexReady = () => !!matMod?.polyhavenTexReady();
 let fxDetail=null, sceneDetail=null, sceneDetailMod=null; // 3A阶段4/5细节层(动态加载,不拖菜单) // lazy: textures 1.1MB parse deferred past menu
-import { grimify, mergeByMaterial } from './models/helpers.js?v=20261217-0055';
+import { grimify, mergeByMaterial } from './models/helpers.js?v=20261217-0931';
 import { WEAPONS, INIT_RESERVE, RESERVE_MAX, AMMO_PICKUP, AMMO_CRATE_PICKUP,
   UPG_LINES, normalizeUpg, effectiveStats, upgradePrice, falloffMul, shotDamage,
-  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261217-0055';
-import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261217-0055';
-import { CoopNet, createCoopPanel, buildDiagText } from './coop.js?v=20261217-0055';
-import { createBossAudio } from './boss-audio.js?v=20261217-0055';
+  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261217-0931';
+import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261217-0931';
+import { CoopNet, createCoopPanel, buildDiagText } from './coop.js?v=20261217-0931';
+import { createBossAudio } from './boss-audio.js?v=20261217-0931';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -157,7 +157,8 @@ const stageDef = () => STAGES[G.stage] || STAGES[1];
 const stageName = () => stageDef().name[lang];
 // 不能选关（用户2026-12-15）：只能一关一关打，进度以存档 unlockedStage 为准，
 // 通关解锁下一关；save.stage 记录当前所在关。
-function progressStage() { return Math.min(7, Math.max(1, save.unlockedStage || 1)); }
+function progressStage() { const v = Math.floor(Number(save.unlockedStage));
+  return Number.isFinite(v) ? Math.min(7, Math.max(1, v)) : 1; }
 // ---- 新周目 NG+（旧版语义+本批口径）: 通关第七关后开启, 回到第一关顺序打(不能选关);
 // 保留金币/武器强化/图鉴成就/已解锁武器(周目>=1五枪全解锁)/当前弹药, 难度保留;
 // 普通「重新开始」清零周目(新战役), 继续游戏保留周目。联机以房主周目为准(coopCycle),
@@ -173,7 +174,12 @@ const ngFactors = (c = ngCycle()) => ({ hp: 1 + 0.35 * Math.min(c, 10),
   gold: 1 + Math.min(1.5, 0.5 * c) });
 const ngGold = n => Math.round(n * ngFactors().gold);
 const weaponUnlocked = i => G.stage >= WEAPONS[i].unlock || ngCycle() > 0;
-const ngReady = () => !!(save.ngReady || (save.bossKills | 0) >= 7 && (save.unlockedStage | 0) >= 7 && !save.ngConsumed);
+const ngReady = () => { if (progressStage() < 7 || save.ngConsumed) return false;
+  if (save.ngReady) return true;
+  // 0055 前旧存档无 ngReady/ngConsumed: 按累计击杀推断本轮是否通关七关
+  // (一周目通关>=7, 周目1打到第七关未通关=13 不误开, 周目1通关>=14 才开)
+  const cyc = Math.max(0, Math.min(99, save.cycle | 0));
+  return (save.bossKills | 0) >= 7 * (cyc + 1); };
 function ngLabel(c = ngCycle()) { return lang === 'zh'
   ? (c > 0 ? `新周目 ${c} · Boss血量+${Math.round((ngFactors(c).hp-1)*100)}% 伤害+${Math.round((ngFactors(c).dmg-1)*100)}% 金币+${Math.round((ngFactors(c).gold-1)*100)}%` : '一周目')
   : (c > 0 ? `New Game+ Cycle ${c} · Boss HP +${Math.round((ngFactors(c).hp-1)*100)}%, damage +${Math.round((ngFactors(c).dmg-1)*100)}%, gold +${Math.round((ngFactors(c).gold-1)*100)}%` : 'Cycle 1'); }
@@ -204,10 +210,10 @@ function applyLang() {
   $('game-title').textContent = t('title'); $('load-title').textContent = t('title');
   $('btn-start').textContent = t('start'); $('btn-coop').textContent = t('coop');
   { const nb = $('btn-ngplus-menu'); if (nb) { nb.classList.toggle('hidden', !ngReady());
-      nb.textContent = lang === 'zh' ? `开启新周目 ${ngCycle() + 1}（保留金币/强化/武器）`
-        : `Start New Game+ Cycle ${ngCycle() + 1} (keep gold/upgrades/guns)`; }
+      nb.textContent = lang === 'zh' ? `开启新周目 ${Math.min(99, ngCycle() + 1)}（保留金币/强化/武器）`
+        : `Start New Game+ Cycle ${Math.min(99, ngCycle() + 1)} (keep gold/upgrades/guns)`; }
     const rb = $('btn-ngplus'); if (rb) rb.textContent = lang === 'zh'
-      ? `开启新周目 ${ngCycle() + 1} · 回到第一关` : `Start New Game+ Cycle ${ngCycle() + 1} · Back to Stage 1`; }
+      ? `开启新周目 ${Math.min(99, ngCycle() + 1)} · 回到第一关` : `Start New Game+ Cycle ${Math.min(99, ngCycle() + 1)} · Back to Stage 1`; }
   $('btn-settings-menu').textContent = t('settings'); $('btn-fullscreen').textContent=t('fullscreen'); $('btn-fullscreen-pause').textContent=t('fullscreen'); $('fs-guide-title').textContent=t('fsTitle'); $('fs-guide-text').textContent=t('fsText'); $('btn-fs-guide-ok').textContent=t('fsOk'); $('menu-note').textContent = t('menuNote');
   $('diff-title').textContent = t('diff');
   refreshDiffMode();
@@ -265,6 +271,20 @@ function loadSaveData() { // 存档损坏保护：主存档校验失败自动从
     if (s) { saveRecovered = true;
       try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch {} } }
   if (s) { save = { ...save, ...s }; save.upg = normalizeUpg(save.upg);
+    // 存档字段规范化: 旧版/毒存档的小数关卡(3.7曾使STAGES[3.7]崩boot)、
+    // 超界关卡/负周目/负金币/负弹药一律钳回合法域, 不长期残留
+    const ic = (v, lo, hi, d = lo) => { v = Number(v);
+      return Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.floor(v))) : d; };
+    save.unlockedStage = ic(save.unlockedStage, 1, 7, 1);
+    save.stage = ic(save.stage, 1, 7, save.unlockedStage);
+    save.cycle = ic(save.cycle, 0, 99, 0);
+    save.bossKills = ic(save.bossKills, 0, 9999, 0);
+    save.score = ic(save.score, 0, 999999999, 0);
+    save.runT = ic(save.runT, 0, 999999999, 0);
+    save.weapon = ic(save.weapon, 0, 4, 0);
+    save.ammo = save.ammo.map(v => ic(v, 0, 999999999, 0));
+    save.reserve = save.reserve.map(v => ic(v, 0, 999999999, 0)); // 子弹无上限,仅防负数/NaN
+    save.ngReady = !!save.ngReady; save.ngConsumed = !!save.ngConsumed;
     save.armor = clamp(Number(save.armor) || 0, 0, 100); } // 护甲上限100,旧存档200钳回 // 旧4线强化迁移5线
   return !!s; }
 loadSaveData();
@@ -305,7 +325,7 @@ async function applyPolyhavenEnv() {
   if (key === _envKey && scene.environment) return;
   try {
     if (!_envCache[key]) {
-      const { PH_HDRI_ONE } = await import(`./ph-env-${key}.js?v=20261217-0055`);
+      const { PH_HDRI_ONE } = await import(`./ph-env-${key}.js?v=20261217-0931`);
       const tex = await new THREE.TextureLoader().loadAsync(PH_HDRI_ONE);
       tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace;
       const pmrem = new THREE.PMREMGenerator(renderer);
@@ -764,6 +784,9 @@ for (let i = 0; i < 4; i++) { const m = new THREE.Sprite(new THREE.SpriteMateria
   m.userData = { a:i / 4 * Math.PI * 2, r:26 + i * 8, sp:0.008 + i * 0.002 };
   m.renderOrder = 7; scene.add(m); mistSprites.push(m); }
 let weatherAudio = null; // {rainGain, windGain} 在 ensureAudio 里建
+const _wCol = new THREE.Color(), _wCol2 = new THREE.Color(), _wCol3 = new THREE.Color(); // 天气每帧颜色复用,零分配
+const FOG_CFG = { sunny:[62,225,0xcfe0ec], overcast:[46,170,0xb4bfc6], drizzle:[32,125,0x99a8b2],
+  storm:[26,108,0x7d8b96], fog:[16,80,0xc0c8c6], dust:[30,120,0xcdb184] };
 function updateWeather(dt) {
   const on = typeof SET === 'undefined' || SET.weather !== false;
   // 一次一种天气：进入时随机抽取，全程不变（不按时轮换）
@@ -771,8 +794,7 @@ function updateWeather(dt) {
   const lk6 = snap ? 1 : Math.min(1, dt * .6);
   weather.intensity += ((on ? weather.target : 0) - weather.intensity) * (snap ? 1 : Math.min(1, dt * 1.4));
   const k = weather.intensity, ty = weather.type;
-  const fogCfg = { sunny:[62,225,0xcfe0ec], overcast:[46,170,0xb4bfc6], drizzle:[32,125,0x99a8b2], storm:[26,108,0x7d8b96],
-                   fog:[16,80,0xc0c8c6], dust:[30,120,0xcdb184] }[ty]; // 雨天雾色深灰, 远景不再洗白成晴天
+  const fogCfg = FOG_CFG[ty]; // 雨天雾色深灰, 远景不再洗白成晴天
   const fogK = (typeof G !== 'undefined') ? ({2:0.78,3:0.5,5:0.82,7:0.8}[G.stage] ?? 1) : 1; // 沼泽迷雾最浓/都市烟雾/废墟尘
   scene.fog.near += ((on ? fogCfg[0]*fogK : 52*fogK) - scene.fog.near) * lk6;
   scene.fog.far += ((on ? fogCfg[1]*fogK : 185*fogK) - scene.fog.far) * lk6;
@@ -790,7 +812,7 @@ function updateWeather(dt) {
     ? { sunny:0x9db2c0, overcast:0x8ea1ae, drizzle:0x8498a8, storm:0x6c7e8c, fog:0x98a8b0, dust:0x9fb0ba }[ty]
     : (typeof G !== 'undefined' && G.stage === 3 && on)
     ? { sunny:0x8a9c84, overcast:0x76866f, drizzle:0x5a6a55, storm:0x495846, fog:0x7c8c74, dust:0x8e8468 }[ty] : (on ? fogCfg[2] : 0xc7d6e2);
-  scene.fog.color.lerp(new THREE.Color(fogCol), lk6);
+  scene.fog.color.lerp(_wCol.set(fogCol), lk6);
   // 晴天要有太阳光影（用户2026-12-15）：晴天不受各关阴沉系数压暗，明亮+强投影；
   // 太阳本体/光晕随天气显隐，云层晴天变薄。
   const sunny = on && ty === 'sunny';
@@ -809,8 +831,8 @@ function updateWeather(dt) {
       : snowStg
       ? { overcast:[0xd4dee4,.92], drizzle:[0xdce8f0,.9], storm:[0xbccdd8,.96], fog:[0xecf2f2,.93], dust:[0xe2ecf0,.92] }[ty]
       : { overcast:[0xd2dade,.92], drizzle:[0xbfccd4,.95], storm:[0x9fadb8,.97], fog:[0xe6eae4,.93], dust:[0xe2c8a0,.92] }[ty];
-    const _c = new THREE.Color(atmSky), _b = new THREE.Color(atmBg);
-    if (tgt) { _c.lerp(new THREE.Color(tgt[0]), tgt[1]); _b.lerp(new THREE.Color(tgt[0]).multiplyScalar(0.8), tgt[1]); }
+    const _c = _wCol2.set(atmSky), _b = _wCol3.set(atmBg);
+    if (tgt) { _c.lerp(_wCol.set(tgt[0]), tgt[1]); _b.lerp(_wCol.set(tgt[0]).multiplyScalar(0.8), tgt[1]); }
     // 雨天换灰色乌云天空贴图: 晴天蓝天贴图乘灰色仍是饱和蓝(像黄昏), 灰贴图才是阴天
     if (sky.material.map) {
       if (!window.__skyTexSunny) window.__skyTexSunny = sky.material.map;
@@ -834,8 +856,8 @@ function updateWeather(dt) {
     const cold = !on || sunny ? null : scorch ? [0xc09c6c,.6]
       : ty === 'storm' ? [0x72808c,.82] : ty === 'drizzle' ? [0x7e8a94,.72]
       : ty === 'overcast' ? [0x909aa2,.55] : ty === 'fog' ? [0x9ca49e,.6] : [0xac9674,.55];
-    const _h = new THREE.Color(atmHemi), _s = new THREE.Color(atmSun);
-    if (cold) { _h.lerp(new THREE.Color(cold[0]), cold[1]); _s.lerp(new THREE.Color(0x9fb2c4), cold[1] * 0.85); }
+    const _h = _wCol2.set(atmHemi), _s = _wCol3.set(atmSun);
+    if (cold) { _h.lerp(_wCol.set(cold[0]), cold[1]); _s.lerp(_wCol.set(0x9fb2c4), cold[1] * 0.85); }
     hemi.color.lerp(_h, snap ? 1 : Math.min(1, dt * 2));
     sun.color.lerp(_s, snap ? 1 : Math.min(1, dt * 2)); }
   if (window.__sunCore) { const vis = !on || sunny ? 1 : ty === 'overcast' ? 0.12 : ty === 'dust' ? 0.3 : 0; // 雨/雾天无太阳
@@ -853,7 +875,7 @@ function updateWeather(dt) {
       c.scale.x += (bs[0] * cloudScale - c.scale.x) * lk;
       c.scale.y += (bs[1] * (1 + (cloudScale - 1) * 0.7) - c.scale.y) * lk;
       c.material.opacity += ((Math.min(0.98, c.userData.baseOp * cloudOp)) - c.material.opacity) * (snap ? 1 : lk6);
-      c.material.color.lerp(new THREE.Color(cloudCol).multiplyScalar(c.userData.tone ?? 1), snap ? 1 : Math.min(1, dt * 2)); } }
+      c.material.color.lerp(_wCol.set(cloudCol).multiplyScalar(c.userData.tone ?? 1), snap ? 1 : Math.min(1, dt * 2)); } }
   if (window.__birds) for (const b of window.__birds) b.visible = !on || sunny || ty === 'overcast' || ty === 'dust'; // 雨雾天无鸟
   scene.environmentIntensity += (((!on || sunny) ? 0.58 : ty === 'storm' ? 0.4 : ty === 'drizzle' ? 0.44 : ty === 'overcast' ? 0.48 : ty === 'fog' ? 0.44 : 0.5)
     - scene.environmentIntensity) * lk6; // 雨天环境反射同步减弱(2115雨天反而更高)
@@ -1154,7 +1176,7 @@ function footstep(mat, vol = 0.1) { // 玩家材质脚步
 let stepAcc = 0, bossStepAcc = 0, wasAirborne = false;
 
 // ---------------- game state ----------------
-const G = { state:'menu', stage: Math.min(7, Math.max(1, save.stage || 1)), freshRun:true, diff:1, hp:300, armor:100, stamina:100, gold:save.score|0,
+const G = { state:'menu', stage: Math.min(7, Math.max(1, Math.floor(Number(save.stage)) || 1)), freshRun:true, diff:1, hp:300, armor:100, stamina:100, gold:save.score|0,
   bossKills:save.bossKills|0, runT:save.runT||0, combo:0, comboT:0, weapon:0,
   mag:[...save.ammo], reserve:[...save.reserve], reloadT:0, reloadDur:0, reloadEmpty:false, reloadShells:0, reloadCues:null,
   switchT:0, switchDur:0, switchFrom:0, switchSwapped:true, switchCueDone:true,
@@ -1270,19 +1292,19 @@ async function buildStageInner(stageNum) {
   // Parallel: stage modules, fx/detail, HDRI, PH textures, prop packs and
   // the current realistic weapon all download at once instead of serially.
   const modsP = loadStageMods(G.stage);
-  const fxP = fxDetail ? null : import('./fx-detail.js?v=20261217-0055');
-  const detailP = sceneDetailMod ? null : import('./models/scene-detail.js?v=20261217-0055');
+  const fxP = fxDetail ? null : import('./fx-detail.js?v=20261217-0931');
+  const detailP = sceneDetailMod ? null : import('./models/scene-detail.js?v=20261217-0931');
   const envP = applyPolyhavenEnv();
   const phTexP = modsP.then(() => { setTextureStage(G.stage);
-    return loadPolyhavenTex('20261217-0055', G.stage); });
-  const phPropsP = import('./polyhaven.js?v=20261217-0055')
-    .then(m => { m.preloadPolyhavenProps(G.stage, '20261217-0055'); return m; }).catch(() => null);
-  const mintP = import('./mint.js?v=20261217-0055')
-    .then(m => { m.preloadMintProps(G.stage, '20261217-0055'); return m; }).catch(() => null);
+    return loadPolyhavenTex('20261217-0931', G.stage); });
+  const phPropsP = import('./polyhaven.js?v=20261217-0931')
+    .then(m => { m.preloadPolyhavenProps(G.stage, '20261217-0931'); return m; }).catch(() => null);
+  const mintP = import('./mint.js?v=20261217-0931')
+    .then(m => { m.preloadMintProps(G.stage, '20261217-0931'); return m; }).catch(() => null);
   // Preload character limbs behind the loading screen (guns are
   // procedural, instant; no GLB gun download any more).
   if (!window.__rwInstall) for (const f of ['realistic','rw-soldier'])
-    import(`./${f}.js?v=20261217-0055`).catch(() => {});
+    import(`./${f}.js?v=20261217-0931`).catch(() => {});
   const mods = await modsP; curMinionBuilder = mods.minion;
   if (!fxDetail) { const fxm = await fxP;
     fxDetail = fxm.createFxDetail({ scene, camera, quality, particleScale: (currentCfg||QUALITY[quality]).particles, maxLights: 3 });
@@ -1305,13 +1327,13 @@ async function buildStageInner(stageNum) {
   (async () => { try { const ph = await phPropsP;
       if (!ph || G.stage !== propStage || stage?.group !== propGroup) return;
       const sub = new THREE.Group(); propGroup.add(sub);
-      window.__phProps = await ph.addPolyhavenProps(propStage, sub, propColliders, '20261217-0055');
+      window.__phProps = await ph.addPolyhavenProps(propStage, sub, propColliders, '20261217-0931');
       grimify(sub, grimOpts);
     } catch (e) { console.warn('polyhaven props fail', e); } })();
   (async () => { try { const mt = await mintP;
       if (!mt || G.stage !== propStage || stage?.group !== propGroup) return;
       const sub = new THREE.Group(); propGroup.add(sub);
-      window.__mintProps = await mt.addMintProps(propStage, sub, propColliders, '20261217-0055');
+      window.__mintProps = await mt.addMintProps(propStage, sub, propColliders, '20261217-0931');
       grimify(sub, grimOpts);
     } catch (e) { console.warn('mint props fail', e); } })();
   await setLoad(0.5, t('building')); scene.add(stage.group);
@@ -1355,8 +1377,8 @@ async function buildStageInner(stageNum) {
   if (!player) { player = buildPlayer(); scene.add(player.group);
     fpBody = buildFirstPersonBody(); scene.add(fpBody.group); }
   if (!window.__rwInstall) { window.__rwInstall = true;
-    window.__rwReady = import('./realistic.js?v=20261217-0055').then(m => m.installRealistic(
-      { weaponModels, player, fpBody, version:'20261217-0055', currentWeapon:G.weapon }))
+    window.__rwReady = import('./realistic.js?v=20261217-0931').then(m => m.installRealistic(
+      { weaponModels, player, fpBody, version:'20261217-0931', currentWeapon:G.weapon }))
       .then(api => { window.__rwApi = api; return api.allReady; })
       .catch(e => { console.warn('realistic fail', e); return false; }); }
   scene.add(camera);
@@ -3521,8 +3543,11 @@ $('btn-quit').addEventListener('click', () => { if (coopOn()) { coopLeave(); ret
 function startNewGamePlus() { // 开启新周目: 保留金币/强化/武器/弹药/难度, 回第一关顺序打
   if (coopGuest()) { coopHint(coopT('联机周目以房主为准','Co-op cycle follows the host')); return; }
   loadSaveData();
-  if (!ngReady() && G.lastWin !== true) return;
-  save.cycle = (save.cycle | 0) + 1; save.ngReady = false; save.ngConsumed = true;
+  const resultWin7 = G.lastWin === true && G.stage === 7 && G.state === 'result';
+  if (!ngReady() && !resultWin7) return; // 中途/非第七关通关不能误开新周目跳关
+  G.lastWin = false;
+  save.cycle = Math.min(99, Math.max(0, save.cycle | 0) + 1);
+  save.ngReady = false; save.ngConsumed = true;
   save.unlockedStage = 1; save.stage = 1;
   G.gold = Math.max(G.gold | 0, save.score | 0); // 金币保留(取当前与存档较大, 防结算页未落盘)
   G.stage = 1; G.freshRun = false; G.snapshot = null; G.restoreSnapshot = false;
@@ -3806,7 +3831,7 @@ function frame() {
     // ammo crates pickup
     if (stage) for (const c of stage.ammoCrates) {
       if (c.userData.cool > 0) { c.userData.cool -= dt; if (c.userData.cool <= 0) c.visible = true; continue; }
-      if (c.visible && G.pos.distanceTo(c.position.clone().setY(G.pos.y)) < 2.1) {
+      if (c.visible && (G.pos.x-c.position.x)**2 + (G.pos.z-c.position.z)**2 < 4.41) {
         if (coopGuest()) { if (performance.now()-(c.userData.claimT||0)>900) {
           c.userData.claimT = performance.now();
           MP.net.send({ t:'ammoCrate', i:stage.ammoCrates.indexOf(c) }); } continue; }
@@ -3817,14 +3842,14 @@ function frame() {
           banner(t('ammoCrate'), 1100); updateHUD(); }
         else if (performance.now()-(c.userData.fullT||0)>2500) { c.userData.fullT=performance.now(); banner(t('ammoFull'), 900); } } }
     if (coopGuest()) for (const mesh of MP.guestDrops) if (mesh.visible &&
-        G.pos.distanceTo(mesh.position.clone().setY(G.pos.y)) < 1.9 &&
+        (G.pos.x-mesh.position.x)**2 + (G.pos.z-mesh.position.z)**2 < 3.61 &&
         performance.now()-(mesh.userData.claimT||0)>900) {
         mesh.userData.claimT = performance.now();
         MP.net.send({ t:'dropClaim', x:mesh.position.x, z:mesh.position.z }); }
     for (let i=drops.length-1;i>=0;i--) { const d = drops[i]; d.t -= dt;
       d.mesh.rotation.y += dt*2.4; d.mesh.position.y = 0.35 + Math.sin(G.time*3+i)*0.07;
       if (d.t <= 0) { scene.remove(d.mesh); drops.splice(i,1); continue; }
-      if (G.pos.distanceTo(d.mesh.position.clone().setY(G.pos.y)) < 1.9) {
+      if ((G.pos.x-d.mesh.position.x)**2 + (G.pos.z-d.mesh.position.z)**2 < 3.61) {
         for (let k=0;k<5;k++) if (weaponUnlocked(k)) G.reserve[k] += AMMO_PICKUP[k];
         G.hp = Math.min(300, G.hp + 40); banner(lang==='zh'?'补给包：弹药+生命':'Supply: ammo + HP', 1100);
         beep(700,1050,0.15,'sine',0.1); scene.remove(d.mesh); drops.splice(i,1); updateHUD(); } }
@@ -3878,7 +3903,7 @@ function frame() {
       const mdir = navDir(mn, gp, _mt, 0.9, false, dt);
       mn.model.group.rotation.y = Math.atan2(mdir.x, mdir.z);
       if (d > 2.6) { const bx = gp.x, bz = gp.z, dir = mdir;
-        gp.add(dir.clone().multiplyScalar(mn.speed*dt)); collide(gp, 0.9);
+        gp.x += dir.x*mn.speed*dt; gp.z += dir.z*mn.speed*dt; collide(gp, 0.9);
         if (Math.hypot(gp.x-bx, gp.z-bz) < mn.speed*dt*0.35 && d > 4)
           tangentStep(gp, dir, mn.speed, dt, 0.9); // 绕建筑追侧翼玩家，不卡墙
         mn.stepAcc = (mn.stepAcc || 0) + mn.speed * dt;
@@ -4134,7 +4159,7 @@ function stopPreview() { if (preview) { cancelAnimationFrame(preview.raf); previ
 async function mountPreview(canvas, wi) {
   stopPreview();
   try {
-    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261217-0055');
+    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261217-0931');
       buildWeapon = wep.buildWeapon; }
     if (!canvas.isConnected) return;
     const renderer2 = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
@@ -4380,11 +4405,11 @@ if (!_conn.saveData && !/2g/.test(_conn.effectiveType || '')) {
   const warm = async () => { try {
     await loadStageMods(G.stage);
     setTextureStage(G.stage);
-    loadPolyhavenTex('20261217-0055', G.stage).catch(() => {});
-    import('./polyhaven.js?v=20261217-0055').then(m => m.preloadPolyhavenProps(G.stage, '20261217-0055')).catch(() => {});
-    import('./mint.js?v=20261217-0055').then(m => m.preloadMintProps(G.stage, '20261217-0055')).catch(() => {});
+    loadPolyhavenTex('20261217-0931', G.stage).catch(() => {});
+    import('./polyhaven.js?v=20261217-0931').then(m => m.preloadPolyhavenProps(G.stage, '20261217-0931')).catch(() => {});
+    import('./mint.js?v=20261217-0931').then(m => m.preloadMintProps(G.stage, '20261217-0931')).catch(() => {});
     for (const f of ['realistic','rw-soldier'])
-      import(`./${f}.js?v=20261217-0055`).catch(() => {}); // 人物肢体菜单期预载(枪为程序化)
+      import(`./${f}.js?v=20261217-0931`).catch(() => {}); // 人物肢体菜单期预载(枪为程序化)
   } catch {} };
   if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 2500 });
   else setTimeout(warm, 1200);
