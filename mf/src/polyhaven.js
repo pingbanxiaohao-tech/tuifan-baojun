@@ -5,7 +5,7 @@
 // footprint so player/Boss/minions path around them (no clipping).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { pbr } from './materials.js?v=20261218-0005';
+import { pbr } from './materials.js?v=20261218-0805';
 
 // collider half-extents at scale 1 (from processed bbox), y = ground offset
 const META = {
@@ -98,10 +98,8 @@ export async function addPolyhavenProps(stage, group, colliders, version) {
     group.add(obj); placed++;
     const m = META[slug];
     if (slug === 'marble_bust_01') colliders.push({ x, z, hw: 0.62, hd: 0.62 }); // 底座碰撞防穿模
-    else if (m && m.hw > 0 && y === 0) {
-      const c = Math.abs(Math.cos(ry)), s = Math.abs(Math.sin(ry));
-      colliders.push({ x, z, hw: (m.hw * c + m.hd * s) * sc, hd: (m.hw * s + m.hd * c) * sc });
-    }
+    else if (m && m.hw > 0 && y === 0)
+      colliders.push({ x, z, hw: m.hw * sc, hd: m.hd * sc, ry }); // OBB 同朝向(此前 AABB 拐角空气墙)
   }
   // Corrugated-iron lean-to sheets (Poly Haven texture) as flank cover, st.1/2
   if (stage === 1 || stage === 2) {
@@ -110,8 +108,7 @@ export async function addPolyhavenProps(stage, group, colliders, version) {
       const sheet = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.1, 0.08), sheetMat);
       sheet.position.set(x, 1.0, z); sheet.rotation.y = ry; sheet.rotation.x = -0.12;
       sheet.castShadow = sheet.receiveShadow = true; group.add(sheet); placed++;
-      const c = Math.abs(Math.cos(ry)), s = Math.abs(Math.sin(ry));
-      colliders.push({ x, z, hw: 2.1 * c + 0.1 * s, hd: 2.1 * s + 0.1 * c });
+      colliders.push({ x, z, hw: 2.1, hd: 0.12, h: 2.1, ry });
     }
   }
   return placed;

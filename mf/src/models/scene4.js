@@ -13,9 +13,9 @@
 // and ammo crates stay separate. Deterministic (seeded scatter).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr, snowMat, wetIce } from '../materials.js?v=20261218-0005';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261218-0005';
-import { buildAmmoCrate } from './scene1.js?v=20261218-0005';
+import { MAT, pbr, snowMat, wetIce } from '../materials.js?v=20261218-0805';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261218-0805';
+import { buildAmmoCrate } from './scene1.js?v=20261218-0805';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.85 || Math.max(w, h, d) > 7) ? 1 : 2, r), mat, x, y, z);
@@ -119,7 +119,7 @@ export function buildScene4() {
       opacity: 0.35, depthWrite: false }),
   };
   const flat = m => { m.castShadow = false; return m; };
-  const box = (x, z, hw, hd, h = 4) => colliders.push({ x, z, hw, hd, h });
+  const box = (x, z, hw, hd, h = 4, ry = 0) => colliders.push({ x, z, hw, hd, h, ry });
   const circ = (x, z, r, h = 4) => colliders.push({ x, z, r, h });
   // circle colliders along a rotated segment (trenches, wire, fallen logs)
   function segColliders(x, z, ry, len, r, h = 1.4) {
@@ -434,8 +434,7 @@ export function buildScene4() {
     g.add(rbox(1.3, 2.0, 0.14, 0.3, M.dark, 0, 1.0, 3.55 * big)); // door flap
     g.add(cyl(0.09, 0.09, 1.6, M.darkMetal, 1.6 * big, 3.4, -2 * big, 8)); // stove pipe
     g.add(ell(sphere(0.8, M.snow, -2.2 * big, 0.25, 3.4 * big, 10, 7), 1.4, 0.45, 1));
-    const side = Math.abs(Math.sin(ry)) > 0.5;
-    box(x, z, (side ? 7 : 5.4) * big / 2 + 0.25, (side ? 5.4 : 7) * big / 2 + 0.25, 3.4);
+    box(x, z, 5.4 * big / 2 + 0.1, 7 * big / 2 + 0.1, 3.4, ry); // 帐篷 OBB
   }
   function truck(x, z, ry, tipped = false) { // army truck, one claw-flipped
     const g = group(x, 0, z); g.rotation.y = ry;

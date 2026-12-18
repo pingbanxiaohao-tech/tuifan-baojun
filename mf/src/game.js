@@ -14,21 +14,21 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 // Stage modules load on demand (only current stage parsed, not all 7):
 // cuts ~450KB JS parse from first load; idle-preloaded after menu shows.
 const STAGE_MODS = {
-  1: () => Promise.all([import('./models/scene1.js?v=20261218-0005'), import('./models/boss.js?v=20261218-0005'), import('./models/minion.js?v=20261218-0005')]),
-  2: () => Promise.all([import('./models/scene2.js?v=20261218-0005'), import('./models/boss2.js?v=20261218-0005'), import('./models/minion2.js?v=20261218-0005')]),
-  3: () => Promise.all([import('./models/scene3.js?v=20261218-0005'), import('./models/boss3.js?v=20261218-0005'), import('./models/minion3.js?v=20261218-0005')]),
-  4: () => Promise.all([import('./models/scene4.js?v=20261218-0005'), import('./models/boss4.js?v=20261218-0005'), import('./models/minion4.js?v=20261218-0005')]),
-  5: () => Promise.all([import('./models/scene5.js?v=20261218-0005'), import('./models/boss5.js?v=20261218-0005'), import('./models/minion5.js?v=20261218-0005')]),
-  6: () => Promise.all([import('./models/scene6.js?v=20261218-0005'), import('./models/boss6.js?v=20261218-0005'), import('./models/minion6.js?v=20261218-0005')]),
-  7: () => Promise.all([import('./models/scene7.js?v=20261218-0005'), import('./models/boss7.js?v=20261218-0005'), import('./models/minion7.js?v=20261218-0005')]),
+  1: () => Promise.all([import('./models/scene1.js?v=20261218-0805'), import('./models/boss.js?v=20261218-0805'), import('./models/minion.js?v=20261218-0805')]),
+  2: () => Promise.all([import('./models/scene2.js?v=20261218-0805'), import('./models/boss2.js?v=20261218-0805'), import('./models/minion2.js?v=20261218-0805')]),
+  3: () => Promise.all([import('./models/scene3.js?v=20261218-0805'), import('./models/boss3.js?v=20261218-0805'), import('./models/minion3.js?v=20261218-0805')]),
+  4: () => Promise.all([import('./models/scene4.js?v=20261218-0805'), import('./models/boss4.js?v=20261218-0805'), import('./models/minion4.js?v=20261218-0805')]),
+  5: () => Promise.all([import('./models/scene5.js?v=20261218-0805'), import('./models/boss5.js?v=20261218-0805'), import('./models/minion5.js?v=20261218-0805')]),
+  6: () => Promise.all([import('./models/scene6.js?v=20261218-0805'), import('./models/boss6.js?v=20261218-0805'), import('./models/minion6.js?v=20261218-0805')]),
+  7: () => Promise.all([import('./models/scene7.js?v=20261218-0805'), import('./models/boss7.js?v=20261218-0805'), import('./models/minion7.js?v=20261218-0805')]),
 };
 const stageModCache = {};
 let curMinionBuilder = null, createBossCurveLayer = null, bossCurve = null;
 async function loadStageMods(n) {
   if (!stageModCache[n]) {
     const [[sc, bo, mi], mat, wep, pla, bc] = await Promise.all([STAGE_MODS[n](),
-      import('./materials.js?v=20261218-0005'), import('./models/weapons.js?v=20261218-0005'),
-      import('./models/player.js?v=20261218-0005'), import('./boss-curves.js?v=20261218-0005')]);
+      import('./materials.js?v=20261218-0805'), import('./models/weapons.js?v=20261218-0805'),
+      import('./models/player.js?v=20261218-0805'), import('./boss-curves.js?v=20261218-0805')]);
     tex = mat.tex; MAT = mat.MAT; matMod = mat;
     if (pendingAniso) mat.setMaxAnisotropy(pendingAniso);
     buildWeapon = wep.buildWeapon;
@@ -50,13 +50,13 @@ const loadPolyhavenTex = (v, s) => matMod.loadPolyhavenTex(v, s);
 const setTextureStage = n => matMod?.setTextureStage(n);
 const polyhavenTexReady = () => !!matMod?.polyhavenTexReady();
 let fxDetail=null, sceneDetail=null, sceneDetailMod=null; // 3A阶段4/5细节层(动态加载,不拖菜单) // lazy: textures 1.1MB parse deferred past menu
-import { grimify, mergeByMaterial } from './models/helpers.js?v=20261218-0005';
+import { grimify, mergeByMaterial } from './models/helpers.js?v=20261218-0805';
 import { WEAPONS, INIT_RESERVE, RESERVE_MAX, AMMO_PICKUP, AMMO_CRATE_PICKUP,
   UPG_LINES, normalizeUpg, effectiveStats, upgradePrice, falloffMul, shotDamage,
-  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261218-0005';
-import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261218-0005';
-import { CoopNet, createCoopPanel, buildDiagText } from './coop.js?v=20261218-0005';
-import { createBossAudio } from './boss-audio.js?v=20261218-0005';
+  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261218-0805';
+import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261218-0805';
+import { CoopNet, createCoopPanel, buildDiagText } from './coop.js?v=20261218-0805';
+import { createBossAudio } from './boss-audio.js?v=20261218-0805';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -325,7 +325,7 @@ async function applyPolyhavenEnv() {
   if (key === _envKey && scene.environment) return;
   try {
     if (!_envCache[key]) {
-      const { PH_HDRI_ONE } = await import(`./ph-env-${key}.js?v=20261218-0005`);
+      const { PH_HDRI_ONE } = await import(`./ph-env-${key}.js?v=20261218-0805`);
       const tex = await new THREE.TextureLoader().loadAsync(PH_HDRI_ONE);
       tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace;
       const pmrem = new THREE.PMREMGenerator(renderer);
@@ -1319,21 +1319,21 @@ async function buildStageInner(stageNum) {
   // Parallel: stage modules, fx/detail, HDRI, PH textures, prop packs and
   // the current realistic weapon all download at once instead of serially.
   const modsP = loadStageMods(G.stage);
-  const fxP = fxDetail ? null : import('./fx-detail.js?v=20261218-0005');
-  const detailP = sceneDetailMod ? null : import('./models/scene-detail.js?v=20261218-0005');
+  const fxP = fxDetail ? null : import('./fx-detail.js?v=20261218-0805');
+  const detailP = sceneDetailMod ? null : import('./models/scene-detail.js?v=20261218-0805');
   const envP = applyPolyhavenEnv();
   const phTexP = modsP.then(() => { setTextureStage(G.stage);
-    return loadPolyhavenTex('20261218-0005', G.stage); });
-  const phPropsP = import('./polyhaven.js?v=20261218-0005')
+    return loadPolyhavenTex('20261218-0805', G.stage); });
+  const phPropsP = import('./polyhaven.js?v=20261218-0805')
     .then(m => { m.releasePolyhavenProps?.(G.stage);
-      m.preloadPolyhavenProps(G.stage, '20261218-0005'); return m; }).catch(() => null);
-  const mintP = import('./mint.js?v=20261218-0005')
+      m.preloadPolyhavenProps(G.stage, '20261218-0805'); return m; }).catch(() => null);
+  const mintP = import('./mint.js?v=20261218-0805')
     .then(m => { m.releaseMintProps?.(G.stage);
-      m.preloadMintProps(G.stage, '20261218-0005'); return m; }).catch(() => null);
+      m.preloadMintProps(G.stage, '20261218-0805'); return m; }).catch(() => null);
   // Preload character limbs behind the loading screen (guns are
   // procedural, instant; no GLB gun download any more).
   if (!window.__rwInstall) for (const f of ['realistic','rw-soldier'])
-    import(`./${f}.js?v=20261218-0005`).catch(() => {});
+    import(`./${f}.js?v=20261218-0805`).catch(() => {});
   const mods = await modsP; curMinionBuilder = mods.minion;
   if (!fxDetail) { const fxm = await fxP;
     fxDetail = fxm.createFxDetail({ scene, camera, quality, particleScale: (currentCfg||QUALITY[quality]).particles, maxLights: 3 });
@@ -1343,6 +1343,9 @@ async function buildStageInner(stageNum) {
   await envP; await phTexP;
   await setLoad(0.3, t('building'));
   stage = mods.scene(); await setLoad(0.42, t('building'));
+  // 爆炸物/弹药箱实体碰撞(此前全关可穿模走过去); 炸掉/冷却隐藏时自动失效
+  for (const e of stage.explosives) stage.colliders.push({ x:e.position.x, z:e.position.z, r:0.68, h:1.6, prop:e });
+  for (const c of stage.ammoCrates) stage.colliders.push({ x:c.position.x, z:c.position.z, hw:0.74, hd:0.49, h:0.8, ry:c.rotation.y, prop:c });
   sceneDetail = sceneDetailMod.enhanceSceneDetail(G.stage, stage.group, stage.colliders, { quality }); // 3A阶段4:立面/地面/残骸/远景/尘烟,不挡路不改碰撞
   const grimOpts = G.stage <= 5 ? { dark: 0.78, desat: 0.4, noise: 0, seed: 3, maxL: 0.56 }
     : G.stage === 6 ? { dark: 0.92, desat: 0.18, noise: 0, seed: 6, maxL: 0.78 }
@@ -1359,14 +1362,14 @@ async function buildStageInner(stageNum) {
     try { const ph = await phPropsP;
       if (ph && G.stage === propStage && stage?.group === propGroup) {
         const sub = new THREE.Group(); propGroup.add(sub);
-        window.__phProps = await ph.addPolyhavenProps(propStage, sub, propColliders, '20261218-0005');
+        window.__phProps = await ph.addPolyhavenProps(propStage, sub, propColliders, '20261218-0805');
         grimify(sub, grimOpts); }
     } catch (e) { console.warn('polyhaven props fail', e); }
     await wait(1400);
     try { const mt = await mintP;
       if (mt && G.stage === propStage && stage?.group === propGroup) {
         const sub = new THREE.Group(); propGroup.add(sub);
-        window.__mintProps = await mt.addMintProps(propStage, sub, propColliders, '20261218-0005');
+        window.__mintProps = await mt.addMintProps(propStage, sub, propColliders, '20261218-0805');
         grimify(sub, grimOpts); }
     } catch (e) { console.warn('mint props fail', e); } })();
   await setLoad(0.5, t('building')); scene.add(stage.group);
@@ -1410,8 +1413,8 @@ async function buildStageInner(stageNum) {
   if (!player) { player = buildPlayer(); scene.add(player.group);
     fpBody = buildFirstPersonBody(); scene.add(fpBody.group); }
   if (!window.__rwInstall) { window.__rwInstall = true;
-    window.__rwReady = import('./realistic.js?v=20261218-0005').then(m => m.installRealistic(
-      { weaponModels, player, fpBody, version:'20261218-0005', currentWeapon:G.weapon }))
+    window.__rwReady = import('./realistic.js?v=20261218-0805').then(m => m.installRealistic(
+      { weaponModels, player, fpBody, version:'20261218-0805', currentWeapon:G.weapon }))
       .then(api => { window.__rwApi = api; return api.allReady; })
       .catch(e => { console.warn('realistic fail', e); return false; }); }
   scene.add(camera);
@@ -1954,7 +1957,7 @@ function envHit(origin, dir) {
         bestD = d; bestMat = materialAt(px, pz);
         bp.set(px, 0, pz); bn.set(0, 1, 0); } } }
   const metalStage = G.stage === 1 || G.stage === 2 || G.stage === 6 || G.stage === 7;
-  if (stage?.colliders) for (const c of stage.colliders) { if (c.bossOnly) continue; // 高空桥面不挡地面子弹
+  if (stage?.colliders) for (const c of stage.colliders) { if (c.bossOnly || (c.prop && !c.prop.visible)) continue; // 高空桥面不挡地面子弹
     const big = Math.max(c.hw || 0, c.hd || 0, c.r || 0);
     const h = c.h ?? (big > 10 ? 12 : big > 2.4 ? 5.0 : big > 1.4 ? 3.4 : 1.35); // 贴合视觉高度
     // 材质判定:场景标注优先;未标注的小型圆柱/薄盒在工业关多为金属设施
@@ -1967,32 +1970,45 @@ function envHit(origin, dir) {
       const b = ex * dx + ez * dz, cc = ex * ex + ez * ez - r * r;
       const disc = b * b - cc; if (disc < 0) continue;
       const d = -b - Math.sqrt(disc); if (d <= 0.5 || d >= bestD || d >= 220) continue;
-      const y = oy + dy * d; if (y < 0 || y > h) continue;
+      const y = oy + dy * d; if (y < (c.y0 || 0) || y > h) continue;
       const px = ox + dx * d, pz = oz + dz * d;
       const nx = (px - c.x) / r, nz = (pz - c.z) / r, nl = Math.hypot(nx, nz) || 1;
       bestD = d; bestMat = cmat; // 贴花点推到视觉表面外,不被墙面吞掉
       bn.set(nx / nl, 0, nz / nl);
       bp.set(px + bn.x * 0.16, y, pz + bn.z * 0.16);
-    } else { // 盒体墙/掩体（略收缩贴合视觉面）
+    } else { // 盒体墙/掩体（支持旋转盒 OBB: ry 与模型朝向一致, 所见即所挡）
       const hw = Math.max(c.hw - 0.14, 0.1), hd = Math.max(c.hd - 0.14, 0.1);
+      const ry = c.ry || 0, cs = Math.cos(ry), sn = Math.sin(ry);
+      const ex = ox - c.x, ez = oz - c.z;
+      const lox = ex * cs - ez * sn, loz = ex * sn + ez * cs;   // 世界->盒本地
+      const ldx = dx * cs - dz * sn, ldz = dx * sn + dz * cs;
       let tmin = 0, tmax = 220, axis = -1, sign = 0, ok = true;
-      // x slab
-      if (Math.abs(dx) < 1e-6) { if (ox < c.x - hw || ox > c.x + hw) ok = false; }
-      else { let t1 = (c.x - hw - ox) / dx, t2 = (c.x + hw - ox) / dx;
+      if (Math.abs(ldx) < 1e-6) { if (lox < -hw || lox > hw) ok = false; }
+      else { let t1 = (-hw - lox) / ldx, t2 = (hw - lox) / ldx;
         if (t1 > t2) { const tt = t1; t1 = t2; t2 = tt; }
-        if (t1 > tmin) { tmin = t1; axis = 0; sign = dx > 0 ? -1 : 1; }
+        if (t1 > tmin) { tmin = t1; axis = 0; sign = ldx > 0 ? -1 : 1; }
         if (t2 < tmax) tmax = t2; if (tmin > tmax) ok = false; }
-      // z slab
-      if (ok) { if (Math.abs(dz) < 1e-6) { if (oz < c.z - hd || oz > c.z + hd) ok = false; }
-        else { let t1 = (c.z - hd - oz) / dz, t2 = (c.z + hd - oz) / dz;
+      if (ok) { if (Math.abs(ldz) < 1e-6) { if (loz < -hd || loz > hd) ok = false; }
+        else { let t1 = (-hd - loz) / ldz, t2 = (hd - loz) / ldz;
           if (t1 > t2) { const tt = t1; t1 = t2; t2 = tt; }
-          if (t1 > tmin) { tmin = t1; axis = 1; sign = dz > 0 ? -1 : 1; }
+          if (t1 > tmin) { tmin = t1; axis = 1; sign = ldz > 0 ? -1 : 1; }
           if (t2 < tmax) tmax = t2; if (tmin > tmax) ok = false; } }
+      // y 板: 足印内向上打桥面底/向下打顶面也命中(axis=-1)
+      if (ok && Math.abs(dy) > 1e-6) {
+        const ty1 = ((c.y0 || 0) - oy) / dy, ty2 = (h - oy) / dy;
+        const tEnter = Math.min(ty1, ty2), tExit = Math.max(ty1, ty2);
+        if (tEnter > tmin && tEnter <= tmax) { tmin = tEnter; axis = 2; sign = dy > 0 ? -1 : 1; }
+        if (tExit < tmax) tmax = tExit;
+        if (tmin > tmax) ok = false;
+      } else if (ok && (oy < (c.y0 || 0) || oy > h)) ok = false;
       if (!ok || axis < 0 || tmin <= 0.5 || tmin >= bestD) continue;
-      const y = oy + dy * tmin; if (y < 0 || y > h) continue;
+      const y = oy + dy * tmin;
       bestD = tmin; bestMat = cmat;
-      if (axis === 0) bn.set(sign, 0, 0); else bn.set(0, 0, sign);
-      bp.set(ox + dx * tmin + bn.x * 0.18, y, oz + dz * tmin + bn.z * 0.18);
+      // 本地法线 -> 世界: local x=(cs,-sn), local z=(sn,cs)
+      if (axis === 0) bn.set(sign * cs, 0, -sign * sn);
+      else if (axis === 1) bn.set(sign * sn, 0, sign * cs);
+      else bn.set(0, sign, 0);
+      bp.set(ox + dx * tmin + bn.x * 0.18, y + bn.y * 0.18, oz + dz * tmin + bn.z * 0.18);
     }
   }
   // 边界墙
@@ -2642,12 +2658,12 @@ function strikeMelee(m, spec) {
     const knock = spec?.knock ?? mv.knock;
     if (knock) { const kd = Math.max(dBoss,1);
       G.pos.x = clamp(G.pos.x + dx/kd*knock*0.55, -83, 83);
-      G.pos.z = clamp(G.pos.z + dz/kd*knock*0.55, -83, 83); collide(G.pos, 0.6); } // 击退
+      G.pos.z = clamp(G.pos.z + dz/kd*knock*0.55, -83, 83); collide(G.pos, 0.6, false, G.pos.y-1.72); } // 击退
     if (mv.blind) G.hurtT = Math.max(G.hurtT, 1.1); // 烟头灼烧短暂视野干扰，不夺操作
     if (mv.throwOut) { // 野蛮抱摔：先抱到身前再甩出（与清单抱摔一致）
       G.pos.x = bp.x + Math.sin(m.yaw)*4.2 + dx/Math.max(dBoss,1)*7;
       G.pos.z = bp.z + Math.cos(m.yaw)*4.2 + dz/Math.max(dBoss,1)*7;
-      G.pos.x = clamp(G.pos.x,-83,83); G.pos.z = clamp(G.pos.z,-83,83); collide(G.pos,0.6); }
+      G.pos.x = clamp(G.pos.x,-83,83); G.pos.z = clamp(G.pos.z,-83,83); collide(G.pos,0.6,false,G.pos.y-1.72); }
     else if (mv.grab) { G.pos.x += (bp.x-G.pos.x)*0.45; G.pos.z += (bp.z-G.pos.z)*0.45; } // 抓取拉近
   } else if (mv.grab) m.recoverBonus = 0.7; // 抓取失败硬直恢复
 }
@@ -2827,18 +2843,31 @@ function applyBossSkillPose(dt) {
   if (bossState.cast) { bossState.cast.t += dt; if (bossState.cast.t > 0.98) bossState.cast = null; }
   const target = bossPoseTarget();
   const cur = bossState.poseCur || (bossState.poseCur = {});
-  const alpha = 1 - Math.exp(-dt * 16); // 帧率无关平滑，快速跟随但不跳变
+  const alpha = 1 - Math.exp(-dt * 12); // 帧率无关平滑，快速跟随但不跳变/不抽搐
   let energy = 0;
   for (const c of POSE_CH) { cur[c] = (cur[c] || 0) + (target[c] - (cur[c] || 0)) * alpha; energy += Math.abs(cur[c]); }
   const P = boss.parts, add = (o, x, y, z) => { if (o) { o.rotation.x += x; o.rotation.y += y; o.rotation.z += z; } };
   // 模型 update 不重置 torso.rotation.y / neck（逐帧叠加会累积旋转），
   // 这两处用绝对赋值；其余通道模型每帧重写基础姿态，叠加偏移不累积。
   if (P.torso) P.torso.rotation.y = cur.torY;
-  if (energy < 0.004) { bossState.poseEnergy = 0; return; } // 无技能时零开销
+  if (energy < 0.004) { bossState.poseEnergy = 0; return; } // 无技能时零开销+腰补偿归零
   add(P.shoulderL, cur.shLx, 0, cur.shLz); add(P.shoulderR, cur.shRx, 0, cur.shRz);
   add(P.elbowL, cur.elL, 0, 0); add(P.elbowR, cur.elR, 0, 0);
-  add(P.torso, cur.torX, 0, cur.torZ);
-  if (P.torso) P.torso.position.y += cur.torY2;
+  // 躯干节点支点在地面原点、腿不在躯干下: 直接叠 torX/torZ 会让腰部绕地面
+  // 大幅甩动与下半身脱节抽搐。收敛幅度 + 腰点补偿(旋转后把腰点拉回原位,
+  // 只转上半身), torY2 升降减半。
+  if (P.torso) {
+    const torX = cur.torX * 0.55, torZ = cur.torZ * 0.55;
+    const waistY = [1.62, 1.72, 1.35, 1.9, 1.78, 1.78, 2.0][G.stage - 1] || 1.7;
+    add(P.torso, torX, 0, torZ);
+    // 腰点 (0,waistY,0) 经 torX/torZ 旋转后的位移, 反向补偿 position
+    const cy = Math.cos(torZ), sy = Math.sin(torZ), cx = Math.cos(torX), sx = Math.sin(torX);
+    // 先绕 X 再绕 Z 近似(Euler XYZ): p' = Rz*Rx*(0,w,0)
+    const py = waistY * cx, pz = waistY * sx;
+    P.torso.position.x += py * sy;  // 曲线层 restore 已把 x/z 归零, 这里叠加本层补偿
+    P.torso.position.y += (waistY - py * cy) + cur.torY2 * 0.5;
+    P.torso.position.z += -pz;
+  }
   add(P.head, cur.headX, cur.headY, 0);
   add(P.jaw, cur.jaw, 0, 0);
   add(P.hipL, cur.hipLx, 0, 0); add(P.hipR, cur.hipRx, 0, 0);
@@ -3348,10 +3377,15 @@ function isLargeCollider(c) { return !!(c.boss || c.bossOnly || c.r > 1.6 || c.h
 function pointBlocked(x, z, radius, largeOnly=false) {
   if (Math.abs(x) > 83.5 || Math.abs(z) > 83.5) return true;
   return !!stage?.colliders?.some(c => {
+    if (c.prop && !c.prop.visible) return false;
+    if (c.y0 > 3 && !c.bossOnly) return false; // 高空构件(桥面)不挡地面寻路
     if (c.bossOnly && !largeOnly) return false;
     if (largeOnly && !isLargeCollider(c)) return false;
-    return c.r ? Math.hypot(x-c.x, z-c.z) < c.r+radius
-      : Math.abs(x-c.x) < c.hw+radius && Math.abs(z-c.z) < c.hd+radius; });
+    if (c.r) return Math.hypot(x-c.x, z-c.z) < c.r+radius;
+    const dx = x-c.x, dz = z-c.z, ry = c.ry || 0;
+    if (!ry) return Math.abs(dx) < c.hw+radius && Math.abs(dz) < c.hd+radius;
+    const cs = Math.cos(ry), sn = Math.sin(ry);
+    return Math.abs(dx*cs - dz*sn) < c.hw+radius && Math.abs(dx*sn + dz*cs) < c.hd+radius; });
 }
 // stuck against a building: slide along the wall, choosing the side whose
 // probe point is actually free (fixed-side tangent wedged into corners)
@@ -3470,21 +3504,46 @@ function tangentStep(pos, dir, speed, dt, radius, largeOnly=false) {
   pos.x += tx*speed*dt*0.95; pos.z += tz*speed*dt*0.95;
   collide(pos, radius, largeOnly);
 }
-function collide(pos, radius, largeOnly=false) {
+function collide(pos, radius, largeOnly=false, feetY=0) {
   if (!stage?.colliders) { pos.x = clamp(pos.x, -83.5, 83.5); pos.z = clamp(pos.z, -83.5, 83.5); return; }
   for (let pass = 0; pass < 2; pass++) { // 2 passes: corner overlaps resolve cleanly
     pos.x = clamp(pos.x, -83.5, 83.5); pos.z = clamp(pos.z, -83.5, 83.5);
     for (const c of stage.colliders) { if (c.bossOnly && !largeOnly) continue; if (largeOnly && !isLargeCollider(c)) continue;
+      if (c.prop && !c.prop.visible) continue;
+      if (c.y0 !== undefined && feetY + 1.8 < c.y0) continue; // 从高空构件下走过
+      if (feetY > 0.02 && c.h !== undefined && feetY > c.h + 0.02) continue; // 跳过/站在低障碍上不被推开
       if (c.r) { const dx = pos.x-c.x, dz = pos.z-c.z, d = Math.hypot(dx,dz), min = c.r+radius;
         if (d > 0.001 && d < min) { pos.x = c.x + dx/d*min; pos.z = c.z + dz/d*min; } }
-      else { const dx = pos.x-c.x, dz = pos.z-c.z;
-        if (Math.abs(dx) < c.hw+radius && Math.abs(dz) < c.hd+radius) {
-          if (c.hw+radius-Math.abs(dx) < c.hd+radius-Math.abs(dz))
-            pos.x = c.x + Math.sign(dx||1)*(c.hw+radius);
-          else pos.z = c.z + Math.sign(dz||1)*(c.hd+radius); } }
+      else { // 旋转盒: 圆与 OBB 最近点推出, 拐角不空气墙/不穿模
+        const ry = c.ry || 0, cs = Math.cos(ry), sn = Math.sin(ry);
+        const dx = pos.x-c.x, dz = pos.z-c.z;
+        const lx = dx*cs - dz*sn, lz = dx*sn + dz*cs;
+        const qx = clamp(lx, -c.hw, c.hw), qz = clamp(lz, -c.hd, c.hd);
+        let ox = lx-qx, oz = lz-qz; const d2 = ox*ox + oz*oz;
+        if (d2 > 1e-8) { if (d2 < radius*radius) { const d = Math.sqrt(d2);
+          const nlx = qx + ox/d*radius, nlz = qz + oz/d*radius;
+          pos.x = c.x + nlx*cs + nlz*sn; pos.z = c.z - nlx*sn + nlz*cs; } }
+        else { // 圆心在盒内: 沿最小穿透轴推出
+          const px = c.hw+radius-Math.abs(lx), pz = c.hd+radius-Math.abs(lz);
+          let nlx = lx, nlz = lz;
+          if (px < pz) nlx = Math.sign(lx||1)*(c.hw+radius); else nlz = Math.sign(lz||1)*(c.hd+radius);
+          pos.x = c.x + nlx*cs + nlz*sn; pos.z = c.z - nlx*sn + nlz*cs; } }
     }
   }
   pos.x = clamp(pos.x, -83.5, 83.5); pos.z = clamp(pos.z, -83.5, 83.5);
+}
+// 低障碍支撑高度(可跳上 <=1.05m 的箱/石/沙袋边), 无支撑返回 0
+function supportHeight(x, z) {
+  if (!stage?.colliders) return 0;
+  let best = 0;
+  for (const c of stage.colliders) {
+    if (c.bossOnly || c.h === undefined || c.h > 1.05 || c.h <= best) continue;
+    const dx = x-c.x, dz = z-c.z;
+    if (c.r) { if (dx*dx+dz*dz < c.r*c.r*0.72) best = c.h; }
+    else { const ry = c.ry || 0, cs = Math.cos(ry), sn = Math.sin(ry);
+      if (Math.abs(dx*cs-dz*sn) < c.hw*0.92 && Math.abs(dx*sn+dz*cs) < c.hd*0.92) best = c.h; }
+  }
+  return best;
 }
 function endStage(win) {
   if (G.state !== 'fight') return; G.state = 'result'; clearHurtFx();
@@ -3542,7 +3601,7 @@ addEventListener('pointermove', e => { if (!dragLook || dragLook.id !== e.pointe
 addEventListener('contextmenu', e => e.preventDefault());
 function toggleAds() { if (G.switchT > 0 || G.reloadT > 0) return; G.ads = !G.ads; $('btn-aim').classList.toggle('on', G.ads);
   $('scope').style.display = (G.ads && G.weapon === 2) ? 'block' : 'none'; }
-function jump() { if (G.pos.y <= 1.73) { G.vy = 5.2; ensureAudio(); getAudio().playerJump(); } }
+function jump() { if (Math.abs(G.vy) < 0.01) { G.vy = 5.2; ensureAudio(); getAudio().playerJump(); } }
 function doRoll() { if (G.rollCD > 0 || G.stamina < 25 || G.state !== 'fight') return;
   G.stamina -= 25; G.rollT = 0.45; G.rollCD = 1.6; beep(220, 90, 0.25, 'triangle', 0.08); }
 // joystick
@@ -3940,7 +3999,7 @@ function frame() {
     G.strafeAmt += (G.moveDirS * Math.min(moveSpeed / 5.5, 1) - G.strafeAmt) * (1 - Math.exp(-dt * 8));
     G.pos.x += (-Math.sin(G.yaw)*f + Math.cos(G.yaw)*s) * speed * dt;
     G.pos.z += (-Math.cos(G.yaw)*f - Math.sin(G.yaw)*s) * speed * dt;
-    collide(G.pos, 0.7);
+    collide(G.pos, 0.7, false, G.pos.y-1.72);
     if (G.pos.y <= 1.73 && moveSpeed > 0.4) { stepAcc += moveSpeed * dt;
       const stride = sprint ? 3.1 : 2.3;
       if (stepAcc > stride) { stepAcc = 0;
@@ -3949,7 +4008,9 @@ function frame() {
     wasAirborne = G.pos.y > 1.8;
     if (G.rollT > 0) G.rollT -= dt;
     G.vy -= 14*dt; G.pos.y += G.vy*dt;
-    if (G.pos.y < 1.72) { G.pos.y = 1.72; G.vy = 0; }
+    { const sup = (G.vy <= 0.01) ? supportHeight(G.pos.x, G.pos.z) : 0;
+      const floorY = 1.72 + (sup > 0 && G.pos.y - 1.72 > sup - 0.45 ? sup : 0);
+      if (G.pos.y < floorY) { G.pos.y = floorY; G.vy = 0; } }
     // ammo crates pickup
     if (stage) for (const c of stage.ammoCrates) {
       if (c.userData.cool > 0) { c.userData.cool -= dt; if (c.userData.cool <= 0) c.visible = true; continue; }
@@ -3982,9 +4043,9 @@ function frame() {
       if (b.userData.ring) b.userData.ring.material.opacity = 0.55 + Math.sin(G.time*5)*0.3; }
     // 防重叠：玩家不能钻进 Boss/小弟模型里（镜头进模型会全黑）
     if (bossState && !bossState.dead) { const dx=G.pos.x-bossState.pos.x, dz=G.pos.z-bossState.pos.z, d=Math.hypot(dx,dz);
-      if (d>0.01 && d<3.4) { G.pos.x=bossState.pos.x+dx/d*3.4; G.pos.z=bossState.pos.z+dz/d*3.4; collide(G.pos,0.6); } }
+      if (d>0.01 && d<3.4) { G.pos.x=bossState.pos.x+dx/d*3.4; G.pos.z=bossState.pos.z+dz/d*3.4; collide(G.pos,0.6,false,G.pos.y-1.72); } }
     for (const mn of minions) if (!mn.dead) { const gp=mn.model.group.position, dx=G.pos.x-gp.x, dz=G.pos.z-gp.z, d=Math.hypot(dx,dz);
-      if (d>0.01 && d<1.6) { G.pos.x=gp.x+dx/d*1.6; G.pos.z=gp.z+dz/d*1.6; collide(G.pos,0.6); } }
+      if (d>0.01 && d<1.6) { G.pos.x=gp.x+dx/d*1.6; G.pos.z=gp.z+dz/d*1.6; collide(G.pos,0.6,false,G.pos.y-1.72); } }
     coopTick(dt);
     updateBoss(dt);
     // Boss 待机呼吸（材质专属，空间定位）+ 遮挡近似（0.25s 节流射线）
@@ -4146,7 +4207,7 @@ function frame() {
   const scoped = G.ads && G.weapon === 2 && G.state === 'fight'
     && G.boltT <= 0.02 && G.reloadT <= 0 && G.adsAmt > 0.85; // 拉栓退镜,回镜到位才显示倍镜
   $('scope').style.display = scoped ? 'block' : 'none';
-  $('crosshair').style.opacity = G.ads ? 0 : 1; // ADS 用红点/十字线，不叠准星
+  $('crosshair').style.opacity = (G.ads && G.weapon !== 3 && G.weapon !== 4) ? 0 : 1; // 步枪红点/霰弹机瞄/狙击倍镜自带准星; 激光/冰冻瞄具无准星点, ADS 保留居中准心
   if (wm && scoped) wm.visible = false; // 倍镜内不挡目标
   if (window.__birds) for (let i = 0; i < window.__birds.length; i++) { const b = window.__birds[i];
     const a = G.time*0.05 + i*0.7;
@@ -4294,7 +4355,7 @@ function stopPreview() { if (preview) { cancelAnimationFrame(preview.raf); previ
 async function mountPreview(wi) {
   stopPreview();
   try {
-    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261218-0005');
+    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261218-0805');
       buildWeapon = wep.buildWeapon; }
     if (curScreen !== 'shop' || shopTab !== 1) return;
     if (!previewCanvas) {
@@ -4545,11 +4606,11 @@ if (!_conn.saveData && !/2g/.test(_conn.effectiveType || '')) {
   const warm = async () => { try {
     await loadStageMods(G.stage);
     setTextureStage(G.stage);
-    loadPolyhavenTex('20261218-0005', G.stage).catch(() => {});
-    import('./polyhaven.js?v=20261218-0005').then(m => m.preloadPolyhavenProps(G.stage, '20261218-0005')).catch(() => {});
-    import('./mint.js?v=20261218-0005').then(m => m.preloadMintProps(G.stage, '20261218-0005')).catch(() => {});
+    loadPolyhavenTex('20261218-0805', G.stage).catch(() => {});
+    import('./polyhaven.js?v=20261218-0805').then(m => m.preloadPolyhavenProps(G.stage, '20261218-0805')).catch(() => {});
+    import('./mint.js?v=20261218-0805').then(m => m.preloadMintProps(G.stage, '20261218-0805')).catch(() => {});
     for (const f of ['realistic','rw-soldier'])
-      import(`./${f}.js?v=20261218-0005`).catch(() => {}); // 人物肢体菜单期预载(枪为程序化)
+      import(`./${f}.js?v=20261218-0805`).catch(() => {}); // 人物肢体菜单期预载(枪为程序化)
   } catch {} };
   if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 2500 });
   else setTimeout(warm, 1200);
@@ -4833,12 +4894,12 @@ function coopOnMsg(m) {
       if (m.knock) { const dx = G.pos.x - m.mx, dz = G.pos.z - m.mz;
         const kd = Math.max(Math.hypot(dx, dz), 1);
         G.pos.x = clamp(G.pos.x + dx/kd*m.knock*0.55, -83, 83);
-        G.pos.z = clamp(G.pos.z + dz/kd*m.knock*0.55, -83, 83); collide(G.pos, 0.6); }
+        G.pos.z = clamp(G.pos.z + dz/kd*m.knock*0.55, -83, 83); collide(G.pos, 0.6, false, G.pos.y-1.72); }
       if (m.blind) G.hurtT = Math.max(G.hurtT, 1.1);
       if (m.throwOut && bossState) {
         G.pos.x = clamp(bossState.pos.x + Math.sin(m.yaw)*4.2 + (G.pos.x-m.mx)/Math.max(Math.hypot(G.pos.x-m.mx,G.pos.z-m.mz),1)*7, -83, 83);
         G.pos.z = clamp(bossState.pos.z + Math.cos(m.yaw)*4.2 + (G.pos.z-m.mz)/Math.max(Math.hypot(G.pos.x-m.mx,G.pos.z-m.mz),1)*7, -83, 83);
-        collide(G.pos, 0.6); }
+        collide(G.pos, 0.6, false, G.pos.y-1.72); }
       else if (m.grab && bossState) {
         G.pos.x += (bossState.pos.x - G.pos.x) * 0.45;
         G.pos.z += (bossState.pos.z - G.pos.z) * 0.45; } }
@@ -4970,6 +5031,7 @@ function coopGuestBossVisual(dt) {
     while (dy > Math.PI) dy -= Math.PI*2; while (dy < -Math.PI) dy += Math.PI*2;
     bs.yaw += dy * k; }
   boss.group.rotation.y = bs.yaw;
+  if (bossCurve) bossCurve.restore(); // 客机此前漏 restore: 曲线/腰补偿逐帧累积抽搐
   if (bs.melee) { bs.melee.t += dt;
     const mm = bs.melee;
     if (mm.t < mm.wind) mm.mesh.material.opacity =

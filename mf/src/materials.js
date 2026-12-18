@@ -4,7 +4,7 @@
 // roughness maps + metalness maps for metals. Normal replaces the old
 // bump-from-roughness trick (one less texture fetch, correct lighting).
 import * as THREE from 'three';
-import { TEX_DATA as TEX_CORE } from './textures-core.js?v=20261218-0005'; // 核心贴图(肉/布/枪钢/天空); 砖木锈铁等由 Poly Haven 按关包提供
+import { TEX_DATA as TEX_CORE } from './textures-core.js?v=20261218-0805'; // 核心贴图(肉/布/枪钢/天空); 砖木锈铁等由 Poly Haven 按关包提供
 const TEX_DATA = { ...TEX_CORE }; // PH 包失败时并入 textures-fallback
 
 const loader = new THREE.TextureLoader();

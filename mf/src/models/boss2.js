@@ -7,8 +7,8 @@
 // Exclusive death: slumps forward face-down, gauge needle spins, steam vents.
 // update(t,{speed,attacking,phase2,dead,weakExposed}) mirrors boss.js.
 import * as THREE from 'three';
-import { MAT, normalFromTex } from '../materials.js?v=20261218-0005';
-import { mesh, sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261218-0005';
+import { MAT, normalFromTex } from '../materials.js?v=20261218-0805';
+import { mesh, sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261218-0805';
 
 function beanTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 512;

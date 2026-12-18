@@ -18,9 +18,9 @@
 // Static geometry merged by material; ammo crates + sun oil tanks separate.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr } from '../materials.js?v=20261218-0005';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261218-0005';
-import { buildAmmoCrate } from './scene1.js?v=20261218-0005';
+import { MAT, pbr } from '../materials.js?v=20261218-0805';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261218-0805';
+import { buildAmmoCrate } from './scene1.js?v=20261218-0805';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.4 || Math.max(w, h, d) > 20) ? 1 : 2, r), mat, x, y, z);
@@ -525,9 +525,7 @@ export function buildScene6() {
     // rubble heap against the facade
     const heap = ell(sphere(w * 0.22, M.rock, -w * 0.25, 0.15, d / 2 + 1.0, 11, 8), 1.5, 0.42, 0.8);
     b.add(heap);
-    const side = Math.abs(Math.sin(ry)) > 0.5;
-    const grow = Math.abs(Math.sin(ry % (Math.PI / 2))) * 2.2;   // AABB for angled houses
-    colliders.push({ x, z, hw: (side ? d : w) / 2 + 0.3 + grow, hd: (side ? w : d) / 2 + 0.3 + grow, h: h + 2.5 });
+    colliders.push({ x, z, hw: w / 2 + 0.15, hd: d / 2 + 0.15, h: h + 2.5, ry }); // OBB(此前 AABB 膨胀空气墙)
     return b;
   }
   // west district (facades east toward plaza), alleys at z~28, 2, -26
@@ -569,8 +567,7 @@ export function buildScene6() {
         sunEmblem(w, px + 1.1, 8.0, 1.62, 0.42);
       }
     }
-    const side = Math.abs(Math.sin(ry)) > 0.5;
-    colliders.push({ x, z, hw: side ? 1.6 : len / 2, hd: side ? len / 2 : 1.6, h: 8 });
+    colliders.push({ x, z, hw: len / 2, hd: 1.6, h: 8, ry });
   }
   ridgeRun(0, -85.5, 174, 0);
   ridgeRun(-85.5, 0, 174, Math.PI / 2);

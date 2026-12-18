@@ -6,10 +6,10 @@
 // group.userData.muzzle = THREE.Vector3 muzzle position (local space).
 // Laser/freeze also expose userData.glowMat (clone) for pulsing.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261218-0005';
-import { mesh, sphere, capsule, cyl, torus, rbox, ell, group, mergeByMaterial, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261218-0005';
-import { buildRifle } from './rifle.js?v=20261218-0005';
-import { addHands } from './hands.js?v=20261218-0005';
+import { MAT } from '../materials.js?v=20261218-0805';
+import { mesh, sphere, capsule, cyl, torus, rbox, ell, group, mergeByMaterial, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261218-0805';
+import { buildRifle } from './rifle.js?v=20261218-0805';
+import { addHands } from './hands.js?v=20261218-0805';
 
 // cylinder lying along Z (barrels, tubes, bells)
 function zcyl(rt, rb, len, mat, x, y, z, seg = 20) {
@@ -236,6 +236,13 @@ function buildLaser() {
     emissiveIntensity: 0.35, roughness: 0.1, transparent: true, opacity: 0.16, depthWrite: false });
   const hg = rbox(0.062, 0.075, 0.006, 0.003, holoGlass, 0, 0, -0.02);
   hg.userData.noMerge = true; holo.add(hg); // sight glass transparent, never blocks view
+  // 全息准星: 发光环+中心点(此前只有透明玻璃, ADS 无准心); 不合并防被玻璃盖住
+  const retMat = new THREE.MeshBasicMaterial({ color: 0x7df3ff, transparent: true,
+    opacity: 0.95, depthWrite: false });
+  const retRing = mesh(new THREE.TorusGeometry(0.016, 0.0022, 8, 24), retMat, 0, 0, -0.024);
+  retRing.userData.noMerge = true; retRing.castShadow = false; holo.add(retRing);
+  const retDot = sphere(0.0035, retMat, 0, 0, -0.024, 10, 8);
+  retDot.userData.noMerge = true; retDot.castShadow = false; holo.add(retDot);
 
   // emitter barrel: slim spine wrapped in glowing coils
   g.add(zcyl(0.020, 0.020, 0.52, dm, 0, 0.01, -0.52, 18));

@@ -81,10 +81,8 @@ export async function addMintProps(stage, group, colliders, version) {
     obj.position.set(x, y, z); obj.rotation.y = ry; obj.scale.setScalar(sc);
     group.add(obj); placed++;
     const m = META[slug];
-    if (m && m.hw > 0 && y === 0) {
-      const c = Math.abs(Math.cos(ry)), s = Math.abs(Math.sin(ry));
-      colliders.push({ x, z, hw: (m.hw * c + m.hd * s) * sc, hd: (m.hw * s + m.hd * c) * sc });
-    }
+    if (m && m.hw > 0 && y === 0)
+      colliders.push({ x, z, hw: m.hw * sc, hd: m.hd * sc, ry }); // OBB 同朝向
   }
   return placed;
 }

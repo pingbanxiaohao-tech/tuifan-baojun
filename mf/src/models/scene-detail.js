@@ -37,7 +37,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // instance + texture cache are shared, not duplicated).
 let PBR = null;
 if (typeof document !== 'undefined') {
-  try { PBR = await import('../materials.js?v=20261218-0005'); } catch { PBR = null; }
+  try { PBR = await import('../materials.js?v=20261218-0805'); } catch { PBR = null; }
 }
 
 export const DETAIL_BOUNDS = 83.5;          // play-area half extent
@@ -359,8 +359,9 @@ export function enhanceSceneDetail(stage, group, colliders, opts = {}) {
       if (c.r !== undefined) {
         const dx = x - c.x, dz = z - c.z, rad = c.r + margin;
         if (dx * dx + dz * dz < rad * rad) return true;
-      } else if (Math.abs(x - c.x) < (c.hw || 0) + margin &&
-                 Math.abs(z - c.z) < (c.hd || 0) + margin) return true;
+      } else { const dx = x - c.x, dz = z - c.z, cs = Math.cos(c.ry || 0), sn = Math.sin(c.ry || 0);
+        if (Math.abs(dx * cs - dz * sn) < (c.hw || 0) + margin &&
+            Math.abs(dx * sn + dz * cs) < (c.hd || 0) + margin) return true; }
     }
     return false;
   };

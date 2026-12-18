@@ -20,9 +20,9 @@
 // material; ammo crates + frozen ammo piles stay separate for gameplay.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr, snowMat, wetIce } from '../materials.js?v=20261218-0005';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261218-0005';
-import { buildAmmoCrate } from './scene1.js?v=20261218-0005';
+import { MAT, pbr, snowMat, wetIce } from '../materials.js?v=20261218-0805';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261218-0805';
+import { buildAmmoCrate } from './scene1.js?v=20261218-0805';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.5 || Math.max(w, h, d) > 5) ? 1 : 2, r), mat, x, y, z);
@@ -576,9 +576,7 @@ export function buildScene7() {
     eagle(b, -w * 0.36, h * 0.8, d / 2 + 0.3, 0.46);
     icicles(b, -w / 2 + 1, w / 2 - 1, h - 0.35, d / 2 + 0.3, Math.floor(w / 2.2));
     b.add(ell(sphere(w * 0.34, M.snow, 0, 0.05, d / 2 + 1.1, 11, 7), 1.5, 0.3, 0.55));
-    const side = Math.abs(Math.sin(ry)) > 0.5;
-    const grow = Math.abs(Math.sin(ry % (Math.PI / 2))) * 2.0;
-    colliders.push({ x, z, hw: (side ? d : w) / 2 + 0.3 + grow, hd: (side ? w : d) / 2 + 0.3 + grow, h: h + 3 });
+    colliders.push({ x, z, hw: w / 2 + 0.15, hd: d / 2 + 0.15, h: h + 3, ry }); // OBB
     return b;
   }
   // west: one block south of the river, one on the north bank, one far NW
@@ -618,8 +616,7 @@ export function buildScene7() {
     banner.castShadow = false;
     eagle(b, -3.1, 3.1, 3.28, 0.4);
     icicles(b, -3.4, 3.4, 3.35, 3.25, 9);
-    const side = Math.abs(Math.sin(ry)) > 0.5;
-    colliders.push({ x, z, hw: (side ? 6 : 7.5) / 2 + 0.3, hd: (side ? 7.5 : 6) / 2 + 0.3, h: 4.6 });
+    colliders.push({ x, z, hw: 7.5 / 2 + 0.15, hd: 6 / 2 + 0.15, h: 4.6, ry });
   }
   bunker(-46, 30, Math.PI / 2); bunker(46, 62, -Math.PI / 2);
   bunker(-46, -16, Math.PI / 2); bunker(45, -24, -Math.PI / 2);
@@ -687,8 +684,7 @@ export function buildScene7() {
         eagle(w, px, 4.2, 3.35, 0.6);
       }
     }
-    const side = Math.abs(Math.sin(ry)) > 0.5;
-    colliders.push({ x, z, hw: side ? 1.7 : len / 2, hd: side ? len / 2 : 1.7, h: 9 });
+    colliders.push({ x, z, hw: len / 2, hd: 1.7, h: 9, ry });
   }
   steelWall(0, -85.5, 174, 0);
   steelWall(-85.5, 0, 174, Math.PI / 2);

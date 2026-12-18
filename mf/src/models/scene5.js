@@ -14,9 +14,9 @@
 // Deterministic (seeded scatter).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr, wetSurface } from '../materials.js?v=20261218-0005';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261218-0005';
-import { buildAmmoCrate } from './scene1.js?v=20261218-0005';
+import { MAT, pbr, wetSurface } from '../materials.js?v=20261218-0805';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261218-0805';
+import { buildAmmoCrate } from './scene1.js?v=20261218-0805';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.85 || Math.max(w, h, d) > 7) ? 1 : 2, r), mat, x, y, z);
@@ -141,8 +141,15 @@ export function buildScene5() {
   const flowerMats = [0xc94a5e, 0xe8dcc8, 0xe0b83a, 0x8a5ea8].map(col =>
     new THREE.MeshStandardMaterial({ color: col, roughness: 0.85, envMapIntensity: 0.18 }));
   const flat = m => { m.castShadow = false; return m; };
-  const box = (x, z, hw, hd, h = 6) => colliders.push({ x, z, hw, hd, h });
+  const box = (x, z, hw, hd, h = 6, ry = 0, extra) => colliders.push({ x, z, hw, hd, h, ry, ...extra });
   const circ = (x, z, r, h = 4, extra) => colliders.push({ x, z, r, h, ...extra });
+  // 旋转组内局部偏移 -> 世界坐标的 OBB/圆碰撞(与模型同朝向, 所见即所挡)
+  const obbAt = (x, z, ry, lx, lz, hw, hd, h, extra) => box(
+    x + lx * Math.cos(ry) + lz * Math.sin(ry), z - lx * Math.sin(ry) + lz * Math.cos(ry),
+    hw, hd, h, ry, extra);
+  const circAt = (x, z, ry, lx, lz, r, h, extra) => circ(
+    x + lx * Math.cos(ry) + lz * Math.sin(ry), z - lx * Math.sin(ry) + lz * Math.cos(ry),
+    r, h, extra);
   function segColliders(x, z, ry, len, r, h = 1.6) {
     const n = Math.max(2, Math.round(len / (r * 1.7)));
     for (let i = 0; i < n; i++) {
@@ -285,7 +292,7 @@ export function buildScene5() {
       const rock = ell(sphere(s, i % 3 ? M.rubble : M.char, rx, s * 0.4, rz, 10, 7),
         1.25, 0.72, 0.95);
       rock.rotation.y = rnd() * 3; st.add(rock);
-      if (i % 2 === 0) circ(rx, rz, s * 0.95, 1.4);
+      circ(rx, rz, s * 0.92, s * 1.05); // 每块坑缘石都有碰撞(此前隔一块穿模)
     }
     for (let i = 0; i < 7; i++) { // ejecta streaks
       const a = rnd() * Math.PI * 2;
@@ -414,10 +421,16 @@ export function buildScene5() {
     }
     const chunk = rbox(2.6, 1.5, 1.9, 0.1, M.concDark, w * 0.34, 0.7, d / 2 + 2.6);
     chunk.rotation.set(0.24, 0.5, 0.18); g.add(chunk);
-    const side = Math.abs(Math.sin(ry)) > 0.5;
-    box(x, z, (side ? d : w) / 2 + 0.3, (side ? w : d) / 2 + 0.3, h);
-    // collapsed shoulder footprint (offset along local +x)
-    circ(x + Math.cos(ry) * w * 0.72, z - Math.sin(ry) * w * 0.72, Math.min(w, d) * 0.42, h * 0.5);
+    // 旋转盒与楼体同朝向(此前轴对齐盒: 拐角空气墙+对角穿模); 附楼/前倾块逐个对位
+    box(x, z, w / 2, d / 2, h, ry);
+    obbAt(x, z, ry, w * 0.62, 0, w * 0.26, d * 0.45, h * 0.46);
+    obbAt(x, z, ry, w * 0.95, d * 0.1, w * 0.2, d * 0.4, h * 0.24);
+    obbAt(x, z, ry, w * 0.34, d / 2 + 2.6, 1.25, 0.92, 1.45); // 门前坠块此前无碰撞
+    for (const rock of g.children) { // 大块裙边碎石挡人, 小块可跨
+      if (rock.geometry?.type === 'SphereGeometry' && rock.position.z > d / 2) {
+        const rs = rock.geometry.parameters.radius;
+        if (rs > 0.85) circAt(x, z, ry, rock.position.x, rock.position.z, rs * 0.85, rs * 0.8);
+      } }
     return g;
   }
   // skeletal frame ruin: columns + floor slabs only, hive in the frame
@@ -444,8 +457,13 @@ export function buildScene5() {
         1.25, 0.7, 0.95);
       rock.rotation.y = rnd() * 3; g.add(rock);
     }
-    const side = Math.abs(Math.sin(ry)) > 0.5;
-    box(x, z, (side ? d : w) / 2 + 0.3, (side ? w : d) / 2 + 0.3, floors * fh);
+    // 框架废墟内部是空的: 只挡柱子+残墙, 玩家可穿行(此前整块空气墙);
+    // 楼板层 bossOnly 让 Boss 绕行不穿楼板
+    for (const [px, pz] of [[-w / 2, -d / 2], [w / 2, -d / 2], [-w / 2, d / 2],
+      [w / 2, d / 2], [0, -d / 2], [0, d / 2]])
+      circAt(x, z, ry, px, pz, 0.48, floors * fh, { boss: true });
+    obbAt(x, z, ry, -w * 0.26, -d / 2, w * 0.21, 0.22, fh * 1.0);
+    box(x, z, w / 2, d / 2, floors * fh, ry, { bossOnly: true });
     return g;
   }
   function rubblePile(x, z, r, hgt = 1.5) {
@@ -462,7 +480,7 @@ export function buildScene5() {
       beam.rotation.set((rnd() - 0.5) * 0.9, 0, (rnd() - 0.5) * 0.9); g.add(beam);
     }
     if (rnd() < 0.7) honeyPot(g, r * 0.55, hgt * 0.55, r * 0.3, 0.8, M.clayDark);
-    circ(x, z, r * 0.95, hgt + 0.6);
+    box(x, z, r * 1.12, r * 0.94, hgt + 0.35, 0); // 瓦砾堆椭圆 footprint 对位
   }
   function wreckCar(x, z, ry, colMat, flipped = false) {
     const g = group(x, 0, z); g.rotation.y = ry;
@@ -475,7 +493,7 @@ export function buildScene5() {
       const wheel = cyl(0.42, 0.42, 0.3, M.dark, wx, 0.42, wz, 12);
       wheel.rotation.z = Math.PI / 2; g.add(wheel);
     }
-    segColliders(x, z, ry + Math.PI / 2, 3.6, 1.15, 1.7);
+    box(x, z, 0.98, 2.25, 1.75, ry); // 车身 OBB(此前圆链两端多出空气墙)
   }
   function wreckBus(x, z, ry) {
     const g = group(x, 0, z); g.rotation.y = ry; g.rotation.z = 0.1; st.add(g);
@@ -490,7 +508,7 @@ export function buildScene5() {
       const wheel = cyl(0.55, 0.55, 0.38, M.dark, wx, 0.55, wz, 13);
       wheel.rotation.z = Math.PI / 2; g.add(wheel);
     }
-    segColliders(x, z, ry + Math.PI / 2, 7.6, 1.6, 3.2);
+    box(x, z, 1.32, 4.75, 3.1, ry); // 巴士 OBB
   }
   function deadTree(x, z, s, ry, hive = false) {
     const g = group(x, 0, z); g.rotation.y = ry; st.add(g);
@@ -508,7 +526,7 @@ export function buildScene5() {
         1.15, 0.7, 1.05));
     }
     if (hive) hiveMass(g, 1.5 * s, 2.6 * s, 0, 1.05 * s, 2.1 * s, Math.PI / 2);
-    circ(x, z, 0.8 * s, 6.5 * s);
+    circ(x, z, 0.55 * s, 6.5 * s); // 树干+根盘(此前 0.8 空气圈)
   }
   const lampLights = [];
   function bentLamp(x, z, ry, real) { // street lamp bent by the bear
@@ -519,7 +537,7 @@ export function buildScene5() {
     arm.rotation.z = Math.PI / 2 - 0.42; g.add(arm);
     g.add(rbox(0.85, 0.22, 0.4, 0.06, M.darkMetal, 1.95, 4.82, 0));
     g.add(flat(sphere(0.16, M.bulb, 1.95, 4.66, 0, 11, 8)));
-    circ(x, z, 0.35, 5.4);
+    circ(x, z, 0.22, 5.4); // 灯杆细柱
     if (real) {
       const pl = new THREE.PointLight(0xffc98a, 11, 26, 1.9);
       pl.position.set(x + Math.cos(ry) * 1.95, 4.5, z - Math.sin(ry) * 1.95);
@@ -536,7 +554,7 @@ export function buildScene5() {
           1.05, 0.62, 0.82);
         bag.rotation.y = ((i * 37 + row * 11) % 10 - 5) * 0.05; g.add(bag);
       }
-    segColliders(x, z, ry, len * 0.88, 0.72, 1.3);
+    box(x, z, len / 2, 0.4, 1.18, ry); // 沙袋墙薄盒(此前圆链直径1.44空气墙)
   }
   function crateStack(x, z, ry) {
     const g = group(x, 0, z); g.rotation.y = ry; st.add(g);
@@ -545,7 +563,8 @@ export function buildScene5() {
     const top = rbox(0.95, 0.95, 0.95, 0.05, M.wood, -0.15, 1.78, -0.1);
     top.rotation.y = 0.45; g.add(top);
     honeyPot(g, 1.15, 1.06, 0.4, 0.62, M.clayDark);
-    circ(x, z, 1.55, 2.4);
+    obbAt(x, z, ry, 0, 0, 0.66, 0.66, 2.3);
+    obbAt(x, z, ry, 1.15, 0.4, 0.54, 0.54, 1.75);
   }
   function potStack(x, z, ry) {
     const g = group(x, 0, z); g.rotation.y = ry; st.add(g);
@@ -556,7 +575,8 @@ export function buildScene5() {
     tipped.rotation.z = Math.PI / 2 - 0.2; tipped.rotation.y = 0.6;
     const spill = flat(mesh(new THREE.CircleGeometry(1.35, 20), M.honey, 2.0, 0.06, 2.0));
     spill.rotation.x = -Math.PI / 2; spill.scale.set(1.3, 0.7, 1); g.add(spill);
-    circ(x, z, 1.6, 2.2);
+    circAt(x, z, ry, 0, 0, 0.8, 2.0); circAt(x, z, ry, 1.3, 0.5, 0.6, 1.5);
+    circAt(x, z, ry, -1.1, 0.75, 0.52, 1.3); circAt(x, z, ry, 0.8, 1.7, 0.66, 1.05);
   }
   function smashedApiary(x, z, ry) { // toppled hive-box rows
     const g = group(x, 0, z); g.rotation.y = ry; st.add(g);
@@ -583,7 +603,8 @@ export function buildScene5() {
     }
     const spill = flat(mesh(new THREE.CircleGeometry(1.7, 20), M.honey, 0.8, 0.06, 1.9));
     spill.rotation.x = -Math.PI / 2; spill.scale.set(1.35, 0.65, 1); g.add(spill);
-    segColliders(x, z, ry, 5.4, 1.05, 2.2);
+    box(x, z, 3.15, 0.64, 2.05, ry); // 蜂箱排薄盒
+    circAt(x, z, ry, 1.65, 1.1, 0.72, 0.95); circAt(x, z, ry, 0.35, 1.7, 0.72, 0.9); // 倒翻箱
   }
   function toppledBee(x, z, ry) { // fallen bee statue, wings snapped
     const g = group(x, 0, z); g.rotation.y = ry; st.add(g);
@@ -604,14 +625,19 @@ export function buildScene5() {
     }
     const sting = mesh(new THREE.ConeGeometry(0.22, 0.95, 9), M.stripe, 0, -0.1, -2.3);
     sting.rotation.x = -Math.PI / 2 - 0.2; bee.add(sting);
-    segColliders(x, z, ry, 5.2, 1.5, 2.6);
+    obbAt(x, z, ry, -2.6, 0, 1.7, 1.7, 1.05); // 基座
+    circAt(x, z, ry, 0.6, 0, 1.5, 2.65);      // 倒地蜂身
   }
   function billboard(x, z, ry, text, fallen = false) {
     const g = group(x, 0, z); g.rotation.y = ry; st.add(g);
     if (fallen) g.rotation.x = -1.15, g.position.y = 0.4;
     for (const s of [-1, 1]) g.add(cyl(0.14, 0.18, 7.5, M.rust, 3.4 * s, 3.75, 0, 9));
     g.add(rbox(9.6, 2.6, 0.3, 0.06, M.concDark, 0, 8.2, -0.1));
-    segColliders(x, z, ry, 7.2, 0.5, 7.5);
+    if (fallen) box(x, z, 4.8, 1.7, 2.3, ry); // 倒地广告牌整块挡人
+    else { // 立牌只挡两根柱, 两柱之间可穿行(此前整排空气墙); 面板 bossOnly 防 Boss 穿牌
+      for (const s of [-1, 1]) circAt(x, z, ry, 3.4 * s, 0, 0.3, 7.5, { boss: true });
+      box(x, z, 4.8, 0.35, 9.6, ry, { bossOnly: true, y0: 6.8 });
+    }
     return g;
   }
 
@@ -629,6 +655,8 @@ export function buildScene5() {
           g.add(flat(rbox(1.8, 0.04, 0.3, 0.01, M.white,
             -len / 2 + 2.5 + dI * 4.5, 13.92, 0)));
       }
+      // 桥面高空碰撞: 挡子弹(envHit y0..h), 地面玩家/Boss 寻路从下过
+      box((x1 + x2) / 2, (z1 + z2) / 2, len / 2 + 0.75, 3.7, 14.9, -ang, { y0: 12.7 });
       const pillars = Math.max(1, Math.round(len / 15));
       for (let pI = 0; pI <= pillars; pI++) {
         const t = pillars === 0 ? 0.5 : pI / pillars;
@@ -636,7 +664,7 @@ export function buildScene5() {
         for (const s of [-1, 1]) {
           const ox = Math.sin(ang) * 2.5 * s, oz = Math.cos(ang) * 2.5 * s;
           st.add(cyl(0.85, 1.05, 12.8, M.concDark, px + ox, 6.4, pz + oz, 13));
-          circ(px + ox, pz + oz, 1.2, 13, { boss: true }); // 桥墩进 Boss 碰撞/寻路
+          circ(px + ox, pz + oz, 1.08, 13, { boss: true }); // 桥墩进 Boss 碰撞/寻路
         }
         const beam = rbox(0.9, 0.9, 6.8, 0.08, M.conc, px, 12.45, pz);
         beam.rotation.y = -ang; st.add(beam);
@@ -681,7 +709,7 @@ export function buildScene5() {
         1.25, 0.7, 0.95);
       rock.rotation.y = rnd() * 3; g.add(rock);
     }
-    segColliders(44, -4, 0.5, 13, 2.6, 3.2);
+    box(44, -4, 7.5, 3.6, 3.15, 0.5); // 坠落桥面 OBB(此前圆链两端空气墙+两侧穿模)
   }
 
   // ---------- layout: ruined blocks, asymmetric, routes threaded through ----------
@@ -696,7 +724,7 @@ export function buildScene5() {
     stairs.rotation.x = 0.32; g.add(stairs);
     for (const s of [-1, 1]) g.add(rbox(0.35, 1.0, 5.5, 0.06, M.rust, 2.45 * s, 0.8, 0.6));
     hiveMass(g, 2.9, 0.2, -1.6, 1.15, 2.5, 0.6);
-    box(-24, 55, 3.4, 3.0, 3.2);
+    obbAt(-24, 55, 0.35, 0, 0.3, 3.3, 3.1, 3.1); // 地铁口旋转对位
   }
   billboard(-27, 50, 0.4, '蜂蜜归公');
   wreckCar(11, 45, -0.7, M.rust);
@@ -799,9 +827,12 @@ export function buildScene5() {
     [-23, -8, 5], [23, -18, 5], [-25, -28, 5], [25, -32, 5],
     ...ammoCrates.map(c => [c.position.x, c.position.z, 3.6]),
     ...explosives.map(e => [e.position.x, e.position.z, 3.6])];
-  const hitsCollider = (x, z, pad) => colliders.some(c => c.r !== undefined
-    ? Math.hypot(x - c.x, z - c.z) < c.r + pad
-    : Math.abs(x - c.x) < c.hw + pad && Math.abs(z - c.z) < c.hd + pad);
+  const hitsCollider = (x, z, pad) => colliders.some(c => {
+    if (c.bossOnly || c.y0 > 3) return false;
+    if (c.r !== undefined) return Math.hypot(x - c.x, z - c.z) < c.r + pad;
+    const dx = x - c.x, dz = z - c.z, cs = Math.cos(c.ry || 0), sn = Math.sin(c.ry || 0);
+    return Math.abs(dx * cs - dz * sn) < c.hw + pad && Math.abs(dx * sn + dz * cs) < c.hd + pad;
+  });
   const onRoute = (x, z) =>
     (Math.abs(x) < 8.5 && z > -58 && z < 64) ||
     (Math.abs(Math.abs(x) - 34) < 5 && z > -62 && z < 62) ||
@@ -820,6 +851,7 @@ export function buildScene5() {
       const rock = ell(sphere(s, rnd() < 0.4 ? M.brickDark : M.rubble, x, s * 0.38, z, 9, 7),
         1.3, 0.68, 0.95);
       rock.rotation.y = rnd() * 3; st.add(rock);
+      if (s > 0.55) circ(x, z, s * 0.88, s * 0.85); // 大碎石挡人/可跳上, 小块跨过
     } else if (r < 0.52) { // weed tuft in the cracks
       const tuft = mesh(new THREE.ConeGeometry(0.34 + rnd() * 0.26, 0.6 + rnd() * 0.45, 8),
         rnd() < 0.5 ? M.weed : M.vine, x, 0.3, z);
@@ -830,10 +862,13 @@ export function buildScene5() {
         head.castShadow = false; st.add(head);
       }
     } else if (r < 0.68) { // broken slab / beam
-      const slab = rbox(1.4 + rnd() * 1.6, 0.28, 1.0 + rnd(), 0.06,
+      const sw = 1.4 + rnd() * 1.6, sd = 1.0 + rnd();
+      const slab = rbox(sw, 0.28, sd, 0.06,
         rnd() < 0.5 ? M.concDark : M.conc, x, 0.22, z);
-      slab.rotation.set((rnd() - 0.5) * 0.35, rnd() * 3, (rnd() - 0.5) * 0.35);
+      const sry = rnd() * 3;
+      slab.rotation.set((rnd() - 0.5) * 0.35, sry, (rnd() - 0.5) * 0.35);
       st.add(slab);
+      box(x, z, sw / 2, sd / 2, 0.48, sry); // 断板低障碍: 挡脚步/可跳上
     } else if (r < 0.82) { // honey puddle
       const puddle = flat(mesh(new THREE.CircleGeometry(0.7 + rnd() * 0.9, 18),
         rnd() < 0.5 ? M.honey : M.honeyLight, x, 0.06, z));
@@ -842,8 +877,9 @@ export function buildScene5() {
       if (rnd() < 0.4) {
         const tipped = honeyPot(st, x, 0.42, z, 0.75, M.clayDark);
         tipped.rotation.z = Math.PI / 2 - 0.15; tipped.rotation.y = rnd() * 3;
-      } else honeyPot(st, x, 0, z, 0.7 + rnd() * 0.4);
-      circ(x, z, 0.55, 1.1);
+        circ(x, z, 0.58, 0.85);
+      } else { const ps = 0.7 + rnd() * 0.4; honeyPot(st, x, 0, z, ps);
+        circ(x, z, 0.6 * ps, 1.52 * ps); }
     } else deadTree(x, z, 0.8 + rnd() * 0.45, rnd() * 3, rnd() < 0.35);
     placed++;
   }

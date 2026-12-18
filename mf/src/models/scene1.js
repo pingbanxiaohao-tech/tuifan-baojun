@@ -5,9 +5,9 @@
 // respawn them. Layout is fully deterministic (seeded scatter).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, tex, pbr } from '../materials.js?v=20261218-0005';
-import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261218-0005';
-import { distinctLayout } from './layouts.js?v=20261218-0005';
+import { MAT, tex, pbr } from '../materials.js?v=20261218-0805';
+import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261218-0805';
+import { distinctLayout } from './layouts.js?v=20261218-0805';
 
 // Low-segment rounded box / torus: helpers' versions (seg 4 / 10x28) cost
 // ~970 / ~560 tris each, too much for a whole 176 m map on a phone.
@@ -237,8 +237,7 @@ export function buildScene1() {
     }
     const door = rbox(1.9, 3.1, 0.16, 0.6, M.wood, w * 0.3, 1.55, d / 2 + 0.06); b.add(door);
     b.add(torus(0.98, 0.12, M.conc, w * 0.3, 3.05, d / 2 + 0.08, Math.PI));
-    const side = Math.abs(Math.sin(ry)) > 0.5;
-    colliders.push({ x, z, hw: (side ? d : w) / 2 + 0.2, hd: (side ? w : d) / 2 + 0.2 });
+    colliders.push({ x, z, hw: w / 2 + 0.1, hd: d / 2 + 0.1, ry }); // OBB 同朝向
     return b;
   }
 

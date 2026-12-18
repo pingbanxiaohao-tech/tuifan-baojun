@@ -56,8 +56,9 @@ export function createBossCurveLayer(stage) {
     L[0] = c; L[1] = t; L[2] = loop; L[3] = w; layers.push(L); };
   return {
     roar() { roarT = 0; },
-    hit() { if (hitT > 0.25) hitT = 0; },
-    restore() { for (let i = 0; i < saved.length; i++) saved[i][0].quaternion.copy(saved[i][1]); saved.length = 0; },
+    hit() { if (hitT > 0.95) hitT = 0; }, // 受击曲线冷却: 连射时不反复重触发抽搐
+    restore() { for (let i = 0; i < saved.length; i++) { saved[i][0].quaternion.copy(saved[i][1]);
+      if (saved[i][2]) saved[i][0].position.copy(saved[i][2]); } saved.length = 0; },
     // ctx: {dt, moving, attacking, melee, cast, jumping, dead, deathK}
     apply(parts, ctx) {
       const dt = Math.min(ctx.dt || 0.016, 0.05);
@@ -79,7 +80,7 @@ export function createBossCurveLayer(stage) {
         if (clips.roar && roarT < Math.min(clips.roar.dur, 2.2))
           pushLayer(clips.roar, roarT, false, 0.8 * smooth(0, 0.12, roarT) * (1 - smooth(1.8, 2.2, roarT)));
         if (clips.hit && hitT < Math.min(clips.hit.dur, 0.7))
-          pushLayer(clips.hit, hitT, false, 0.65 * (1 - hitT / Math.min(clips.hit.dur, 0.7)));
+          pushLayer(clips.hit, hitT, false, 0.42 * (1 - hitT / Math.min(clips.hit.dur, 0.7)));
       }
       if (!layers.length) return;
       for (let i = 0; i < deltaKeys.length; i++) deltas[deltaKeys[i]] = null;
@@ -116,10 +117,23 @@ export function createBossCurveLayer(stage) {
         const part = deltaKeys[i], node = parts[part];
         if (!node || !node.quaternion) continue;
         const sv = savedPool[saved.length] ||
-          (savedPool[saved.length] = [null, new THREE.Quaternion()]);
-        sv[0] = node; sv[1].copy(node.quaternion); saved.push(sv);
+          (savedPool[saved.length] = [null, new THREE.Quaternion(), new THREE.Vector3()]);
+        if (!sv[2]) sv[2] = new THREE.Vector3();
+        sv[0] = node; sv[1].copy(node.quaternion); sv[2].copy(node.position);
+        if (part === 'torso') { sv[2].x = 0; sv[2].z = 0; } // 腰补偿 x/z 每帧归零防累积
+        saved.push(sv);
         const d = deltas[part];
         node.quaternion.premultiply(_q.set(d[0], d[1], d[2], d[3]));
+        if (part === 'torso') { // 支点在地面: 腰点补偿, 曲线只转上半身不甩腰
+          const waistY = [1.62, 1.72, 1.35, 1.9, 1.78, 1.78, 2.0][stage - 1] || 1.7;
+          // delta 旋转腰点 (0,w,0): v' = q * v * q^-1
+          const qx=d[0], qy=d[1], qz=d[2], qw=d[3];
+          const tx = 2*(qy*0 - qz*waistY), ty = 2*(qz*0 - qx*0), tz = 2*(qx*waistY - qy*0);
+          const vx = 0 + qw*tx + (qy*tz - qz*ty);
+          const vy = waistY + qw*ty + (qz*tx - qx*tz);
+          const vz = 0 + qw*tz + (qx*ty - qy*tx);
+          node.position.x += -vx; node.position.y += waistY - vy; node.position.z += -vz;
+        }
       }
     },
   };
