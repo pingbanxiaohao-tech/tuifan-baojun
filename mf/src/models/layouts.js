@@ -7,7 +7,7 @@
 // blocks sit at |x|>=38 with 10m+ gaps between them, every solid prop pushes
 // a collider. All daytime, harsh environments.
 import * as THREE from 'three';
-import { mesh, group, sphere, cyl, ell } from './helpers.js?v=20261218-0805';
+import { mesh, group, sphere, cyl, ell } from './helpers.js?v=20261218-2121';
 
 const M = (c, r = 0.85, extra = {}) => new THREE.MeshStandardMaterial(
   { color: c, roughness: r, envMapIntensity: 0.25, ...extra });
@@ -79,22 +79,24 @@ export function distinctLayout(stage, st, colliders) {
       for (const s of [-0.8, 0.8])
         box(50, 0.12, 0.14, steel, x0 + Math.sin(ry) * s, 0.16, z0 + Math.cos(ry) * s, ry); }
     // gantry crane spanning the yard at z=16 (overhead, legs at sides)
-    for (const s of [-1, 1]) { box(1.1, 15, 1.1, rust, 36 * s, 7.5, 16); col(36 * s, 16, 0.9, 0.9, { boss: true });
+    for (const s of [-1, 1]) { box(1.1, 15, 1.1, rust, 36 * s, 7.5, 16); col(36 * s, 16, 0.65, 0.65, { h: 15, boss: true });
       box(0.5, 13, 0.5, steel, 36 * s, 6.5, 13.4, 0, s * 0.18); }
     box(76, 1.6, 2.2, rust, 0, 15.2, 16); box(76, 0.5, 0.5, steel, 0, 13.9, 16);
+    col(0, 16, 38, 1.15, { h: 16.1, y0: 13.6 }); // 高空横梁挡子弹,地面从下过
     box(3.2, 2.2, 3, dark, -7, 13.6, 16); // trolley
     add(new THREE.CylinderGeometry(0.05, 0.05, 7, 6), steel, -7, 9.5, 16);
     for (let i = 0; i < 4; i++) { const h = ell(sphere(0.55, i % 2 ? meat : fat, -8.4 + i * 0.95, 5.6, 16, 12, 9), 0.8, 1.7, 0.8); }
     // elevated meat conveyor from west hall toward center-north
     const conv = box(38, 0.7, 2.4, steel, -37, 12.9, -22, 0.5, 0, 0.1); // 传送带抬到 Boss 头顶之上不穿模
     for (const [x, z] of [[-51, -14], [-37, -22], [-24, -29]]) {
-      box(0.6, 12.7, 0.6, rust, x, 6.35, z); col(x, z, 0.6, 0.6, { boss: true }); }
+      box(0.6, 12.7, 0.6, rust, x, 6.35, z); col(x, z, 0.45, 0.45, { h: 12.7, boss: true }); }
+    col(-37, -22, 19, 1.25, { h: 13.4, y0: 12.4, ry: 0.5 }); // 传送带高空挡子弹
     for (let i = 0; i < 7; i++) ell(sphere(0.5, i % 2 ? fat : meat,
       -52 + i * 4.6, 11.7 - i * 0.12, -14.5 - i * 2.1, 10, 8), 0.75, 1.6, 0.75);
     // extra chimneys close-in, asymmetric
     for (const [x, z, h] of [[-59, -38, 26], [62, -18, 21], [-64, 14, 18]]) {
       add(new THREE.CylinderGeometry(1.7, 2.5, h, 14), M(0x6e4a3a), x, h / 2, z);
-      add(new THREE.TorusGeometry(1.8, 0.28, 8, 18), dark, x, h, z, Math.PI / 2, 0, 0); col(x, z, 2.6); }
+      add(new THREE.TorusGeometry(1.8, 0.28, 8, 18), dark, x, h, z, Math.PI / 2, 0, 0); colliders.push({ x, z, r: 2.55, h }); }
   }
 
   if (stage === 2) { // 咖啡香烟废弃都市: street canyon, tall blocks, overpass

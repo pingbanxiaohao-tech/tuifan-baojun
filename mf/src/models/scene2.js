@@ -13,9 +13,9 @@
 // pressurized coffee tanks stay separate for gameplay. Deterministic layout.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr } from '../materials.js?v=20261218-0805';
-import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261218-0805';
-import { buildAmmoCrate } from './scene1.js?v=20261218-0805';
+import { MAT, pbr } from '../materials.js?v=20261218-2121';
+import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261218-2121';
+import { buildAmmoCrate } from './scene1.js?v=20261218-2121';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.4 || Math.max(w, h, d) > 20) ? 1 : 2, r), mat, x, y, z);
@@ -144,7 +144,9 @@ export function buildScene2() {
       opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false }),
   };
   const flat = m => { m.castShadow = false; return m; };
-  const colBox = (x, z, hw, hd, h) => colliders.push({ x, z, hw, hd, h });
+  const colBox = (x, z, hw, hd, h, ry = 0, extra) => colliders.push({ x, z, hw, hd, h, ry, ...extra });
+  const colObbAt = (x, z, ry, lx, lz, hw, hd, h) => colBox(
+    x + Math.cos(ry) * lx + Math.sin(ry) * lz, z - Math.sin(ry) * lx + Math.cos(ry) * lz, hw, hd, h, ry);
   const colCirc = (x, z, r, h, extra) => colliders.push({ x, z, r, h, ...extra });
   // circle chain along a rotated object's length (local +z after ry)
   const colChain = (x, z, ry, len, r, h, n = 3) => {
@@ -553,6 +555,7 @@ export function buildScene2() {
       tube(24.2, deckY - 0.3, zc - 4.4 + i * 1.45, 23.4 - rnd() * 0.8,
         5.6 - rnd() * 1.2, zc - 4.4 + i * 1.45, 0.045, M.rust, 6);
     colBox(20.5, zc, 4.6, 5.3, 5.2); // 断板整块 footprint: 玩家/小弟/Boss 都不能穿
+    colBox(55, zc, 31, 5.3, 14.6, 0, { y0: 12.7 }); // 高架桥面挡子弹(此前子弹穿桥面),地面从下过
   }
 
   // ---------- perimeter: construction hoarding + poster boards ----------
@@ -656,7 +659,7 @@ export function buildScene2() {
     if (opts.sacks) for (let i = 0; i < 3; i++)
       g.add(ell(sphere(0.5, i % 2 ? M.sack : M.sackDark,
         (i - 1) * 0.55, 2.05, -0.5 + (i % 2) * 0.7, 12, 9), 1.1, 0.65, 0.9));
-    colChain(x, z, ry, 2.5, 1.18, 1.85, 3);
+    colBox(x, z, 1.05, 2.38, 1.85, ry); // 车身OBB(此前圆链侧面空气墙)
     return g;
   }
   function truck(x, z, ry) {
@@ -673,7 +676,7 @@ export function buildScene2() {
       g.add(ell(sphere(0.55, M.sack, 0.6 * s, 0.55, -3.9, 12, 9), 1.1, 0.7, 0.9));
     }
     wheels(g, 2.4, 7.4, 0.55);
-    colChain(x, z, ry, 4.6, 1.42, 3.7, 4);
+    colBox(x, z, 1.32, 3.45, 3.7, ry);
     return g;
   }
   function bus(x, z, ry) {
@@ -692,7 +695,7 @@ export function buildScene2() {
     g.add(shield);
     g.add(rbox(2.2, 0.5, 0.1, 0.04, M.paper, 0, 3.35, 5.28));           // route board
     wheels(g, 2.7, 10.5, 0.58);
-    colChain(x, z, ry, 7.6, 1.5, 3.2, 5);
+    colBox(x, z, 1.45, 5.3, 3.2, ry);
     return g;
   }
   car(9, 38, 0.2, 0, { openDoor: true });
@@ -725,7 +728,7 @@ export function buildScene2() {
       const wh = cyl(0.3, 0.3, 0.12, M.trash, 0, 0.3, wz, 12);
       wh.rotation.z = Math.PI / 2; g.add(wh);
     }
-    colChain(x, z, ry, 0.9, 0.5, 1.5, 2);
+    colBox(x, z, 0.42, 0.95, 1.5, ry);
   }
   scooter(-7.5, 36, 0.4, 1); scooter(11.5, 12, -0.3, 2);
   scooter(-15, -10, 0.9, 3); scooter(30, 40, 0.15, 0);
@@ -782,7 +785,7 @@ export function buildScene2() {
       g.add(ell(sphere(0.42, M.trashBag, -0.85 + i * 0.58, 1.5, 0.25, 11, 8), 1, 0.75, 1));
     for (const s of [-1, 1])
       g.add(ell(sphere(0.5, M.trashBag, 1.55 * s, 0.38, 0.75, 11, 8), 1, 0.78, 1));
-    colChain(x, z, ry + Math.PI / 2, 1.3, 1.02, 1.7, 3);
+    colBox(x, z, 1.55, 0.95, 1.7, ry); // 垃圾箱OBB含侧边垃圾袋
   }
   dumpster(-30, 48, 0.3); dumpster(28, 36, -0.4); dumpster(-30, -2, 0.9);
   dumpster(18, -34, 0.2); dumpster(-38, -34, -0.7); dumpster(42, 12, 0.1);
@@ -798,7 +801,7 @@ export function buildScene2() {
     for (let i = 0; i < 5; i++) // cigarette packs / magazines on counter
       g.add(rbox(0.34, 0.5, 0.1, 0.02, i % 2 ? M.stripeRed : M.paper,
         -1.15 + i * 0.58, 1.34, 1.55));
-    colBox(x, z, 1.95, 1.6, 3.0);
+    colObbAt(x, z, ry, 0, 0.35, 1.95, 1.95, 3.0); // OBB同朝向(此前AABB:旋转0.9拐角空气墙/对角穿模)
   }
   kiosk(-13, 8, 0.35, '香烟报刊');
   kiosk(16, 26, -0.5, '咖啡外卖');
@@ -817,7 +820,7 @@ export function buildScene2() {
     const glB = flat(mesh(new THREE.PlaneGeometry(1.05, 1.9), M.glass, 0, 1.35, -0.58));
     glB.rotation.y = Math.PI; g.add(glB);
     g.add(rbox(0.5, 0.75, 0.22, 0.04, M.darkMetal, 0, 1.5, -0.42));      // phone box
-    colCirc(x, z, 0.92, 2.85);
+    colBox(x, z, 0.78, 0.78, 2.85, ry);
   }
   phoneBooth(10, 26, -0.3); phoneBooth(-15, -23, 0.6); phoneBooth(38, 54, 0.1);
 
@@ -833,7 +836,8 @@ export function buildScene2() {
     g.add(back);
     g.add(bbox(4.6, 0.12, 0.55, M.wood, 0, 0.62, -0.45));              // bench
     g.add(rbox(1.15, 1.7, 0.1, 0.03, M.paper, -1.9, 1.6, -0.72));       // poster
-    colChain(x, z, ry + Math.PI / 2, 3.6, 0.62, 1.1, 3);
+    colObbAt(x, z, ry, 0, -0.78, 2.65, 0.14, 2.5); // 后挡玻璃
+    colObbAt(x, z, ry, 0, -0.45, 2.35, 0.34, 0.7); // 长椅;棚内开口可进(此前圆链封死棚内)
   }
   busStop(-9, 32, 0.5); busStop(15, 15.5, Math.PI);
   busStop(-38, 18, Math.PI / 2);
@@ -857,7 +861,7 @@ export function buildScene2() {
     for (let i = 0; i < 6; i++)
       g.add(ell(sphere(0.34, i % 2 ? M.sack : M.bean,
         -1.4 + (i % 3) * 1.35, 1.28, (i < 3 ? -0.4 : 0.45), 11, 8), 1.15, 0.62, 0.95));
-    colChain(x, z, ry + Math.PI / 2, 2.4, 1.05, 1.6, 3);
+    colBox(x, z, 1.85, 0.92, 1.6, ry);
   }
   marketStall(-38, 32, 0.4); marketStall(40, 52, -0.3);
   marketStall(-44, -30, 1.1); marketStall(44, -40, -0.8);
@@ -875,7 +879,7 @@ export function buildScene2() {
         x + Math.cos(ry) * (sx + 0.24), 1.75, z - Math.sin(ry) * (sx + 0.24),
         0.03, M.bark, 6);
     }
-    colChain(x, z, ry + Math.PI / 2, 1.9, 0.85, 1.25, 3);
+    colBox(x, z, 1.6, 0.68, 1.0, ry); // 花坛低障碍可跳上
   }
   planter(-6, 46, 0.2); planter(8, 20, -0.4); planter(-10, -8, 0.3);
   planter(12, -26, -0.2); planter(-29, 24, 0.8); planter(30, -10, -0.7);
@@ -886,7 +890,7 @@ export function buildScene2() {
     g.add(rbox(2.8, 1.02, 0.55, 0.15, M.conc, 0, 0.53, 0));
     g.add(rbox(2.9, 0.16, 0.78, 0.06, M.conc, 0, 0.08, 0));
     g.add(rbox(2.82, 0.17, 0.57, 0.05, M.stripeRed, 0, 0.86, 0));
-    colChain(x, z, ry + Math.PI / 2, 1.8, 0.72, 1.08, 3);
+    colBox(x, z, 1.47, 0.42, 1.08, ry);
   }
   barrier(7, 30, -0.4); barrier(-8, 14, 0.3); barrier(9, -18, -0.2);
   barrier(-14, -36, 0.15); barrier(15, -40, -0.1); barrier(-32, 36, 0.7);
@@ -900,7 +904,8 @@ export function buildScene2() {
     const top = rbox(0.88, 0.88, 0.88, 0.05, M.wood, -0.12, 1.66, -0.05);
     top.rotation.y = 0.4; g.add(top);
     g.add(ell(sphere(0.52, M.sack, 0.35, 1.35, 0.55, 12, 9), 1.15, 0.68, 0.9));
-    colCirc(x, z, 1.38, 2.15);
+    colBox(x, z, 0.63, 0.63, 2.15, ry);
+    colObbAt(x, z, ry, 1.0, 0.4, 0.5, 0.5, 0.95);
   }
   crateStack(-17, 42, 0.4); crateStack(19, 34, -0.3); crateStack(-19, -2, 0.9);
   crateStack(21, -14, 0.2); crateStack(-40, 62, 1.1); crateStack(44, -8, -0.8);
@@ -934,7 +939,7 @@ export function buildScene2() {
     g.add(cyl(0.18, 0.26, 1.5, M.rust, -1.0, 3.2, 0, 11));
     g.add(cyl(0.9, 0.72, 0.3, M.darkMetal, 0, 0.5, 1.95, 18));          // cooling tray
     g.add(cyl(0.82, 0.82, 0.09, M.bean, 0, 0.66, 1.95, 18));
-    colChain(x, z, ry + Math.PI / 2, 2.2, 1.35, 2.9, 3);
+    colObbAt(x, z, ry, 0, 0.55, 1.6, 2.0, 2.9); // 烘焙机+冷却盘
   }
   roasterDrum(-15, 12, 0.5); roasterDrum(15, -16, -0.6);
   roasterDrum(-42, -44, 1.0); roasterDrum(58, -40, -0.4);

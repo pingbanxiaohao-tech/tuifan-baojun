@@ -13,9 +13,9 @@
 // and ammo crates stay separate. Deterministic (seeded scatter).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr, snowMat, wetIce } from '../materials.js?v=20261218-0805';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261218-0805';
-import { buildAmmoCrate } from './scene1.js?v=20261218-0805';
+import { MAT, pbr, snowMat, wetIce } from '../materials.js?v=20261218-2121';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261218-2121';
+import { buildAmmoCrate } from './scene1.js?v=20261218-2121';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.85 || Math.max(w, h, d) > 7) ? 1 : 2, r), mat, x, y, z);
@@ -119,7 +119,9 @@ export function buildScene4() {
       opacity: 0.35, depthWrite: false }),
   };
   const flat = m => { m.castShadow = false; return m; };
-  const box = (x, z, hw, hd, h = 4, ry = 0) => colliders.push({ x, z, hw, hd, h, ry });
+  const box = (x, z, hw, hd, h = 4, ry = 0, extra) => colliders.push({ x, z, hw, hd, h, ry, ...extra });
+  const obbAt = (x, z, ry, lx, lz, hw, hd, h, extra) => box(
+    x + Math.cos(ry) * lx + Math.sin(ry) * lz, z - Math.sin(ry) * lx + Math.cos(ry) * lz, hw, hd, h, ry, extra);
   const circ = (x, z, r, h = 4) => colliders.push({ x, z, r, h });
   // circle colliders along a rotated segment (trenches, wire, fallen logs)
   function segColliders(x, z, ry, len, r, h = 1.4) {
@@ -238,7 +240,7 @@ export function buildScene4() {
     const slab = rbox(3.2, 0.35, 2.4, 0.08, M.ice, x, 0.55, z);
     slab.rotation.set(0.32, ry, 0.18); st.add(slab);
     st.add(ell(sphere(1.1, M.snow, x, 0.22, z + 1.2, 11, 8), 1.5, 0.45, 0.9));
-    circ(x, z, 1.7, 1.3);
+    box(x, z, 1.65, 1.25, 1.0, ry); // 冰板OBB可跳上(此前 r1.7 圆空气墙)
   }
   // plank bridge over the river on the centre route (flat, no collider)
   {
@@ -250,6 +252,7 @@ export function buildScene4() {
       for (let i = 0; i < 4; i++) b.add(cyl(0.09, 0.11, 1.1, M.bark, 2.35 * s, 0.75, -4.5 + i * 3, 8));
       const rail = cyl(0.05, 0.05, 10.5, M.bark, 2.35 * s, 1.28, 0, 7);
       rail.rotation.x = Math.PI / 2; b.add(rail);
+      obbAt(0, 9.5, 0.42, 2.35 * s, 0, 0.2, 5.75, 1.35); // 桥栏实体(此前可穿栏)
     }
   }
   // boss arena: frozen lake the tiger guards, claw-scored ice
@@ -319,7 +322,7 @@ export function buildScene4() {
       const stub = cyl(0.04, 0.09, 0.9, M.bark, -len / 3 + i * len / 3, 0.75, 0.2, 7);
       stub.rotation.set(0.7, 0, 0.5 - i * 0.4); g.add(stub);
     }
-    segColliders(x, z, ry, len * 0.85, 0.55, 0.9);
+    box(x, z, len / 2, 0.48, 0.85, ry); // 倒木OBB低障碍可跳上
   }
   function rockCluster(x, z, big = 1) {
     for (let i = 0; i < 5; i++) {
@@ -362,7 +365,7 @@ export function buildScene4() {
           1.05, 0.62, 0.82);
         bag.rotation.y = ((i * 37 + row * 11) % 10 - 5) * 0.05; g.add(bag);
       }
-    segColliders(x, z, ry, len * 0.88, 0.72, 1.3);
+    box(x, z, len / 2, 0.45, 1.3, ry); // 沙袋薄盒
   }
   function trench(x, z, ry, len) { // dug strip + parapet + duckboards
     const g = group(x, 0, z); g.rotation.y = ry; st.add(g);
@@ -378,7 +381,8 @@ export function buildScene4() {
         1.1, 0.6, 0.8));
     for (const s of [-1, 1]) // ammo niches / crates in the trench ends
       g.add(rbox(0.8, 0.8, 0.8, 0.05, M.wood, (len / 2 - 0.7) * s, 0.4, 0.3));
-    segColliders(x - Math.sin(ry) * 1.5, z - Math.cos(ry) * 1.5, ry, len * 0.9, 0.8, 1.1);
+    obbAt(x, z, ry, 0, -1.5, len / 2, 0.85, 1.1); // 护墙薄盒
+    for (const s of [-1, 1]) obbAt(x, z, ry, (len / 2 - 0.7) * s, 0.3, 0.42, 0.42, 0.8); // 战壕端木箱
   }
   function pillbox(x, z, ry) { // concrete bunker 碉堡 with firing slit
     const g = group(x, 0, z); g.rotation.y = ry; st.add(g);
@@ -420,7 +424,11 @@ export function buildScene4() {
     drum.rotation.x = Math.PI / 2 - 0.35; g.add(drum);
     const lens = flat(sphere(0.36, M.search, 1.6, h + 0.86, 2.56, 12, 9));
     lens.scale.z = 0.4; g.add(lens);
-    circ(x, z, 2.9, h + 5);
+    // 只挡四条腿, 塔下可穿行(此前 r2.9 整圆空气墙); 塔屋 bossOnly 防 Boss 穿屋
+    for (const [px, pz] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]])
+      colliders.push({ x: x + Math.cos(ry) * px + Math.sin(ry) * pz,
+        z: z - Math.sin(ry) * px + Math.cos(ry) * pz, r: 0.42, h, boss: true });
+    box(x, z, 2.7, 2.7, h + 5, ry, { bossOnly: true, y0: h - 0.2 });
   }
   function tent(x, z, ry, big = 1) { // canvas army tent, snow-loaded
     const g = group(x, 0, z); g.rotation.y = ry; st.add(g);
@@ -452,7 +460,7 @@ export function buildScene4() {
       const hub = cyl(0.22, 0.22, 0.44, M.rust, wx, 0.55, wz, 10);
       hub.rotation.z = Math.PI / 2; g.add(hub);
     }
-    segColliders(x, z, ry + Math.PI / 2, 6.4, 1.5, 2.8);
+    box(x, z, tipped ? 2.2 : 1.35, 4.1, tipped ? 1.7 : 2.9, ry); // 卡车OBB
   }
   function crateStack(x, z, ry) {
     const g = group(x, 0, z); g.rotation.y = ry; st.add(g);
@@ -462,7 +470,9 @@ export function buildScene4() {
     top.rotation.y = 0.45; g.add(top);
     g.add(rbox(1.0, 0.13, 1.0, 0.05, M.snow, -0.15, 2.32, -0.1));
     g.add(cyl(0.34, 0.34, 0.95, M.armyGreen, -1.15, 0.48, 0.55, 14)); // fuel drum
-    circ(x, z, 1.55, 2.4);
+    box(x, z, 0.68, 0.68, 2.4, ry);
+    obbAt(x, z, ry, 1.15, 0.4, 0.55, 0.55, 1.05);
+    obbAt(x, z, ry, -1.15, 0.55, 0.38, 0.38, 0.95);
   }
   function hedgehog(x, z, ry) { // anti-tank obstacle
     const g = group(x, 0, z); g.rotation.y = ry; st.add(g);
@@ -487,7 +497,7 @@ export function buildScene4() {
       const coil2 = torus(0.4, 0.04, M.rust, -len / 2 + (i + 0.5) * (len / n), 1.0, 0.15);
       coil2.rotation.y = Math.PI / 2; coil2.castShadow = false; g.add(coil2);
     }
-    segColliders(x, z, ry, len * 0.9, 0.62, 1.3);
+    box(x, z, len / 2, 0.6, 1.3, ry);
   }
   function checkpoint(x, z, ry) { // 检查站 booth + striped barrier arm
     const g = group(x, 0, z); g.rotation.y = ry; st.add(g);
@@ -500,7 +510,8 @@ export function buildScene4() {
     const arm = group(2.1, 1.05, 0.9); arm.rotation.z = 0.5; g.add(arm); // raised, snapped
     for (let i = 0; i < 4; i++)
       arm.add(rbox(1.05, 0.16, 0.16, 0.04, i % 2 ? M.white : M.red, 0.6 + i * 1.05, 0, 0));
-    circ(x, z, 2.0, 3.2);
+    box(x, z, 1.45, 1.45, 3.2, ry); // 检查站OBB(此前 r2.0 圆)
+    obbAt(x, z, ry, 2.1, 0.9, 0.42, 0.42, 1.1); // 栏杆枢轴
   }
   function fuelDepot(x, z) { // horizontal tanks on saddles + drums
     const g = group(x, 0, z); st.add(g);
@@ -513,6 +524,7 @@ export function buildScene4() {
     for (let i = 0; i < 5; i++)
       g.add(cyl(0.36, 0.36, 1.0, i % 2 ? M.rust : M.armyGreen, -5.4 + (i % 3) * 0.85, 0.5, 3.6 + Math.floor(i / 3) * 0.85, 12));
     box(x, z, 4.6, 5.4, 4);
+    circ(x - 4.55, z + 4.0, 1.15, 1.0); // 油桶堆在盒外此前可穿模
   }
   function radioMast(x, z) {
     const g = group(x, 0, z); st.add(g);
@@ -533,7 +545,7 @@ export function buildScene4() {
       wire.rotation.set(Math.sin(a) * 0.44, 0, -Math.cos(a) * 0.44);
       wire.castShadow = false; g.add(wire);
     }
-    box(x, z, 2.6, 2.1, 3.2); circ(x + 3.4, z, 0.7, 17);
+    box(x, z, 2.6, 2.1, 3.2); circ(x + 3.4, z, 0.45, 17);
   }
   const lampLights = [];
   function lampPost(x, z, ry, real) {

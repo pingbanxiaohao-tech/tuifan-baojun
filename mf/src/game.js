@@ -14,21 +14,21 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 // Stage modules load on demand (only current stage parsed, not all 7):
 // cuts ~450KB JS parse from first load; idle-preloaded after menu shows.
 const STAGE_MODS = {
-  1: () => Promise.all([import('./models/scene1.js?v=20261218-0805'), import('./models/boss.js?v=20261218-0805'), import('./models/minion.js?v=20261218-0805')]),
-  2: () => Promise.all([import('./models/scene2.js?v=20261218-0805'), import('./models/boss2.js?v=20261218-0805'), import('./models/minion2.js?v=20261218-0805')]),
-  3: () => Promise.all([import('./models/scene3.js?v=20261218-0805'), import('./models/boss3.js?v=20261218-0805'), import('./models/minion3.js?v=20261218-0805')]),
-  4: () => Promise.all([import('./models/scene4.js?v=20261218-0805'), import('./models/boss4.js?v=20261218-0805'), import('./models/minion4.js?v=20261218-0805')]),
-  5: () => Promise.all([import('./models/scene5.js?v=20261218-0805'), import('./models/boss5.js?v=20261218-0805'), import('./models/minion5.js?v=20261218-0805')]),
-  6: () => Promise.all([import('./models/scene6.js?v=20261218-0805'), import('./models/boss6.js?v=20261218-0805'), import('./models/minion6.js?v=20261218-0805')]),
-  7: () => Promise.all([import('./models/scene7.js?v=20261218-0805'), import('./models/boss7.js?v=20261218-0805'), import('./models/minion7.js?v=20261218-0805')]),
+  1: () => Promise.all([import('./models/scene1.js?v=20261218-2121'), import('./models/boss.js?v=20261218-2121'), import('./models/minion.js?v=20261218-2121')]),
+  2: () => Promise.all([import('./models/scene2.js?v=20261218-2121'), import('./models/boss2.js?v=20261218-2121'), import('./models/minion2.js?v=20261218-2121')]),
+  3: () => Promise.all([import('./models/scene3.js?v=20261218-2121'), import('./models/boss3.js?v=20261218-2121'), import('./models/minion3.js?v=20261218-2121')]),
+  4: () => Promise.all([import('./models/scene4.js?v=20261218-2121'), import('./models/boss4.js?v=20261218-2121'), import('./models/minion4.js?v=20261218-2121')]),
+  5: () => Promise.all([import('./models/scene5.js?v=20261218-2121'), import('./models/boss5.js?v=20261218-2121'), import('./models/minion5.js?v=20261218-2121')]),
+  6: () => Promise.all([import('./models/scene6.js?v=20261218-2121'), import('./models/boss6.js?v=20261218-2121'), import('./models/minion6.js?v=20261218-2121')]),
+  7: () => Promise.all([import('./models/scene7.js?v=20261218-2121'), import('./models/boss7.js?v=20261218-2121'), import('./models/minion7.js?v=20261218-2121')]),
 };
 const stageModCache = {};
 let curMinionBuilder = null, createBossCurveLayer = null, bossCurve = null;
 async function loadStageMods(n) {
   if (!stageModCache[n]) {
     const [[sc, bo, mi], mat, wep, pla, bc] = await Promise.all([STAGE_MODS[n](),
-      import('./materials.js?v=20261218-0805'), import('./models/weapons.js?v=20261218-0805'),
-      import('./models/player.js?v=20261218-0805'), import('./boss-curves.js?v=20261218-0805')]);
+      import('./materials.js?v=20261218-2121'), import('./models/weapons.js?v=20261218-2121'),
+      import('./models/player.js?v=20261218-2121'), import('./boss-curves.js?v=20261218-2121')]);
     tex = mat.tex; MAT = mat.MAT; matMod = mat;
     if (pendingAniso) mat.setMaxAnisotropy(pendingAniso);
     buildWeapon = wep.buildWeapon;
@@ -50,13 +50,13 @@ const loadPolyhavenTex = (v, s) => matMod.loadPolyhavenTex(v, s);
 const setTextureStage = n => matMod?.setTextureStage(n);
 const polyhavenTexReady = () => !!matMod?.polyhavenTexReady();
 let fxDetail=null, sceneDetail=null, sceneDetailMod=null; // 3A阶段4/5细节层(动态加载,不拖菜单) // lazy: textures 1.1MB parse deferred past menu
-import { grimify, mergeByMaterial } from './models/helpers.js?v=20261218-0805';
+import { grimify, mergeByMaterial } from './models/helpers.js?v=20261218-2121';
 import { WEAPONS, INIT_RESERVE, RESERVE_MAX, AMMO_PICKUP, AMMO_CRATE_PICKUP,
   UPG_LINES, normalizeUpg, effectiveStats, upgradePrice, falloffMul, shotDamage,
-  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261218-0805';
-import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261218-0805';
-import { CoopNet, createCoopPanel, buildDiagText } from './coop.js?v=20261218-0805';
-import { createBossAudio } from './boss-audio.js?v=20261218-0805';
+  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261218-2121';
+import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261218-2121';
+import { CoopNet, createCoopPanel, buildDiagText } from './coop.js?v=20261218-2121';
+import { createBossAudio } from './boss-audio.js?v=20261218-2121';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -325,7 +325,7 @@ async function applyPolyhavenEnv() {
   if (key === _envKey && scene.environment) return;
   try {
     if (!_envCache[key]) {
-      const { PH_HDRI_ONE } = await import(`./ph-env-${key}.js?v=20261218-0805`);
+      const { PH_HDRI_ONE } = await import(`./ph-env-${key}.js?v=20261218-2121`);
       const tex = await new THREE.TextureLoader().loadAsync(PH_HDRI_ONE);
       tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace;
       const pmrem = new THREE.PMREMGenerator(renderer);
@@ -1319,21 +1319,21 @@ async function buildStageInner(stageNum) {
   // Parallel: stage modules, fx/detail, HDRI, PH textures, prop packs and
   // the current realistic weapon all download at once instead of serially.
   const modsP = loadStageMods(G.stage);
-  const fxP = fxDetail ? null : import('./fx-detail.js?v=20261218-0805');
-  const detailP = sceneDetailMod ? null : import('./models/scene-detail.js?v=20261218-0805');
+  const fxP = fxDetail ? null : import('./fx-detail.js?v=20261218-2121');
+  const detailP = sceneDetailMod ? null : import('./models/scene-detail.js?v=20261218-2121');
   const envP = applyPolyhavenEnv();
   const phTexP = modsP.then(() => { setTextureStage(G.stage);
-    return loadPolyhavenTex('20261218-0805', G.stage); });
-  const phPropsP = import('./polyhaven.js?v=20261218-0805')
+    return loadPolyhavenTex('20261218-2121', G.stage); });
+  const phPropsP = import('./polyhaven.js?v=20261218-2121')
     .then(m => { m.releasePolyhavenProps?.(G.stage);
-      m.preloadPolyhavenProps(G.stage, '20261218-0805'); return m; }).catch(() => null);
-  const mintP = import('./mint.js?v=20261218-0805')
+      m.preloadPolyhavenProps(G.stage, '20261218-2121'); return m; }).catch(() => null);
+  const mintP = import('./mint.js?v=20261218-2121')
     .then(m => { m.releaseMintProps?.(G.stage);
-      m.preloadMintProps(G.stage, '20261218-0805'); return m; }).catch(() => null);
+      m.preloadMintProps(G.stage, '20261218-2121'); return m; }).catch(() => null);
   // Preload character limbs behind the loading screen (guns are
   // procedural, instant; no GLB gun download any more).
   if (!window.__rwInstall) for (const f of ['realistic','rw-soldier'])
-    import(`./${f}.js?v=20261218-0805`).catch(() => {});
+    import(`./${f}.js?v=20261218-2121`).catch(() => {});
   const mods = await modsP; curMinionBuilder = mods.minion;
   if (!fxDetail) { const fxm = await fxP;
     fxDetail = fxm.createFxDetail({ scene, camera, quality, particleScale: (currentCfg||QUALITY[quality]).particles, maxLights: 3 });
@@ -1362,14 +1362,14 @@ async function buildStageInner(stageNum) {
     try { const ph = await phPropsP;
       if (ph && G.stage === propStage && stage?.group === propGroup) {
         const sub = new THREE.Group(); propGroup.add(sub);
-        window.__phProps = await ph.addPolyhavenProps(propStage, sub, propColliders, '20261218-0805');
+        window.__phProps = await ph.addPolyhavenProps(propStage, sub, propColliders, '20261218-2121');
         grimify(sub, grimOpts); }
     } catch (e) { console.warn('polyhaven props fail', e); }
     await wait(1400);
     try { const mt = await mintP;
       if (mt && G.stage === propStage && stage?.group === propGroup) {
         const sub = new THREE.Group(); propGroup.add(sub);
-        window.__mintProps = await mt.addMintProps(propStage, sub, propColliders, '20261218-0805');
+        window.__mintProps = await mt.addMintProps(propStage, sub, propColliders, '20261218-2121');
         grimify(sub, grimOpts); }
     } catch (e) { console.warn('mint props fail', e); } })();
   await setLoad(0.5, t('building')); scene.add(stage.group);
@@ -1413,8 +1413,8 @@ async function buildStageInner(stageNum) {
   if (!player) { player = buildPlayer(); scene.add(player.group);
     fpBody = buildFirstPersonBody(); scene.add(fpBody.group); }
   if (!window.__rwInstall) { window.__rwInstall = true;
-    window.__rwReady = import('./realistic.js?v=20261218-0805').then(m => m.installRealistic(
-      { weaponModels, player, fpBody, version:'20261218-0805', currentWeapon:G.weapon }))
+    window.__rwReady = import('./realistic.js?v=20261218-2121').then(m => m.installRealistic(
+      { weaponModels, player, fpBody, version:'20261218-2121', currentWeapon:G.weapon }))
       .then(api => { window.__rwApi = api; return api.allReady; })
       .catch(e => { console.warn('realistic fail', e); return false; }); }
   scene.add(camera);
@@ -1480,11 +1480,11 @@ async function buildStageInner(stageNum) {
       lamp.position.set(0,3.62,0); rack.add(lamp);
       rack.position.set(x,0,z); rack.rotation.y = (x>0?-1:1)*0.35;
       midGroup.add(rack);
-      stage.colliders.push({ x, z, hw:1.9, hd:0.55 });
+      stage.colliders.push({ x, z, hw:1.9, hd:0.4, h:3.6, ry:(x>0?-1:1)*0.35 }); // OBB同挂肉架朝向(此前AABB拐角空气墙/对角穿模)
       const crate = new THREE.Mesh(new THREE.BoxGeometry(1.3,1.3,1.3), crateMat);
       crate.position.set(x+(x>0?2.6:-2.6), 0.65, z+1.6); crate.rotation.y = 0.4;
       crate.castShadow = true; midGroup.add(crate);
-      stage.colliders.push({ x:crate.position.x, z:crate.position.z, hw:0.75, hd:0.75 });
+      stage.colliders.push({ x:crate.position.x, z:crate.position.z, hw:0.68, hd:0.68, h:1.3, ry:0.4 });
     } }
   if (midGroup) mergeByMaterial(midGroup); // 挂肉架99件按材质合并降draw calls
   // 二至七关场景已独立重建（scene2-7 自带中场），不再叠加共用中场道具层
@@ -3538,6 +3538,7 @@ function supportHeight(x, z) {
   let best = 0;
   for (const c of stage.colliders) {
     if (c.bossOnly || c.h === undefined || c.h > 1.05 || c.h <= best) continue;
+    if (c.prop && !c.prop.visible) continue; // 隐藏的爆炸物/弹药箱不再当支撑
     const dx = x-c.x, dz = z-c.z;
     if (c.r) { if (dx*dx+dz*dz < c.r*c.r*0.72) best = c.h; }
     else { const ry = c.ry || 0, cs = Math.cos(ry), sn = Math.sin(ry);
@@ -4355,7 +4356,7 @@ function stopPreview() { if (preview) { cancelAnimationFrame(preview.raf); previ
 async function mountPreview(wi) {
   stopPreview();
   try {
-    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261218-0805');
+    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261218-2121');
       buildWeapon = wep.buildWeapon; }
     if (curScreen !== 'shop' || shopTab !== 1) return;
     if (!previewCanvas) {
@@ -4606,11 +4607,11 @@ if (!_conn.saveData && !/2g/.test(_conn.effectiveType || '')) {
   const warm = async () => { try {
     await loadStageMods(G.stage);
     setTextureStage(G.stage);
-    loadPolyhavenTex('20261218-0805', G.stage).catch(() => {});
-    import('./polyhaven.js?v=20261218-0805').then(m => m.preloadPolyhavenProps(G.stage, '20261218-0805')).catch(() => {});
-    import('./mint.js?v=20261218-0805').then(m => m.preloadMintProps(G.stage, '20261218-0805')).catch(() => {});
+    loadPolyhavenTex('20261218-2121', G.stage).catch(() => {});
+    import('./polyhaven.js?v=20261218-2121').then(m => m.preloadPolyhavenProps(G.stage, '20261218-2121')).catch(() => {});
+    import('./mint.js?v=20261218-2121').then(m => m.preloadMintProps(G.stage, '20261218-2121')).catch(() => {});
     for (const f of ['realistic','rw-soldier'])
-      import(`./${f}.js?v=20261218-0805`).catch(() => {}); // 人物肢体菜单期预载(枪为程序化)
+      import(`./${f}.js?v=20261218-2121`).catch(() => {}); // 人物肢体菜单期预载(枪为程序化)
   } catch {} };
   if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 2500 });
   else setTimeout(warm, 1200);

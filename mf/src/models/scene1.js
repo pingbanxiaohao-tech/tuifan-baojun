@@ -5,9 +5,9 @@
 // respawn them. Layout is fully deterministic (seeded scatter).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, tex, pbr } from '../materials.js?v=20261218-0805';
-import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261218-0805';
-import { distinctLayout } from './layouts.js?v=20261218-0805';
+import { MAT, tex, pbr } from '../materials.js?v=20261218-2121';
+import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261218-2121';
+import { distinctLayout } from './layouts.js?v=20261218-2121';
 
 // Low-segment rounded box / torus: helpers' versions (seg 4 / 10x28) cost
 // ~970 / ~560 tris each, too much for a whole 176 m map on a phone.
@@ -237,7 +237,7 @@ export function buildScene1() {
     }
     const door = rbox(1.9, 3.1, 0.16, 0.6, M.wood, w * 0.3, 1.55, d / 2 + 0.06); b.add(door);
     b.add(torus(0.98, 0.12, M.conc, w * 0.3, 3.05, d / 2 + 0.08, Math.PI));
-    colliders.push({ x, z, hw: w / 2 + 0.1, hd: d / 2 + 0.1, ry }); // OBB 同朝向
+    colliders.push({ x, z, hw: w / 2 + 0.1, hd: d / 2 + 0.1, h: h + 1.2, ry }); // OBB 同朝向+高度(此前无h:跳跃空中被推/子弹高度靠猜)
     return b;
   }
 
@@ -283,7 +283,7 @@ export function buildScene1() {
     const h = ham(1.15 + (i % 3) * 0.12, M.meat, M.darkMetal, M.wood);
     h.position.set(-18 + i * 3, 3.55, 7.0); h.rotation.y = i * 0.8; hall.add(h);
   }
-  colliders.push({ x: 0, z: -64, hw: 26.4, hd: 6.4 });
+  colliders.push({ x: 0, z: -64, hw: 26.4, hd: 6.4, h: 13.9 });
 
   // ---------- side / corner buildings framing the yard
   building(-50, -54, 26, 16, 8.5, 0, M.brickBig, 'gable');              // NW
@@ -320,7 +320,7 @@ export function buildScene1() {
       const rib = torus(r + 0.06, 0.07, M.darkMetal, x, h * f, z);
       rib.rotation.x = Math.PI / 2; st.add(rib);
     }
-    colliders.push({ x, z, r: r + 0.3 });
+    colliders.push({ x, z, r: r + 0.3, h });
   }
   silo(-76, -66, 4.2, 19); silo(-67, -73, 3.6, 16);
   silo(76, -66, 4.2, 18); silo(67, -73, 3.6, 15);
@@ -335,14 +335,17 @@ export function buildScene1() {
     brace.rotation.x = Math.PI / 2; t.add(brace);
     t.add(cyl(2.9, 2.55, 3.8, M.wood, 0, 12.2, 0, 20));
     t.add(mesh(new THREE.ConeGeometry(3.35, 1.9, 20), M.rust, 0, 15.05, 0));
-    colliders.push({ x, z, r: 3.1 });
+    // 只挡四条腿, 腿间可穿行(此前 r3.1 整圆空气墙); 水箱 bossOnly 防 Boss 穿箱
+    for (const [lx, lz] of [[-1.56, -1.56], [1.56, -1.56], [-1.56, 1.56], [1.56, 1.56]])
+      colliders.push({ x: x + lx, z: z + lz, r: 0.42, h: 10.5, boss: true });
+    colliders.push({ x, z, r: 3.0, h: 16, y0: 10.2, bossOnly: true });
   }
   waterTower(71, -38); waterTower(-71, 18);
   for (const s of [-1, 1]) {
     st.add(cyl(1.5, 2.0, 23, M.brick, 44 * s, 11.5, -73, 18));
     const cap = torus(1.58, 0.2, M.conc, 44 * s, 23, -73);
     cap.rotation.x = Math.PI / 2; st.add(cap);
-    colliders.push({ x: 44 * s, z: -73, r: 2.2 });
+    colliders.push({ x: 44 * s, z: -73, r: 2.2, h: 23 });
   }
 
   // ---------- perimeter: brick wall + pillars + south gate (bounds 83.5)
@@ -402,7 +405,7 @@ export function buildScene1() {
       const h = ham(1.0 + (i % 3) * 0.15, M.meat, M.darkMetal, M.wood);
       h.position.set(-2.15 + i * 1.08, 2.42, 0); h.rotation.y = i * 0.7 + x; r.add(h);
     }
-    colliders.push({ x, z, r: 2.7 });
+    colliders.push({ x, z, hw: 2.85, hd: 0.38, h: 3.5, ry }); // 薄OBB(此前 r2.7 圆:架侧2.7m空气墙)
   }
   hamRack(-16, 36, 0.3); hamRack(17, 33, -0.4); hamRack(-21, -4, 0.9);
   hamRack(21, -18, -0.7); hamRack(-18, -30, 0.2); hamRack(20, -43, -0.25);
@@ -415,8 +418,7 @@ export function buildScene1() {
     b.add(rbox(2.7, 1.05, 0.55, 0.16, M.conc, 0, 0.55, 0));
     b.add(rbox(2.8, 0.16, 0.74, 0.06, M.conc, 0, 0.08, 0));
     b.add(rbox(2.72, 0.16, 0.57, 0.05, M.stripe, 0, 0.88, 0));
-    for (const s of [-1, 1])
-      colliders.push({ x: x + Math.cos(ry) * 0.95 * s, z: z - Math.sin(ry) * 0.95 * s, r: 0.78 });
+    colliders.push({ x, z, hw: 1.42, hd: 0.4, h: 1.08, ry }); // 薄OBB(此前双圆深度空气墙)
   }
   barrier(-6, 38, 0.15); barrier(6.5, 18, -0.2); barrier(-7, -12, 0.3);
   barrier(7, -20, -0.15); barrier(-11, -43, 0.1); barrier(11, -43, -0.1);
@@ -432,8 +434,7 @@ export function buildScene1() {
           1.05, 0.62, 0.78);
         bag.rotation.y = ((i * 37 + row * 11) % 10 - 5) * 0.05; b.add(bag);
       }
-    for (const s of [-1, 1])
-      colliders.push({ x: x + Math.cos(ry) * 0.9 * s, z: z - Math.sin(ry) * 0.9 * s, r: 0.72 });
+    colliders.push({ x, z, hw: 1.5, hd: 0.45, h: 1.25, ry });
   }
   sandbags(8.5, 40, -0.3); sandbags(-9, 16, 0.25); sandbags(10, -8, -0.35);
   sandbags(-12, -20, 0.2); sandbags(24, 26, 0.7); sandbags(-24, -36, -0.6);
@@ -447,7 +448,9 @@ export function buildScene1() {
     c.add(rbox(0.92, 0.92, 0.92, 0.05, M.wood, 0.95, 0.46, 0.35));
     const top = rbox(0.85, 0.85, 0.85, 0.05, M.wood, -0.1, 1.68, -0.05);
     top.rotation.y = 0.4; c.add(top);
-    colliders.push({ x, z, r: 1.25 });
+    colliders.push({ x, z, hw: 0.6, hd: 0.6, h: 2.15, ry });
+    colliders.push({ x: x + Math.cos(ry) * 0.95 + Math.sin(ry) * 0.35,
+      z: z - Math.sin(ry) * 0.95 + Math.cos(ry) * 0.35, hw: 0.5, hd: 0.5, h: 0.95, ry });
   }
   crateStack(-12, 48, 0.4); crateStack(12, 36, -0.3); crateStack(-26, 28, 0.9);
   crateStack(27, 2, 0.2); crateStack(-27, -24, -0.6); crateStack(24, -28, 0.5);
@@ -458,7 +461,7 @@ export function buildScene1() {
     st.add(barrel(M.rust, x, z, x * 0.3));
     st.add(barrel(M.wood, x + 0.78, z + 0.42, z * 0.2));
     st.add(barrel(M.rust, x + 0.3, z - 0.75, 1.1));
-    colliders.push({ x: x + 0.35, z: z - 0.1, r: 1.05 });
+    colliders.push({ x: x + 0.35, z: z - 0.1, r: 1.05, h: 0.95 });
   }
   barrelCluster(13, 48); barrelCluster(-13, 24); barrelCluster(18, 10);
   barrelCluster(-20, -14); barrelCluster(16, -36); barrelCluster(-30, 44);
@@ -475,7 +478,7 @@ export function buildScene1() {
     arm.rotation.z = Math.PI / 2 - 0.22; l.add(arm);
     l.add(mesh(new THREE.ConeGeometry(0.36, 0.32, 16), M.rust, 1.02, 4.62, 0));
     l.add(flat(sphere(0.12, M.bulb, 1.02, 4.46, 0, 12, 9)));
-    colliders.push({ x, z, r: 0.35 });
+    colliders.push({ x, z, r: 0.32, h: 4.6 });
     if (real) {
       const pl = new THREE.PointLight(0xffd9a8, 14, 24, 1.9) // 白天路灯只作点缀，不刺眼;
       pl.position.set(x + Math.cos(ry) * 1.02, 4.4, z - Math.sin(ry) * 1.02);
@@ -545,12 +548,12 @@ export function buildScene1() {
     if (rnd() < 0.5) {
       const b = barrel(rnd() < 0.6 ? M.rust : M.wood, x, z, rnd() * 3);
       if (rnd() < 0.3) { b.rotation.z = Math.PI / 2; b.position.y = 0.36; }  // toppled
-      st.add(b); colliders.push({ x, z, r: 0.55 });
+      st.add(b); colliders.push({ x, z, r: 0.5, h: b.rotation.z ? 0.72 : 0.95 });
     } else {
       const s = 0.85 + rnd() * 0.4;
       const crate = rbox(s, s, s, 0.05, M.wood, x, s / 2, z);
       crate.rotation.y = rnd() * Math.PI; st.add(crate);
-      colliders.push({ x, z, r: s * 0.75 });
+      colliders.push({ x, z, hw: s * 0.55, hd: s * 0.55, h: s, ry: crate.rotation.y }); // 低箱可跳上站立(此前无h)
     }
     placed++;
   }

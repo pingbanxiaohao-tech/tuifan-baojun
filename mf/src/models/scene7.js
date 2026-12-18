@@ -20,9 +20,9 @@
 // material; ammo crates + frozen ammo piles stay separate for gameplay.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr, snowMat, wetIce } from '../materials.js?v=20261218-0805';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261218-0805';
-import { buildAmmoCrate } from './scene1.js?v=20261218-0805';
+import { MAT, pbr, snowMat, wetIce } from '../materials.js?v=20261218-2121';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261218-2121';
+import { buildAmmoCrate } from './scene1.js?v=20261218-2121';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.5 || Math.max(w, h, d) > 5) ? 1 : 2, r), mat, x, y, z);
@@ -312,14 +312,14 @@ export function buildScene7() {
           br.add(mesh(new THREE.ConeGeometry(0.5, 0.45, 12), M.slate, 4.35 * s, 2.95, pz));
         }
         // world-space rail collider (rotated offset, lane stays ~5 m wide)
-        colliders.push({ x: bx + Math.cos(RIVER_RY) * 4.35 * s,
-          z: riverZ(bx) - Math.sin(RIVER_RY) * 4.35 * s, hw: 1.5, hd: 10, h: 1.7 });
+colliders.push({ x: bx + Math.cos(RIVER_RY) * 4.35 * s,
+          z: riverZ(bx) - Math.sin(RIVER_RY) * 4.35 * s, hw: 0.48, hd: 10.6, h: 1.7, ry: RIVER_RY }); // 桥栏薄OBB(此前AABB hw1.5:桥面两侧空气墙+栏端穿模)
       }
       for (const s of [-1, 1]) for (const sd of [-1, 1]) { // abutments, clear of the deck lane
         box(br, 2.6, 1.2, 1.8, M.bunker, 5.9 * sd, 0.45, 10.6 * s);
-        colliders.push({ x: bx + Math.cos(RIVER_RY) * 5.9 * sd + Math.sin(RIVER_RY) * 10.6 * s,
+colliders.push({ x: bx + Math.cos(RIVER_RY) * 5.9 * sd + Math.sin(RIVER_RY) * 10.6 * s,
           z: riverZ(bx) - Math.sin(RIVER_RY) * 5.9 * sd + Math.cos(RIVER_RY) * 10.6 * s,
-          hw: 1.1, hd: 1.1, h: 1.2 });
+          hw: 1.35, hd: 0.95, h: 1.2, ry: RIVER_RY });
       }
       for (const sd of [-1, 1]) {
         eagle(br, 4.35 * sd, 1.15, 10.65, 0.5);
@@ -648,7 +648,10 @@ export function buildScene7() {
     const dir = new THREE.Vector3(Math.sin(ry), 0, Math.cos(ry));
     const lx = x + dir.x * 2.95 - Math.cos(ry) * 1.5, lz = z + dir.z * 2.95 + Math.sin(ry) * 1.5;
     beam(lx, h + 1.25, lz, lx + dir.x * 32, 0.3, lz + dir.z * 32, 5.2, M.beamBlue);
-    colliders.push({ x, z, r: 3.0, h: h + 6 });
+    for (const [px, pz] of [[-1.68, -1.68], [1.68, -1.68], [-1.68, 1.68], [1.68, 1.68]])
+      colliders.push({ x: x + Math.cos(ry) * px + Math.sin(ry) * pz,
+        z: z - Math.sin(ry) * px + Math.cos(ry) * pz, r: 0.42, h, boss: true }); // 只挡腿,塔下可穿行
+    colliders.push({ x, z, hw: 2.8, hd: 2.8, h: h + 6, ry, bossOnly: true, y0: h - 0.2 });
   }
   watchTower(-44, 66, 10, Math.PI / 2); watchTower(44, 30, 11, -Math.PI / 2);
   watchTower(-70, -44, 11, Math.PI / 2); watchTower(70, -52, 10, -Math.PI / 2);
@@ -777,8 +780,7 @@ export function buildScene7() {
         bag.rotation.y = ((i * 37 + row * 11) % 10 - 5) * 0.05; b.add(bag);
       }
     b.add(ell(sphere(0.85, M.snow, 0, 1.28, 0, 12, 9), 1.6, 0.32, 0.8));
-    for (const s of [-1, 1])
-      colliders.push({ x: x + Math.cos(ry) * 0.9 * s, z: z - Math.sin(ry) * 0.9 * s, r: 0.72, h: 1.35 });
+colliders.push({ x, z, hw: 1.5, hd: 0.45, h: 1.35, ry });
   }
   sandbags(9, 38, -0.3); sandbags(-9.5, 30, 0.25); sandbags(10, 16, -0.35);
   sandbags(-10.5, -16, 0.2); sandbags(11, -26, -0.25); sandbags(-12, -30, 0.3);
@@ -791,8 +793,7 @@ export function buildScene7() {
     box(b, 2.9, 0.16, 0.8, M.bunker, 0, 0.08, 0);
     box(b, 2.82, 0.24, 0.64, M.redCloth, 0, 0.9, 0);
     box(b, 2.82, 0.14, 0.64, M.snow, 0, 1.14, 0);
-    for (const s of [-1, 1])
-      colliders.push({ x: x + Math.cos(ry) * 0.95 * s, z: z - Math.sin(ry) * 0.95 * s, r: 0.78, h: 1.2 });
+colliders.push({ x, z, hw: 1.47, hd: 0.42, h: 1.2, ry });
   }
   barrier(-7, 34, 0.15); barrier(7.5, 22, -0.2); barrier(-8, -20, 0.3);
   barrier(8, -24, -0.15); barrier(-13, -44, 0.1); barrier(13, -44, -0.1);
@@ -833,7 +834,8 @@ export function buildScene7() {
       g.add(cyl(0.13, 0.15, 0.8, M.steelDark, 1.7, 0.42, -0.9 + i * 0.42, 12));
       g.add(mesh(new THREE.ConeGeometry(0.13, 0.3, 12), M.redCloth, 1.7, 0.97, -0.9 + i * 0.42));
     }
-    colliders.push({ x, z, r: 1.9, h: 2.1 });
+    colliders.push({ x: x + Math.sin(ry) * -0.5,
+      z: z + Math.cos(ry) * -0.5, hw: 1.65, hd: 2.1, h: 2.1, ry }); // 火炮OBB含炮尾/弹药
   }
   cannon(-19, -18, 0.25); cannon(19, -18, -0.25);
   cannon(-21, 30, Math.PI - 0.3); cannon(21, 30, Math.PI + 0.3);
@@ -854,7 +856,8 @@ export function buildScene7() {
         Math.cos(a) * 1.15, 2.75, Math.sin(a) * 1.15);
       ic.rotation.x = Math.PI; ic.castShadow = false; g.add(ic);
     }
-    colliders.push({ x, z, r: 3.3, h: 5.2 });
+    colliders.push({ x, z, r: 3.25, h: 1.0 }); // 喷泉池低障碍可跳上池沿
+    colliders.push({ x, z, r: 1.35, h: 5.2 });
   }
   fountain(-22, 42); fountain(22, 42); fountain(-23, -36); fountain(23, -36);
 
@@ -897,7 +900,9 @@ export function buildScene7() {
     box(c, 0.92, 0.92, 0.92, M.wood, 0.95, 0.46, 0.35);
     const top = box(c, 0.85, 0.85, 0.85, M.wood, -0.1, 1.68, -0.05);
     top.rotation.y = 0.4;
-    colliders.push({ x, z, r: 1.35, h: 2.2 });
+    colliders.push({ x, z, hw: 0.6, hd: 0.6, h: 2.2, ry });
+    colliders.push({ x: x + Math.cos(ry) * 0.95 + Math.sin(ry) * 0.35,
+      z: z - Math.sin(ry) * 0.95 + Math.cos(ry) * 0.35, hw: 0.5, hd: 0.5, h: 0.95, ry });
   }
   crateStack(-12, 52, 0.4); crateStack(12, 38, -0.3); crateStack(-24, 20, 0.9);
   crateStack(24, -12, 0.2); crateStack(-26, -26, 1.1); crateStack(26, 24, -0.8);

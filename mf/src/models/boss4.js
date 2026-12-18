@@ -9,8 +9,8 @@
 // Exclusive death: collapses onto its side, chest crystal shatters.
 // update(t,{speed,attacking,phase2,dead,weakExposed,jumping,jumpK,crouch})
 import * as THREE from 'three';
-import { MAT, normalFromTex, wetIce } from '../materials.js?v=20261218-0805';
-import { mesh, sphere, capsule, cyl, torus, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261218-0805';
+import { MAT, normalFromTex, wetIce } from '../materials.js?v=20261218-2121';
+import { mesh, sphere, capsule, cyl, torus, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261218-2121';
 
 function furTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 512;

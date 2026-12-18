@@ -81,8 +81,10 @@ export async function addMintProps(stage, group, colliders, version) {
     obj.position.set(x, y, z); obj.rotation.y = ry; obj.scale.setScalar(sc);
     group.add(obj); placed++;
     const m = META[slug];
-    if (m && m.hw > 0 && y === 0)
-      colliders.push({ x, z, hw: m.hw * sc, hd: m.hd * sc, ry }); // OBB 同朝向
+    if (m && m.hw > 0 && y === 0) {
+      if (!tpl.userData._bh) tpl.userData._bh = new THREE.Box3().setFromObject(tpl).max.y;
+      colliders.push({ x, z, hw: m.hw * sc, hd: m.hd * sc, h: tpl.userData._bh * sc, ry }); // 实测高度:低道具可跳上
+    }
   }
   return placed;
 }

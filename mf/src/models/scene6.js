@@ -18,9 +18,9 @@
 // Static geometry merged by material; ammo crates + sun oil tanks separate.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr } from '../materials.js?v=20261218-0805';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261218-0805';
-import { buildAmmoCrate } from './scene1.js?v=20261218-0805';
+import { MAT, pbr } from '../materials.js?v=20261218-2121';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261218-2121';
+import { buildAmmoCrate } from './scene1.js?v=20261218-2121';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.4 || Math.max(w, h, d) > 20) ? 1 : 2, r), mat, x, y, z);
@@ -323,6 +323,8 @@ export function buildScene6() {
       seg.rotation.y = -Math.atan2(z2 - z1, x2 - x1); st.add(seg);
       const trim = rbox(len, 0.34, 2.2, 0.06, M.redDark, (x1 + x2) / 2, (y1 + y2) / 2 + 1.12, (z1 + z2) / 2);
       trim.rotation.y = seg.rotation.y; st.add(trim);
+      colliders.push({ x: (x1 + x2) / 2, z: (z1 + z2) / 2, hw: len / 2, hd: 1.1,
+        h: (y1 + y2) / 2 + 1.7, y0: (y1 + y2) / 2 - 0.3, ry: seg.rotation.y }); // 柱廊顶梁挡子弹
     }
   }
   // tiered sun temple behind the colonnade (stepped pyramid, not a hall)
@@ -392,7 +394,9 @@ export function buildScene6() {
     w.add(cyl(3.0, 3.4, 14.5, M.stoneDark, 15.5 * s, 7.25, 2.5, 16));
     w.add(mesh(new THREE.ConeGeometry(3.6, 3.2, 16), M.roofTile, 15.5 * s, 16.1, 2.5));
     sunEmblem(w, 15.5 * s, 18.6, 2.5, 0.9);
-    colliders.push({ x: 53 * s, z: -59, hw: 13.5, hd: 8.5, h: 14 });
+    colliders.push({ x: 53 * s, z: -59, hw: 15.3, hd: 5.9, h: 14, ry: -0.52 * s }); // OBB同朝向(此前AABB:斜翼拐角大片空气墙+对角穿模)
+    colliders.push({ x: 53 * s + Math.cos(-0.52 * s) * 15.5 * s + Math.sin(-0.52 * s) * 2.5,
+      z: -59 - Math.sin(-0.52 * s) * 15.5 * s + Math.cos(-0.52 * s) * 2.5, r: 3.5, h: 18 }); // 端塔
     return w;
   }
   palaceWing(-1); palaceWing(1);
@@ -441,7 +445,8 @@ export function buildScene6() {
         Math.sin(a) * 0.58, 5.95, 0.02 + Math.cos(a) * 0.54);
       spike.rotation.set(Math.cos(a) * 0.22, 0, -Math.sin(a) * 0.22); f.add(spike);
     }
-    colliders.push({ x, z, r: 3.1, h: 9.5 });
+    colliders.push({ x, z, hw: 2.9, hd: 2.9, h: 2.5, ry }); // 基座方盒(此前圆:角穿模/边空气)
+    colliders.push({ x, z, r: 1.95, h: 9.5 });
   }
   leaderStatue(-19, -23, 0.18);
   leaderStatue(19, -23, -0.18);
@@ -463,7 +468,9 @@ export function buildScene6() {
     sunEmblem(g, 0, scrY + 3.9, 0.2, 0.72);
     const banner = box(g, 1.5, 4.4, 0.1, M.redCloth, -2.6, scrY - 4.6, 0.35);
     banner.castShadow = false;
-    colliders.push({ x, z, r: 2.1, h: scrY + 4.5 });
+    colliders.push({ x, z, hw: 1.8, hd: 1.8, h: 1.2, ry }); // 底座
+    colliders.push({ x, z, r: 0.55, h: scrY, boss: true }); // 立柱
+    colliders.push({ x, z, hw: 3.85, hd: 0.45, h: scrY + 3.2, ry, bossOnly: true, y0: scrY - 2.8 }); // 屏面防Boss穿屏,玩家从下过
   }
   screenTower(-25, 40, 0.5, '太阳永不落');
   screenTower(25, 40, -0.5, '领袖万岁');
@@ -646,7 +653,8 @@ export function buildScene6() {
       const flame = ell(sphere(0.34, M.lavaHot, 1.9 * sd * s, 1.25, 1.6 * s, 12, 9), 1, 1.35, 1);
       flame.castShadow = false; g.add(flame);
     }
-    colliders.push({ x, z, r: 2.5 * s, h: 4.4 * s });
+    colliders.push({ x, z, hw: 2.4 * s, hd: 2.4 * s, h: 2.2, ry });
+    colliders.push({ x, z, r: 0.95 * s, h: 4.4 * s });
   }
   altar(-23, 22, 1.05, 0.6); altar(23, 24, 1.0, -0.6);
   altar(-23, -14, 0.95, 0.9); altar(23, -14, 1.0, -0.9);
@@ -665,8 +673,7 @@ export function buildScene6() {
     beam.rotation.z = 0.1;
     const scrap = box(g, 1.3, 1.1, 0.08, M.redDark, -1.5, 0.95, 0.62);
     scrap.castShadow = false;
-    for (const s of [-1, 1])
-      colliders.push({ x: x + Math.cos(ry) * 1.3 * s, z: z - Math.sin(ry) * 1.3 * s, r: 1.05, h: 1.5 });
+colliders.push({ x, z, hw: 2.3, hd: 0.65, h: 1.5, ry }); // 瓦砾路障薄盒
   }
   rubbleBarricade(-9, 36, 0.25); rubbleBarricade(10, 18, -0.3);
   rubbleBarricade(-10, -6, 0.4); rubbleBarricade(11, -16, -0.25);
@@ -710,8 +717,10 @@ export function buildScene6() {
         slab.rotation.y = rnd() * 3; g.add(slab);
       }
     }
-    for (const s of [-1, 0, 1])
-      colliders.push({ x: x + Math.cos(ry) * len / 3.2 * s, z: z - Math.sin(ry) * len / 3.2 * s, r: 1.3, h: 0.8 });
+// 只挡两侧石板, 熔岩沟可跳过/跨过(此前三圆封死整条沟)
+    for (const sd of [-1, 1]) colliders.push({
+      x: x + Math.sin(ry) * 1.25 * sd, z: z + Math.cos(ry) * 1.25 * sd,
+      hw: len / 2, hd: 0.55, h: 0.65, ry });
   }
   lavaTrench(-19, 42, 0.4); lavaTrench(20, 8, -0.55); lavaTrench(-21, -24, 0.85);
   lavaTrench(-42, -4, 1.25); lavaTrench(43, 26, -1.0); lavaTrench(24, -38, -0.4);
@@ -731,7 +740,8 @@ export function buildScene6() {
     spilled.rotation.set(0.4, 0.7, 0.2);
     const cloth = box(g, 2.2, 0.12, 1.5, M.redDark, -0.4, 1.25, -0.2);
     cloth.rotation.z = -0.18; cloth.castShadow = false;
-    colliders.push({ x, z, r: 1.9, h: 2.1 });
+    colliders.push({ x: x + Math.cos(ry) * 0.6, z: z - Math.sin(ry) * 0.6,
+      hw: 2.4, hd: 1.15, h: 2.1, ry }); // 板车OBB含车把
   }
   brokenCart(-12, 44, 0.7); brokenCart(13, -24, -0.9);
   brokenCart(-40, -40, 1.3); brokenCart(41, -12, -1.2);
@@ -744,7 +754,9 @@ export function buildScene6() {
     box(c, 0.92, 0.92, 0.92, M.wood, 0.95, 0.46, 0.35);
     const top = box(c, 0.85, 0.85, 0.85, M.wood, -0.1, 1.68, -0.05);
     top.rotation.y = 0.4;
-    colliders.push({ x, z, r: 1.35, h: 2.2 });
+    colliders.push({ x, z, hw: 0.6, hd: 0.6, h: 2.2, ry });
+    colliders.push({ x: x + Math.cos(ry) * 0.95 + Math.sin(ry) * 0.35,
+      z: z - Math.sin(ry) * 0.95 + Math.cos(ry) * 0.35, hw: 0.5, hd: 0.5, h: 0.95, ry });
   }
   crateStack(-14, 52, 0.4); crateStack(15, 48, -0.3); crateStack(-26, 8, 0.9);
   crateStack(26, -22, 0.2); crateStack(-41, 54, 1.1); crateStack(42, 38, -0.8);

@@ -14,9 +14,9 @@
 // separate for gameplay. Deterministic layout.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr, wetSurface } from '../materials.js?v=20261218-0805';
-import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261218-0805';
-import { buildAmmoCrate } from './scene1.js?v=20261218-0805';
+import { MAT, pbr, wetSurface } from '../materials.js?v=20261218-2121';
+import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261218-2121';
+import { buildAmmoCrate } from './scene1.js?v=20261218-2121';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.4 || Math.max(w, h, d) > 20) ? 1 : 2, r), mat, x, y, z);
@@ -133,7 +133,9 @@ export function buildScene3() {
       opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false }),
   };
   const flat = m => { m.castShadow = false; return m; };
-  const colBox = (x, z, hw, hd, h) => colliders.push({ x, z, hw, hd, h });
+  const colBox = (x, z, hw, hd, h, ry = 0, extra) => colliders.push({ x, z, hw, hd, h, ry, ...extra });
+  const colObbAt = (x, z, ry, lx, lz, hw, hd, h, extra) => colBox(
+    x + Math.cos(ry) * lx + Math.sin(ry) * lz, z - Math.sin(ry) * lx + Math.cos(ry) * lz, hw, hd, h, ry, extra);
   const colCirc = (x, z, r, h) => colliders.push({ x, z, r, h });
   const colChain = (x, z, ry, len, r, h, n = 3) => {
     for (let i = 0; i < n; i++) {
@@ -682,7 +684,7 @@ export function buildScene3() {
         0.09, M.bark, 7);
       g.add(ell(sphere(0.55, M.moss, (i % 2 ? 0.3 : -0.3), 1.05, bz, 10, 8), 1.1, 0.5, 1.3));
     }
-    colChain(x, z, ry, len - 1.6, 0.85, 1.25, 4);
+    colBox(x, z, 0.7, len / 2, 1.25, ry); // 倒木OBB(此前圆链深度空气墙)
   }
   fallenLog(-14, 2, 0.7, 7.5); fallenLog(14, 26, -0.5, 8);
   fallenLog(-28, -36, 1.1, 7); fallenLog(28, 52, 0.3, 8.5);
@@ -717,7 +719,7 @@ export function buildScene3() {
     const mast = cyl(0.06, 0.09, 3.6, M.bark, 0.3, 2.4, 0.6, 8);
     mast.rotation.z = 0.24; g.add(mast);
     g.add(ell(sphere(0.5, M.moss, -0.7, 1.0, -2.2, 10, 8), 1.1, 0.55, 1.4));
-    colChain(x, z, ry, 4.6, 1.35, 1.35, 4);
+    colBox(x, z, 1.42, 3.3, 1.35, ry);
   }
   brokenBoat(-24, 52, 0.6); brokenBoat(27, 19, -0.7);
   brokenBoat(-29, -21, 1.0); brokenBoat(30, -48, -0.4);
@@ -736,7 +738,11 @@ export function buildScene3() {
     for (let i = 0; i < 5; i++)
       g.add(ell(sphere(0.3, M.poison, (rnd() - 0.5) * 2.6, 0.2, (rnd() - 0.5) * 2.2, 9, 7),
         1, 0.6, 1));
-    colBox(x, z, 2.05, 1.8, 3.3);
+    // 只挡三面矮墙, 东侧开口可进棚内(此前整块AABB封死+旋转残留); 屋顶 bossOnly 防 Boss 穿顶
+    colObbAt(x, z, ry, 0, 1.52, 1.8, 0.16, 1.25);
+    colObbAt(x, z, ry, 0, -1.52, 1.8, 0.16, 1.25);
+    colObbAt(x, z, ry, -1.74, 0, 0.16, 1.5, 1.25);
+    colBox(x, z, 2.05, 1.8, 4.7, ry, { bossOnly: true, y0: 2.6 });
   }
   reedShelter(-36, 52, 0.4); reedShelter(38, 54, -0.5);
   reedShelter(-40, -14, 0.9); reedShelter(40, 6, -0.7);
@@ -763,7 +769,8 @@ export function buildScene3() {
     const top = rbox(0.88, 0.88, 0.88, 0.05, M.wood, -0.12, 1.66, -0.05);
     top.rotation.y = 0.4; g.add(top);
     g.add(ell(sphere(0.58, M.moss, 0.32, 1.32, 0.32, 10, 7), 1.25, 0.5, 1));
-    colCirc(x, z, 1.38, 2.15);
+    colBox(x, z, 0.63, 0.63, 2.15, ry);
+    colObbAt(x, z, ry, 1.0, 0.4, 0.5, 0.5, 0.95);
   }
   crateStack(-18, 56, 0.4); crateStack(19, 50, -0.3);
   crateStack(-37, 20, 0.9); crateStack(37, 8, 0.2);
@@ -780,7 +787,7 @@ export function buildScene3() {
         bag.rotation.y = ((i * 37 + row * 11) % 10 - 5) * 0.05; g.add(bag);
       }
     g.add(ell(sphere(0.7, M.moss, 0.4, 1.22, 0, 10, 7), 1.5, 0.42, 0.8));
-    colChain(x, z, ry + Math.PI / 2, 1.8, 0.72, 1.25, 3);
+    colBox(x, z, 1.5, 0.45, 1.25, ry);
   }
   mudbags(7, 44, -0.4); mudbags(-9, 20, 0.3); mudbags(9, -2, -0.3);
   mudbags(-7, -20, 0.2); mudbags(14, -36, -0.15); mudbags(-16, -34, 0.5);
@@ -810,7 +817,10 @@ export function buildScene3() {
     const skull = ell(sphere(0.85, M.bone, x + Math.sin(ry) * 3.6, 0.55,
       z + Math.cos(ry) * 3.6, 13, 10), 0.9, 0.8, 1.25);
     skull.rotation.y = ry; st.add(skull);
-    colChain(x, z, ry, 4.4, 1.15, 2.2, 4);
+    // 肋骨隧道两侧挡, 中间可穿行(此前圆链封死隧道); 头骨单独挡
+    colObbAt(x, z, ry, 2.0, 0, 0.38, 2.9, 2.2);
+    colObbAt(x, z, ry, -2.0, 0, 0.38, 2.9, 2.2);
+    colCirc(x + Math.sin(ry) * 3.6, z + Math.cos(ry) * 3.6, 1.0, 1.3);
   }
   boneRibs(-30, 58, 0.5); boneRibs(32, 58, -0.4);
   boneRibs(-44, -48, 1.0); boneRibs(48, -48, -0.9);

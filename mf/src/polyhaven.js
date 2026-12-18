@@ -5,7 +5,7 @@
 // footprint so player/Boss/minions path around them (no clipping).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { pbr } from './materials.js?v=20261218-0805';
+import { pbr } from './materials.js?v=20261218-2121';
 
 // collider half-extents at scale 1 (from processed bbox), y = ground offset
 const META = {
@@ -97,9 +97,17 @@ export async function addPolyhavenProps(stage, group, colliders, version) {
     obj.position.set(x, y, z); obj.rotation.y = ry; obj.scale.setScalar(sc);
     group.add(obj); placed++;
     const m = META[slug];
-    if (slug === 'marble_bust_01') colliders.push({ x, z, hw: 0.62, hd: 0.62 }); // 底座碰撞防穿模
-    else if (m && m.hw > 0 && y === 0)
-      colliders.push({ x, z, hw: m.hw * sc, hd: m.hd * sc, ry }); // OBB 同朝向(此前 AABB 拐角空气墙)
+    if (slug === 'marble_bust_01') colliders.push({ x, z, hw: 0.62, hd: 0.62, h: 1.15 }); // 底座碰撞防穿模
+    else if (m && m.hw > 0 && y === 0) {
+      // 实测模板包围盒高度: 低道具可跳上站立/空中不被推/子弹高度对位(此前无h)
+      if (!tpl.userData._bh) tpl.userData._bh = new THREE.Box3().setFromObject(tpl).max.y;
+      colliders.push({ x, z, hw: m.hw * sc, hd: m.hd * sc, h: tpl.userData._bh * sc, ry });
+    } else if (m && m.hw > 0 && y > 0 && y < 2) {
+      // 叠放道具(军箱叠层): 抬高同位置地面碰撞体总高, 不另加悬空盒
+      if (!tpl.userData._bh) tpl.userData._bh = new THREE.Box3().setFromObject(tpl).max.y;
+      const base = colliders.find(c => Math.abs(c.x - x) < 0.01 && Math.abs(c.z - z) < 0.01);
+      if (base) base.h = Math.max(base.h || 0, y + tpl.userData._bh * sc);
+    }
   }
   // Corrugated-iron lean-to sheets (Poly Haven texture) as flank cover, st.1/2
   if (stage === 1 || stage === 2) {
