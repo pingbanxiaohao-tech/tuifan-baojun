@@ -488,16 +488,82 @@ export async function installRealistic({ weaponModels, player, fpBody, version, 
         actions['Kevin ' + name] = mixer.clipAction(clip);
       api.kevin = Object.keys(kevinClips);
     } catch (e) { console.warn('kevin clips fail', e); }
-    let cur = null;
-    function play(name, loop = true, speed = 1, fade = 0.18) { // 位置参数, 每帧调用零分配
-      const a = actions[name]; if (!a) return;
-      a.timeScale = speed;
-      if (cur === a) { a.paused = false; return; }
-      a.reset(); a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
-      a.clampWhenFinished = !loop; a.fadeIn(fade); a.play();
-      if (cur) cur.fadeOut(fade);
-      cur = a; api.clip = name;
+    // ---- shared full-body actor (own body + co-op mate) ----
+    // Kevin per-weapon reload (2026-12-19): rifle=AssaultRifle_Reload,
+    // sniper=Rifle_Reload (long bolt gun), shotgun=Gun_Reload02 (generic
+    // two-hand gun, distinct from rifle), laser/freeze=Gun_Reload01
+    // (same chassis, energy-cell swap). Reload clip is time-scaled to
+    // the game's actual reload duration (stats/combo/shells already in
+    // st.reloadDur); no gameplay numbers change. Death rotates Kevin
+    // Death01/02/03; hurt rotates Kevin Damage01/02 + Mixamo hit with a
+    // 1.1s cooldown so continuous fire cannot twitch-restart it.
+    // Downed (co-op revive) semantics are untouched in game.js (hp=1,
+    // revive timer, both-down ends stage); only the fall pose rotates.
+    const RELOAD_CLIPS = ['Kevin reload-rifle', 'Kevin reload-gun2',
+      'Kevin reload-sniper', 'Kevin reload-gun1', 'Kevin reload-gun1'];
+    const RELOAD_FALLBACK_DUR = [1.4, 1.8, 2.0, 1.6, 1.5]; // base rl, only if sender omits reloadDur
+    const DEATH_CLIPS = ['Kevin death1', 'Kevin death2', 'Kevin death3'];
+    const HURT_CLIPS = ['Kevin damage1', 'Kevin damage2', 'Rifle hit from front'];
+    function makeActor(mixer, acts, onClip) {
+      let cur = null, wasDown = false, deathPick = null, deathIdx = 0;
+      let hurtIdx = 0, hurtT = 0, hurtCD = 0, prevReload = 0;
+      const play = (name, loop = true, speed = 1, fade = 0.18, force = false) => {
+        const a = acts[name]; if (!a) return null;
+        a.timeScale = speed;
+        if (cur === a && !force) { a.paused = false; return a; }
+        a.reset(); a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
+        a.clampWhenFinished = !loop; a.fadeIn(fade); a.play();
+        if (cur && cur !== a) cur.fadeOut(fade);
+        cur = a; onClip(name, a); return a;
+      };
+      const update = (dt, st) => {
+        if (!st) return;
+        const sp = st.speed || 0, prog = st.reloading || 0;
+        const prevProg = prevReload; prevReload = prog;
+        hurtCD -= dt; if (hurtT > 0) hurtT -= dt;
+        const down = !!(st.dead || st.down);
+        if (down && !wasDown) {
+          const cands = DEATH_CLIPS.filter(n => acts[n]);
+          deathPick = cands.length ? cands[deathIdx++ % cands.length]
+            : 'Rifle death (fall forward)';
+          play(deathPick, false, 1, 0.12, true);
+        } else if (down) play(deathPick || 'Rifle death (fall forward)', false);
+        else if (st.roll) play('Forward roll', false, 1.6);
+        else if (prog > 0) {
+          const w = Math.min(4, Math.max(0, st.weapon | 0));
+          const name = acts[RELOAD_CLIPS[w]] ? RELOAD_CLIPS[w] : 'Rifle reload';
+          const a = acts[name];
+          if (a) {
+            const dur = a.getClip().duration;
+            const rd = st.reloadDur > 0 ? st.reloadDur : RELOAD_FALLBACK_DUR[w];
+            const fresh = cur !== a || prevProg <= 0 || prog < prevProg - 0.5;
+            play(name, false, dur / Math.max(rd, 0.2), 0.12, fresh);
+            if (fresh) a.time = Math.min(prog, 0.98) * dur; // sync to sender progress
+          }
+        } else if (st.hurt > 0.55 && hurtCD <= 0 && hurtT <= 0) {
+          const cands = HURT_CLIPS.filter(n => acts[n]);
+          const name = cands.length ? cands[hurtIdx++ % cands.length] : null;
+          if (name) {
+            const dur = acts[name].getClip().duration;
+            const speed = Math.min(2.4, dur / 0.7); // ~0.7s stagger, latched
+            hurtT = dur / speed; hurtCD = 1.1;
+            play(name, false, speed, 0.10, true);
+          } else play('Rifle idle (low ready)');
+        } else if (hurtT > 0) { /* latched hurt clip finishes */ }
+        else if (st.crouch) play('Crouch aim idle');
+        else if (st.airborne) play('Jump', false, 1.3);
+        else if (sp > 6) play(moveClip(st, true) || 'Rifle sprint', true, sp / 7.4);
+        else if (sp > 3.2) play(moveClip(st, true) || 'Rifle run', true, sp / 5.5);
+        else if (sp > 0.4) play(moveClip(st, false) || 'Rifle walk (aiming)', true, sp / 2.2);
+        else if (st.recoil > 0.45) play('Rifle fire (full auto)', true, 2.2);
+        else play(st.ads ? 'Rifle aim idle' : 'Rifle idle (low ready)');
+        wasDown = down;
+        mixer.update(dt);
+      };
+      return { play, update };
     }
+    const actor = makeActor(mixer, actions, (n, a) => { api.clip = n; api.clipAction = a; });
+    const play = actor.play;
     if (player) {
       for (const child of [...player.group.children]) child.visible = false;
       player.group.add(root);
@@ -566,18 +632,7 @@ export async function installRealistic({ weaponModels, player, fpBody, version, 
     api.update = (dt, st) => {
       if (!st) return;
       const sp = st.speed || 0;
-      if (st.dead) play('Rifle death (fall forward)', false);
-      else if (st.roll) play('Forward roll', false, 1.6);
-      else if (st.reloading > 0) play('Rifle reload', true, 1 / Math.max(st.reloadDur || 1.6, 0.4) * 1.9);
-      else if (st.hurt > 0.55) play('Rifle hit from front', false, 1.8);
-      else if (st.crouch) play('Crouch aim idle');
-      else if (st.airborne) play('Jump', false, 1.3);
-      else if (sp > 6) play(moveClip(st, true) || 'Rifle sprint', true, sp / 7.4);
-      else if (sp > 3.2) play(moveClip(st, true) || 'Rifle run', true, sp / 5.5);
-      else if (sp > 0.4) play(moveClip(st, false) || 'Rifle walk (aiming)', true, sp / 2.2);
-      else if (st.recoil > 0.45) play('Rifle fire (full auto)', true, 2.2);
-      else play(st.ads ? 'Rifle aim idle' : 'Rifle idle (low ready)');
-      mixer.update(dt);
+      actor.update(dt, st);
       if (legMixer && legPlay) {
         if (sp > 6) legPlay(moveClip(st, true) || 'Rifle sprint', sp / 7.4);
         else if (sp > 3.2) legPlay(moveClip(st, true) || 'Rifle run', sp / 5.5);
@@ -610,41 +665,33 @@ export async function installRealistic({ weaponModels, player, fpBody, version, 
         }
         if (kevinClips) for (const [name, clip] of Object.entries(kevinClips))
           mActions['Kevin ' + name] = mMixer.clipAction(clip);
-        let mCur = null;
-        const mPlay = (name, loop = true, speed = 1) => { const a = mActions[name]; if (!a) return;
-          a.timeScale = speed;
-          if (mCur === a) { a.paused = false; return; }
-          a.reset(); a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
-          a.clampWhenFinished = !loop; a.fadeIn(0.18); a.play();
-          if (mCur) mCur.fadeOut(0.18);
-          mCur = a; api.mateClip = name; };
+        const mateActor = makeActor(mMixer, mActions, (n, a) => { api.mateClip = n; api.mateAction = a; });
+        const mateGuns = []; let mateWeapon = -1;
         api.updateMate = (dt, st) => {
-          const sp = st.speed || 0;
-          if (st.dead || st.down) mPlay('Rifle death (fall forward)', false);
-          else if (st.roll) mPlay('Forward roll', false, 1.6);
-          else if (st.reloading > 0) mPlay('Rifle reload', true, 1.2);
-          else if (st.hurt > 0.55) mPlay('Rifle hit from front', false, 1.8);
-          else if (st.crouch) mPlay('Crouch aim idle');
-          else if (st.airborne) mPlay('Jump', false, 1.3);
-          else if (sp > 6) mPlay(moveClip(st, true) || 'Rifle sprint', true, sp / 7.4);
-          else if (sp > 3.2) mPlay(moveClip(st, true) || 'Rifle run', true, sp / 5.5);
-          else if (sp > 0.4) mPlay(moveClip(st, false) || 'Rifle walk (aiming)', true, sp / 2.2);
-          else if (st.recoil > 0.45) mPlay('Rifle fire (full auto)', true, 2.2);
-          else mPlay(st.ads ? 'Rifle aim idle' : 'Rifle idle (low ready)');
-          mMixer.update(dt);
+          mateActor.update(dt, st);
+          const w = Math.min(4, Math.max(0, st.weapon | 0));
+          if (mateGuns.length && w !== mateWeapon) { // 队友枪随当前武器切换
+            mateWeapon = w;
+            mateGuns.forEach((g, i) => { g.visible = i === w; });
+            api.mateGun = mateGuns[w];
+          }
         };
-        // 程序化步枪挂右手骨骼(藏双手模型, 只留枪身)
+        // 程序化五枪挂右手骨骼(藏双手模型, 只留枪身), 按队友当前武器显隐
         try {
           const wep = await import(`./models/weapons.js?v=${version}`);
-          const gun = wep.buildWeapon(0);
-          if (gun.userData.hands) { gun.userData.hands.sup.visible = false;
-            gun.userData.hands.fire.visible = false; }
-          gun.scale.setScalar(0.62);
-          gun.position.set(0.02, 0.05, 0.10);
-          gun.rotation.set(1.35, 0, 0.15);
           const hand = mateRoot.getObjectByName('RightHand');
-          if (hand) hand.add(gun);
-          api.mateGun = gun;
+          for (let i = 0; i < 5; i++) {
+            const gun = wep.buildWeapon(i);
+            if (gun.userData.hands) { gun.userData.hands.sup.visible = false;
+              gun.userData.hands.fire.visible = false; }
+            gun.scale.setScalar(i === 2 ? 0.54 : 0.62); // 狙击更长, 略缩防穿身
+            gun.position.set(0.02, 0.05, 0.10);
+            gun.rotation.set(1.35, 0, 0.15);
+            gun.visible = i === 0;
+            if (hand) hand.add(gun);
+            mateGuns.push(gun);
+          }
+          api.mateGun = mateGuns[0];
         } catch (e) { console.warn('mate gun fail', e); }
         api.mateRoot = mateRoot;
         return true;

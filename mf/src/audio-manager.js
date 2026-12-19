@@ -152,6 +152,11 @@ function readPos(pos) {
   if (!pos) return null; const p = typeof pos === 'function' ? pos() : pos; if (!p) return null;
   return { x: Number(p.x) || 0, y: Number(p.y) || 0, z: Number(p.z) || 0 };
 }
+// 同步消费版: 把坐标标量拷进复用对象, 调用方不得保留引用跨调用
+function readPosInto(pos, out) {
+  if (!pos) return null; const p = typeof pos === 'function' ? pos() : pos; if (!p) return null;
+  out.x = Number(p.x) || 0; out.y = Number(p.y) || 0; out.z = Number(p.z) || 0; return out;
+}
 function degreeSemitone(scale, degree) {
   const n = scale.length; const oct = Math.floor(degree / n); return scale[((degree % n) + n) % n] + oct * 12;
 }
@@ -342,27 +347,28 @@ export function createAudioManager(opts = {}) {
   function occlusionFreq(occ) {
     return 18000 * Math.pow(400 / 18000, clamp01(occ));
   }
-  function route(envGain, o) {
-    const bus = busGains[o.bus] ? o.bus : 'sfx'; let node = envGain;
-    if (o.occlusion > 0) {
+  const _routePos = { x:0, y:0, z:0 }; // route 同步消费, 不保留引用
+  function route(envGain, busName, pan, posIn, occlusion, echo) {
+    const bus = busGains[busName] ? busName : 'sfx'; let node = envGain;
+    if (occlusion > 0) {
       const f = ctx.createBiquadFilter();
-      f.type = 'lowpass'; f.frequency.value = occlusionFreq(o.occlusion); f.Q.value = 0.5; node.connect(f); node = f;
+      f.type = 'lowpass'; f.frequency.value = occlusionFreq(occlusion); f.Q.value = 0.5; node.connect(f); node = f;
     }
-    const pos = readPos(o.pos);
+    const pos = readPosInto(posIn, _routePos);
     if (pos) {
       const p = makePanner(pos);
       node.connect(p); p.connect(bus === 'music' ? musicStateGain : busGains[bus]);
-    } else if (o.pan) {
+    } else if (pan) {
       const sp = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
       if (sp) {
-        sp.pan.value = clamp(o.pan, -1, 1);
+        sp.pan.value = clamp(pan, -1, 1);
         node.connect(sp); sp.connect(bus === 'music' ? musicStateGain : busGains[bus]);
       } else node.connect(bus === 'music' ? musicStateGain : busGains[bus]);
     } else {
       node.connect(bus === 'music' ? musicStateGain : busGains[bus]);
     }
-    if (o.echo > 0) {
-      const send = ctx.createGain(); send.gain.value = clamp(o.echo, 0, 1) * 0.6;
+    if (echo > 0) {
+      const send = ctx.createGain(); send.gain.value = clamp(echo, 0, 1) * 0.6;
       node.connect(send); send.connect(reverbSends[bus]);
     }
   }
@@ -393,8 +399,8 @@ export function createAudioManager(opts = {}) {
     }
     filter.Q.value = o.q ?? 0.8; const env = ctx.createGain();
     const vol = clamp(o.vol ?? 0.3, 0, 1.2) * (1 - 0.55 * clamp01(o.occlusion ?? 0)); envelope(env, t, dur, vol, o);
-    src.connect(filter); filter.connect(env); route(env, { bus: o.bus || 'sfx', pan: o.pan, pos: o.pos,
-      occlusion: o.occlusion ?? 0, echo: o.echo ?? 0.15 });
+    src.connect(filter); filter.connect(env);
+    route(env, o.bus || 'sfx', o.pan, o.pos, o.occlusion ?? 0, o.echo ?? 0.15);
     src.start(t, rng() * 1.6); src.stop(t + dur + 0.05); return registerVoice(priority, env, [src]);
   }
   // 底层音调合成，兼容旧 toneLayer 语义；也支持对象参数形式。
@@ -424,12 +430,15 @@ export function createAudioManager(opts = {}) {
       if (endF !== startF) h.frequency.exponentialRampToValueAtTime(endF * ratio, t + d);
       const hg = ctx.createGain(); hg.gain.value = extra.harmonic; h.connect(hg); hg.connect(env); sources.push(h);
     }
-    route(env, { bus: bus || 'sfx', pan: extra.pan, pos, occlusion: extra.occlusion ?? 0, echo: echo ?? 0.15 });
+    route(env, bus || 'sfx', extra.pan, pos, extra.occlusion ?? 0, echo ?? 0.15);
     for (const s of sources) { s.start(t); s.stop(t + d + 0.05); }
     return registerVoice(pri, env, sources);
   }
   // 内部快捷方式
-  const nz = (o) => voiceNoise({ bus: 'sfx', priority: 5, echo: 0.15, ...o });
+  const _nzScratch = {};
+  const nz = (o) => { for (const k in _nzScratch) delete _nzScratch[k];
+    _nzScratch.bus = 'sfx'; _nzScratch.priority = 5; _nzScratch.echo = 0.15;
+    if (o) Object.assign(_nzScratch, o); return voiceNoise(_nzScratch); };
   const tn = (f0, f1, dur, type, vol, o = {}) => voiceTone(f0, f1, dur, type, vol,
     o.delay ?? 0, o.echo ?? 0.15, o.bus || 'sfx', o.pos || null, o.priority ?? 5, o);
   const distGain = (pos, dist) => {
@@ -437,7 +446,7 @@ export function createAudioManager(opts = {}) {
     if (dist !== undefined && dist !== null && pos) return clamp(14 / (14 + Math.max(0, dist)), 0.3, 1); return 1; };
   // ---- 听者与移动声源 ---------------------------------------------------
   function setListener({ pos, forward, up } = {}) {
-    const p = readPos(pos); if (p) listenerPos = p; if (!ctx) return; const L = ctx.listener;
+    readPosInto(pos, listenerPos); if (!ctx) return; const L = ctx.listener;
     const f = forward || { x: 0, y: 0, z: -1 };
     const u = up || { x: 0, y: 1, z: 0 };
     if (L.positionX) {

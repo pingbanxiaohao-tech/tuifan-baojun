@@ -561,3 +561,81 @@ PH/Mint 道具无高度。零玩法/零数值变化，只把碰撞 footprint 对
   回滚 hidden_files/backups/multifile-pre-collisionaudit-20261218-2110.tgz。
   真机待验：七关走位空气墙/穿模、低障碍跳上站立、塔下/棚内/肋骨隧道
   穿行、桥面行走、帧率/手感，探针不算真机。
+
+## 2026-12-19 00:09 Kevin 分枪换弹+多死亡/受击动作（?v=20261219-0009）
+接续 0005 留待后续的 Kevin Iglesias 动作集成，零玩法/零数值变化：
+- tools/convert-kevin.mjs 新增离线重定向 9 个动作到中山装骨骼：
+  AssaultRifle_Reload01、Rifle_Reload01、Gun_Reload01/02（均1.7s）、
+  Death01/02/03（0.73/0.67/1.57s）、Damage01/02（0.63/0.87s）；
+  src/kevin-clips.js 38KB→79KB（+41KB，懒加载）。原始 FBX 不进仓库。
+  ThrowGrenade01_L 未转：游戏无手雷玩法/触发点，不新增玩法。
+- 分枪换弹映射（队友全身+自身全身共用 makeActor 状态机）：
+  步枪→AssaultRifle_Reload、狙击→Rifle_Reload（长枪拉栓类）、
+  霰弹→Gun_Reload02（通用双手枪，与步枪区分）、激光/冰冻→
+  Gun_Reload01（同枪身换能量匣）。换弹 clip 按真实换弹时长
+  timeScale=clipDur/reloadDur 对齐（含强化/连击/霰弹逐发口径，
+  联机 pos 包新增 reloadDur 字段向后兼容，旧客户端忽略）；
+  触发时按发送方进度同步 action.time。队友手持枪同步按当前
+  武器切换五枪程序化模型（此前恒为步枪，狙击略缩防穿身）。
+- 死亡在 Death01/02/03 间轮换（每次倒下取下一个，救援起身后
+  下次取下一个）；倒地救援语义不变（hp=1/3秒救援/双倒结束
+  均在 game.js 未动），仅倒下姿态轮换。受击在 Damage01/02 与
+  Mixamo Hit_Reaction 间轮换，约0.7s踉跄锁定+1.1s冷却，
+  持续受击不抽搐重触发；优先级仍 倒下>翻滚>换弹>受击>移动。
+- 探针 tools/probe-kevin2.mjs 零页面报错：五枪换弹中段 clip/
+  timeScale（步枪1.214/霰弹0.944/狙击0.85/激光1.063/冰冻1.133，
+  进度约0.5时 action.time≈0.88s 对齐）、死亡轮换 death1→2→3
+  （含救援起身）、受击序列 damage1→idle→damage2→idle→Mixamo hit
+  （冷却生效）、七关 Boss HP 7680/10560/12960/12000/17280/
+  21600/26000、爆炸物4/弹药箱6。截图 shots/kevin2-reload-w0..4.png、
+  kevin2-death1..3.png、kevin2-damage.png 目检：手在枪身/弹匣
+  附近、身体不分离不镜像、三种倒地姿态可区分。
+  回滚 hidden_files/backups/multifile-pre-kevinreload-20261219-0009.tgz。
+  真机待验：联机双人队友五枪换弹/死亡/受击观感、帧率/手感，
+  探针不算真机。
+
+## 2026-12-19 03:09 投射物/召唤物对象池+audio opts 池化（?v=20261219-0309，含 0009 合并待推送）
+接续 2220「未改待评估」项，零玩法/零数值变化，逐处核对保留语义：
+- 投射物真池（game.js）：七关专属远程模型按关分池，记录对象与
+  from/to/vel 向量一并复用；复用全字段重置（t/dmg/spin/七关标记/
+  guest 归属/旋转/基础缩放/可见），到期 release 回池不再只 remove
+  泄漏几何；客机 guestProjs 映射在 release 时清除，防指向已复用
+  对象。客机投射物首帧位置改对位 from（此前新网格在原点、复用
+  网格会闪旧位置），轨迹/伤害不变。
+- 红圈真池：按半径分池（mesh+ring+记录），复用重置
+  x/z/r/dmg/t/kind/id/guest/透明度/可见；客机 guestZones 同样
+  release 清映射。
+- 召唤小弟真池：记录+模型按关复用（上限6），复用重置
+  hp/max/dead/atkCD/stepAcc/hitReactT/lastSqueal/snap/gone/
+  导航状态（_nav/_escT/_stuckT/_escFlip，_lastPos 对位出生点）/
+  位置/旋转/缩放1.45/可见，并以待机 opts 调一次 model.update
+  回姿态与眼光，防死亡姿态残留。房主召唤与客机快照建小弟共用
+  obtainMinion；客机小弟仍按快照下标驻留不回收（语义不变）。
+  切关 clearObjectPools dispose 全部池内对象，不跨关保留显存。
+- audio-manager 内部 opts 池化：nz() 改单 scratch 全字段清除后
+  重写（voiceNoise/envelope/route 均同步读字段、不保留引用已
+  逐层核对）；route() 改位置参数免每声建 opts，坐标 readPosInto
+  标量拷进复用对象；setListener 复用 listenerPos 对象。
+  未改（语义不清/异步保留，宁可不改）：registerVoice 的声部
+  对象/句柄/sources 数组（onended 与 stop 句柄异步捕获，复用会
+  误停新声）、nz/tn 调用点字面量（93/77 处，改位置参数需大改
+  调用面）、联机快照 map（10Hz 需序列化）、补给包 drops（低频）、
+  KTX2/instanced-mesh（需真机评估/风险高，本批不做）。
+- 基准（探针 tools/probe-objpool.mjs，无头软件渲染 CPU、非真机
+  帧率，3轮中位，等待帧不计）：改前扇形施放12次 201.3ms、
+  召唤16只 3594.5ms（模型重建主导）；改后施放6次 0.6ms
+  （首轮含建池 82.1ms）、召唤8只 44.3ms（首轮含建池 822.2ms），
+  池统计 proj/zone 各建5复用95、小弟建2复用26。探针全过：
+  投射物发射5发/到期清零/复用记录与网格各5/复用后
+  t/dmg/标记/旋转/位置干净，小弟 hp480/击杀回收/复用2只
+  血量状态重置/眼光恢复，音频离线左右声道不串（左0.136/右
+  0.022 与镜像）、并发28声部 dropped22/stolen10、连续左右
+  两声不串参、步枪/狙击 RMS 可区分，五枪腰射/ADS 扣弹
+  20→19→18，七关 Boss HP 7680/10560/12960/12000/17280/
+  21600/26000、爆炸物4/弹药箱6、零页面报错，截图
+  shots/objpool-stage1-fight.png 目检正常。
+  回滚 hidden_files/backups/multifile-pre-objpool-20261219-0309.tgz。
+- 与 0009 Kevin 分枪换弹合并为一次推送：清单
+  ~/workspace/push-manifests/objpool0309-0.nul（相对线上 2121
+  全部差异，只 mf/）。真机待验：帧率/手感/发热、联机双人队友
+  换弹/死亡/受击与投射物/小弟复用观感、七关走位，探针不算真机。

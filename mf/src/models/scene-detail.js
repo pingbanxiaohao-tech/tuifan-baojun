@@ -37,7 +37,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // instance + texture cache are shared, not duplicated).
 let PBR = null;
 if (typeof document !== 'undefined') {
-  try { PBR = await import('../materials.js?v=20261218-2121'); } catch { PBR = null; }
+  try { PBR = await import('../materials.js?v=20261219-0309'); } catch { PBR = null; }
 }
 
 export const DETAIL_BOUNDS = 83.5;          // play-area half extent
