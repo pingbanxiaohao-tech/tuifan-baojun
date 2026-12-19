@@ -4,7 +4,7 @@
 // roughness maps + metalness maps for metals. Normal replaces the old
 // bump-from-roughness trick (one less texture fetch, correct lighting).
 import * as THREE from 'three';
-import { TEX_DATA as TEX_CORE } from './textures-core.js?v=20261219-1930'; // 核心贴图(肉/布/枪钢/天空); 砖木锈铁等由 Poly Haven 按关包提供
+import { TEX_DATA as TEX_CORE } from './textures-core.js?v=20261220-0609'; // 核心贴图(肉/布/枪钢/天空); 砖木锈铁等由 Poly Haven 按关包提供
 const TEX_DATA = { ...TEX_CORE }; // PH 包失败时并入 textures-fallback
 
 const loader = new THREE.TextureLoader();
@@ -48,7 +48,7 @@ function phSlug(name) {
 export function tex(name, rx = 1, ry = 1, srgb = true, aniso = 8) {
   const key = `${name}|${rx}|${ry}|${srgb}|${aniso}`;
   if (cache.has(key)) return cache.get(key);
-  const t = loader.load((PH_TEX && PH_TEX[name]) || TEX_DATA[name] || `./assets/textures/${name}.jpg`);
+  const t = loader.load((PH_TEX && PH_TEX[name]) || TEX_DATA[name] || `./assets/textures/${name}.jpg?v=20261220-0609`);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(rx, ry);
   t.anisotropy = Math.min(aniso >= 8 ? 16 : 8, MAX_ANISO); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;

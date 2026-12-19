@@ -116,19 +116,21 @@ input,select,textarea{font-size:16px}
 @keyframes rotph{0%,30%{transform:rotate(0)}70%,100%{transform:rotate(90deg)}}
 #rotate-tip b{font-size:20px;color:var(--gold);letter-spacing:.12em}
 </style>
+<!-- importmap 必须在任何 modulepreload 之前: SW 缓存秒回预加载时,
+     若 importmap 未解析, game.js 的裸 specifier three 解析失败(离线/重复访问挂) -->
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js?v=20261220-0609","three/addons/":"./vendor/addons/"}}</script>
 <link rel="modulepreload" href="./vendor/three.core.js">
-<link rel="modulepreload" href="./vendor/three.module.js?v=20261219-1930">
-<link rel="modulepreload" href="./src/game.js?v=20261219-1930">
-<link rel="modulepreload" href="./src/models/helpers.js?v=20261219-1930">
-<link rel="modulepreload" href="./src/weapon-system.js?v=20261219-1930">
-<link rel="modulepreload" href="./src/audio-manager.js?v=20261219-1930">
+<link rel="modulepreload" href="./vendor/three.module.js?v=20261220-0609">
+<link rel="modulepreload" href="./src/game.js?v=20261220-0609">
+<link rel="modulepreload" href="./src/models/helpers.js?v=20261220-0609">
+<link rel="modulepreload" href="./src/weapon-system.js?v=20261220-0609">
+<link rel="modulepreload" href="./src/audio-manager.js?v=20261220-0609">
 <link rel="modulepreload" href="./vendor/addons/postprocessing/EffectComposer.js">
 <link rel="modulepreload" href="./vendor/addons/postprocessing/UnrealBloomPass.js">
 <link rel="modulepreload" href="./vendor/addons/environments/RoomEnvironment.js">
-<link rel="modulepreload" href="./vendor/three.module.js?v=20261219-1930">
+<link rel="modulepreload" href="./vendor/three.module.js?v=20261220-0609">
 <link rel="modulepreload" href="./vendor/three.core.js">
-<link rel="modulepreload" href="./src/game.js?v=20261219-1930">
-<script type="importmap">{"imports":{"three":"./vendor/three.module.js?v=20261219-1930","three/addons/":"./vendor/addons/"}}</script>
+<link rel="modulepreload" href="./src/game.js?v=20261220-0609">
 </head>
 <body>
 <div id="app"></div>
@@ -217,26 +219,26 @@ d.onclick=function(){location.reload()};boot.appendChild(d);},20000);</script>
     <button class="btn small cut" data-setpage="5">系统存档</button>
   </div>
   <div class="setpage" data-page="0">
-    <div class="row"><span>触摸灵敏度</span><input type="range" id="sens" min="0.3" max="3" step="0.05" value="1"><span id="sens-val">1.00x</span></div>
+    <div class="row"><span id="set-sens-label">触摸灵敏度</span><input type="range" id="sens" min="0.3" max="3" step="0.05" value="1"><span id="sens-val">1.00x</span></div>
     <div class="row"><button class="btn small cut" id="set-aimassist">辅助瞄准：中</button>
       <button class="btn small cut" id="set-crosshair">准星：圆</button>
       <button class="btn small cut" id="set-vibrate">震动：开</button></div>
-    <div class="muted">触屏：左摇杆移动（推满冲刺），右侧拖动瞄准，瞄准点按切换开镜。</div>
+    <div class="muted" id="set-touch-hint">触屏：左摇杆移动（推满冲刺），右侧拖动瞄准，瞄准点按切换开镜。</div>
   </div>
   <div class="setpage hidden" data-page="1">
     <div class="row"><button class="btn small cut" id="set-gyro">陀螺仪：关</button></div>
-    <div class="row"><span>陀螺仪灵敏度</span><input type="range" id="gyro-sens" min="0.3" max="3" step="0.05" value="1"><span id="gyro-sens-val">1.00x</span></div>
+    <div class="row"><span id="set-gyrosens-label">陀螺仪灵敏度</span><input type="range" id="gyro-sens" min="0.3" max="3" step="0.05" value="1"><span id="gyro-sens-val">1.00x</span></div>
     <div class="row"><button class="btn small cut" id="set-gyro-invx">陀螺仪左右：正常</button>
       <button class="btn small cut" id="set-gyro-invy">陀螺仪上下：正常</button></div>
     <div class="muted" id="gyro-note"></div>
-    <div class="muted">横屏转动手机瞄准，可与触摸拖动同时用；方向不对就切换左右/上下反转。</div>
+    <div class="muted" id="set-gyro-hint">横屏转动手机瞄准，可与触摸拖动同时用；方向不对就切换左右/上下反转。</div>
   </div>
   <div class="setpage hidden" data-page="2">
     <div class="row"><button class="btn small cut" id="set-layout">按钮布局：拖动调整</button>
       <button class="btn small cut" id="set-layout-reset">恢复默认布局</button></div>
-    <div class="row"><span>按钮大小</span><input type="range" id="btn-scale" min="0.75" max="1.35" step="0.05" value="1"></div>
+    <div class="row"><span id="set-btnscale-label">按钮大小</span><input type="range" id="btn-scale" min="0.75" max="1.35" step="0.05" value="1"></div>
     <div class="row" id="keybind-row" style="flex-wrap:wrap"></div>
-    <div class="muted">键位：WASD 移动 · 拖动视角 · Q 瞄准 · R 换弹 · E 翻滚 · 空格跳 · 1-5 切枪 · Esc 暂停。点键位按钮后按任意键改绑。</div>
+    <div class="muted" id="set-keybind-hint">键位：WASD 移动 · 拖动视角 · Q 瞄准 · R 换弹 · E 翻滚 · 空格跳 · 1-5 切枪 · Esc 暂停。点键位按钮后按任意键改绑。</div>
   </div>
   <div class="setpage hidden" data-page="3">
     <div class="row"><span id="set-quality-label">画质</span>
@@ -244,14 +246,14 @@ d.onclick=function(){location.reload()};boot.appendChild(d);},20000);</script>
     <div class="row"><span id="set-res-label">分辨率</span>
       <button class="btn small cut" data-res="smooth">流畅</button><button class="btn small cut" data-res="balanced">均衡</button><button class="btn small cut" data-res="clear">清晰</button></div>
     <div class="muted" id="set-res-hint">平板模糊选「清晰」，掉帧选「流畅」，平时用「均衡」。</div>
-    <div class="row"><span>视野 FOV</span><input type="range" id="fov" min="60" max="100" step="1" value="72"><span id="fov-val">72</span></div>
+    <div class="row"><span id="set-fov-label">视野 FOV</span><input type="range" id="fov" min="60" max="100" step="1" value="72"><span id="fov-val">72</span></div>
     <div class="row"><button class="btn small cut" id="set-dmgnum">伤害数字：开</button>
       <button class="btn small cut" id="set-fps">帧率显示：关</button></div>
     <div class="row"><button class="btn small cut" id="set-lowhp">低血倾斜：开</button>
       <button class="btn small cut" id="set-colorblind">色盲模式：关</button>
       <button class="btn small cut" id="set-weather">天气系统：开</button>
       <button class="btn small cut" id="set-autoq">自适应画质：开</button></div>
-    <div class="row"><span>语言 / Language</span>
+    <div class="row"><span id="set-lang-label">语言</span>
       <div class="langseg" id="langseg-set"><button data-lang="zh">中文</button><button data-lang="en">English</button></div></div>
   </div>
   <div class="setpage hidden" data-page="4">
@@ -323,8 +325,15 @@ d.onclick=function(){location.reload()};boot.appendChild(d);},20000);</script>
   <button class="btn small cut hidden" id="loadretry">加载失败，点击重试 · Retry</button>
 </div>
 
-<script type="module" src="./src/main.js?v=20261219-1930"></script>
+<script type="module" src="./src/main.js?v=20261220-0609"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',function(){
-navigator.serviceWorker.register('./sw.js').catch(function(){});});</script>
+/* updateViaCache:'none': sw.js 更新检查绕过 HTTP 缓存(GitHub Pages max-age=600),
+   否则新版 SW 最长迟到约10分钟才装; 注册后主动 update(), 长开页面切回前台再查一次(节流60s)。
+   新 SW skipWaiting+claim 立即接管, 已加载模块不换(不混版), 下次打开/刷新即新版。 */
+navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(r){
+var last=Date.now();r.update().catch(function(){});
+document.addEventListener('visibilitychange',function(){
+if(document.visibilityState==='visible'&&Date.now()-last>60000){last=Date.now();r.update().catch(function(){});}});
+}).catch(function(){});});</script>
 </body>
 </html>

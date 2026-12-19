@@ -276,41 +276,58 @@ export function createCoopPanel(hooks) {
   document.head.appendChild(css);
   const panel = document.createElement('div'); panel.id = 'mp';
   panel.innerHTML =
-    '<div class="panel"><h2>' + T('邀请码联机', 'Invite-Code Co-op') + '</h2>' +
-    '<div class="sub">' + T('双 人 合 作 · 共 讨 暴 君', 'TWO-PLAYER CO-OP') + '</div>' +
-    '<p>' + T('<b>房主</b>：点「创建房间」生成邀请码发给队友；队友把应答码发回后粘贴到下面，点「确认连接」，连上后点「开始联机战斗」。<br>' +
-      '<b>队员</b>：把房主的邀请码粘贴到下面，点「加入房间」生成应答码发回房主，等房主开始。<br>' +
-      '<b>断线重连</b>：战斗中断线后 5 分钟内，房主重新「创建房间」发新邀请码、队员重新「加入房间」发回应答码，即可中途恢复本关（位置/血量/弹药/Boss 血量保留）。',
-      '<b>Host</b>: create a room, send the invite code; paste the answer code back, confirm, then start.<br>' +
-      '<b>Guest</b>: paste the invite code, join, send the answer code back, wait for the host.') + '</p>' +
+    '<div class="panel"><h2 id="mp-title"></h2>' +
+    '<div class="sub" id="mp-sub"></div>' +
+    '<p id="mp-intro"></p>' +
     '<div class="st" id="mp-st"></div>' +
     '<div id="mp-mate"></div>' +
-    '<textarea id="mp-out" readonly placeholder="' +
-      T('这里生成邀请码/应答码', 'Invite/answer code appears here') + '"></textarea>' +
-    '<div><button id="mp-host">' + T('创建房间', 'Create Room') + '</button>' +
-    '<button id="mp-copy" class="ghost">' + T('复制上面的码', 'Copy Code') + '</button></div>' +
-    '<textarea id="mp-in" placeholder="' +
-      T('粘贴队友发来的码（邀请码或应答码）', 'Paste the code from your teammate') + '"></textarea>' +
-    '<div><button id="mp-join">' + T('加入房间', 'Join Room') + '</button>' +
-    '<button id="mp-accept">' + T('确认连接', 'Confirm') + '</button>' +
-    '<button id="mp-start" style="display:none">' + T('开始联机战斗', 'Start Co-op Battle') + '</button></div>' +
-    '<div><button id="mp-diag" class="ghost">' + T('一键诊断', 'Diagnostic') + '</button>' +
-    '<button id="mp-leave" class="ghost">' + T('断开联机', 'Disconnect') + '</button>' +
-    '<button id="mp-close" class="ghost">' + T('关闭', 'Close') + '</button></div>' +
+    '<textarea id="mp-out" readonly></textarea>' +
+    '<div><button id="mp-host"></button>' +
+    '<button id="mp-copy" class="ghost"></button></div>' +
+    '<textarea id="mp-in"></textarea>' +
+    '<div><button id="mp-join"></button>' +
+    '<button id="mp-accept"></button>' +
+    '<button id="mp-start" style="display:none"></button></div>' +
+    '<div><button id="mp-diag" class="ghost"></button>' +
+    '<button id="mp-leave" class="ghost"></button>' +
+    '<button id="mp-close" class="ghost"></button></div>' +
     '<div id="mp-diag-box" style="display:none">' +
     '<textarea id="mp-diag-out" readonly style="height:150px"></textarea>' +
     '<div class="st" id="mp-diag-msg" style="font-size:12.5px"></div>' +
-    '<button id="mp-diag-copy">' + T('复制诊断文本', 'Copy Diagnostic') + '</button></div>' +
+    '<button id="mp-diag-copy"></button></div>' +
     '</div>';
   document.body.appendChild(panel);
   const statusEl = document.createElement('div'); statusEl.id = 'mp-status';
   document.body.appendChild(statusEl);
   const diagFloat = document.createElement('button'); diagFloat.id = 'mp-diag-float';
-  diagFloat.textContent = T('诊断', 'Diag');
   document.body.appendChild(diagFloat);
   const $ = id => document.getElementById(id);
+  // 面板只建一次: 静态文案抽出来, 切语言时 refreshLang 重刷(T 读当前语言)
+  const renderStatic = () => {
+    $('mp-title').textContent = T('邀请码联机', 'Invite-Code Co-op');
+    $('mp-sub').textContent = T('双 人 合 作 · 共 讨 暴 君', 'TWO-PLAYER CO-OP');
+    $('mp-intro').innerHTML = T('<b>房主</b>：点「创建房间」生成邀请码发给队友；队友把应答码发回后粘贴到下面，点「确认连接」，连上后点「开始联机战斗」。<br>' +
+      '<b>队员</b>：把房主的邀请码粘贴到下面，点「加入房间」生成应答码发回房主，等房主开始。<br>' +
+      '<b>断线重连</b>：战斗中断线后 5 分钟内，房主重新「创建房间」发新邀请码、队员重新「加入房间」发回应答码，即可中途恢复本关（位置/血量/弹药/Boss 血量保留）。',
+      '<b>Host</b>: create a room, send the invite code; paste the answer code back, confirm, then start.<br>' +
+      '<b>Guest</b>: paste the invite code, join, send the answer code back, wait for the host.<br>' +
+      '<b>Reconnect</b>: if you disconnect mid-battle, within 5 minutes the host creates a new invite and the guest rejoins with a new answer code to resume the stage (position/HP/ammo/Boss HP kept).');
+    $('mp-out').placeholder = T('这里生成邀请码/应答码', 'Invite/answer code appears here');
+    $('mp-host').textContent = T('创建房间', 'Create Room');
+    $('mp-copy').textContent = T('复制上面的码', 'Copy Code');
+    $('mp-in').placeholder = T('粘贴队友发来的码（邀请码或应答码）', 'Paste the code from your teammate');
+    $('mp-join').textContent = T('加入房间', 'Join Room');
+    $('mp-accept').textContent = T('确认连接', 'Confirm');
+    $('mp-start').textContent = T('开始联机战斗', 'Start Co-op Battle');
+    $('mp-diag').textContent = T('一键诊断', 'Diagnostic');
+    $('mp-leave').textContent = T('断开联机', 'Disconnect');
+    $('mp-close').textContent = T('关闭', 'Close');
+    $('mp-diag-copy').textContent = T('复制诊断文本', 'Copy Diagnostic');
+    diagFloat.textContent = T('诊断', 'Diag');
+  };
+  renderStatic();
   const api = {
-    panel, statusEl, diagFloat,
+    panel, statusEl, diagFloat, refreshLang: renderStatic,
     open() { panel.style.display = 'flex'; },
     close() { panel.style.display = 'none'; },
     setStatus(text, connected) {

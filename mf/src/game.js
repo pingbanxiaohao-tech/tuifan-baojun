@@ -14,13 +14,13 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 // Stage modules load on demand (only current stage parsed, not all 7):
 // cuts ~450KB JS parse from first load; idle-preloaded after menu shows.
 const STAGE_MODS = {
-  1: () => Promise.all([import('./models/scene1.js?v=20261219-1930'), import('./models/boss.js?v=20261219-1930'), import('./models/minion.js?v=20261219-1930')]),
-  2: () => Promise.all([import('./models/scene2.js?v=20261219-1930'), import('./models/boss2.js?v=20261219-1930'), import('./models/minion2.js?v=20261219-1930')]),
-  3: () => Promise.all([import('./models/scene3.js?v=20261219-1930'), import('./models/boss3.js?v=20261219-1930'), import('./models/minion3.js?v=20261219-1930')]),
-  4: () => Promise.all([import('./models/scene4.js?v=20261219-1930'), import('./models/boss4.js?v=20261219-1930'), import('./models/minion4.js?v=20261219-1930')]),
-  5: () => Promise.all([import('./models/scene5.js?v=20261219-1930'), import('./models/boss5.js?v=20261219-1930'), import('./models/minion5.js?v=20261219-1930')]),
-  6: () => Promise.all([import('./models/scene6.js?v=20261219-1930'), import('./models/boss6.js?v=20261219-1930'), import('./models/minion6.js?v=20261219-1930')]),
-  7: () => Promise.all([import('./models/scene7.js?v=20261219-1930'), import('./models/boss7.js?v=20261219-1930'), import('./models/minion7.js?v=20261219-1930')]),
+  1: () => Promise.all([import('./models/scene1.js?v=20261220-0609'), import('./models/boss.js?v=20261220-0609'), import('./models/minion.js?v=20261220-0609')]),
+  2: () => Promise.all([import('./models/scene2.js?v=20261220-0609'), import('./models/boss2.js?v=20261220-0609'), import('./models/minion2.js?v=20261220-0609')]),
+  3: () => Promise.all([import('./models/scene3.js?v=20261220-0609'), import('./models/boss3.js?v=20261220-0609'), import('./models/minion3.js?v=20261220-0609')]),
+  4: () => Promise.all([import('./models/scene4.js?v=20261220-0609'), import('./models/boss4.js?v=20261220-0609'), import('./models/minion4.js?v=20261220-0609')]),
+  5: () => Promise.all([import('./models/scene5.js?v=20261220-0609'), import('./models/boss5.js?v=20261220-0609'), import('./models/minion5.js?v=20261220-0609')]),
+  6: () => Promise.all([import('./models/scene6.js?v=20261220-0609'), import('./models/boss6.js?v=20261220-0609'), import('./models/minion6.js?v=20261220-0609')]),
+  7: () => Promise.all([import('./models/scene7.js?v=20261220-0609'), import('./models/boss7.js?v=20261220-0609'), import('./models/minion7.js?v=20261220-0609')]),
 };
 const stageModCache = {};
 let curMinionBuilder = null, createBossCurveLayer = null, bossCurve = null;
@@ -31,8 +31,8 @@ async function loadStageMods(n) {
   for (let attempt = 0; ; attempt++) {
     try {
       const [[sc, bo, mi], mat, wep, pla, bc] = await Promise.all([STAGE_MODS[n](),
-        import('./materials.js?v=20261219-1930'), import('./models/weapons.js?v=20261219-1930'),
-        import('./models/player.js?v=20261219-1930'), import('./boss-curves.js?v=20261219-1930')]);
+        import('./materials.js?v=20261220-0609'), import('./models/weapons.js?v=20261220-0609'),
+        import('./models/player.js?v=20261220-0609'), import('./boss-curves.js?v=20261220-0609')]);
       tex = mat.tex; MAT = mat.MAT; matMod = mat;
       if (pendingAniso) mat.setMaxAnisotropy(pendingAniso);
       buildWeapon = wep.buildWeapon;
@@ -60,13 +60,13 @@ const loadPolyhavenTex = (v, s) => matMod.loadPolyhavenTex(v, s);
 const setTextureStage = n => matMod?.setTextureStage(n);
 const polyhavenTexReady = () => !!matMod?.polyhavenTexReady();
 let fxDetail=null, sceneDetail=null, sceneDetailMod=null; // 3A阶段4/5细节层(动态加载,不拖菜单) // lazy: textures 1.1MB parse deferred past menu
-import { grimify, mergeByMaterial } from './models/helpers.js?v=20261219-1930';
+import { grimify, mergeByMaterial } from './models/helpers.js?v=20261220-0609';
 import { WEAPONS, INIT_RESERVE, RESERVE_MAX, AMMO_PICKUP, AMMO_CRATE_PICKUP,
   UPG_LINES, normalizeUpg, effectiveStats, upgradePrice, falloffMul, shotDamage,
-  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261219-1930';
-import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261219-1930';
-import { CoopNet, createCoopPanel, buildDiagText } from './coop.js?v=20261219-1930';
-import { createBossAudio } from './boss-audio.js?v=20261219-1930';
+  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261220-0609';
+import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261220-0609';
+import { CoopNet, createCoopPanel, buildDiagText } from './coop.js?v=20261220-0609';
+import { createBossAudio } from './boss-audio.js?v=20261220-0609';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -78,6 +78,7 @@ const lsGet = k => { try { return localStorage.getItem(k); } catch { return null
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } };
 const lsDel = k => { try { localStorage.removeItem(k); } catch {} };
 let lang = lsGet('tyrant_lang'); if (lang !== 'zh' && lang !== 'en') lang = 'zh';
+let settingsFromMenu = false, settingsReady = false, coopPanelRefresh = null; // applyLang 刷新设置/键位/联机面板的就绪标记
 const T = {
   zh: { title:'推翻暴君', start:'开始游戏', coop:'邀请码联机', settings:'设置', best:'最高分',
     menuNote:'多文件版 · 七关完整可玩', coopNote:'联机将在后续阶段迁入（邀请码 WebRTC，架构已预留）',
@@ -218,6 +219,7 @@ function refreshDiffMode(mode) {
 }
 function applyLang() {
   lsSet('tyrant_lang', lang);
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
   document.querySelectorAll('#langseg-menu button,#langseg-set button')
     .forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
   $('game-title').textContent = t('title'); $('load-title').textContent = t('title');
@@ -227,7 +229,10 @@ function applyLang() {
         : `Start New Game+ Cycle ${Math.min(99, ngCycle() + 1)} (keep gold/upgrades/guns)`; }
     const rb = $('btn-ngplus'); if (rb) rb.textContent = lang === 'zh'
       ? `开启新周目 ${Math.min(99, ngCycle() + 1)} · 回到第一关` : `Start New Game+ Cycle ${Math.min(99, ngCycle() + 1)} · Back to Stage 1`; }
-  $('btn-settings-menu').textContent = t('settings'); $('btn-fullscreen').textContent=t('fullscreen'); $('btn-fullscreen-pause').textContent=t('fullscreen'); $('fs-guide-title').textContent=t('fsTitle'); $('fs-guide-text').textContent=t('fsText'); $('btn-fs-guide-ok').textContent=t('fsOk'); $('menu-note').textContent = t('menuNote');
+  $('btn-settings-menu').textContent = t('settings');
+  $('btn-shop-menu').textContent = lang==='zh' ? '商店' : 'Shop';
+  $('btn-codex-menu').textContent = lang==='zh' ? '图鉴' : 'Codex';
+  $('btn-char-menu').textContent = lang==='zh' ? '查看角色' : 'Character'; $('btn-fullscreen').textContent=t('fullscreen'); $('btn-fullscreen-pause').textContent=t('fullscreen'); $('fs-guide-title').textContent=t('fsTitle'); $('fs-guide-text').textContent=t('fsText'); $('btn-fs-guide-ok').textContent=t('fsOk'); $('menu-note').textContent = t('menuNote');
   $('diff-title').textContent = t('diff');
   refreshDiffMode();
   $('progress-note').textContent = lang === 'zh' ? '一关一关打，通关解锁下一关' : 'Clear each stage to unlock the next';
@@ -242,9 +247,8 @@ function applyLang() {
     ? '教程：左摇杆移动（推满冲刺）· 右侧拖动瞄准 · 瞄准点按切换 · 翻滚无敌帧躲红圈 · 打发光弱点×4 · 油桶可打爆 · 弹药箱每把已解锁枪备弹+50'
     : 'Tutorial: left stick move (push full to sprint) · drag right side to aim · tap Aim to toggle ADS · roll through red circles · hit the glowing weak point x4 · shoot barrels · ammo crates +50 reserve per unlocked gun';
   $('btn-fight').textContent = t('fight'); $('btn-intro-back').textContent = t('back');
-  $('pause-title').textContent = t('pause'); $('set-quality-label').textContent = t('quality'); const rl=$('set-res-label'); if(rl) rl.textContent=t('resMode'); const rh=$('set-res-hint'); if(rh) rh.textContent=t('resHint'); document.querySelectorAll('[data-res]').forEach(b=>b.textContent=t(b.dataset.res==='smooth'?'resSmooth':b.dataset.res==='clear'?'resClear':'resBalanced'));
-  $('set-vol-label').textContent = t('vol');
-  $('btn-resume').textContent = t('resume'); $('btn-restart').textContent = t('restart');
+  $('pause-title').textContent = lang==='zh' ? '暂停 · 设置' : 'Paused · Settings'; $('set-quality-label').textContent = t('quality'); const rl=$('set-res-label'); if(rl) rl.textContent=t('resMode'); const rh=$('set-res-hint'); if(rh) rh.textContent=t('resHint'); document.querySelectorAll('[data-res]').forEach(b=>b.textContent=t(b.dataset.res==='smooth'?'resSmooth':b.dataset.res==='clear'?'resClear':'resBalanced'));
+  $('btn-resume').textContent = settingsFromMenu ? t('back') : t('resume'); $('btn-restart').textContent = t('restart');
   $('btn-quit').textContent = t('quit'); $('btn-again').textContent = t('again');
   $('btn-result-menu').textContent = t('quit');
   document.querySelector('[data-q="low"]').textContent = t('low');
@@ -255,6 +259,40 @@ function applyLang() {
   $('btn-fire').textContent = t('fire'); $('btn-aim').textContent = t('aim');
   $('btn-roll').textContent = t('roll'); $('btn-jump').textContent = t('jump');
   $('btn-reload').textContent = t('reload'); $('btn-weapon').textContent = t('swap');
+  // 静态标签/按钮(index.html 写死中文)与设置页/键位/联机面板一并刷新,
+  // 否则 boot 英文或中途切 English 时这些位置残留中文
+  const L = (zh, en) => lang==='zh' ? zh : en;
+  $('layout-done').textContent = L('完成布局', 'Done');
+  $('set-sens-label').textContent = L('触摸灵敏度', 'Touch Sensitivity');
+  $('set-touch-hint').textContent = L('触屏：左摇杆移动（推满冲刺），右侧拖动瞄准，瞄准点按切换开镜。',
+    'Touch: left stick to move (push full to sprint), drag right side to aim, tap Aim to toggle ADS.');
+  $('set-gyrosens-label').textContent = L('陀螺仪灵敏度', 'Gyro Sensitivity');
+  $('set-gyro-hint').textContent = L('横屏转动手机瞄准，可与触摸拖动同时用；方向不对就切换左右/上下反转。',
+    'Tilt the phone in landscape to aim; works together with touch drag. Flip L/R or U/D if a direction feels reversed.');
+  $('set-layout').textContent = L('按钮布局：拖动调整', 'Button Layout: Drag to Move');
+  $('set-layout-reset').textContent = L('恢复默认布局', 'Reset Layout');
+  $('set-btnscale-label').textContent = L('按钮大小', 'Button Size');
+  $('set-keybind-hint').textContent = L('键位：WASD 移动 · 拖动视角 · Q 瞄准 · R 换弹 · E 翻滚 · 空格跳 · 1-5 切枪 · Esc 暂停。点键位按钮后按任意键改绑。',
+    'Keys: WASD move · drag to look · Q aim · R reload · E roll · Space jump · 1-5 weapons · Esc pause. Tap a key button, then press any key to rebind.');
+  $('set-fov-label').textContent = L('视野 FOV', 'FOV');
+  $('set-lang-label').textContent = L('语言', 'Language');
+  $('btn-shop-pause').textContent = L('商店 / 强化', 'Shop / Upgrades');
+  $('btn-codex-pause').textContent = L('图鉴 / 成就', 'Codex / Achievements');
+  $('btn-save-export').textContent = L('导出存档', 'Export Save');
+  $('btn-save-import').textContent = L('导入存档', 'Import Save');
+  $('btn-save-manual').textContent = L('手动存档', 'Save Now');
+  $('btn-save-load').textContent = L('读取存档', 'Load Save');
+  const sn = $('save-note');
+  if (sn && (sn.textContent.startsWith('存档沿用旧版键') || sn.textContent.startsWith('Save uses the legacy key')))
+    sn.textContent = L('存档沿用旧版键，导出为文本文件，导入选择该文件。',
+      'Save uses the legacy key. Export downloads a text file; import picks that file.');
+  const gn = $('gyro-note');
+  if (gn && gn.textContent) gn.textContent = L('未收到陀螺仪数据：请在浏览器允许传感器权限，或换 Safari/Chrome 打开。',
+    'No gyro data: allow motion sensors in browser settings.');
+  $('btn-shop-back').textContent = t('back'); $('btn-codex-back').textContent = t('back');
+  $('btn-shop-result').textContent = L('商店 / 强化', 'Shop / Upgrades');
+  if (settingsReady) { applySettings(); renderKeybinds(); }
+  coopPanelRefresh?.();
   updateBest(); updateHUD();
 }
 document.querySelectorAll('#langseg-menu button,#langseg-set button').forEach(b =>
@@ -373,7 +411,7 @@ async function applyPolyhavenEnv() {
   if (key === _envKey && scene.environment) return;
   try {
     if (!_envCache[key]) {
-      const { PH_HDRI_ONE } = await import(`./ph-env-${key}.js?v=20261219-1930`);
+      const { PH_HDRI_ONE } = await import(`./ph-env-${key}.js?v=20261220-0609`);
       const tex = await new THREE.TextureLoader().loadAsync(PH_HDRI_ONE);
       tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace;
       const pmrem = new THREE.PMREMGenerator(renderer);
@@ -1484,21 +1522,21 @@ async function buildStageInner(stageNum) {
   // Parallel: stage modules, fx/detail, HDRI, PH textures, prop packs and
   // the current realistic weapon all download at once instead of serially.
   const modsP = loadStageMods(G.stage);
-  const fxP = fxDetail ? null : import('./fx-detail.js?v=20261219-1930');
-  const detailP = sceneDetailMod ? null : import('./models/scene-detail.js?v=20261219-1930');
+  const fxP = fxDetail ? null : import('./fx-detail.js?v=20261220-0609');
+  const detailP = sceneDetailMod ? null : import('./models/scene-detail.js?v=20261220-0609');
   const envP = applyPolyhavenEnv();
   const phTexP = modsP.then(() => { setTextureStage(G.stage);
-    return loadPolyhavenTex('20261219-1930', G.stage); });
-  const phPropsP = import('./polyhaven.js?v=20261219-1930')
+    return loadPolyhavenTex('20261220-0609', G.stage); });
+  const phPropsP = import('./polyhaven.js?v=20261220-0609')
     .then(m => { m.releasePolyhavenProps?.(G.stage);
-      m.preloadPolyhavenProps(G.stage, '20261219-1930'); return m; }).catch(() => null);
-  const mintP = import('./mint.js?v=20261219-1930')
+      m.preloadPolyhavenProps(G.stage, '20261220-0609'); return m; }).catch(() => null);
+  const mintP = import('./mint.js?v=20261220-0609')
     .then(m => { m.releaseMintProps?.(G.stage);
-      m.preloadMintProps(G.stage, '20261219-1930'); return m; }).catch(() => null);
+      m.preloadMintProps(G.stage, '20261220-0609'); return m; }).catch(() => null);
   // Preload character limbs behind the loading screen (guns are
   // procedural, instant; no GLB gun download any more).
   if (!window.__rwInstall) for (const f of ['realistic','rw-soldier'])
-    import(`./${f}.js?v=20261219-1930`).catch(() => {});
+    import(`./${f}.js?v=20261220-0609`).catch(() => {});
   // 先挂 noop catch 防未 await 到的分支 rejection 噪音(不影响下面 await 结果)
   for (const p of [modsP, fxP, detailP, envP, phTexP]) p?.catch(() => {});
   const mods = await withLoadTimeout(modsP, 'stage mods'); curMinionBuilder = mods.minion;
@@ -1530,14 +1568,14 @@ async function buildStageInner(stageNum) {
     try { const ph = await phPropsP;
       if (ph && G.stage === propStage && stage?.group === propGroup) {
         const sub = new THREE.Group(); propGroup.add(sub);
-        window.__phProps = await ph.addPolyhavenProps(propStage, sub, propColliders, '20261219-1930');
+        window.__phProps = await ph.addPolyhavenProps(propStage, sub, propColliders, '20261220-0609');
         grimify(sub, grimOpts); }
     } catch (e) { console.warn('polyhaven props fail', e); }
     await wait(1400);
     try { const mt = await mintP;
       if (mt && G.stage === propStage && stage?.group === propGroup) {
         const sub = new THREE.Group(); propGroup.add(sub);
-        window.__mintProps = await mt.addMintProps(propStage, sub, propColliders, '20261219-1930');
+        window.__mintProps = await mt.addMintProps(propStage, sub, propColliders, '20261220-0609');
         grimify(sub, grimOpts); }
     } catch (e) { console.warn('mint props fail', e); } })();
   await setLoad(0.5, t('building')); scene.add(stage.group);
@@ -1581,8 +1619,8 @@ async function buildStageInner(stageNum) {
   if (!player) { player = buildPlayer(); scene.add(player.group);
     fpBody = buildFirstPersonBody(); scene.add(fpBody.group); }
   if (!window.__rwInstall) { window.__rwInstall = true;
-    window.__rwReady = import('./realistic.js?v=20261219-1930').then(m => m.installRealistic(
-      { weaponModels, player, fpBody, version:'20261219-1930', currentWeapon:G.weapon }))
+    window.__rwReady = import('./realistic.js?v=20261220-0609').then(m => m.installRealistic(
+      { weaponModels, player, fpBody, version:'20261220-0609', currentWeapon:G.weapon }))
       .then(api => { window.__rwApi = api; return api.allReady; })
       .catch(e => { console.warn('realistic fail', e); return false; }); }
   scene.add(camera);
@@ -3879,7 +3917,7 @@ addEventListener('webkitfullscreenchange', () => [60,300].forEach(ms=>setTimeout
 addEventListener('orientationchange', () => setTimeout(resize, 120));
 
 // ---------------- menus ----------------
-function pauseGame() { if (G.state !== 'fight') return;
+function pauseGame() { if (G.state !== 'fight') return; settingsFromMenu = false;
   resetInputs();
   if (coopOn() || MP.grace?.role === 'host') { MP.uiPause = true; show('pause'); persist(); return; } // 联机/重连宽限暂停独立，不冻结队友/不挡重连恢复
   G.state = 'pause'; show('pause'); persist();
@@ -3889,7 +3927,7 @@ function resumeGame() { if (MP.uiPause) { MP.uiPause = false; show(null); ensure
   ensureAudio(); getAudio().handleVisibility(false); } // 恢复音频上下文
 $('btn-start').addEventListener('click', () => { loadSaveData(); diffMode = null; refreshDiffMode(); show('diff'); });
 $('btn-coop').addEventListener('click', () => coopOpenPanel());
-$('btn-settings-menu').addEventListener('click', () => { G.state = 'pause'; show('pause');
+$('btn-settings-menu').addEventListener('click', () => { settingsFromMenu = true; G.state = 'pause'; show('pause');
   $('btn-resume').textContent = t('back'); });
 $('btn-diff-back').addEventListener('click', () => show('menu'));
 document.querySelectorAll('[data-diff]').forEach(b => b.addEventListener('click', () => {
@@ -3918,7 +3956,7 @@ $('btn-to-intro').addEventListener('click', () => { // 选难度页确认：继�
   persist(); applyLang(); show('intro'); });
 $('btn-intro-back').addEventListener('click', () => { refreshDiffMode(); show('diff'); });
 $('btn-fight').addEventListener('click', () => buildStage());
-$('btn-resume').addEventListener('click', () => { $('btn-resume').textContent = t('resume');
+$('btn-resume').addEventListener('click', () => { settingsFromMenu = false; $('btn-resume').textContent = t('resume');
   if (MP.uiPause) resumeGame();
   else if (bossState && G.state === 'pause') resumeGame(); else { G.state='menu'; show('menu'); } });
 $('btn-restart').addEventListener('click', () => { MP.uiPause = false;
@@ -4589,7 +4627,7 @@ function stopPreview() { if (preview) { cancelAnimationFrame(preview.raf); previ
 async function mountPreview(wi) {
   stopPreview();
   try {
-    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261219-1930');
+    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261220-0609');
       buildWeapon = wep.buildWeapon; }
     if (curScreen !== 'shop' || shopTab !== 1) return;
     if (!previewCanvas) {
@@ -4730,7 +4768,8 @@ function renderCodex() {
        The Frost Tiger: lord of the snowy forest, blindingly fast, pounces and hurls ice shards; fears fire, not ice. Weak point is the glowing chest ice crystal, x4 while exposed. Laser gun unlocks here.<br>
        The Honey Tyrant: giant yellow bear of Honey City; rears up roaring, slams its paws and hurls honey pots; fears ice. Weak point is the glowing belly honey-pot core, x4 while exposed. Freeze gun unlocks here.<br>
        The Sun Pig Dictator: a fat pig in a red uniform with gold epaulettes, crown, sun halo and scepter, ruling the scorched earth from its palace; slams its scepter and hurls spinning sun discs; fears ice. Weak point is the glowing sun-emblem core on its giant belly, x4 while exposed. All five guns unlocked.<br>
-       The Iron Tsar: last tyrant of the frozen northern capital, black steel armor, crimson cape and tiger-stripe pauldrons; slams his greatsword through the ice and hurls spinning double-headed eagle blades. Weak point is the glowing eagle core on his chest, x4 while exposed. Overthrow him and all seven tyrants fall.<br><br>Achievements:<br>`)
+       The Iron Tsar: last tyrant of the frozen northern capital, black steel armor, crimson cape and tiger-stripe pauldrons; slams his greatsword through the ice and hurls spinning double-headed eagle blades. Weak point is the glowing eagle core on his chest, x4 while exposed. Overthrow him and all seven tyrants fall.<br>
+       The White-Paper Revolutionary: the hero, red scarf and white armband. Hit the glowing weak point x4 to overthrow the tyrants.<br><br>Achievements:<br>`)
     + ACH.map(a => `${a[3]() ? '✅' : '⬜'} ${lang==='zh' ? a[1] : a[2]}`).join('<br>');
 }
 let codexReturn = 'menu';
@@ -4762,16 +4801,21 @@ $('btn-save-load')?.addEventListener('click', () => { const ok = loadSaveData();
   if (ok) { G.mag = [...save.ammo]; G.reserve = [...save.reserve]; G.gold = save.score|0;
     G.bossKills = save.bossKills|0; G.armor = clamp(save.armor ?? 100, 0, 100); updateHUD(); updateBest(); }
   $('save-note').textContent = ok
-    ? (lang==='zh' ? (saveRecovered ? '主存档损坏，已从备份恢复' : '已读取存档') : 'Save loaded')
+    ? (saveRecovered ? (lang==='zh' ? '主存档损坏，已从备份恢复' : 'Main save corrupted, recovered from backup')
+                     : (lang==='zh' ? '已读取存档' : 'Save loaded'))
     : (lang==='zh' ? '无可用存档' : 'No save found'); });
 // keybind UI: click action then press key
-const KB_LABELS = { forward:'前进',back:'后退',left:'左移',right:'右移',reload:'换弹',
-  aim:'瞄准',roll:'翻滚',jump:'跳' };
+const KB_LABELS = { zh:{ forward:'前进',back:'后退',left:'左移',right:'右移',reload:'换弹',
+    aim:'瞄准',roll:'翻滚',jump:'跳' },
+  en:{ forward:'Forward',back:'Back',left:'Left',right:'Right',reload:'Reload',
+    aim:'Aim',roll:'Roll',jump:'Jump' } };
 let kbWaiting = null;
 function renderKeybinds() { const row = $('keybind-row'); row.innerHTML = '';
   for (const [act, code] of Object.entries(KEYBINDS)) { const b = document.createElement('button');
-    b.className = 'btn small cut'; b.textContent = `${KB_LABELS[act]}: ${code.replace('Key','')}`;
-    b.onclick = () => { kbWaiting = act; b.textContent = KB_LABELS[act] + ': 按任意键…'; };
+    b.className = 'btn small cut';
+    b.textContent = kbWaiting === act ? KB_LABELS[lang][act] + (lang==='zh' ? ': 按任意键…' : ': press any key...')
+      : `${KB_LABELS[lang][act]}: ${code.replace('Key','')}`;
+    b.onclick = () => { kbWaiting = act; renderKeybinds(); };
     row.appendChild(b); } }
 addEventListener('keydown', e => { if (!kbWaiting) return;
   KEYBINDS[kbWaiting] = e.code; kbWaiting = null;
@@ -4828,7 +4872,7 @@ $('set-gyro').addEventListener('click', () => setTimeout(() => {
     ? '未收到陀螺仪数据：请在浏览器允许传感器权限，或换 Safari/Chrome 打开。'
     : 'No gyro data: allow motion sensors in browser settings.';
   else $('gyro-note').textContent = ''; }, 1600));
-applySettings();
+applySettings(); settingsReady = true;
 // 动态音乐由 audio-manager 状态机驱动（登场/战斗/狂暴/胜利/死亡平滑切换）
 const MP = { net:null, panel:null, started:false, downed:false, remoteDowned:false,
   remote:null, mate:null, recv:0, sent:0, claim:0, bossTarget:null, aggroHost:0,
@@ -4852,11 +4896,11 @@ if (!_conn.saveData && !/2g/.test(_conn.effectiveType || '')) {
   const warm = async () => { try {
     await loadStageMods(G.stage);
     setTextureStage(G.stage);
-    loadPolyhavenTex('20261219-1930', G.stage).catch(() => {});
-    import('./polyhaven.js?v=20261219-1930').then(m => m.preloadPolyhavenProps(G.stage, '20261219-1930')).catch(() => {});
-    import('./mint.js?v=20261219-1930').then(m => m.preloadMintProps(G.stage, '20261219-1930')).catch(() => {});
+    loadPolyhavenTex('20261220-0609', G.stage).catch(() => {});
+    import('./polyhaven.js?v=20261220-0609').then(m => m.preloadPolyhavenProps(G.stage, '20261220-0609')).catch(() => {});
+    import('./mint.js?v=20261220-0609').then(m => m.preloadMintProps(G.stage, '20261220-0609')).catch(() => {});
     for (const f of ['realistic','rw-soldier'])
-      import(`./${f}.js?v=20261219-1930`).catch(() => {}); // 人物肢体菜单期预载(枪为程序化)
+      import(`./${f}.js?v=20261220-0609`).catch(() => {}); // 人物肢体菜单期预载(枪为程序化)
   } catch {} };
   if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 2500 });
   else setTimeout(warm, 1200);
@@ -4993,6 +5037,7 @@ function coopOpenPanel() {
       onHostStart: () => coopStartHost(), onLeave: () => coopLeave(),
       onClose: () => { if (!MP.grace) coopLeave(); }, // 宽限期关面板=继续单机打/等新码, 不退房
       getDiagText: coopDiagText });
+    coopPanelRefresh = () => MP.panel?.refreshLang?.();
   }
   MP.panel.open();
   MP.panel.setStatus(MP.net.connected

@@ -720,3 +720,77 @@ PASS，coop 段见进度记录。清单 ~/workspace/push-manifests/opt1930-0.nul
 hidden_files/backups/multifile-pre-opt-20261219-1930.tgz（含1815）。
 真机待验：帧率/发热、道具合并后外观与阴影、爆炸物/弹药箱显隐冷却、
 1815 全部真机项，探针不算真机。
+
+## 2026-12-20 03:09 English 模式完整性审计+修复（?v=20261220-0309，本地待推送，线上1930）
+静态审计 game.js i18n/coop.js/index.html 全部用户可见文案 + 无头探针
+tools/probe-i18n.mjs 逐屏抓 en 可见中文残留（菜单/难度/背景/设置六页/
+商店补给+工作台/图鉴/联机面板/HUD/暂停/加载/结算）。修前 18 处失败，
+真问题：①index.html 静态标签从不翻译（菜单商店/图鉴/查看角色、设置
+触摸/陀螺仪灵敏度与提示、布局按钮/按钮大小/键位提示、FOV、语言标签、
+系统页商店/图鉴/存档四钮+存档说明、商店/图鉴返回、结算商店/强化、
+完成布局）；②applyLang 不刷新设置页（六页签/开关/音量标签）与键位
+按钮，中途切 English 整页残留中文，键位标签更是只有中文；③联机面板
+静态文案首次打开时烘焙，切语言重开仍是旧语言，且 en 说明缺断线重连段；
+④菜单进设置后切语言底钮变 Resume（实际是返回）；⑤en 图鉴缺主角行、
+读档 en 缺备份恢复信息。难度/背景/商店物品/工作台属性/图鉴正文/HUD/
+Boss 与武器名/连击与联机动态提示/加载/结算正文审计无残留；技能名只作
+内部标识不显示（红圈无字幕不变）；启动屏/横屏提示/加载重试/语言按钮
+「中文」为双语设计，场景标语招牌美术保留中文，均不算漏译；无「英语」
+字样，English 切换在开始按钮上方+设置。修复零玩法零数值：静态标签加
+id 纳入 applyLang、applyLang 联动 applySettings/renderKeybinds/联机
+面板 refreshLang（coop.js 静态文案抽 renderStatic）、键位标签双语+
+改绑提示、设置来源标记保底钮文案、补 en 图鉴主角行/联机重连段/读档
+恢复信息、document lang 随切换。探针修后 ALL PASS（en 20 屏零中文
+残留、设置页内 zh↔en 实时刷新、tyrant_lang 持久化重载、zh 菜单/设置/
+商店抽查不回退、七关 Boss HP 7680/10560/12960/12000/17280/21600/
+26000、一关实建 BossMax7680/爆炸物4/弹药箱6、零 pageerror，console
+一条 SW 脚本抓取错误为探针拦截已知现象）；截图 shots/i18n-menu-en.png、
+i18n-settings-en.png、i18n-shop-en.png、i18n-result-en.png 目检正常。
+清单 ~/workspace/push-manifests/i18n0309-0.nul（相对线上1930全部差异、
+只 mf/）。回滚 hidden_files/backups/multifile-pre-i18n-20261220-0309.tgz。
+真机待验：真机切 English 逐屏观感/长英文按钮是否挤压、联机双机面板
+英文、帧率手感，探针不算真机。
+
+## 2026-12-20 06:09 SW 更新可靠性+天气探针补完（?v=20261220-0609，本地待推送，线上1930，含0309）
+SW 审计真问题四处（零玩法零数值）：①register 无 updateViaCache，sw.js
+更新检查吃 GitHub Pages max-age=600 HTTP 缓存，新版 SW 最长迟到约
+10 分钟；改 updateViaCache:'none'+注册后 update()+切回前台节流复查。
+②页面 network-first 的 fetch(req) 同样可吃 HTTP 缓存旧 index；改
+cache:'no-cache' 重验证，存入当前 URL 与 plain index.html 两键供离线。
+③无版本 JS（vendor/three.core.js、vendor/addons/**，importmap/相对
+引用带不了 ?v=）此前 cache-first，新 index+旧缓存会混版；改
+network-first 重验证+离线回退缓存。boss-samples.js 动态 import 与
+贴图回退路径补 ?v=。其余无版本文件改 stale-while-revalidate；带 ?v=
+仍 cache-first（跨缓存查找，保留上一代缓存供仍开着的旧页面懒加载
+旧模块不混版，更旧代删除；只清 tyrant-mf-* 不误删同源他人缓存）；
+install 预缓存 shell。新 SW skipWaiting+claim 立即接管，已加载模块
+不换版，下次打开/刷新即新版（不强制刷新打断战斗）。
+④探针实证的新问题：importmap 在 modulepreload 之后，SW 缓存秒回
+预加载时 game.js 裸 specifier three 解析失败，重复访问/离线挂菜单；
+importmap 挪到所有 preload 之前后离线重开菜单正常、零 pageerror。
+探针 tools/probe-sw.mjs ALL PASS（CDP Fetch 拦截含 SW 脚本、按
+max-age=600+ETag 模拟线上发版：updateViaCache=none、shell 预缓存、
+陈旧无版本 addon 不被吃、旧 ?v= 模块供旧页面、页面拿新 index、
+旧代缓存删/上一代与他人缓存保留、断网重开菜单；注：本 Chromium
+CDP 拦不到 update() 抓取，激活/清理以新上下文首次安装实证，
+update() 绕缓存靠属性断言+规范）。
+天气补完 tools/probe-weather0609.mjs：七关指定天气（1晴/2暴雨/
+3小雨/4暴风雪/5晴/6沙尘暴/7小雪）截图+断言全过——晴天太阳
+opacity0.98 可见无雨、雨关无太阳雨粒子982/451+雨声0.19/0.12、
+雪原/焦土无雨粒子无雨声只有风声、背景亮度0.21-0.60 白天可视、
+Boss HP 7680/10560/12960/12000/17280/21600/26000、爆炸物4/
+弹药箱6；一关晴↔暴雨切换一致；菜单 ambient 为 null、回菜单
+环境音归零（首跑同步读数滞后误报，隔离复测暴雨→菜单三增益
+立即0，探针改等1.5s后 fast 段 ALL PASS）；pickWeather 3000 次
+晴1219/阴609/小雨325/暴雨299/雾236/尘312，无夜晚类型、雨非每次。
+q=high 有界段：二关暴雨进关70.6s（无头软件渲染）、天气一致零
+pageerror，20 帧在 45s 内未跑完（有界超时如实记录，自动画质已
+降 low、calls435/三角697509），非游戏失败证据。截图
+shots/weather0609-*.png 目检：晴有太阳、暴雨灰空雨丝、沙尘暴
+褐空、雪原灰空飘雪。版本全量 bump 0609（README 历史除外 grep
+无 0309 残留）、改过 JS node --check 过。清单
+~/workspace/push-manifests/swweather0609-0.nul（相对线上1930全部
+差异只 mf/，取代 i18n0309-0.nul）。回滚
+hidden_files/backups/multifile-pre-swweather-20261220-0609.tgz。
+真机待验：推送后旧版页面刷新一次是否自动升新版（SW 更新）、
+离线打开、重复加载速度、天气听感/观感、帧率手感发热，探针不算真机。
