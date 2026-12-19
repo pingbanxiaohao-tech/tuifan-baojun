@@ -5,9 +5,9 @@
 // respawn them. Layout is fully deterministic (seeded scatter).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, tex, pbr } from '../materials.js?v=20261219-1510';
-import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261219-1510';
-import { distinctLayout } from './layouts.js?v=20261219-1510';
+import { MAT, tex, pbr } from '../materials.js?v=20261219-1930';
+import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261219-1930';
+import { distinctLayout } from './layouts.js?v=20261219-1930';
 
 // Low-segment rounded box / torus: helpers' versions (seg 4 / 10x28) cost
 // ~970 / ~560 tris each, too much for a whole 176 m map on a phone.
@@ -74,6 +74,8 @@ export function buildExplosiveBarrel(x, z) {
     _exMats.pillar, 0, 3.5, 0);
   pillar.castShadow = false; pillar.receiveShadow = false; pillar.name = 'explosivePillar';
   g.add(pillar);
+  ring.userData.noMerge = true; // ring 材质逐桶克隆做呼吸动画, 不并
+  mergeByMaterial(g); // 桶身+三道箍同材质 4→1, 整桶 7→4 网格(组身份/显隐不变)
   g.userData = { explosive: true, marker: null, ring, radius: 10, damage: 400, hp: 30 };
   return g;
 }
@@ -86,6 +88,7 @@ export function buildAmmoCrate(x, z, ry) {
       color: 0x9aa582, roughness: 0.8 }),
     lid: new THREE.MeshStandardMaterial({ color: 0x5c6647, roughness: 0.65 }),
     label: new THREE.MeshStandardMaterial({ map: tex('ammo_label'), roughness: 0.6 }),
+    darkMetal: MAT.darkMetal, brass: MAT.brass, // 缓存: MAT getter 每次新材质会 defeat 合并
     ring: new THREE.MeshBasicMaterial({ color: 0xffc84d, transparent: true,
       opacity: 0.75, side: THREE.DoubleSide, depthWrite: false }),
   };
@@ -97,13 +100,14 @@ export function buildAmmoCrate(x, z, ry) {
     label.castShadow = false; if (s < 0) label.rotation.y = Math.PI; g.add(label);
   }
   for (const s of [-1, 1]) {
-    const handle = torus(0.12, 0.024, MAT.darkMetal, 0.74 * s, 0.4, 0, Math.PI);
+    const handle = torus(0.12, 0.024, _ammoMats.darkMetal, 0.74 * s, 0.4, 0, Math.PI);
     handle.rotation.set(0, Math.PI / 2, Math.PI / 2); g.add(handle);
   }
   for (let i = 0; i < 3; i++)   // loose shells on the lid
-    g.add(cyl(0.035, 0.045, 0.22, MAT.brass, -0.35 + i * 0.32, 0.9, 0.12 - i * 0.1, 10));
+    g.add(cyl(0.035, 0.045, 0.22, _ammoMats.brass, -0.35 + i * 0.32, 0.9, 0.12 - i * 0.1, 10));
   const ring = mesh(new THREE.RingGeometry(1.05, 1.28, 40), _ammoMats.ring, 0, 0.03, 0);
   ring.rotation.x = -Math.PI / 2; ring.castShadow = false; ring.receiveShadow = false; g.add(ring);
+  mergeByMaterial(g); // 标签/把手/散弹同材质合并, 整箱 10→6 网格(冷却显隐按组不变)
   g.userData = { ammoCrate: true };
   return g;
 }

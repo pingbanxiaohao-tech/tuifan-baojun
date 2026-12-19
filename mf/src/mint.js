@@ -9,6 +9,7 @@
 // (same call pattern as addPolyhavenProps; failures are non-fatal dressing.)
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeByMaterial } from './models/helpers.js?v=20261219-1930';
 
 // collider half-extents at scale 1 (processed bbox/2), origin centre-XZ ground-Y0
 const META = {
@@ -80,6 +81,7 @@ export async function addMintProps(stage, group, colliders, version) {
     const tpl = templates[slug]; if (!tpl) continue;
     const obj = tpl.clone(true);
     obj.position.set(x, y, z); obj.rotation.y = ry; obj.scale.setScalar(sc);
+    mergeByMaterial(obj); // 逐道具分帧合并降 draw calls
     group.add(obj); placed++;
     const m = META[slug];
     if (m && m.hw > 0 && y === 0) {

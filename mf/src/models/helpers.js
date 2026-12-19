@@ -252,7 +252,8 @@ export function mergeByMaterial(root) {
     if (o !== root && o.userData.noMerge) { o.traverse(c => c.userData._skip = true); }
   });
   root.traverse(o => {
-    if (!o.isMesh || o.userData._skip || o.userData.noMerge) return;
+    if (!o.isMesh || o.isSkinnedMesh || o.userData._skip || o.userData.noMerge) return;
+    if (Array.isArray(o.material)) return; // multi-material GLTF parts keep groups
     let geo = o.geometry.clone();
     if (geo.index) geo = geo.toNonIndexed(); // uniform non-indexed for merging
     geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
@@ -263,7 +264,7 @@ export function mergeByMaterial(root) {
       const n = geo.attributes.position.count;
       geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
     }
-    const key = o.material.uuid;
+    const key = o.material.uuid + '|' + (o.castShadow?1:0) + (o.receiveShadow?1:0); // 阴影标志不同不合并, 免镂空围栏被 OR 成实心影
     if (!byMat.has(key)) byMat.set(key, { mat: o.material, geos: [], cast: false, recv: false, grim: false });
     const e = byMat.get(key); e.geos.push(geo);
     e.cast = e.cast || o.castShadow; e.recv = e.recv || o.receiveShadow; e.grim = e.grim || !!o.userData.grimDone;

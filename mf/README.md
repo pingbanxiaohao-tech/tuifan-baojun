@@ -663,3 +663,60 @@ BFS九点全达、Boss HP 7680/10560/12960/12000/17280/21600/26000、
 hidden_files/backups/multifile-pre-airwall-20261219-1510.tgz。
 真机待验：各关建筑间走位、油罐间通道、倒地红绿灯/翻车/翻卡车贴身、
 低障碍迈步手感、帧率，探针不算真机。
+
+## 2026-12-19 18:15 触摸隔离/联机断线重连/存档版本迁移（?v=20261219-1815，本地待推送，线上1510）
+零玩法零数值，只做健壮性。触摸：修按钮 lostpointercapture 不删
+activePtrs（残留 id 使按钮永久失效、多指一指丢失误停火）、开火来源
+隔离（鼠标右键抬起/松开按钮不误停另一来源）、摇杆 lostpointercapture
+清理、统一 resetInputs（切后台/失焦 blur/暂停/结算/进关全清开火/
+摇杆/拖视角/键盘，防卡键）、键盘 repeat 不反复切瞄准、布局拖动按
+pointerId 追踪+cancel 清理。1250 激光 ADS 拖动修复未动。
+联机：战斗中断线保留 5 分钟宽限槽位——客机断线房主继续打、Boss 改
+索房主、队友模型隐藏、Boss 血暂保联机口径（到期按比例恢复单机）；
+房主断线客机冻结等新码并明确提示/可断开回标题；宽限内房主重新创建
+邀请码、客机重新加入即中途恢复（位置/血量/护甲/弹药/金币/武器/倒地/
+Boss 血量），恢复包重发防通道刚开丢包、客机防重复建关；邀请码信令
+无服务器，做不到无感自动重连，须换新码。心跳真实时间调度+20s 超时+
+开始/恢复/进关加载保护，ICE/连接 disconnected 10s 瞬断宽限，位置
+6s 新鲜度（幽灵队友不被 Boss/小弟/近战索敌）。顺修 mate.userData
+未初始化致联机每帧 pageerror（coopTick 抛错会挡 updateBoss）。
+存档：显式 _v=2 迁移链，旧无版本号/部分字段/类型错逐字段抢救不再整档
+作废，校验和不符仍抢救，损坏原文备份 _corrupt、未来版原文备份
+_future 且未知字段透传，导入走迁移+备份旧档，0931 毒存档钳制不回退；
+语言/设置/键位/画质/布局毒值与 localStorage 不可用不崩 boot。
+探针 tools/probe-robust.mjs（ROBUST_ONLY=main/coop 分段）两段 ALL PASS：
+存档矩阵 7 例、触摸四指同时/丢失捕获/鼠标隔离/摇杆取消/失焦重置、
+七关 Boss HP 7680/10560/12960/12000/17280/21600/26000 爆炸物4
+弹药箱6、双页回环联机断线宽限+换码重进恢复（客机位置/173血/9发/
+555金币/Boss血同步）、零 pageerror；截图 shots/robust-stage1.png、
+robust-coop-resume.png 目检正常。清单
+~/workspace/push-manifests/robust1815-0.nul（相对线上1510全部差异、
+只 mf/）。回滚 hidden_files/backups/multifile-pre-robust-20261219-1815.tgz。
+真机待验：真实多指同时操作、系统手势/通知打断、切后台回来、双机断
+客机网/断房主网换码重进与状态、帧率手感，探针不算真机。KTX2/
+instanced 本批未做（推送工具二进制限制+大批处理风险，结论不变）。
+
+## 2026-12-19 19:30 KTX2 实测结论+静态道具合并（?v=20261219-1930，本地待推送，线上1510，含1815健壮性）
+零玩法零数值、画质不降档。KTX2 未做（如实）：本机无 toktx/basisu 编码器，
+vendor 只有 GLTFLoader、无 KTX2Loader/transcoder；assets/textures 28 张
+jpg 共 1.42MB（1024 主图/512 法线粗糙/256 小图已分级，mipmaps+
+anisotropy 已开）且只是回退路径，运行时贴图主要是内嵌 base64 的
+textures-core/ph-tex 按关包与 GLB 道具包，整条管线重编码+引入
+transcoder wasm 才能用，收益抵不过首载与风险。等效优化做 draw calls：
+PH/Mint 静态道具逐个（分帧节奏不变）按材质合并、七关爆炸物与弹药箱
+组内按材质合并（爆炸物 ring 逐个呼吸动画保留、组显隐/冷却/碰撞不变，
+弹药箱把手/散弹材质缓存防 MAT getter 新材质 defeat 合并）；
+mergeByMaterial 跳过多材质/蒙皮网格、阴影标志不同不合并（镂空围栏
+不被 OR 成实心影）。scene-detail/fx-detail 原有 InstancedMesh 不动。
+无头实测（q=low 软件渲染，非真机帧率）修前→修后：一关可见网格
+351→310、draw calls 447→391、渲染三角 940k→940k；四关网格
+440→325、calls 526→396、三角 840k→790k（逐道具合并保留视锥剔除，
+整组合并曾测 calls 相当但三角升、单帧合并 65-138ms 长帧，已弃用）。
+探针 tools/probe-opt1930.mjs ALL PASS（一/四关进关 fight、Boss HP、
+爆炸物4弹药箱6、碰撞体数不变、零 pageerror）；回归 probe-laserads、
+probe-loadfix ALL PASS，probe-robust main 段（存档/触摸/七关）ALL
+PASS，coop 段见进度记录。清单 ~/workspace/push-manifests/opt1930-0.nul
+（相对线上1510全部差异、只 mf/，含1815）。回滚
+hidden_files/backups/multifile-pre-opt-20261219-1930.tgz（含1815）。
+真机待验：帧率/发热、道具合并后外观与阴影、爆炸物/弹药箱显隐冷却、
+1815 全部真机项，探针不算真机。

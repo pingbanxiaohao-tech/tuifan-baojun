@@ -132,11 +132,11 @@ export class CoopNet {
       } else if (pc.connectionState === 'disconnected' && this.connected) {
         this.hooks.onState?.('unstable', true);
         clearTimeout(this._discT);
-        this._discT = setTimeout(() => {
+        this._discT = setTimeout(() => { // 10s 瞬断宽限(切 WiFi/流量), 超时才判定线
           if (this.pc === pc && pc.connectionState !== 'connected') {
             this.close(false); this.hooks.onDisconnect?.('lost');
           }
-        }, 4000);
+        }, 10000);
       } else if (pc.connectionState === 'connected') {
         clearTimeout(this._discT); clearTimeout(this._connT);
         if (this.connected) this.hooks.onState?.('connected', true);
@@ -147,7 +147,15 @@ export class CoopNet {
         this.close(false); this.hooks.onDisconnect?.('failed');
       } else if (pc.iceConnectionState === 'disconnected' && this.connected) {
         this.hooks.onState?.('unstable', true);
-      }
+        clearTimeout(this._discT);
+        this._discT = setTimeout(() => {
+          if (this.pc === pc && pc.iceConnectionState !== 'connected' &&
+              pc.iceConnectionState !== 'completed') {
+            this.close(false); this.hooks.onDisconnect?.('lost');
+          }
+        }, 10000);
+      } else if (pc.iceConnectionState === 'connected' ||
+                 pc.iceConnectionState === 'completed') clearTimeout(this._discT);
     };
     pc.ondatachannel = ev => {
       if (ev.channel.label === 'state') this._wire(ev.channel, true);
@@ -167,7 +175,7 @@ export class CoopNet {
       this.hooks.onState?.('connected', true);
     };
     dc.onclose = () => {
-      if (this.connected) { this.close(false); this.hooks.onDisconnect?.('left'); }
+      if (this.connected) { this.close(false); this.hooks.onDisconnect?.('lost'); } // 通道关闭=断线(主动离开先发 leave 消息)
     };
     dc.onmessage = ev => { try { this.hooks.onMessage?.(JSON.parse(ev.data)); } catch {} };
   }
@@ -271,7 +279,8 @@ export function createCoopPanel(hooks) {
     '<div class="panel"><h2>' + T('邀请码联机', 'Invite-Code Co-op') + '</h2>' +
     '<div class="sub">' + T('双 人 合 作 · 共 讨 暴 君', 'TWO-PLAYER CO-OP') + '</div>' +
     '<p>' + T('<b>房主</b>：点「创建房间」生成邀请码发给队友；队友把应答码发回后粘贴到下面，点「确认连接」，连上后点「开始联机战斗」。<br>' +
-      '<b>队员</b>：把房主的邀请码粘贴到下面，点「加入房间」生成应答码发回房主，等房主开始。',
+      '<b>队员</b>：把房主的邀请码粘贴到下面，点「加入房间」生成应答码发回房主，等房主开始。<br>' +
+      '<b>断线重连</b>：战斗中断线后 5 分钟内，房主重新「创建房间」发新邀请码、队员重新「加入房间」发回应答码，即可中途恢复本关（位置/血量/弹药/Boss 血量保留）。',
       '<b>Host</b>: create a room, send the invite code; paste the answer code back, confirm, then start.<br>' +
       '<b>Guest</b>: paste the invite code, join, send the answer code back, wait for the host.') + '</p>' +
     '<div class="st" id="mp-st"></div>' +
@@ -373,7 +382,7 @@ export function createCoopPanel(hooks) {
     T('已复制，发给队友吧', 'Copied, send it to your teammate'));
   $('mp-start').onclick = () => hooks.onHostStart();
   $('mp-leave').onclick = () => hooks.onLeave();
-  $('mp-close').onclick = () => { api.close(); if (!net.connected) hooks.onLeave(); };
+  $('mp-close').onclick = () => { api.close(); if (!net.connected) (hooks.onClose || hooks.onLeave)(); };
   $('mp-diag').onclick = e => { e.stopPropagation(); api.openDiag(); };
   diagFloat.onclick = e => { e.stopPropagation(); api.openDiag(); };
   $('mp-diag-copy').onclick = () => {

@@ -13,9 +13,9 @@
 // and ammo crates stay separate. Deterministic (seeded scatter).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr, snowMat, wetIce } from '../materials.js?v=20261219-1510';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261219-1510';
-import { buildAmmoCrate } from './scene1.js?v=20261219-1510';
+import { MAT, pbr, snowMat, wetIce } from '../materials.js?v=20261219-1930';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261219-1930';
+import { buildAmmoCrate } from './scene1.js?v=20261219-1930';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.85 || Math.max(w, h, d) > 7) ? 1 : 2, r), mat, x, y, z);
@@ -69,6 +69,8 @@ export function buildIceKeg(x, z) {
   const pillar = mesh(new THREE.CylinderGeometry(0.34, 0.58, 7, 18, 1, true),
     _kegMats.pillar, 0, 3.5, 0);
   pillar.castShadow = false; pillar.receiveShadow = false; g.add(pillar);
+  ring.userData.noMerge = true; // ring 逐个呼吸动画不并
+  mergeByMaterial(g); // 爆炸物组内按材质合并(组身份/显隐不变)
   g.userData = { explosive: true, marker: null, ring, radius: 10, damage: 400, hp: 30 };
   return g;
 }

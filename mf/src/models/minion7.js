@@ -9,8 +9,8 @@
 // NOTE: game.js owns root position/rotation and rotates group.rotation.x
 // itself on death, so ALL walk/death motion lives on inner joints/body.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261219-1510';
-import { sphere, capsule, cyl, torus, rbox, lathe, ell, group, mesh, mergeByMaterial, grimify, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261219-1510';
+import { MAT } from '../materials.js?v=20261219-1930';
+import { sphere, capsule, cyl, torus, rbox, lathe, ell, group, mesh, mergeByMaterial, grimify, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261219-1930';
 
 export function buildMinion7() {
   const steel = new THREE.MeshStandardMaterial({ color: 0x33373f, metalness: 0.82,

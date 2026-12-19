@@ -643,7 +643,7 @@ export async function installRealistic({ weaponModels, player, fpBody, version, 
     };
     // 联机队友: 克隆中山装全身 + Mixamo 持枪动作 + 程序化步枪挂右手
     api.attachMate = async mate => {
-      if (!mate || mate.userData.mxAttached) return false;
+      if (!mate) return false; mate.userData ||= {}; if (mate.userData.mxAttached) return false;
       mate.userData.mxAttached = true;
       try {
         const mateRoot = SkeletonUtils.clone(root);

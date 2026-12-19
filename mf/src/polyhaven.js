@@ -5,7 +5,8 @@
 // footprint so player/Boss/minions path around them (no clipping).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { pbr } from './materials.js?v=20261219-1510';
+import { pbr } from './materials.js?v=20261219-1930';
+import { mergeByMaterial } from './models/helpers.js?v=20261219-1930';
 
 // collider half-extents at scale 1 (from processed bbox), y = ground offset
 const META = {
@@ -97,6 +98,7 @@ export async function addPolyhavenProps(stage, group, colliders, version) {
     }
     const obj = tpl.clone(true);
     obj.position.set(x, y, z); obj.rotation.y = ry; obj.scale.setScalar(sc);
+    mergeByMaterial(obj); // 逐道具分帧合并降 draw calls(整组一次合并会长帧; 碰撞独立于网格)
     group.add(obj); placed++;
     const m = META[slug];
     if (slug === 'marble_bust_01') colliders.push({ x, z, hw: 0.62, hd: 0.62, h: 1.15 }); // 底座碰撞防穿模
