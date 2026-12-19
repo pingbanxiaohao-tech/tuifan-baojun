@@ -13,9 +13,9 @@
 // pressurized coffee tanks stay separate for gameplay. Deterministic layout.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr } from '../materials.js?v=20261219-1250';
-import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261219-1250';
-import { buildAmmoCrate } from './scene1.js?v=20261219-1250';
+import { MAT, pbr } from '../materials.js?v=20261219-1510';
+import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261219-1510';
+import { buildAmmoCrate } from './scene1.js?v=20261219-1510';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.4 || Math.max(w, h, d) > 20) ? 1 : 2, r), mat, x, y, z);
@@ -713,6 +713,9 @@ export function buildScene2() {
   { // overturned car at the plaza edge, wheels up, door torn off
     const g = car(-8, -30, 0.7, 1, {});
     g.rotation.z = 1.32; g.position.y = 0.95;
+    // 翻车后车身 footprint 向 local -x 移约0.9m: 碰撞体跟随偏移(此前东侧空气墙/西侧穿模)
+    const cc = colliders[colliders.length - 1];
+    cc.x -= Math.cos(0.7) * 0.9; cc.z += Math.sin(0.7) * 0.9; cc.hw = 0.95; cc.h = 1.6;
     const door = rbox(0.08, 0.95, 1.15, 0.03, carMats[1], -5.6, 0.5, -27.6);
     door.rotation.set(0.4, 0.7, 1.1); st.add(door);
   }
@@ -1037,7 +1040,8 @@ export function buildScene2() {
       g.add(dot);
     });
     colCirc(x, z, 0.36, fallen ? 0.8 : 4.6);
-    if (fallen) colChain(x + Math.cos(ry) * 2.2, z - Math.sin(ry) * 2.2, ry, 2.6, 0.5, 0.8, 3);
+    // 倒杆朝 local -x 倒下(rotation.z=1.42): 圆链跟杆身走 -x 侧(此前 +x 侧纯空气墙、杆身可穿模)
+    if (fallen) colChain(x - Math.cos(ry) * 2.2, z + Math.sin(ry) * 2.2, ry - Math.PI / 2, 2.6, 0.42, 0.85, 3);
   }
   trafficLight(-7, 32, 0.4, false); trafficLight(8, 16, -2.6, false);
   trafficLight(-6, -2, 0.9, false); trafficLight(16, -20, 0.3, true);

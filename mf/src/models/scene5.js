@@ -14,9 +14,9 @@
 // Deterministic (seeded scatter).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr, wetSurface } from '../materials.js?v=20261219-1250';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261219-1250';
-import { buildAmmoCrate } from './scene1.js?v=20261219-1250';
+import { MAT, pbr, wetSurface } from '../materials.js?v=20261219-1510';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261219-1510';
+import { buildAmmoCrate } from './scene1.js?v=20261219-1510';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.85 || Math.max(w, h, d) > 7) ? 1 : 2, r), mat, x, y, z);
@@ -292,7 +292,7 @@ export function buildScene5() {
       const rock = ell(sphere(s, i % 3 ? M.rubble : M.char, rx, s * 0.4, rz, 10, 7),
         1.25, 0.72, 0.95);
       rock.rotation.y = rnd() * 3; st.add(rock);
-      circ(rx, rz, s * 0.92, s * 1.05); // 每块坑缘石都有碰撞(此前隔一块穿模)
+      circ(rx, rz, s * 0.8, s * 0.95); // 坑缘石碰撞贴合石身, 石间缝可过人(此前 r.92+玩家半径封缝)
     }
     for (let i = 0; i < 7; i++) { // ejecta streaks
       const a = rnd() * Math.PI * 2;
@@ -425,11 +425,13 @@ export function buildScene5() {
     box(x, z, w / 2, d / 2, h, ry);
     obbAt(x, z, ry, w * 0.62, 0, w * 0.26, d * 0.45, h * 0.46);
     obbAt(x, z, ry, w * 0.95, d * 0.1, w * 0.2, d * 0.4, h * 0.24);
-    obbAt(x, z, ry, w * 0.34, d / 2 + 2.6, 1.25, 0.92, 1.45); // 门前坠块此前无碰撞
+    box(x + w * 0.34 * Math.cos(ry) + (d / 2 + 2.6) * Math.sin(ry),
+      z - w * 0.34 * Math.sin(ry) + (d / 2 + 2.6) * Math.cos(ry),
+      1.25, 0.92, 1.45, ry + 0.5); // 门前坠块碰撞同模型偏转角(此前差0.5rad拐角空气墙)
     for (const rock of g.children) { // 大块裙边碎石挡人, 小块可跨
       if (rock.geometry?.type === 'SphereGeometry' && rock.position.z > d / 2) {
         const rs = rock.geometry.parameters.radius;
-        if (rs > 0.85) circAt(x, z, ry, rock.position.x, rock.position.z, rs * 0.85, rs * 0.8);
+        if (rs > 0.95) circAt(x, z, ry, rock.position.x, rock.position.z, rs * 0.72, rs * 0.75); // 裙边大石贴身, 石链不再封死楼间缝
       } }
     return g;
   }
@@ -480,7 +482,7 @@ export function buildScene5() {
       beam.rotation.set((rnd() - 0.5) * 0.9, 0, (rnd() - 0.5) * 0.9); g.add(beam);
     }
     if (rnd() < 0.7) honeyPot(g, r * 0.55, hgt * 0.55, r * 0.3, 0.8, M.clayDark);
-    box(x, z, r * 1.12, r * 0.94, hgt + 0.35, 0); // 瓦砾堆椭圆 footprint 对位
+    box(x, z, r * 1.05, r * 0.88, hgt + 0.1, 0); // 瓦砾堆椭圆 footprint 对位(此前外扩封缝)
   }
   function wreckCar(x, z, ry, colMat, flipped = false) {
     const g = group(x, 0, z); g.rotation.y = ry;
@@ -537,7 +539,7 @@ export function buildScene5() {
     arm.rotation.z = Math.PI / 2 - 0.42; g.add(arm);
     g.add(rbox(0.85, 0.22, 0.4, 0.06, M.darkMetal, 1.95, 4.82, 0));
     g.add(flat(sphere(0.16, M.bulb, 1.95, 4.66, 0, 11, 8)));
-    circ(x, z, 0.22, 5.4); // 灯杆细柱
+    circ(x, z, 0.16, 5.4); // 灯杆细柱
     if (real) {
       const pl = new THREE.PointLight(0xffc98a, 11, 26, 1.9);
       pl.position.set(x + Math.cos(ry) * 1.95, 4.5, z - Math.sin(ry) * 1.95);
@@ -603,8 +605,8 @@ export function buildScene5() {
     }
     const spill = flat(mesh(new THREE.CircleGeometry(1.7, 20), M.honey, 0.8, 0.06, 1.9));
     spill.rotation.x = -Math.PI / 2; spill.scale.set(1.35, 0.65, 1); g.add(spill);
-    box(x, z, 3.15, 0.64, 2.05, ry); // 蜂箱排薄盒
-    circAt(x, z, ry, 1.65, 1.1, 0.72, 0.95); circAt(x, z, ry, 0.35, 1.7, 0.72, 0.9); // 倒翻箱
+    obbAt(x, z, ry, -1.7, 0, 1.44, 0.64, 2.05); obbAt(x, z, ry, 2.55, 0, 0.59, 0.64, 2.05); // 蜂箱排两段, 倒翻的第三格缺口可穿行
+    circAt(x, z, ry, 1.65, 1.1, 0.6, 0.9); circAt(x, z, ry, 0.35, 1.7, 0.6, 0.85); // 倒翻箱
   }
   function toppledBee(x, z, ry) { // fallen bee statue, wings snapped
     const g = group(x, 0, z); g.rotation.y = ry; st.add(g);
@@ -633,7 +635,11 @@ export function buildScene5() {
     if (fallen) g.rotation.x = -1.15, g.position.y = 0.4;
     for (const s of [-1, 1]) g.add(cyl(0.14, 0.18, 7.5, M.rust, 3.4 * s, 3.75, 0, 9));
     g.add(rbox(9.6, 2.6, 0.3, 0.06, M.concDark, 0, 8.2, -0.1));
-    if (fallen) box(x, z, 4.8, 1.7, 2.3, ry); // 倒地广告牌整块挡人
+    if (fallen) { // 倒地广告牌: 模型绕x轴倒向-local-z约7.5m, 碰撞须跟模型走(此前留在原地=纯空气墙+牌身穿模)
+      for (const s of [-1, 1]) for (let k = 0; k < 4; k++)
+        circAt(x, z, ry, 3.4 * s, -1.2 - k * 1.8, 0.26, 2.6); // 倒地双柱
+      obbAt(x, z, ry, 0, -7.5, 4.8, 1.25, 4.3, { y0: 3.05 }); // 倾斜面板高空段: 玩家从牌下过, Boss/子弹挡
+    }
     else { // 立牌只挡两根柱, 两柱之间可穿行(此前整排空气墙); 面板 bossOnly 防 Boss 穿牌
       for (const s of [-1, 1]) circAt(x, z, ry, 3.4 * s, 0, 0.3, 7.5, { boss: true });
       box(x, z, 4.8, 0.35, 9.6, ry, { bossOnly: true, y0: 6.8 });
@@ -709,7 +715,8 @@ export function buildScene5() {
         1.25, 0.7, 0.95);
       rock.rotation.y = rnd() * 3; g.add(rock);
     }
-    box(44, -4, 7.5, 3.6, 3.15, 0.5); // 坠落桥面 OBB(此前圆链两端空气墙+两侧穿模)
+    for (const [lx, lh] of [[-5, 0.95], [0, 1.75], [5, 2.55]])
+      obbAt(44, -4, 0.5, lx, 0, 2.55, 3.6, lh); // 坠落桥面分段高度跟倾斜走, 低端可跳上(此前整块3.15高)
   }
 
   // ---------- layout: ruined blocks, asymmetric, routes threaded through ----------
@@ -724,7 +731,9 @@ export function buildScene5() {
     stairs.rotation.x = 0.32; g.add(stairs);
     for (const s of [-1, 1]) g.add(rbox(0.35, 1.0, 5.5, 0.06, M.rust, 2.45 * s, 0.8, 0.6));
     hiveMass(g, 2.9, 0.2, -1.6, 1.15, 2.5, 0.6);
-    obbAt(-24, 55, 0.35, 0, 0.3, 3.3, 3.1, 3.1); // 地铁口旋转对位
+    obbAt(-24, 55, 0.35, 0, -2.2, 3.3, 0.65, 3.1); // 地铁口背墙
+    obbAt(-24, 55, 0.35, 0, 0.6, 2.3, 2.75, 0.55); // 塌陷楼梯低段可迈步(此前整块3.1高空气墙)
+    for (const s of [-1, 1]) obbAt(-24, 55, 0.35, 2.45 * s, 0.6, 0.22, 2.75, 1.3); // 两侧栏杆
   }
   billboard(-27, 50, 0.4, '蜂蜜归公');
   wreckCar(11, 45, -0.7, M.rust);
@@ -851,7 +860,7 @@ export function buildScene5() {
       const rock = ell(sphere(s, rnd() < 0.4 ? M.brickDark : M.rubble, x, s * 0.38, z, 9, 7),
         1.3, 0.68, 0.95);
       rock.rotation.y = rnd() * 3; st.add(rock);
-      if (s > 0.55) circ(x, z, s * 0.88, s * 0.85); // 大碎石挡人/可跳上, 小块跨过
+      if (s > 0.55) circ(x, z, s * 0.78, s * 0.8); // 大碎石挡人/可跳上, 小块跨过; 贴身不封楼间缝
     } else if (r < 0.52) { // weed tuft in the cracks
       const tuft = mesh(new THREE.ConeGeometry(0.34 + rnd() * 0.26, 0.6 + rnd() * 0.45, 8),
         rnd() < 0.5 ? M.weed : M.vine, x, 0.3, z);
@@ -877,9 +886,9 @@ export function buildScene5() {
       if (rnd() < 0.4) {
         const tipped = honeyPot(st, x, 0.42, z, 0.75, M.clayDark);
         tipped.rotation.z = Math.PI / 2 - 0.15; tipped.rotation.y = rnd() * 3;
-        circ(x, z, 0.58, 0.85);
+        circ(x, z, 0.5, 0.8);
       } else { const ps = 0.7 + rnd() * 0.4; honeyPot(st, x, 0, z, ps);
-        circ(x, z, 0.6 * ps, 1.52 * ps); }
+        circ(x, z, 0.55 * ps, 1.52 * ps); }
     } else deadTree(x, z, 0.8 + rnd() * 0.45, rnd() * 3, rnd() < 0.35);
     placed++;
   }

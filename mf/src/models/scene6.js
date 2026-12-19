@@ -18,9 +18,9 @@
 // Static geometry merged by material; ammo crates + sun oil tanks separate.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr } from '../materials.js?v=20261219-1250';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261219-1250';
-import { buildAmmoCrate } from './scene1.js?v=20261219-1250';
+import { MAT, pbr } from '../materials.js?v=20261219-1510';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261219-1510';
+import { buildAmmoCrate } from './scene1.js?v=20261219-1510';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.4 || Math.max(w, h, d) > 20) ? 1 : 2, r), mat, x, y, z);
@@ -362,7 +362,8 @@ export function buildScene6() {
       sunEmblem(ob, 0, 15.2, 0, 1.05);
       colliders.push({ x: 25.5 * s, z: -70, r: 2.0, h: 16 });
     }
-    colliders.push({ x: 0, z: -72, hw: 23.4, hd: 9.2, h: 20 });
+    colliders.push({ x: 0, z: -72, hw: 23.2, hd: 8.6, h: 20 }); // 神庙正面贴底层台面(此前探出0.7m)
+    colliders.push({ x: 0, z: -62.6, hw: 3.8, hd: 1.0, h: 6 }); // 中央楼梯单独挡
   }
   // diagonal palace wings (angled, symmetric) — not side sheds
   function palaceWing(s) {

@@ -20,9 +20,9 @@
 // material; ammo crates + frozen ammo piles stay separate for gameplay.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr, snowMat, wetIce } from '../materials.js?v=20261219-1250';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261219-1250';
-import { buildAmmoCrate } from './scene1.js?v=20261219-1250';
+import { MAT, pbr, snowMat, wetIce } from '../materials.js?v=20261219-1510';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261219-1510';
+import { buildAmmoCrate } from './scene1.js?v=20261219-1510';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.5 || Math.max(w, h, d) > 5) ? 1 : 2, r), mat, x, y, z);
@@ -417,7 +417,10 @@ colliders.push({ x: bx + Math.cos(RIVER_RY) * 5.9 * sd + Math.sin(RIVER_RY) * 10
   }
   for (let i = 0; i < 5; i++)
     box(palace, 24 - i * 1.2, 0.42, 1.6, i % 2 ? M.white : M.plaza, 0, 0.21 + i * 0.42, 12.6 - i * 1.45);
-  colliders.push({ x: 0, z: -60.6, hw: 12, hd: 3.4, h: 2.2 });
+  // 台阶分段高度跟踏步走(此前整块前缘探出最低一级1.4m=空气台阶边)
+  colliders.push({ x: 0, z: -59.8, hw: 11.8, hd: 1.2, h: 0.9 });
+  colliders.push({ x: 0, z: -62.7, hw: 11.8, hd: 1.2, h: 1.75 });
+  colliders.push({ x: 0, z: -65.2, hw: 11.8, hd: 0.8, h: 2.2 });
   for (const s of [-1, 1]) for (const [bx, bz, mat] of [[13.5, 11.8, M.redGlow], [10.5, 9.6, M.blueGlow]]) {
     palace.add(cyl(0.36, 0.55, 1.45, M.darkMetal, bx * s, 0.72, bz, 12));
     const flame = ell(sphere(0.46, mat, bx * s, 1.85, bz, 13, 10), 1, 1.4, 1);

@@ -13,9 +13,9 @@
 // and ammo crates stay separate. Deterministic (seeded scatter).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr, snowMat, wetIce } from '../materials.js?v=20261219-1250';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261219-1250';
-import { buildAmmoCrate } from './scene1.js?v=20261219-1250';
+import { MAT, pbr, snowMat, wetIce } from '../materials.js?v=20261219-1510';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261219-1510';
+import { buildAmmoCrate } from './scene1.js?v=20261219-1510';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.85 || Math.max(w, h, d) > 7) ? 1 : 2, r), mat, x, y, z);
@@ -460,7 +460,9 @@ export function buildScene4() {
       const hub = cyl(0.22, 0.22, 0.44, M.rust, wx, 0.55, wz, 10);
       hub.rotation.z = Math.PI / 2; g.add(hub);
     }
-    box(x, z, tipped ? 2.2 : 1.35, 4.1, tipped ? 1.7 : 2.9, ry); // 卡车OBB
+    // 翻倒后车身 footprint 向 local -x 移约1.35m: 碰撞体跟随偏移(此前东侧空气墙/西侧穿模)
+    if (tipped) obbAt(x, z, ry, -1.35, 0, 1.85, 4.1, 1.7);
+    else box(x, z, 1.35, 4.1, 2.9, ry); // 卡车OBB
   }
   function crateStack(x, z, ry) {
     const g = group(x, 0, z); g.rotation.y = ry; st.add(g);
@@ -523,7 +525,8 @@ export function buildScene4() {
     }
     for (let i = 0; i < 5; i++)
       g.add(cyl(0.36, 0.36, 1.0, i % 2 ? M.rust : M.armyGreen, -5.4 + (i % 3) * 0.85, 0.5, 3.6 + Math.floor(i / 3) * 0.85, 12));
-    box(x, z, 4.6, 5.4, 4);
+    // 双油罐各一块 OBB, 罐间通道可穿行(此前整块盒封死罐间+南侧探出约1m空气墙)
+    box(x, z - 2.6, 4.3, 1.72, 3.8); box(x, z + 2.6, 4.3, 1.72, 3.8);
     circ(x - 4.55, z + 4.0, 1.15, 1.0); // 油桶堆在盒外此前可穿模
   }
   function radioMast(x, z) {
