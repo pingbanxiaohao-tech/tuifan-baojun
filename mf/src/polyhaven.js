@@ -5,7 +5,7 @@
 // footprint so player/Boss/minions path around them (no clipping).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { pbr } from './materials.js?v=20261219-1215';
+import { pbr } from './materials.js?v=20261219-1250';
 
 // collider half-extents at scale 1 (from processed bbox), y = ground offset
 const META = {
@@ -88,6 +88,8 @@ export async function addPolyhavenProps(stage, group, colliders, version) {
   const pedestalMat = new THREE.MeshStandardMaterial({ color: 0x8a8578, roughness: 0.85 });
   let placed = 0;
   for (const [slug, x, z, ry, sc, y = 0] of list) {
+    // 分帧加入: 一次全加会在同一帧集中克隆+贴图上传造成长帧(进关后掉帧)
+    if (placed && placed % 4 === 0) await new Promise(r => requestAnimationFrame(r));
     const tpl = templates[slug]; if (!tpl) continue;
     if (slug === 'marble_bust_01') { // pedestal so the bust reads as a statue
       const ped = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.15, 1.1), pedestalMat);

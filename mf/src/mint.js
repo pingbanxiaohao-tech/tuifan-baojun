@@ -76,6 +76,7 @@ export async function addMintProps(stage, group, colliders, version) {
   catch (e) { console.warn('mint pack fail', stage, e); return 0; }
   let placed = 0;
   for (const [slug, x, z, ry, sc, y = 0] of list) {
+    if (placed && placed % 3 === 0) await new Promise(r => requestAnimationFrame(r)); // 分帧加入防长帧
     const tpl = templates[slug]; if (!tpl) continue;
     const obj = tpl.clone(true);
     obj.position.set(x, y, z); obj.rotation.y = ry; obj.scale.setScalar(sc);
