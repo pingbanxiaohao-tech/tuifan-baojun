@@ -14,31 +14,41 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 // Stage modules load on demand (only current stage parsed, not all 7):
 // cuts ~450KB JS parse from first load; idle-preloaded after menu shows.
 const STAGE_MODS = {
-  1: () => Promise.all([import('./models/scene1.js?v=20261219-0309'), import('./models/boss.js?v=20261219-0309'), import('./models/minion.js?v=20261219-0309')]),
-  2: () => Promise.all([import('./models/scene2.js?v=20261219-0309'), import('./models/boss2.js?v=20261219-0309'), import('./models/minion2.js?v=20261219-0309')]),
-  3: () => Promise.all([import('./models/scene3.js?v=20261219-0309'), import('./models/boss3.js?v=20261219-0309'), import('./models/minion3.js?v=20261219-0309')]),
-  4: () => Promise.all([import('./models/scene4.js?v=20261219-0309'), import('./models/boss4.js?v=20261219-0309'), import('./models/minion4.js?v=20261219-0309')]),
-  5: () => Promise.all([import('./models/scene5.js?v=20261219-0309'), import('./models/boss5.js?v=20261219-0309'), import('./models/minion5.js?v=20261219-0309')]),
-  6: () => Promise.all([import('./models/scene6.js?v=20261219-0309'), import('./models/boss6.js?v=20261219-0309'), import('./models/minion6.js?v=20261219-0309')]),
-  7: () => Promise.all([import('./models/scene7.js?v=20261219-0309'), import('./models/boss7.js?v=20261219-0309'), import('./models/minion7.js?v=20261219-0309')]),
+  1: () => Promise.all([import('./models/scene1.js?v=20261219-1215'), import('./models/boss.js?v=20261219-1215'), import('./models/minion.js?v=20261219-1215')]),
+  2: () => Promise.all([import('./models/scene2.js?v=20261219-1215'), import('./models/boss2.js?v=20261219-1215'), import('./models/minion2.js?v=20261219-1215')]),
+  3: () => Promise.all([import('./models/scene3.js?v=20261219-1215'), import('./models/boss3.js?v=20261219-1215'), import('./models/minion3.js?v=20261219-1215')]),
+  4: () => Promise.all([import('./models/scene4.js?v=20261219-1215'), import('./models/boss4.js?v=20261219-1215'), import('./models/minion4.js?v=20261219-1215')]),
+  5: () => Promise.all([import('./models/scene5.js?v=20261219-1215'), import('./models/boss5.js?v=20261219-1215'), import('./models/minion5.js?v=20261219-1215')]),
+  6: () => Promise.all([import('./models/scene6.js?v=20261219-1215'), import('./models/boss6.js?v=20261219-1215'), import('./models/minion6.js?v=20261219-1215')]),
+  7: () => Promise.all([import('./models/scene7.js?v=20261219-1215'), import('./models/boss7.js?v=20261219-1215'), import('./models/minion7.js?v=20261219-1215')]),
 };
 const stageModCache = {};
 let curMinionBuilder = null, createBossCurveLayer = null, bossCurve = null;
 async function loadStageMods(n) {
-  if (!stageModCache[n]) {
-    const [[sc, bo, mi], mat, wep, pla, bc] = await Promise.all([STAGE_MODS[n](),
-      import('./materials.js?v=20261219-0309'), import('./models/weapons.js?v=20261219-0309'),
-      import('./models/player.js?v=20261219-0309'), import('./boss-curves.js?v=20261219-0309')]);
-    tex = mat.tex; MAT = mat.MAT; matMod = mat;
-    if (pendingAniso) mat.setMaxAnisotropy(pendingAniso);
-    buildWeapon = wep.buildWeapon;
-    buildPlayer = pla.buildPlayer; buildFirstPersonBody = pla.buildFirstPersonBody; createBossCurveLayer = bc.createBossCurveLayer;
-    if (sky && !sky.material.map) { sky.material.map = tex('sky'); sky.material.needsUpdate = true; }
-    stageModCache[n] = {
-      scene: sc['buildScene' + n], boss: bo[n === 1 ? 'buildBoss' : 'buildBoss' + n],
-      minion: mi[n === 1 ? 'buildMinion' : 'buildMinion' + n] };
+  if (stageModCache[n]) return stageModCache[n];
+  // 动态 import 失败自动重试一次(等1.5秒): 慢网/瞬时断网不该直接卡死加载屏。
+  // 失败不留半成品缓存, 重试仍失败才抛给 buildStage 顶层 catch 显示重试按钮。
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const [[sc, bo, mi], mat, wep, pla, bc] = await Promise.all([STAGE_MODS[n](),
+        import('./materials.js?v=20261219-1215'), import('./models/weapons.js?v=20261219-1215'),
+        import('./models/player.js?v=20261219-1215'), import('./boss-curves.js?v=20261219-1215')]);
+      tex = mat.tex; MAT = mat.MAT; matMod = mat;
+      if (pendingAniso) mat.setMaxAnisotropy(pendingAniso);
+      buildWeapon = wep.buildWeapon;
+      buildPlayer = pla.buildPlayer; buildFirstPersonBody = pla.buildFirstPersonBody; createBossCurveLayer = bc.createBossCurveLayer;
+      if (sky && !sky.material.map) { sky.material.map = tex('sky'); sky.material.needsUpdate = true; }
+      stageModCache[n] = {
+        scene: sc['buildScene' + n], boss: bo[n === 1 ? 'buildBoss' : 'buildBoss' + n],
+        minion: mi[n === 1 ? 'buildMinion' : 'buildMinion' + n] };
+      return stageModCache[n];
+    } catch (e) {
+      delete stageModCache[n];
+      if (attempt >= 1) throw e;
+      console.warn('stage mods load fail, retry once', e);
+      await new Promise(r => setTimeout(r, 1500));
+    }
   }
-  return stageModCache[n];
 }
 let tex, MAT, buildWeapon, buildPlayer, buildFirstPersonBody;
 // materials.js (and its texture data) loads with the stage, NOT at menu:
@@ -50,13 +60,13 @@ const loadPolyhavenTex = (v, s) => matMod.loadPolyhavenTex(v, s);
 const setTextureStage = n => matMod?.setTextureStage(n);
 const polyhavenTexReady = () => !!matMod?.polyhavenTexReady();
 let fxDetail=null, sceneDetail=null, sceneDetailMod=null; // 3A阶段4/5细节层(动态加载,不拖菜单) // lazy: textures 1.1MB parse deferred past menu
-import { grimify, mergeByMaterial } from './models/helpers.js?v=20261219-0309';
+import { grimify, mergeByMaterial } from './models/helpers.js?v=20261219-1215';
 import { WEAPONS, INIT_RESERVE, RESERVE_MAX, AMMO_PICKUP, AMMO_CRATE_PICKUP,
   UPG_LINES, normalizeUpg, effectiveStats, upgradePrice, falloffMul, shotDamage,
-  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261219-0309';
-import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261219-0309';
-import { CoopNet, createCoopPanel, buildDiagText } from './coop.js?v=20261219-0309';
-import { createBossAudio } from './boss-audio.js?v=20261219-0309';
+  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261219-1215';
+import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261219-1215';
+import { CoopNet, createCoopPanel, buildDiagText } from './coop.js?v=20261219-1215';
+import { createBossAudio } from './boss-audio.js?v=20261219-1215';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -325,7 +335,7 @@ async function applyPolyhavenEnv() {
   if (key === _envKey && scene.environment) return;
   try {
     if (!_envCache[key]) {
-      const { PH_HDRI_ONE } = await import(`./ph-env-${key}.js?v=20261219-0309`);
+      const { PH_HDRI_ONE } = await import(`./ph-env-${key}.js?v=20261219-1215`);
       const tex = await new THREE.TextureLoader().loadAsync(PH_HDRI_ONE);
       tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace;
       const pmrem = new THREE.PMREMGenerator(renderer);
@@ -1298,6 +1308,37 @@ THREE.DefaultLoadingManager.onError = () => { loadFailed = true;
   if (curScreen === 'loading' && !ctxLost) {
     $('loadstage').textContent = t('loadFail'); $('loadretry').classList.remove('hidden'); } };
 $('loadretry').addEventListener('click', () => location.reload());
+// 加载超时兜底: 动态 import / TextureLoader 挂起(慢网丢包不报错)时不能静默
+// 卡在加载屏。60秒足够慢网下完本关模块, 超时按失败/降级处理。
+const LOAD_TIMEOUT_MS = 60000;
+function withLoadTimeout(p, label, ms = LOAD_TIMEOUT_MS) {
+  if (!p) return p;
+  let timer = 0;
+  const timeout = new Promise((_, reject) => { timer = setTimeout(() =>
+    reject(new Error('load timeout: ' + label)), ms); });
+  return Promise.race([p, timeout]).finally(() => clearTimeout(timer));
+}
+// env/phTex 本可降级: 超时降级继续而不是整关失败。迟到结果只会把环境图/
+// PH贴图补上(升级), 不覆盖已降级的可用状态, 安全。
+function degradeOnTimeout(p, label, fallback) {
+  return withLoadTimeout(p, label).catch(e => {
+    console.warn(label + ' slow/failed, degraded continue', e);
+    try { fallback?.(); } catch {}
+    return null; });
+}
+function applyRoomEnvFallback() {
+  if (!scene.environment) { const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; pmrem.dispose(); } }
+// 加载看门狗: 进度30秒无变化就显示重试按钮(不强制刷新, 用户可继续等);
+// 进度推进后隐藏; 构建结束(buildStage finally)清除, 不留定时器。
+let loadWatchTimer = 0, loadWatchPct = -1;
+function armLoadWatchdog(pct) {
+  clearTimeout(loadWatchTimer); loadWatchPct = pct;
+  loadWatchTimer = setTimeout(() => {
+    if (curScreen === 'loading' && loadWatchPct === pct)
+      $('loadretry').classList.remove('hidden'); }, 30000);
+}
+function stopLoadWatchdog() { clearTimeout(loadWatchTimer); loadWatchTimer = 0; }
 // WebGL 上下文丢失(手机 GPU 内存压力/上下文数超限): preventDefault 允许恢复。
 // 菜单/商店/暂停/结算等 UI 屏保持原屏只提示, 不跳加载失败屏; 战斗/加载中才切
 // 恢复屏(进度条清零不卡旧 100%), 恢复后回到中断前界面。重试按钮延迟 8s 才出现。
@@ -1339,6 +1380,9 @@ renderer.domElement.addEventListener('webglcontextrestored', () => {
   if (curScreen === 'shop') renderShop(); });
 const nextFrame = () => new Promise(r => requestAnimationFrame(r));
 async function setLoad(frac, label) { const pct = Math.round(frac*100);
+  if (pct !== loadWatchPct && !loadFailed && !ctxLost)
+    $('loadretry').classList.add('hidden'); // 进度推进: 撤下看门狗重试按钮
+  armLoadWatchdog(pct);
   $('loadbar').style.width = pct + '%'; $('loadpct').textContent = pct + '%';
   // 文件数与总进度是两个口径: 全部下完(58/58)后不再显示, 免得和 82% 对不上
   $('loadfile').textContent = (assetsTotal && assetsLoaded < assetsTotal)
@@ -1365,11 +1409,20 @@ function clearHurtFx() { // 死亡/重开/切关/继续: 清除受伤红屏/模�
   const hd = $('hitdir'); if (hd) hd.style.opacity = '0';
 }
 let buildingStage=false;
-async function buildStage(stageNum) { if (buildingStage) return; buildingStage=true; try { return await buildStageInner(stageNum); } finally { buildingStage=false; } }
+async function buildStage(stageNum) { if (buildingStage) return; buildingStage=true;
+  // 顶层 catch: 构建任何一步抛错都不许静默卡死加载屏。单人/联机房主客机/
+  // 下一关/死亡重开/新周目都走这里, 一处覆盖全部进关路径。
+  try { return await buildStageInner(stageNum); }
+  catch (e) { console.warn('buildStage failed', e);
+    if (curScreen === 'loading') {
+      $('loadstage').textContent = t('loadFail');
+      $('loadretry').classList.remove('hidden'); } }
+  finally { buildingStage=false; stopLoadWatchdog(); } }
 async function buildStageInner(stageNum) {
   if (stageNum) G.stage = Math.min(7, Math.max(1, stageNum));
   if (MP.forcedWeather) weather.type = MP.forcedWeather;
   else if (!params.has('weather')) weather.type = pickWeather(G.stage); weatherSnap = true; // 每局真随机一种，全程不变（沼泽暴雨权重略高）
+  loadFailed = false; $('loadretry').classList.add('hidden');
   show('loading'); await setLoad(0.06, t('building'));
   // clear previous: 必须 dispose 几何/材质/贴图, 只 remove 会泄漏 GPU 资源,
   // 死亡重开几次后手机 WebGL context lost 全白屏(左上角小图标, HUD 还在)。
@@ -1391,28 +1444,31 @@ async function buildStageInner(stageNum) {
   // Parallel: stage modules, fx/detail, HDRI, PH textures, prop packs and
   // the current realistic weapon all download at once instead of serially.
   const modsP = loadStageMods(G.stage);
-  const fxP = fxDetail ? null : import('./fx-detail.js?v=20261219-0309');
-  const detailP = sceneDetailMod ? null : import('./models/scene-detail.js?v=20261219-0309');
+  const fxP = fxDetail ? null : import('./fx-detail.js?v=20261219-1215');
+  const detailP = sceneDetailMod ? null : import('./models/scene-detail.js?v=20261219-1215');
   const envP = applyPolyhavenEnv();
   const phTexP = modsP.then(() => { setTextureStage(G.stage);
-    return loadPolyhavenTex('20261219-0309', G.stage); });
-  const phPropsP = import('./polyhaven.js?v=20261219-0309')
+    return loadPolyhavenTex('20261219-1215', G.stage); });
+  const phPropsP = import('./polyhaven.js?v=20261219-1215')
     .then(m => { m.releasePolyhavenProps?.(G.stage);
-      m.preloadPolyhavenProps(G.stage, '20261219-0309'); return m; }).catch(() => null);
-  const mintP = import('./mint.js?v=20261219-0309')
+      m.preloadPolyhavenProps(G.stage, '20261219-1215'); return m; }).catch(() => null);
+  const mintP = import('./mint.js?v=20261219-1215')
     .then(m => { m.releaseMintProps?.(G.stage);
-      m.preloadMintProps(G.stage, '20261219-0309'); return m; }).catch(() => null);
+      m.preloadMintProps(G.stage, '20261219-1215'); return m; }).catch(() => null);
   // Preload character limbs behind the loading screen (guns are
   // procedural, instant; no GLB gun download any more).
   if (!window.__rwInstall) for (const f of ['realistic','rw-soldier'])
-    import(`./${f}.js?v=20261219-0309`).catch(() => {});
-  const mods = await modsP; curMinionBuilder = mods.minion;
-  if (!fxDetail) { const fxm = await fxP;
+    import(`./${f}.js?v=20261219-1215`).catch(() => {});
+  // 先挂 noop catch 防未 await 到的分支 rejection 噪音(不影响下面 await 结果)
+  for (const p of [modsP, fxP, detailP, envP, phTexP]) p?.catch(() => {});
+  const mods = await withLoadTimeout(modsP, 'stage mods'); curMinionBuilder = mods.minion;
+  if (!fxDetail) { const fxm = await withLoadTimeout(fxP, 'fx detail');
     fxDetail = fxm.createFxDetail({ scene, camera, quality, particleScale: (currentCfg||QUALITY[quality]).particles, maxLights: 3 });
     fxDetail.setViewport(innerHeight, renderer.getPixelRatio()); }
   fxDetail.setQuality(quality); _ambientOpts.stage = G.stage; _ambientOpts.weather = weather.type; fxDetail.setAmbient(_ambientOpts);
-  sceneDetailMod ||= await detailP;
-  await envP; await phTexP;
+  sceneDetailMod ||= await withLoadTimeout(detailP, 'scene detail');
+  await degradeOnTimeout(envP, 'ph env', applyRoomEnvFallback);
+  await degradeOnTimeout(phTexP, 'ph tex'); // 超时走程序贴图/assets 贴图降级
   await setLoad(0.3, t('building'));
   stage = mods.scene(); await setLoad(0.42, t('building'));
   // 爆炸物/弹药箱实体碰撞(此前全关可穿模走过去); 炸掉/冷却隐藏时自动失效
@@ -1434,14 +1490,14 @@ async function buildStageInner(stageNum) {
     try { const ph = await phPropsP;
       if (ph && G.stage === propStage && stage?.group === propGroup) {
         const sub = new THREE.Group(); propGroup.add(sub);
-        window.__phProps = await ph.addPolyhavenProps(propStage, sub, propColliders, '20261219-0309');
+        window.__phProps = await ph.addPolyhavenProps(propStage, sub, propColliders, '20261219-1215');
         grimify(sub, grimOpts); }
     } catch (e) { console.warn('polyhaven props fail', e); }
     await wait(1400);
     try { const mt = await mintP;
       if (mt && G.stage === propStage && stage?.group === propGroup) {
         const sub = new THREE.Group(); propGroup.add(sub);
-        window.__mintProps = await mt.addMintProps(propStage, sub, propColliders, '20261219-0309');
+        window.__mintProps = await mt.addMintProps(propStage, sub, propColliders, '20261219-1215');
         grimify(sub, grimOpts); }
     } catch (e) { console.warn('mint props fail', e); } })();
   await setLoad(0.5, t('building')); scene.add(stage.group);
@@ -1485,8 +1541,8 @@ async function buildStageInner(stageNum) {
   if (!player) { player = buildPlayer(); scene.add(player.group);
     fpBody = buildFirstPersonBody(); scene.add(fpBody.group); }
   if (!window.__rwInstall) { window.__rwInstall = true;
-    window.__rwReady = import('./realistic.js?v=20261219-0309').then(m => m.installRealistic(
-      { weaponModels, player, fpBody, version:'20261219-0309', currentWeapon:G.weapon }))
+    window.__rwReady = import('./realistic.js?v=20261219-1215').then(m => m.installRealistic(
+      { weaponModels, player, fpBody, version:'20261219-1215', currentWeapon:G.weapon }))
       .then(api => { window.__rwApi = api; return api.allReady; })
       .catch(e => { console.warn('realistic fail', e); return false; }); }
   scene.add(camera);
@@ -4421,7 +4477,7 @@ function stopPreview() { if (preview) { cancelAnimationFrame(preview.raf); previ
 async function mountPreview(wi) {
   stopPreview();
   try {
-    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261219-0309');
+    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261219-1215');
       buildWeapon = wep.buildWeapon; }
     if (curScreen !== 'shop' || shopTab !== 1) return;
     if (!previewCanvas) {
@@ -4672,11 +4728,11 @@ if (!_conn.saveData && !/2g/.test(_conn.effectiveType || '')) {
   const warm = async () => { try {
     await loadStageMods(G.stage);
     setTextureStage(G.stage);
-    loadPolyhavenTex('20261219-0309', G.stage).catch(() => {});
-    import('./polyhaven.js?v=20261219-0309').then(m => m.preloadPolyhavenProps(G.stage, '20261219-0309')).catch(() => {});
-    import('./mint.js?v=20261219-0309').then(m => m.preloadMintProps(G.stage, '20261219-0309')).catch(() => {});
+    loadPolyhavenTex('20261219-1215', G.stage).catch(() => {});
+    import('./polyhaven.js?v=20261219-1215').then(m => m.preloadPolyhavenProps(G.stage, '20261219-1215')).catch(() => {});
+    import('./mint.js?v=20261219-1215').then(m => m.preloadMintProps(G.stage, '20261219-1215')).catch(() => {});
     for (const f of ['realistic','rw-soldier'])
-      import(`./${f}.js?v=20261219-0309`).catch(() => {}); // 人物肢体菜单期预载(枪为程序化)
+      import(`./${f}.js?v=20261219-1215`).catch(() => {}); // 人物肢体菜单期预载(枪为程序化)
   } catch {} };
   if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 2500 });
   else setTimeout(warm, 1200);

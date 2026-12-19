@@ -5,7 +5,7 @@
 // footprint so player/Boss/minions path around them (no clipping).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { pbr } from './materials.js?v=20261219-0309';
+import { pbr } from './materials.js?v=20261219-1215';
 
 // collider half-extents at scale 1 (from processed bbox), y = ground offset
 const META = {

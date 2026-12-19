@@ -594,7 +594,7 @@ PH/Mint 道具无高度。零玩法/零数值变化，只把碰撞 footprint 对
   真机待验：联机双人队友五枪换弹/死亡/受击观感、帧率/手感，
   探针不算真机。
 
-## 2026-12-19 03:09 投射物/召唤物对象池+audio opts 池化（?v=20261219-0309，含 0009 合并待推送）
+## 2026-12-19 03:09 投射物/召唤物对象池+audio opts 池化（?v=20261219-1215，含 0009 合并待推送）
 接续 2220「未改待评估」项，零玩法/零数值变化，逐处核对保留语义：
 - 投射物真池（game.js）：七关专属远程模型按关分池，记录对象与
   from/to/vel 向量一并复用；复用全字段重置（t/dmg/spin/七关标记/
@@ -634,7 +634,7 @@ PH/Mint 道具无高度。零玩法/零数值变化，只把碰撞 footprint 对
   20→19→18，七关 Boss HP 7680/10560/12960/12000/17280/
   21600/26000、爆炸物4/弹药箱6、零页面报错，截图
   shots/objpool-stage1-fight.png 目检正常。
-  回滚 hidden_files/backups/multifile-pre-objpool-20261219-0309.tgz。
+  回滚 hidden_files/backups/multifile-pre-objpool-20261219-1215.tgz。
 - 与 0009 Kevin 分枪换弹合并为一次推送：清单
   ~/workspace/push-manifests/objpool0309-0.nul（相对线上 2121
   全部差异，只 mf/）。真机待验：帧率/手感/发热、联机双人队友

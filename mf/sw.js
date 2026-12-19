@@ -1,7 +1,7 @@
 // Cache-first for versioned game assets (repeat loads near-instant),
 // network-first for the page itself so new versions are picked up.
 // Cache name carries the build version; old caches are deleted on activate.
-const CACHE = 'tyrant-mf-20261219-0309';
+const CACHE = 'tyrant-mf-20261219-1215';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
