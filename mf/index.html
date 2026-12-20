@@ -118,19 +118,19 @@ input,select,textarea{font-size:16px}
 </style>
 <!-- importmap 必须在任何 modulepreload 之前: SW 缓存秒回预加载时,
      若 importmap 未解析, game.js 的裸 specifier three 解析失败(离线/重复访问挂) -->
-<script type="importmap">{"imports":{"three":"./vendor/three.module.js?v=20261220-0820","three/addons/":"./vendor/addons/"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js?v=20261220-1209","three/addons/":"./vendor/addons/"}}</script>
 <link rel="modulepreload" href="./vendor/three.core.js">
-<link rel="modulepreload" href="./vendor/three.module.js?v=20261220-0820">
-<link rel="modulepreload" href="./src/game.js?v=20261220-0820">
-<link rel="modulepreload" href="./src/models/helpers.js?v=20261220-0820">
-<link rel="modulepreload" href="./src/weapon-system.js?v=20261220-0820">
-<link rel="modulepreload" href="./src/audio-manager.js?v=20261220-0820">
+<link rel="modulepreload" href="./vendor/three.module.js?v=20261220-1209">
+<link rel="modulepreload" href="./src/game.js?v=20261220-1209">
+<link rel="modulepreload" href="./src/models/helpers.js?v=20261220-1209">
+<link rel="modulepreload" href="./src/weapon-system.js?v=20261220-1209">
+<link rel="modulepreload" href="./src/audio-manager.js?v=20261220-1209">
 <link rel="modulepreload" href="./vendor/addons/postprocessing/EffectComposer.js">
 <link rel="modulepreload" href="./vendor/addons/postprocessing/UnrealBloomPass.js">
 <link rel="modulepreload" href="./vendor/addons/environments/RoomEnvironment.js">
-<link rel="modulepreload" href="./vendor/three.module.js?v=20261220-0820">
+<link rel="modulepreload" href="./vendor/three.module.js?v=20261220-1209">
 <link rel="modulepreload" href="./vendor/three.core.js">
-<link rel="modulepreload" href="./src/game.js?v=20261220-0820">
+<link rel="modulepreload" href="./src/game.js?v=20261220-1209">
 </head>
 <body>
 <div id="app"></div>
@@ -325,7 +325,7 @@ d.onclick=function(){location.reload()};boot.appendChild(d);},20000);</script>
   <button class="btn small cut hidden" id="loadretry">加载失败，点击重试 · Retry</button>
 </div>
 
-<script type="module" src="./src/main.js?v=20261220-0820"></script>
+<script type="module" src="./src/main.js?v=20261220-1209"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',function(){
 /* updateViaCache:'none': sw.js 更新检查绕过 HTTP 缓存(GitHub Pages max-age=600),
    否则新版 SW 最长迟到约10分钟才装; 注册后主动 update(), 长开页面切回前台再查一次(节流60s)。

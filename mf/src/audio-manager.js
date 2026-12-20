@@ -18,7 +18,7 @@ export const MUZZLE_ATTACHMENTS = {
 export const STAGE_AMBIENCE = [ {
     stage: 1, name: '腊味工厂', elements: ['肉钩碰撞', '压缩机', '传送带', '滴水', '金属碰撞', '工业低噪'],
     loop: { noise: 'brown', filterType: 'lowpass', freq: 420, q: 0.7, gain: 0.15, lfoRate: 0.07, lfoDepth: 120,
-      layer: { noise: 'white', filterType: 'bandpass', freq: 900, q: 1.2, gain: 0.032, lfoRate: 0.13 },
+      layer: { noise: 'white', filterType: 'bandpass', freq: 900, q: 1.2, gain: 0.048, lfoRate: 0.13 },
       tone: { freq: 88, gain: 0.024, type: 'triangle' } },
     event: { minInterval: 2.2, maxInterval: 5.5, gain: 0.5 }, eventInterval: [2.2, 5.5], }, {
     stage: 2, name: '废弃都市', elements: ['锅炉', '蒸汽泄漏', '工业机器', '风', '管道震动'],
@@ -35,12 +35,12 @@ export const STAGE_AMBIENCE = [ {
       layer: { noise: 'white', filterType: 'highpass', freq: 3800, q: 0.7, gain: 0.02, lfoRate: 0.17 }, tone: null },
     event: { minInterval: 2.4, maxInterval: 6.0, gain: 0.45 }, eventInterval: [2.4, 6.0], }, {
     stage: 5, name: '毁灭城市废墟', elements: ['寒风', '碎石', '残骸吱嘎', '远处崩塌', '远处熊吼'],
-    loop: { noise: 'pink', filterType: 'bandpass', freq: 620, q: 0.9, gain: 0.15, lfoRate: 0.06, lfoDepth: 300,
-      layer: { noise: 'brown', filterType: 'lowpass', freq: 240, q: 0.7, gain: 0.07, lfoRate: 0.04 }, tone: null },
+    loop: { noise: 'pink', filterType: 'bandpass', freq: 620, q: 0.9, gain: 0.2, lfoRate: 0.06, lfoDepth: 300,
+      layer: { noise: 'brown', filterType: 'lowpass', freq: 240, q: 0.7, gain: 0.09, lfoRate: 0.04 }, tone: null },
     event: { minInterval: 2.8, maxInterval: 7.0, gain: 0.5 }, eventInterval: [2.8, 7.0], }, {
     stage: 6, name: '永恒太阳城', elements: ['克制防空警报', '广播', '探照灯机械', '车辆', '工业轰鸣'],
     loop: { noise: 'brown', filterType: 'lowpass', freq: 480, q: 0.7, gain: 0.14, lfoRate: 0.05, lfoDepth: 110,
-      layer: { noise: 'white', filterType: 'bandpass', freq: 1500, q: 1.0, gain: 0.028, lfoRate: 0.08 },
+      layer: { noise: 'white', filterType: 'bandpass', freq: 1500, q: 1.0, gain: 0.042, lfoRate: 0.08 },
       tone: { freq: 120, gain: 0.02, type: 'triangle' } },
     event: { minInterval: 3.0, maxInterval: 7.5, gain: 0.42 }, eventInterval: [3.0, 7.5], }, {
     stage: 7, name: '冰封帝国', elements: ['暴风雪', '冰层开裂', '巨型机械', '钢铁大门', '金属震动', '低沉警报'],
@@ -79,7 +79,7 @@ export const MELEE_SOUND_NAMES = [ ['肉钩横扫', '肉山砸击', '野蛮冲�
 // 每招合成配方：[kind, 主频, 时长, 音量, 段数]，28 组参数组合互不相同。
 const MELEE_RECIPES = [ ['sweep', 720, 0.45, 0.5, 1], ['slam', 92, 0.6, 0.9, 1],
   ['charge', 300, 0.7, 0.82, 1], ['multi', 86, 0.95, 0.86, 4], ['liquid', 920, 0.5, 0.56, 1], ['sizzle', 4300, 0.7, 0.42, 1],
-  ['punch', 165, 0.35, 0.82, 1], ['combo', 152, 0.8, 0.76, 3], ['tongue', 1450, 0.4, 0.52, 1], ['kick', 122, 0.45, 0.86, 1],
+  ['punch', 165, 0.35, 0.98, 1], ['combo', 152, 0.8, 0.76, 3], ['tongue', 1450, 0.4, 0.52, 1], ['kick', 122, 0.45, 0.86, 1],
   ['crush', 76, 0.82, 0.96, 1], ['grind', 225, 1.0, 0.8, 1], ['pounce', 510, 0.52, 0.82, 1], ['claw', 2650, 0.56, 0.56, 3],
   ['tail', 610, 0.46, 0.62, 1], ['choke', 185, 0.72, 0.8, 1], ['slap', 102, 0.5, 0.9, 1], ['quake', 66, 0.92, 1.0, 1],
   ['throw', 142, 0.82, 0.9, 2], ['crush', 70, 1.05, 1.0, 1], ['scepter', 325, 0.56, 0.86, 1], ['shoulder', 132, 0.52, 0.9, 1],
@@ -443,7 +443,7 @@ export function createAudioManager(opts = {}) {
     o.delay ?? 0, o.echo ?? 0.15, o.bus || 'sfx', o.pos || null, o.priority ?? 5, o);
   const distGain = (pos, dist) => {
     if (dist !== undefined && dist !== null && !pos) return clamp(9 / (9 + Math.max(0, dist)), 0.05, 1);
-    if (dist !== undefined && dist !== null && pos) return clamp(14 / (14 + Math.max(0, dist)), 0.3, 1); return 1; };
+    if (dist !== undefined && dist !== null && pos) return clamp(26 / (26 + Math.max(0, dist)), 0.45, 1); return 1; };
   // ---- 听者与移动声源 ---------------------------------------------------
   function setListener({ pos, forward, up } = {}) {
     readPosInto(pos, listenerPos); if (!ctx) return; const L = ctx.listener;
@@ -638,7 +638,8 @@ export function createAudioManager(opts = {}) {
     if (amb.stage) stopAmbience(0.18); // 切关先停旧，避免叠加
     const cfg = STAGE_AMBIENCE[st - 1]; amb.stage = st; amb.eventIndex = 0; amb.gain = ctx.createGain();
     const fadeIn = opts2.fade ?? (offline ? 0.05 : 0.9); amb.gain.gain.setValueAtTime(0.0001, now());
-    amb.gain.gain.exponentialRampToValueAtTime(0.75, now() + fadeIn); // 环境层克制不盖枪声/Boss amb.gain.connect(busGains.ambience); amb.sources = [];
+    amb.gain.gain.exponentialRampToValueAtTime(0.75, now() + fadeIn); // 环境层克制不盖枪声/Boss
+    amb.gain.connect(busGains.ambience); amb.sources = []; // 0909审计修复: 此行此前被写进注释, 七关环境循环层从未接通总线
     ambLoopLayer(cfg.loop, cfg.loop, amb.gain, amb.sources);
     if (cfg.loop.layer) ambLoopLayer(cfg.loop, cfg.loop.layer, amb.gain, amb.sources);
     if (cfg.loop.tone) {
@@ -699,8 +700,8 @@ export function createAudioManager(opts = {}) {
     const st = clampStage(stage), v = BOSS_VOICES[st - 1]; const o = bossOpts(pos, { priority: 6, echo: 0.3 });
     // 通用气息层：带通噪声扫频 + 低沉共振（非真人声）
     nz({ dur: v.breathDur, type: 'bandpass', freq: v.breathFreq * 0.7,
-      freqEnd: v.breathFreq * 1.25, q: 1.1, vol: 0.16, sustain: true, attack: 0.3, ...o });
-    tn(v.baseFreq, v.baseFreq * 0.92, v.breathDur, 'triangle', 0.1, { ...o, harmonic: 0.8, sustain: true, attack: 0.3 });
+      freqEnd: v.breathFreq * 1.25, q: 1.1, vol: 0.21, sustain: true, attack: 0.3, ...o });
+    tn(v.baseFreq, v.baseFreq * 0.92, v.breathDur, 'triangle', 0.1, { ...o, harmonic: 1.15, sustain: true, attack: 0.3 });
     if (st === 1) { // 腊肉喘息：湿润低喘 + 肉钩轻碰
       nz({ dur: 0.5, type: 'lowpass', freq: 620, vol: 0.12, ...o, delay: 0.25 });
       metalClang(720, 0.05, { ...o, delay: v.breathDur * 0.8 });
@@ -734,9 +735,10 @@ export function createAudioManager(opts = {}) {
   function bossStep(stage, pos, dist) {
     const st = clampStage(stage), v = BOSS_VOICES[st - 1]; const g = distGain(pos, dist);
     const o = bossOpts(pos, { priority: 7, echo: 0.3 });
-    tn(v.stepFreq + 34, v.stepFreq * 0.72, 0.34, 'triangle', 0.5 * v.stepGain * g,
-      { ...o, harmonic: 1.1 }); // 中频谐波保证手机可听
-    nz({ dur: 0.22, type: 'lowpass', freq: v.noiseFreq, freqEnd: 240, vol: 0.34 * g, ...o });
+    tn(v.stepFreq + 34, v.stepFreq * 0.72, 0.34, 'triangle', 0.62 * v.stepGain * g,
+      { ...o, harmonic: 1.25 }); // 中频谐波保证手机可听
+    nz({ dur: 0.22, type: 'lowpass', freq: v.noiseFreq, freqEnd: 240, vol: 0.42 * g, ...o });
+    nz({ dur: 0.16, type: 'bandpass', freq: 620, freqEnd: 340, q: 1.1, vol: 0.3 * g, ...o }); // 地面碾压中频, 手机扬声器可听
     if (st === 3) nz({ dur: 0.3, type: 'bandpass', freq: 700, q: 0.8, vol: 0.14 * g, ...o }); // 水花
     if (st === 7) metalClang(430, 0.1 * g, o); // 钢铁脚步
     if (st === 4) nz({ dur: 0.12, type: 'highpass', freq: 2200, vol: 0.08 * g, ...o }); // 爪尖
@@ -774,15 +776,24 @@ export function createAudioManager(opts = {}) {
         if (kind === 'sweep') metalClang(660, 0.12, { ...o, delay: dur * 0.55 });
         heavyImpact(88, vol * 0.55, { ...o, delay: dur * 0.5 }, 0.35);
         break;
-      case 'slam': case 'quake': case 'stomp': case 'ultimate': case 'crush': heavyImpact(freq, vol, o, dur);
-        debrisClicks(kind === 'ultimate' ? 10 : 6, vol * 0.35, { ...o, bus: 'boss' }, dur * 0.8);
-        if (kind === 'ultimate' || kind === 'quake') {
-          heavyImpact(freq * 0.8, vol * 0.7, { ...o, delay: 0.22 }, dur);
-        }
-        if (kind === 'crush') {
-          nz({ dur, type: 'lowpass', freq: 560, freqEnd: 180, vol: vol * 0.5, sustain: true, attack: 0.12, ...o });
-        }
-        break;
+      case 'slam': heavyImpact(freq, vol, o, dur); // 肉山砸击: 单发肉感重砸
+        nz({ dur: dur * 0.7, type: 'bandpass', freq: 640, freqEnd: 240, q: 0.8, vol: vol * 0.55, sustain: true, attack: 0.08, ...o });
+        debrisClicks(5, vol * 0.3, { ...o, bus: 'boss' }, dur * 0.7); break;
+      case 'quake': heavyImpact(freq, vol, o, dur); // 双掌震地: 双掌先后两记
+        heavyImpact(freq * 0.86, vol * 0.85, { ...o, delay: 0.16 }, dur);
+        debrisClicks(8, vol * 0.35, { ...o, bus: 'boss' }, dur * 0.9); break;
+      case 'stomp': heavyImpact(freq, vol, o, dur); // 踏地震慑: 踏地+地面回响
+        tn(freq * 1.6, freq * 0.9, dur * 1.2, 'sine', vol * 0.4, { ...o, delay: 0.1, echo: 0.6 });
+        debrisClicks(6, vol * 0.32, { ...o, bus: 'boss' }, dur * 0.8); break;
+      case 'ultimate': heavyImpact(freq, vol, o, dur); // 终极震地拳: 三段递进+冰裂
+        heavyImpact(freq * 0.8, vol * 0.8, { ...o, delay: 0.2 }, dur);
+        heavyImpact(freq * 0.62, vol * 0.65, { ...o, delay: 0.42 }, dur * 1.1);
+        debrisClicks(12, vol * 0.4, { ...o, bus: 'boss' }, dur);
+        nz({ dur: 0.5, type: 'highpass', freq: 3800, freqEnd: 1600, vol: vol * 0.35, ...o, delay: 0.08 }); break;
+      case 'crush': heavyImpact(freq, vol, o, dur); // 扑压/碾压: 持续碾压摩擦
+        nz({ dur, type: 'lowpass', freq: 560, freqEnd: 180, vol: vol * 0.5, sustain: true, attack: 0.12, ...o });
+        nz({ dur: dur * 0.8, type: 'bandpass', freq: 420, freqEnd: 200, q: 1.2, vol: vol * 0.4, sustain: true, attack: 0.2, ...o, delay: 0.12 });
+        debrisClicks(6, vol * 0.3, { ...o, bus: 'boss' }, dur * 0.8); break;
       case 'charge': case 'pounce': case 'shoulder': nz({ dur: dur * 0.7, type: 'lowpass', freq: 500, freqEnd: 1400,
           vol: vol * 0.55, sustain: true, attack: 0.18, ...o });
         heavyImpact(kind === 'pounce' ? 96 : 84, vol, { ...o, delay: dur * 0.55 }, 0.45);
@@ -809,7 +820,7 @@ export function createAudioManager(opts = {}) {
         nz({ dur: 0.16, type: 'lowpass', freq: 800, vol: vol * 0.6, ...o, delay: 0.3 }); // 粘液拍击
         break;
       case 'kick': case 'slap': case 'punch': case 'elbow':
-        nz({ dur: 0.2, type: 'bandpass', freq: freq * 6, q: 1.2, vol: vol * 0.7, ...o });
+        nz({ dur: 0.2, type: 'bandpass', freq: freq * 6, q: 1.2, vol: vol * 1.0, ...o });
         heavyImpact(freq * 0.72, vol, o, dur); if (kind === 'slap') nz({ dur: 0.28, type: 'bandpass', freq: 900,
           q: 0.8, vol: vol * 0.5, ...o, delay: 0.05 });
         break;
@@ -846,8 +857,8 @@ export function createAudioManager(opts = {}) {
   }
   function bossHurt(stage, pos) {
     const v = BOSS_VOICES[clampStage(stage) - 1]; const o = bossOpts(pos, { priority: 7 });
-    tn(v.baseFreq * 1.5, v.baseFreq * 0.95, 0.32, 'sawtooth', 0.3, { ...o, lowpass: 900, harmonic: 0.6 });
-    nz({ dur: 0.24, type: 'bandpass', freq: v.noiseFreq, q: 1.1, vol: 0.24, ...o });
+    tn(v.baseFreq * 1.5, v.baseFreq * 0.95, 0.32, 'sawtooth', 0.42, { ...o, lowpass: 1100, harmonic: 0.95 });
+    nz({ dur: 0.24, type: 'bandpass', freq: v.noiseFreq, q: 1.1, vol: 0.34, ...o });
   }
   function bossRoar(stage, kind = 'entrance', pos) {
     const st = clampStage(stage), v = BOSS_VOICES[st - 1]; const o = bossOpts(pos, { priority: 9, echo: 0.55 });
@@ -859,8 +870,10 @@ export function createAudioManager(opts = {}) {
     tn(v.roarFreq, v.roarFreq * conf.end, conf.dur, 'sawtooth', conf.vol,
       { ...o, lowpass: 760, harmonic: v.harmonicGain + 0.35, sustain: true, attack: 0.16 });
     for (const f of v.formant) {
-      nz({ dur: conf.dur * 0.92, type: 'bandpass', freq: f, q: 3.2, vol: conf.vol * 0.34, sustain: true, attack: 0.18, ...o });
+      nz({ dur: conf.dur * 0.92, type: 'bandpass', freq: f, q: 3.2, vol: conf.vol * 0.42, sustain: true, attack: 0.18, ...o });
     }
+    tn(v.roarFreq * 3, v.roarFreq * 3 * conf.end, conf.dur * 0.85, 'triangle', conf.vol * 0.2,
+      { ...o, harmonic: 0.5, sustain: true, attack: 0.16 }); // 中频吼芯, 手机扬声器可听
     if (st === 3) tn(150, 96, conf.dur * 0.8, 'sawtooth', 0.22, { ...o, lowpass: 560 });
     if (st === 7) metalClang(392, 0.1, { ...o, delay: conf.dur * 0.5 });
     if (kind === 'death') {
@@ -903,10 +916,10 @@ export function createAudioManager(opts = {}) {
     const cap = (f) => Math.min(f, att.lowpass); const crackType = att.lowpass < 2000 ? 'lowpass' : 'highpass';
     const crackFreq = att.lowpass < 2000 ? att.lowpass : 1300;
     if (i === 0) { // AK: sharp crack + metallic bolt clack, short and dry
-      nz({ dur: 0.10, type: crackType, freq: crackFreq, vol: 0.70 * att.gain, ...o });
-      nz({ dur: 0.16, type: 'bandpass', freq: cap(2100), freqEnd: cap(900), q: 1.4, vol: 0.42 * att.gain, ...o });
-      nz({ dur: 0.18, type: 'lowpass', freq: cap(950), freqEnd: cap(320), vol: 0.50 * att.gain, ...o });
-      tn(190, 82, 0.12, 'triangle', 0.36 * att.gain, { ...o, harmonic: 0.9 });
+      nz({ dur: 0.10, type: crackType, freq: crackFreq, vol: 0.92 * att.gain, ...o });
+      nz({ dur: 0.16, type: 'bandpass', freq: cap(2100), freqEnd: cap(900), q: 1.4, vol: 0.55 * att.gain, ...o });
+      nz({ dur: 0.18, type: 'lowpass', freq: cap(950), freqEnd: cap(320), vol: 0.62 * att.gain, ...o });
+      tn(190, 82, 0.12, 'triangle', 0.44 * att.gain, { ...o, harmonic: 0.9 });
       mechClick(0.30 * att.mechGain, 0.055, o, 2400); mechClick(0.24 * att.mechGain, 0.105, o, 1800);
     } else if (i === 1) { // 霰弹: deep boom, longest low body of the five + pump
       nz({ dur: 0.62, type: 'lowpass', freq: cap(680), freqEnd: cap(150), vol: 1.0 * att.gain, ...o, echo: echo + 0.15 });
@@ -919,11 +932,11 @@ export function createAudioManager(opts = {}) {
       tn(88, 34, 0.95, 'triangle', 0.62 * att.gain, { ...o, harmonic: 1.25, echo: echo + 0.45 });
       mechClick(0.26 * att.mechGain, 0.55, o, 2100); mechClick(0.30 * att.mechGain, 0.78, o, 1500);
     } else if (i === 3) { // 激光: descending electric zap, no powder body
-      tn(2600, 240, 0.34, 'sawtooth', 0.40 * att.gain, { ...o, lowpass: cap(6000), harmonic: 0.4 });
-      tn(3400, 520, 0.24, 'square', 0.18 * att.gain, { ...o, lowpass: cap(7000) });
-      tn(880, 1760, 0.16, 'sine', 0.14 * att.gain, { ...o, delay: 0.02 });
-      nz({ dur: 0.2, type: 'highpass', freq: cap(3400), vol: 0.2 * att.gain, ...o });
-      tn(120, 70, 0.2, 'triangle', 0.18 * att.gain, { ...o, harmonic: 1.0 });
+      tn(2600, 240, 0.34, 'sawtooth', 0.56 * att.gain, { ...o, lowpass: cap(6000), harmonic: 0.4 });
+      tn(3400, 520, 0.24, 'square', 0.25 * att.gain, { ...o, lowpass: cap(7000) });
+      tn(880, 1760, 0.16, 'sine', 0.19 * att.gain, { ...o, delay: 0.02 });
+      nz({ dur: 0.2, type: 'highpass', freq: cap(3400), vol: 0.27 * att.gain, ...o });
+      tn(120, 70, 0.2, 'triangle', 0.24 * att.gain, { ...o, harmonic: 1.0 });
     } else { // 冷冻：冰晶
       nz({ dur: 0.52, type: 'bandpass', freq: cap(3300), freqEnd: cap(1150),
         q: 1.1, vol: 0.42 * att.gain, sustain: true, attack: 0.05, ...o });
@@ -969,13 +982,13 @@ export function createAudioManager(opts = {}) {
   }
   function gunEmpty(w) {
     const pitch = [1, 0.85, 0.92, 1.3, 1.15][gunIndex(w)];
-    mechClick(0.3, 0, { bus: 'sfx', priority: 7, echo: 0.08 }, 3200 * pitch);
+    mechClick(0.4, 0, { bus: 'sfx', priority: 7, echo: 0.08 }, 3200 * pitch);
     tn(980 * pitch, 760 * pitch, 0.06, 'square', 0.07, { lowpass: 2600, priority: 7 });
   }
   function shellLand(w, pos) {
     const i = gunIndex(w); const o = { bus: 'sfx', pos: pos || null, priority: 4, echo: 0.2 };
     if (i === 3 || i === 4) { // 能量碎片
-      tn(i === 3 ? 2340 : 2870, i === 3 ? 1560 : 1980, 0.22, 'sine', 0.1, o); debrisClicks(3, 0.07, o, 0.25);
+      tn(i === 3 ? 2340 : 2870, i === 3 ? 1560 : 1980, 0.22, 'sine', 0.17, o); debrisClicks(3, 0.11, o, 0.25);
     } else { // 弹壳金属叮 + 弹跳
       metalClang(2100 + rng() * 500, 0.09, o); metalClang(2600 + rng() * 400, 0.05, { ...o, delay: 0.16 });
     }
@@ -988,7 +1001,7 @@ export function createAudioManager(opts = {}) {
   }
   // ---- 战斗 -------------------------------------------------------------
   function materialHit(mat, pos, dist) {
-    const m = String(mat || 'concrete').toLowerCase(); const g = distGain(pos, dist) * 2.2; // 材质命中短促，提高峰值可听
+    const m = String(mat || 'concrete').toLowerCase(); const g = distGain(pos, dist) * 3.0; // 材质命中短促，提高峰值可听
     const o = { bus: 'sfx', pos: pos || null, priority: 6, echo: 0.28 };
     if (m.includes('metal') || m.includes('steel') || m.includes('金属')) {
       metalClang(880 + rng() * 500, 0.26 * g, o);
@@ -1004,6 +1017,7 @@ export function createAudioManager(opts = {}) {
       tn(620, 340, 0.22, 'sine', 0.12 * g, o);
     } else if (m.includes('mud') || m.includes('泥')) {
       nz({ dur: 0.24, type: 'lowpass', freq: 620, freqEnd: 260, vol: 0.3 * g, ...o });
+      nz({ dur: 0.16, type: 'bandpass', freq: 780, freqEnd: 420, q: 1.0, vol: 0.22 * g, ...o }); // 湿泥拍击中频
       tn(150, 84, 0.18, 'triangle', 0.2 * g, { ...o, harmonic: 0.8 });
     } else if (m.includes('brick') || m.includes('砖')) {
       tn(320, 170, 0.15, 'triangle', 0.28 * g, { ...o, harmonic: 0.6 });
@@ -1067,22 +1081,23 @@ export function createAudioManager(opts = {}) {
     const st = clampStage(stage), v = BOSS_VOICES[st - 1]; const o = bossOpts(pos, { priority: 6, echo: 0.3 });
     const base = v.baseFreq * 2.1; // 小怪音高约为 Boss 两倍
     if (kind === 'summon') {
-      tn(base * 0.8, base * 1.5, 0.4, 'sawtooth', 0.2, { ...o, lowpass: 1100, harmonic: 0.5 });
-      nz({ dur: 0.35, type: 'bandpass', freq: v.noiseFreq * 1.4, q: 1.4, vol: 0.14, ...o });
+      tn(base * 0.8, base * 1.5, 0.4, 'sawtooth', 0.44, { ...o, lowpass: 1300, harmonic: 0.7 });
+      nz({ dur: 0.35, type: 'bandpass', freq: v.noiseFreq * 1.4, q: 1.4, vol: 0.3, ...o });
     } else if (kind === 'hurt') {
-      tn(base * 1.6, base, 0.2, 'sawtooth', 0.22, { ...o, lowpass: 1300 });
+      tn(base * 1.6, base, 0.2, 'sawtooth', 0.46, { ...o, lowpass: 1500, harmonic: 0.6 });
     } else if (kind === 'death') {
-      tn(base * 1.3, base * 0.42, 0.55, 'sawtooth', 0.26, { ...o, lowpass: 1000, harmonic: 0.5 });
-      nz({ dur: 0.4, type: 'lowpass', freq: 700, vol: 0.2, ...o, delay: 0.15 });
+      tn(base * 1.3, base * 0.42, 0.55, 'sawtooth', 0.52, { ...o, lowpass: 1200, harmonic: 0.7 });
+      nz({ dur: 0.4, type: 'lowpass', freq: 700, vol: 0.4, ...o, delay: 0.15 });
     } else { // attack
-      nz({ dur: 0.22, type: 'bandpass', freq: 1500, freqEnd: 700, q: 1.8, vol: 0.2, ...o });
-      tn(base * 1.4, base * 0.9, 0.22, 'sawtooth', 0.2, { ...o, lowpass: 1200 });
+      nz({ dur: 0.22, type: 'bandpass', freq: 1500, freqEnd: 700, q: 1.8, vol: 0.42, ...o });
+      tn(base * 1.4, base * 0.9, 0.22, 'sawtooth', 0.44, { ...o, lowpass: 1400, harmonic: 0.6 });
     }
   }
   function minionStep(stage, pos) {
     const v = BOSS_VOICES[clampStage(stage) - 1]; const o = bossOpts(pos, { priority: 4, echo: 0.22 });
-    tn(v.stepFreq + 58, v.stepFreq + 20, 0.16, 'triangle', 0.2, { ...o, harmonic: 0.9 });
-    nz({ dur: 0.12, type: 'lowpass', freq: v.noiseFreq, vol: 0.16, ...o });
+    tn(v.stepFreq + 58, v.stepFreq + 20, 0.16, 'triangle', 0.36, { ...o, harmonic: 1.1 });
+    nz({ dur: 0.12, type: 'lowpass', freq: v.noiseFreq, vol: 0.28, ...o });
+    nz({ dur: 0.1, type: 'bandpass', freq: 700, freqEnd: 420, q: 1.1, vol: 0.2, ...o });
   }
   // ---- 动态音乐 ---------------------------------------------------------
   // lookahead 调度器排 8 分音符步进：pad 和弦 + bass 脉冲 + 打击 + 稀疏 lead。

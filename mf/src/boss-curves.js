@@ -8,13 +8,13 @@ const UPPER = new Set(['torso','neck','head','jaw','shoulderL','shoulderR','elbo
 // 每关：步态/待机/攻击/咆哮/受击/死亡剪辑 + 步长(米/周期,防滑步) + 幅度缩放
 const CONF = [
   null,
-  { walk:'human/walk-large', idle:'human/idle-a', attack:'human/attack-ground-pound', roar:'human/zombie-yell', hit:'human/hit-knockback', death:'human/death-b', stride:6.83, amp:{shoulderR:0.45,elbowR:0.5,handR:0.4} },
-  { walk:'human/walk-large', idle:'human/idle-a', attack:'human/two-handed-overhead-slam', roar:'human/angry', hit:'human/hit-chest', death:'human/death-a', stride:6.61, amp:{shoulderR:0.5,elbowR:0.5,handR:0.4} },
+  { walk:'human/walk-large', idle:'human/idle-a', attack:'human/attack-ground-pound', roar:'human/zombie-yell', hit:'human/hit-knockback', death:'human/death-b', stride:6.83, amp:{shoulderL:0.55,elbowL:0.6,handL:0.5,shoulderR:0.45,elbowR:0.5,handR:0.4} },
+  { walk:'human/walk-large', idle:'human/idle-a', attack:'human/two-handed-overhead-slam', roar:'human/angry', hit:'human/hit-chest', death:'human/death-a', stride:6.61, amp:{shoulderL:0.55,elbowL:0.6,handL:0.5,shoulderR:0.5,elbowR:0.5,handR:0.4} },
   { walk:null, idle:'fox/sneak', attack:'fox/bite', roar:'kaiju/roar', hit:'fox/shake-off', death:'fox/death', stride:5.5, amp:{jaw:0.35,torso:0.6,neck:0.8,shoulderL:0.5,shoulderR:0.5,hipL:0.5,hipR:0.5}, idleAmp:0.35 },
-  { walk:'fox/trot', run:'fox/run', idle:'fox/sneak', attack:'fox/bite', roar:'kaiju/roar', hit:'fox/shake-off', death:'fox/death', stride:5.03, walkAmp:0.8, amp:{jaw:0.3,neck:1.35,torso:1.2} },
+  { walk:'fox/trot', run:'fox/run', idle:'fox/sneak', attack:'fox/bite', roar:'kaiju/roar', hit:'fox/shake-off', death:'fox/death', stride:5.03, walkAmp:0.8, amp:{jaw:0.3,neck:1.35,torso:1.2,shoulderL:0.75,shoulderR:0.75,elbowL:0.8,elbowR:0.8} },
   { walk:'kaiju/walk', idle:'kaiju/walk', attack:'kaiju/attack', roar:'kaiju/roar', hit:'kaiju/hit', death:'kaiju/death', stride:6.83, walkAmp:0.65, amp:{jaw:0.6}, idleAmp:0.25 },
-  { walk:'human/walk-large', idle:'human/idle-a', attack:'human/attack-ground-pound', roar:'kaiju/roar', hit:'human/hit-knockback', death:'human/death-b', stride:6.61, amp:{shoulderR:0.45,elbowR:0.5,handR:0.4,jaw:0.6,neck:1.2,torso:1.1} },
-  { walk:'human/walk-large', idle:'human/idle-sword', attack:'human/sword-regular-combo', roar:'human/angry', hit:'human/hit-knockback', death:'human/death-a', stride:5.98, amp:{shoulderR:0.55,elbowR:0.6,handR:0.5} },
+  { walk:'human/walk-large', idle:'human/idle-a', attack:'human/attack-ground-pound', roar:'kaiju/roar', hit:'human/hit-knockback', death:'human/death-b', stride:6.61, amp:{shoulderL:0.5,elbowL:0.55,handL:0.45,shoulderR:0.45,elbowR:0.5,handR:0.4,jaw:0.6,neck:1.2,torso:1.1} /* 左臂原未衰减, 步态曲线把手甩进巨肚(穿模), 与右臂对称衰减 */ },
+  { walk:'human/walk-large', idle:'human/idle-sword', attack:'human/sword-regular-combo', roar:'human/angry', hit:'human/hit-knockback', death:'human/death-a', stride:5.98, amp:{shoulderL:0.6,elbowL:0.65,handL:0.55,shoulderR:0.55,elbowR:0.6,handR:0.5} },
 ];
 const decoded = {};
 function clip(name) {

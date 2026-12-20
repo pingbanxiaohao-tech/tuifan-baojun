@@ -11,8 +11,8 @@
 // crouch = slam wind-up (squat, both paws raised overhead, roaring);
 // jumping/jumpK = paw-slam: raise (k<0.35) -> smash down (0.35-0.58) -> recover.
 import * as THREE from 'three';
-import { MAT, normalFromTex } from '../materials.js?v=20261220-0820';
-import { mesh, sphere, capsule, cyl, torus, lathe, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261220-0820';
+import { MAT, normalFromTex } from '../materials.js?v=20261220-1209';
+import { mesh, sphere, capsule, cyl, torus, lathe, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261220-1209';
 
 function furTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 512;
@@ -400,7 +400,7 @@ export function buildBoss5() {
   mergeByMaterial(torso); mergeByMaterial(head); mergeByMaterial(neck);
   for (const b of P.bees) mergeByMaterial(b.g);
 
-  const BASE = { hipL: 0.1, hipR: -0.1, shL: { x: -0.16, z: 0.64 }, shR: { x: -0.16, z: -0.64 },
+  const BASE = { hipL: 0.1, hipR: -0.1, shL: { x: -0.16, z: 0.44 }, shR: { x: -0.16, z: -0.44 }, // 内收0.64过深: 行走右掌埋进肚侧(-0.10), 减至0.44(kaiju曲线本身外展)
     elL: -0.2, elR: -0.2, jaw: 0.06 };
   let lastT = null, walkPhase = 0, breathPhase = 0, swingPhase = 0, wasAttacking = false;
   let attackAmt = 0, phase2Amt = 0, deadAmt = 0;
@@ -470,11 +470,11 @@ export function buildBoss5() {
     P.shoulderL.rotation.set(
       armPose(BASE.shL, Math.sin(breathPhase + 0.6) * 0.07 * alive + sw2 * 0.42 * walkAmp,
         -1.05 * attackAmt * alive) - dead * 0.5,
-      0, BASE.shL.z + phase2Amt * 0.14 + armUp * 0.25 + dead * 1.05);
+      0, BASE.shL.z - phase2Amt * 0.10 - armUp * 0.35 - dead * 0.95);
     P.shoulderR.rotation.set(
       armPose(BASE.shR, Math.sin(breathPhase) * 0.06 * alive
         + sw * 0.38 * walkAmp * (1 - attackAmt), chopV * 1.95) - dead * 0.65,
-      0, BASE.shR.z - phase2Amt * 0.14 - armUp * 0.25 - dead * 0.95);
+      0, BASE.shR.z + phase2Amt * 0.10 + armUp * 0.35 + dead * 0.9);
     P.elbowL.rotation.x = BASE.elL - 0.5 * attackAmt * alive + sw2 * 0.12 * walkAmp
       - armUp * 0.55 + slam * 0.3 + dead * 0.4;
     P.elbowR.rotation.x = BASE.elR + Math.max(chopV, 0) * 0.45 - Math.max(-chopV, 0) * 0.65

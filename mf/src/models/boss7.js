@@ -12,8 +12,8 @@
 // sword raised overhead, shield up, roaring); jumping/jumpK = overhead
 // heavy cleave: raise (k<0.35) -> smash down (0.35-0.58) -> recover.
 import * as THREE from 'three';
-import { MAT, normalFromTex } from '../materials.js?v=20261220-0820';
-import { mesh, sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261220-0820';
+import { MAT, normalFromTex } from '../materials.js?v=20261220-1209';
+import { mesh, sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261220-1209';
 
 function canvasTex(draw) {
   const c = document.createElement('canvas'); c.width = c.height = 512;
@@ -350,7 +350,7 @@ export function buildBoss7() {
     const upper = capsule(0.3, 0.52, steelDark, 0.18 * s, -0.48, 0);
     upper.rotation.z = 0.16 * s; shoulder.add(upper);
     lump(shoulder, 0.26 * s, -0.44, 0.12, 0.28, 0.95, 1.2, 0.9, steel);    // rerebrace
-    const elbow = group(0.3 * s, -0.96, 0.02); elbow.userData.noMerge = true; shoulder.add(elbow);
+    const elbow = group(0.38 * s, -0.96, 0.02); /* 肘枢轴外移(原0.3): 前臂绕开胸甲侧缘 */ elbow.userData.noMerge = true; shoulder.add(elbow);
     lump(elbow, 0, -0.02, 0.04, 0.28, 1, 0.95, 0.95, steel);               // couter
     spike(elbow, 0, -0.04, -0.34, 0.08, 0.4, steelEdge, -Math.PI / 2 + 0.2);
     elbow.add(capsule(0.26, 0.48, steelDark, 0.04 * s, -0.42, 0.01));      // forearm
@@ -523,7 +523,7 @@ export function buildBoss7() {
   bakeVertexAO(root, { strength: 0.34, dirt: 0.5, seed: 9 }); // phase 3 AO/grime (before grimify clones)
   grimify(root, { dark: 0.78, desat: 0.32, noise: 0.75, seed: 71, maxL: 0.6 });
 
-  const BASE = { hipL: 0.07, hipR: -0.07, shL: { x: -0.08, z: 0.34 }, shR: { x: -0.08, z: -0.34 },
+  const BASE = { hipL: 0.07, hipR: -0.07, shL: { x: -0.08, z: -0.22 }, shR: { x: -0.08, z: 0.22 }, // 肩z内收符号见 boss6 注; 旧内收使双手行走时交叉埋进胸甲(-0.29), 改外展
     elL: -0.5, elR: -0.34, jaw: 0.03 };
   let lastT = null, walkPhase = 0, breathPhase = 0, swingPhase = 0, wasAttacking = false;
   let attackAmt = 0, phase2Amt = 0, deadAmt = 0;
@@ -598,15 +598,15 @@ export function buildBoss7() {
     P.shoulderL.rotation.set(
       BASE.shL.x + Math.sin(breathPhase + 0.6) * 0.05 * alive + sw2 * 0.34 * walkAmp
         - armUp * 1.15 - slam * 0.35 - slashDown * 0.4 - dead * 0.75,
-      0, BASE.shL.z + phase2Amt * 0.1 + armUp * 0.3 + dead * 0.55);
+      0, BASE.shL.z - phase2Amt * 0.08 - armUp * 0.2 - dead * 0.5);
     P.shoulderR.rotation.set(
       BASE.shR.x + Math.sin(breathPhase) * 0.045 * alive
         + sw * 0.3 * walkAmp * (1 - attackAmt)
         - slashUp * 2.15 + slashDown * 1.55
         - armUp * 2.85 - slam * 1.0 - dead * 1.05,
       slashUp * 0.55 - slashDown * 0.7,
-      BASE.shR.z - phase2Amt * 0.1 - slashUp * 0.45 + slashDown * 0.3
-        - armUp * 0.15 - dead * 0.4);
+      BASE.shR.z + phase2Amt * 0.08 - slashUp * 0.45 + slashDown * 0.3
+        + armUp * 0.12 + dead * 0.45);
     P.elbowL.rotation.x = BASE.elL - armUp * 0.55 + slam * 0.25
       + sw2 * 0.1 * walkAmp + dead * 0.35;
     P.elbowR.rotation.x = BASE.elR - slashUp * 0.5 + slashDown * 0.45

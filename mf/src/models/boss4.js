@@ -9,8 +9,8 @@
 // Exclusive death: collapses onto its side, chest crystal shatters.
 // update(t,{speed,attacking,phase2,dead,weakExposed,jumping,jumpK,crouch})
 import * as THREE from 'three';
-import { MAT, normalFromTex, wetIce } from '../materials.js?v=20261220-0820';
-import { mesh, sphere, capsule, cyl, torus, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261220-0820';
+import { MAT, normalFromTex, wetIce } from '../materials.js?v=20261220-1209';
+import { mesh, sphere, capsule, cyl, torus, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261220-1209';
 
 function furTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 512;
@@ -364,10 +364,10 @@ export function buildBoss4() {
     // front legs (right paw swipes on attack; both reach in pounce)
     P.shoulderL.rotation.x = (fl.swing - crouch * 0.42 - air * 1.05
       - 0.3 * attackAmt) * alive - dead * 0.55 + twitch;
-    P.shoulderL.rotation.z = (0.06 + phase2Amt * 0.06) * alive + dead * 0.7;
+    P.shoulderL.rotation.z = (-0.25 - phase2Amt * 0.05) * alive - dead * 0.6; // 左肩z>0内收: 前爪擦胸(间隙~0.01), 改外展
     P.shoulderR.rotation.x = (fr.swing * (1 - attackAmt) - crouch * 0.42
       - air * 1.05 * (1 - attackAmt) + chopV * 1.7) * alive - dead * 0.7 - twitch;
-    P.shoulderR.rotation.z = (-0.06 - phase2Amt * 0.06 - swipe * 0.35) * alive - dead * 0.6;
+    P.shoulderR.rotation.z = (0.25 + phase2Amt * 0.05 - swipe * 0.35) * alive + dead * 0.55;
     P.elbowL.rotation.x = (fl.lift - crouch * 0.5 + air * 0.35 - 0.35 * attackAmt) * alive + dead * 0.4;
     P.elbowR.rotation.x = (fr.lift * (1 - attackAmt) - crouch * 0.5 + air * 0.35
       + swipe * 0.6 + Math.max(-chopV, 0) * 0.65) * alive + dead * 0.5;

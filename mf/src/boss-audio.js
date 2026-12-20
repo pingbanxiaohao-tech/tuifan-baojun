@@ -24,7 +24,7 @@ export const BOSS_AUDIO_PROFILES = [
 let sampleData = null;
 async function loadSamples() {
   if (!sampleData) {
-    const m = await import('./boss-samples.js?v=20261220-0820');
+    const m = await import('./boss-samples.js?v=20261220-1209');
     sampleData = m.BOSS_SAMPLES;
   }
   return sampleData;
@@ -112,19 +112,19 @@ export function createBossAudio(mgr, opts = {}) {
     // 前摇：蓄力/破风（释放瞬间不吼）；命中：采样重击+合成招式声
     windup(stage, idx, pos) { if (mgr.bossWindup) mgr.bossWindup(stage, idx, pos); },
     meleeHit(stage, idx, pos) {
-      if (mgr.bossMelee) mgr.bossMelee(stage, idx, pos, true);
-      const names = ['punch-heavy-01', 'punch-heavy-02', 'punch-kenney-01'];
-      playSample(names[idx % 3], pos, { vol: 0.7, rate: 0.9 + idx * 0.06, kind: 'attack' });
-      if (stage === 1) playSample('chain-01', pos, { vol: 0.4, kind: 'attack' });
-      if (stage === 2 && idx === 0) playSample('steam-01', pos, { vol: 0.55, kind: 'attack' });
-      if (stage === 3) playSample('splash-01', pos, { vol: 0.45, kind: 'attack' });
-      if (stage === 5) playSample('ice-crack-01', pos, { vol: 0.5, kind: 'attack' });
-      if (stage === 6 || stage === 7) playSample('metal-02', pos, { vol: 0.45, kind: 'attack' });
+      if (mgr.bossMelee) mgr.bossMelee(stage, idx, pos, true); // 合成层 28 招配方各异
+      // 采样层逐 Boss 专属材质(原 punch 三采样七 Boss 共用轮换), 招号变调区分四招
+      const mat = [['chain-01','chain-02'], ['steam-01','steam-02'], ['splash-01','splash-02'],
+        ['ice-crack-02','mud-02'], ['mud-01','ice-crack-01'], ['metal-01','boots-step-01'],
+        ['metal-03','metal-02']][Math.min(7, Math.max(1, stage | 0)) - 1];
+      playSample(mat[idx % 2], pos, { vol: 0.55, rate: 0.84 + idx * 0.1, kind: 'attack' });
+      const punch = ['punch-heavy-01', 'punch-heavy-02', 'punch-kenney-01'];
+      playSample(punch[(stage + idx) % 3], pos, { vol: 0.5, rate: 0.8 + stage * 0.04 + idx * 0.05, kind: 'attack' });
     },
     hurt(stage, pos) {
       if (!cool('hurt' + stage, 900)) return;
       if (mgr.bossHurt) mgr.bossHurt(stage, pos);
-      playSample(prof(stage).hurt, pos, { vol: 0.5, rate: 1.15 });
+      playSample(prof(stage).hurt, pos, { vol: stage === 7 ? 1.15 : 0.5, rate: 1.15 });
     },
     enrage(stage, pos) {
       if (mgr.bossEnrage) mgr.bossEnrage(stage, pos);

@@ -11,8 +11,8 @@
 // crouch = scepter-slam wind-up (squat, scepter raised overhead, roaring);
 // jumping/jumpK = scepter slam: raise (k<0.35) -> smash down (0.35-0.58).
 import * as THREE from 'three';
-import { MAT, normalFromTex } from '../materials.js?v=20261220-0820';
-import { mesh, sphere, capsule, cyl, torus, lathe, ell, group, mergeByMaterial, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261220-0820';
+import { MAT, normalFromTex } from '../materials.js?v=20261220-1209';
+import { mesh, sphere, capsule, cyl, torus, lathe, ell, group, mergeByMaterial, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261220-1209';
 
 function skinTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 512;
@@ -229,7 +229,8 @@ export function buildBoss6() {
     const upper = capsule(0.35, 0.6, uniform, 0.15 * s, -0.44, 0);
     upper.rotation.z = 0.15 * s; shoulder.add(upper);
     lump(shoulder, 0.26 * s, -0.5, 0.14, 0.26, 1, 1.15, 1, uniformDark);
-    const elbow = group(0.26 * s, -0.92, 0.02); elbow.userData.noMerge = true; shoulder.add(elbow);
+    const elbow = group(0.36 * s, -0.92, 0.02); // 肘枢轴外移(原0.26): 前臂绕开衣襟侧缘
+    elbow.userData.noMerge = true; shoulder.add(elbow);
     elbow.add(capsule(0.26, 0.56, uniform, 0.04 * s, -0.42, 0));
     const cuff = torus(0.27, 0.07, sunGold, 0.07 * s, -0.72, 0.02);
     cuff.rotation.x = Math.PI / 2 - 0.1; elbow.add(cuff);
@@ -379,7 +380,9 @@ export function buildBoss6() {
   mergeByMaterial(jaw); mergeByMaterial(halo);
   mergeByMaterial(torso); mergeByMaterial(head); mergeByMaterial(neck);
 
-  const BASE = { hipL: 0.1, hipR: -0.1, shL: { x: -0.1, z: 0.4 }, shR: { x: -0.1, z: -0.4 },
+  // 肩 z 符号: 左臂 z>0=内收(手向躯干), 外展须 z<0; 右臂相反。旧 BASE 内收 0.4 使手埋进巨肚
+  // (真机报告行走穿模, 探针 probe-bossarm 量得手深 -0.35), 改外展 0.38 绕开肚体。
+  const BASE = { hipL: 0.1, hipR: -0.1, shL: { x: -0.1, z: -0.38 }, shR: { x: -0.1, z: 0.38 },
     elL: -0.36, elR: -0.42, jaw: 0.06 };
   let lastT = null, walkPhase = 0, breathPhase = 0, swingPhase = 0, wasAttacking = false;
   let attackAmt = 0, phase2Amt = 0, deadAmt = 0;
@@ -451,12 +454,12 @@ export function buildBoss6() {
     P.shoulderL.rotation.set(
       BASE.shL.x + Math.sin(breathPhase + 0.6) * 0.07 * alive + sw2 * 0.42 * walkAmp
         - armUp * 1.7 - slam * 0.5 - 0.8 * attackAmt * alive - dead * 0.5,
-      0, BASE.shL.z + phase2Amt * 0.14 + armUp * 0.4 + dead * 1.05);
+      0, BASE.shL.z - phase2Amt * 0.10 - armUp * 0.25 - dead * 0.85);
     P.shoulderR.rotation.set(
       BASE.shR.x + Math.sin(breathPhase) * 0.06 * alive
         + sw * 0.36 * walkAmp * (1 - attackAmt)
         - armUp * 2.7 - slam * 0.95 + chopV * 1.9 - dead * 0.65,
-      0, BASE.shR.z - phase2Amt * 0.14 - armUp * 0.2 - dead * 0.95);
+      0, BASE.shR.z + phase2Amt * 0.10 + armUp * 0.15 + dead * 0.8);
     P.elbowL.rotation.x = BASE.elL - 0.5 * attackAmt * alive + sw2 * 0.12 * walkAmp
       - armUp * 0.4 + slam * 0.3 + dead * 0.4;
     P.elbowR.rotation.x = BASE.elR + Math.max(chopV, 0) * 0.4 - Math.max(-chopV, 0) * 0.6

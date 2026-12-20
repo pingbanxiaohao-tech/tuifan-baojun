@@ -1017,6 +1017,25 @@ export function createFxDetail(options = {}) {
     updateAmbient(dt, focus);
   }
 
+  // 进关预热: 爆炸/枪口 rig 平时 visible=false, compileAsync 不编译不可见物体,
+  // 首次爆炸/开枪才编译着色器+上传几何=首放卡顿。加载期地下点亮一帧后收起。
+  function warmup(on) {
+    for (const rig of explosionRigs) { rig.group.visible = !!on;
+      if (on) { rig.group.position.set(0, -60, 0); rig.group.scale.setScalar(1);
+        for (const m of [rig.ball, rig.core, rig.shell, rig.ring, rig.pillar]) {
+          m.visible = true; m.material.opacity = 0.01; m.scale.setScalar(1);
+          m.frustumCulled = false; }
+        rig.ring.rotation.x = -Math.PI / 2; }
+      else for (const m of [rig.ball, rig.core, rig.shell, rig.ring, rig.pillar])
+        m.frustumCulled = true; }
+    for (const rig of muzzleRigs) { rig.group.visible = !!on;
+      if (on) { if (rig.group.parent !== root) root.add(rig.group);
+        rig.group.position.set(0, -60, 0); rig.group.scale.setScalar(1);
+        rig.group.traverse(o => { o.frustumCulled = false;
+          if (o.material) o.material.opacity = 0.01; }); }
+      else rig.group.traverse(o => { o.frustumCulled = true; }); }
+  }
+
   function clear() {                                     // 清瞬态特效（保留弹孔/环境）
     sparks.clear(); dust.clear(); debris.clear(); lights.clear();
     for (const rig of muzzleRigs) { rig.life = 0; rig.group.visible = false; }
@@ -1056,7 +1075,7 @@ export function createFxDetail(options = {}) {
                enabled: options.ambient !== false });
 
   return {
-    root, update, clear, reset, dispose, stats,
+    root, update, clear, reset, dispose, stats, warmup,
     setQuality, setViewport, setAmbient,
     burst, muzzleFlash, explosionFx, impactFx,
     spawnBulletHole, resetBulletHoles, dustPuff, smokePuff,

@@ -5,8 +5,8 @@
 // footprint so player/Boss/minions path around them (no clipping).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { pbr } from './materials.js?v=20261220-0820';
-import { mergeByMaterial } from './models/helpers.js?v=20261220-0820';
+import { pbr } from './materials.js?v=20261220-1209';
+import { mergeByMaterial } from './models/helpers.js?v=20261220-1209';
 
 // collider half-extents at scale 1 (from processed bbox), y = ground offset
 const META = {
@@ -36,7 +36,7 @@ const PLACE = {
      ['old_military_crate',-16,26,.2,1.15],['old_military_crate',-16,26,.2,1.15,.36],['old_military_crate',-16,26,.2,1.15,.72],
      ['boulder_01',17,4,.9,1.8],['dead_tree_trunk',-17,-22,.4,1.5],['Barrel_01',16,-30,.3,1.35],
      ['metal_tool_chest',-15,-8,.7,1.5]],
-  5:[['covered_car',-17,8,-.5,1.05],['concrete_road_barrier',14,24,.2,1.7],['concrete_road_barrier',-15,-26,-.15,1.7],
+  5:[['covered_car',-17,8,-.5,1.05],['concrete_road_barrier',14,24,.2,1.7],['concrete_road_barrier',-25,-25,-.4,1.7], // 原(-15,-26)与倒地蜂雕/沙袋/坑缘石围成楔点, 移西侧空地
      ['cement_bag',17,-8,.6,1.8],['cement_bag',17.8,-7.3,1.4,1.8],['cardboard_box_01',-18,32,.4,2.2],
      ['boulder_01',18,-32,.7,1.9],['Barrel_01',-16,-14,.9,1.35],['wooden_crate_01',16,38,-.3,2.3]],
   6:[['marble_bust_01',-16,-20,0,3.2,1.15],['marble_bust_01',16,-20,0,3.2,1.15],

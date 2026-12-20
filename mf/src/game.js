@@ -14,13 +14,13 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 // Stage modules load on demand (only current stage parsed, not all 7):
 // cuts ~450KB JS parse from first load; idle-preloaded after menu shows.
 const STAGE_MODS = {
-  1: () => Promise.all([import('./models/scene1.js?v=20261220-0820'), import('./models/boss.js?v=20261220-0820'), import('./models/minion.js?v=20261220-0820')]),
-  2: () => Promise.all([import('./models/scene2.js?v=20261220-0820'), import('./models/boss2.js?v=20261220-0820'), import('./models/minion2.js?v=20261220-0820')]),
-  3: () => Promise.all([import('./models/scene3.js?v=20261220-0820'), import('./models/boss3.js?v=20261220-0820'), import('./models/minion3.js?v=20261220-0820')]),
-  4: () => Promise.all([import('./models/scene4.js?v=20261220-0820'), import('./models/boss4.js?v=20261220-0820'), import('./models/minion4.js?v=20261220-0820')]),
-  5: () => Promise.all([import('./models/scene5.js?v=20261220-0820'), import('./models/boss5.js?v=20261220-0820'), import('./models/minion5.js?v=20261220-0820')]),
-  6: () => Promise.all([import('./models/scene6.js?v=20261220-0820'), import('./models/boss6.js?v=20261220-0820'), import('./models/minion6.js?v=20261220-0820')]),
-  7: () => Promise.all([import('./models/scene7.js?v=20261220-0820'), import('./models/boss7.js?v=20261220-0820'), import('./models/minion7.js?v=20261220-0820')]),
+  1: () => Promise.all([import('./models/scene1.js?v=20261220-1209'), import('./models/boss.js?v=20261220-1209'), import('./models/minion.js?v=20261220-1209')]),
+  2: () => Promise.all([import('./models/scene2.js?v=20261220-1209'), import('./models/boss2.js?v=20261220-1209'), import('./models/minion2.js?v=20261220-1209')]),
+  3: () => Promise.all([import('./models/scene3.js?v=20261220-1209'), import('./models/boss3.js?v=20261220-1209'), import('./models/minion3.js?v=20261220-1209')]),
+  4: () => Promise.all([import('./models/scene4.js?v=20261220-1209'), import('./models/boss4.js?v=20261220-1209'), import('./models/minion4.js?v=20261220-1209')]),
+  5: () => Promise.all([import('./models/scene5.js?v=20261220-1209'), import('./models/boss5.js?v=20261220-1209'), import('./models/minion5.js?v=20261220-1209')]),
+  6: () => Promise.all([import('./models/scene6.js?v=20261220-1209'), import('./models/boss6.js?v=20261220-1209'), import('./models/minion6.js?v=20261220-1209')]),
+  7: () => Promise.all([import('./models/scene7.js?v=20261220-1209'), import('./models/boss7.js?v=20261220-1209'), import('./models/minion7.js?v=20261220-1209')]),
 };
 const stageModCache = {};
 let curMinionBuilder = null, createBossCurveLayer = null, bossCurve = null;
@@ -31,8 +31,8 @@ async function loadStageMods(n) {
   for (let attempt = 0; ; attempt++) {
     try {
       const [[sc, bo, mi], mat, wep, pla, bc] = await Promise.all([STAGE_MODS[n](),
-        import('./materials.js?v=20261220-0820'), import('./models/weapons.js?v=20261220-0820'),
-        import('./models/player.js?v=20261220-0820'), import('./boss-curves.js?v=20261220-0820')]);
+        import('./materials.js?v=20261220-1209'), import('./models/weapons.js?v=20261220-1209'),
+        import('./models/player.js?v=20261220-1209'), import('./boss-curves.js?v=20261220-1209')]);
       tex = mat.tex; MAT = mat.MAT; matMod = mat;
       if (pendingAniso) mat.setMaxAnisotropy(pendingAniso);
       buildWeapon = wep.buildWeapon;
@@ -60,13 +60,13 @@ const loadPolyhavenTex = (v, s) => matMod.loadPolyhavenTex(v, s);
 const setTextureStage = n => matMod?.setTextureStage(n);
 const polyhavenTexReady = () => !!matMod?.polyhavenTexReady();
 let fxDetail=null, sceneDetail=null, sceneDetailMod=null; // 3A阶段4/5细节层(动态加载,不拖菜单) // lazy: textures 1.1MB parse deferred past menu
-import { grimify, mergeByMaterial } from './models/helpers.js?v=20261220-0820';
+import { grimify, mergeByMaterial } from './models/helpers.js?v=20261220-1209';
 import { WEAPONS, INIT_RESERVE, RESERVE_MAX, AMMO_PICKUP, AMMO_CRATE_PICKUP,
   UPG_LINES, normalizeUpg, effectiveStats, upgradePrice, falloffMul, shotDamage,
-  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261220-0820';
-import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261220-0820';
-import { CoopNet, createCoopPanel, buildDiagText } from './coop.js?v=20261220-0820';
-import { createBossAudio } from './boss-audio.js?v=20261220-0820';
+  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261220-1209';
+import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261220-1209';
+import { CoopNet, createCoopPanel, buildDiagText } from './coop.js?v=20261220-1209';
+import { createBossAudio } from './boss-audio.js?v=20261220-1209';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -411,7 +411,7 @@ async function applyPolyhavenEnv() {
   if (key === _envKey && scene.environment) return;
   try {
     if (!_envCache[key]) {
-      const { PH_HDRI_ONE } = await import(`./ph-env-${key}.js?v=20261220-0820`);
+      const { PH_HDRI_ONE } = await import(`./ph-env-${key}.js?v=20261220-1209`);
       const tex = await new THREE.TextureLoader().loadAsync(PH_HDRI_ONE);
       tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace;
       const pmrem = new THREE.PMREMGenerator(renderer);
@@ -703,9 +703,10 @@ function strikeLightning() {
   setTimeout(() => { audioLog.push({ kind:'thunder', t: performance.now() });
     ensureAudio();
     const amb = (typeof SET === 'undefined' ? 0.35 : (SET.ambVol ?? 0.35));
-    noiseLayer({ dur:.18, type:'highpass', freq:1600, vol:.5, echo:.4, bus:'ambience', priority:7 }); // 炸雷脆响（环境总线）
-    noiseLayer({ dur:2.2, type:'lowpass', freq:520, freqEnd:90, vol:.85, echo:.6, bus:'ambience', priority:7 }); // 滚雷
-    toneLayer(72, 30, 1.8, 'sine', .5, 0, .4, 'ambience');
+    noiseLayer({ dur:.26, type:'highpass', freq:1600, vol:.68, echo:.4, bus:'ambience', priority:7 }); // 炸雷脆响（环境总线）
+    noiseLayer({ dur:1.4, type:'bandpass', freq:820, freqEnd:340, q:.8, vol:.42, echo:.5, bus:'ambience', priority:7 }); // 中频滚雷, 手机扬声器可听
+    noiseLayer({ dur:2.2, type:'lowpass', freq:520, freqEnd:90, vol:.7, echo:.6, bus:'ambience', priority:7 }); // 滚雷
+    toneLayer(72, 30, 1.8, 'sine', .38, 0, .4, 'ambience');
   }, delay * 1000);
 }
 function makeWeatherPoints(n, color, size, opacity) {
@@ -1013,7 +1014,7 @@ function updateWeather(dt) {
   if (weatherAudio && AC) {
     const amb = (typeof SET === 'undefined' ? 0.35 : (SET.ambVol ?? 0.35));
     const inFight = G.state === 'fight';
-    const rainT = (inFight && on && G.stage !== 4 && G.stage !== 6 && G.stage !== 7 && (ty === 'drizzle' || ty === 'storm')) ? (ty === 'storm' ? 0.20 : 0.10) * k : 0; // 雨声走环境总线；雪原/焦土无雨声
+    const rainT = (inFight && on && G.stage !== 4 && G.stage !== 6 && G.stage !== 7 && (ty === 'drizzle' || ty === 'storm')) ? (ty === 'storm' ? 0.11 : 0.055) * k : 0; // 雨声走环境总线；雪原/焦土无雨声
     const windT = (inFight && on) ? (ty === 'storm' ? (G.stage === 4 || G.stage === 6 || G.stage === 7 ? 0.22 : 0.16) : ty === 'dust' ? 0.13 : (G.stage === 6 && ty === 'drizzle') ? 0.09 : ty === 'overcast' ? 0.05 : 0.03) * k : 0; // 暴风雪/沙尘暴风声，热浪低鸣
     if (!inFight) { // 菜单/选难度/介绍：环境音立即归零，绝不下雨声
       for (const gn of [weatherAudio.rainGain.gain, weatherAudio.patterGain.gain, weatherAudio.windGain.gain]) {
@@ -1119,14 +1120,15 @@ function boomSound(vol = 1, pos = null) {
   ensureAudio(); if (!AC) return;
   getAudio().explosion(pos, vol); getAudio().debris(pos);
 }
-function skillImpactSound(x, z, scale = 1, kind = 'slam') { const _sp = { x, y:1.2, z }; // 落点单层主体+专属层, 不再叠groundSlam五路压枪声
-  audioLog.push({ kind:'skill-impact-' + kind, t: performance.now() });
+function skillImpactSound(x, z, scale = 1, kind = 'slam', tag = '') { const _sp = { x, y:1.2, z }; // 落点单层主体+专属层, 不再叠groundSlam五路压枪声
+  audioLog.push({ kind:'skill-impact-' + kind + (tag ? '-' + tag : ''), t: performance.now() });
   ensureAudio();
   const dist = Math.hypot(G.pos.x - x, G.pos.z - z);
-  const vol = clamp(1.15 - dist / 65, 0.12, 1) * scale;
+  const vol = clamp(1.25 - dist / 110, 0.3, 1) * scale;
   noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.07, type:'highpass', freq:2200, vol:.55 * vol, echo:.3 }); // 落地脆裂瞬态
   noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.6, type:'lowpass', freq:1250, freqEnd:170, vol:.85 * vol, echo:.45 });
-  toneLayerPos(_sp, 64, 26, .6, 'sine', .62 * vol, 0, .3);
+  noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.34, type:'bandpass', freq:680, freqEnd:320, q:1.0, vol:.5 * vol, echo:.35 }); // 地裂中频主体, 手机扬声器可听
+  toneLayerPos(_sp, 64, 26, .6, 'sine', .44 * vol, 0, .3);
   noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.18, type:'bandpass', freq:1700, freqEnd:600, q:.9, vol:.38 * vol }); // 地面开裂
   for (let i = 0; i < 5; i++)
     noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.05, type:'bandpass', freq:1200 + Math.random() * 2400, q:2.2,
@@ -1196,6 +1198,14 @@ function skillImpactSound(x, z, scale = 1, kind = 'slam') { const _sp = { x, y:1
   } else { // slam 砸地：巨响+金属震鸣
     toneLayerPos(_sp, 420, 140, .55, 'triangle', .22 * vol, 0, .35);
     noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.28, type:'bandpass', freq:750, freqEnd:300, q:.8, vol:.55 * vol });
+  }
+  if (tag) { // 分招签名层: 同 Boss 四招落点声也互不相同(音高/碎屑数由招式 id 确定性导出)
+    let h = 0; for (let i = 0; i < tag.length; i++) h = (h * 31 + tag.charCodeAt(i)) >>> 0;
+    toneLayerPos(_sp, 240 + (h % 13) * 55, 120 + (h % 7) * 30, .34, h % 2 ? 'triangle' : 'sine', .2 * vol, .02, .3);
+    for (let i = 0; i < 2 + (h % 4); i++)
+      noiseLayer({ pos:_sp, priority:8, bus:'boss', dur:.05, type:'bandpass',
+        freq:900 + ((h >> (i * 3)) % 16) * 160, q:2.4, vol:.1 * vol, delay:.05 + i * .07,
+        pan:((h >> i) % 5 - 2) * .3 });
   }
 }
 // 小兵专属嘶吼：尖细嘶叫（高频滑音+气声），手机喇叭可听
@@ -1288,6 +1298,25 @@ const raycaster = new THREE.Raycaster();
 // 切关时池内对象随旧关一并 dispose, 不跨关保留 GPU 资源。零玩法/零数值变化。
 const _projPool = [[], [], [], [], [], [], []];
 const _zonePool = new Map();
+// 技能共享几何/材质缓存: 红圈/预警/裂地每次施放不再新建 geometry/material
+// (旧版近战预警每招新建 2 几何+2 材质且永不 dispose, 裂地每击 9 几何+2 材质,
+//  一场战斗持续泄漏 GPU 资源+首放上传/编译卡顿)。shared 标记让 disposeObject
+// 跳过, 跨关保留这批小资源; 数量有界(半径/招式参数组合有限)。
+const _skillGeoCache = new Map();
+function skillGeo(key, make) { let g = _skillGeoCache.get(key);
+  if (!g) { g = make(); g.userData.shared = true; _skillGeoCache.set(key, g); } return g; }
+const _sharedMat = m => { m.userData.shared = true; return m; };
+// 红圈填充透明度由全局时间统一驱动(所有红圈同值), 可全场共享一个材质
+const _zoneFillMat = _sharedMat(new THREE.MeshBasicMaterial({ color:0xff2a18,
+  transparent:true, opacity:0.32, depthWrite:false }));
+const _zoneRingMat = _sharedMat(new THREE.MeshBasicMaterial({ color:0xff5540,
+  transparent:true, opacity:0.9, depthWrite:false, side:THREE.DoubleSide }));
+// 近战预警同时只有一个(主机或客机), 填充闪烁材质可共享
+const _teleFillMat = _sharedMat(new THREE.MeshBasicMaterial({ color:0xff2a18,
+  transparent:true, opacity:.3, depthWrite:false, side:THREE.DoubleSide }));
+const _teleEdgeMat = _sharedMat(new THREE.MeshBasicMaterial({ color:0xff5540,
+  transparent:true, opacity:.95, depthWrite:false, side:THREE.DoubleSide }));
+const _projTemplates = [null, null, null, null, null, null, null];
 const _minionPool = []; let _minionPoolStage = 0;
 const _poolStats = { projCreated:0, projReused:0, zoneCreated:0, zoneReused:0,
   minionCreated:0, minionReused:0 };
@@ -1298,12 +1327,19 @@ function poolStats() { let zp = 0; for (const pool of _zonePool.values()) zp += 
 function obtainProjectile(stageIdx, maker) {
   const pool = _projPool[stageIdx]; let p = pool.pop();
   if (p) _poolStats.projReused++;
-  else { const mesh = maker();
+  else { // 模板克隆: 同关投射物共享几何/材质, 首发齐射不再逐个新建上传
+    let tpl = _projTemplates[stageIdx];
+    if (!tpl) { tpl = maker();
+      tpl.traverse(o => { if (o.geometry) o.geometry.userData.shared = true;
+        const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+        for (const m of ms) m.userData.shared = true; });
+      _projTemplates[stageIdx] = tpl; }
+    const mesh = tpl.clone(true);
     p = { mesh, from:new THREE.Vector3(), to:new THREE.Vector3(), vel:new THREE.Vector3(),
       t:0, dur:0, dmg:0, life:0, spin:0, sausage:true, baseScale:mesh.scale.x, poolStage:stageIdx };
     _poolStats.projCreated++; }
   p.poolStage = stageIdx; p.sausage = true; p.t = 0; p.dmg = 0; p.vel.set(0, 0, 0);
-  p.eagle = p.sun = p.honey = p.ice = p.venom = p.coffee = p.guest = false;
+  p.eagle = p.sun = p.honey = p.ice = p.venom = p.coffee = p.guest = false; p.arcH = 9.5;
   p.mesh.visible = true; p.mesh.rotation.set(0, 0, 0); p.mesh.scale.setScalar(p.baseScale);
   return p; }
 function releaseProjectile(p) {
@@ -1315,16 +1351,15 @@ function obtainZone(r) {
   let pool = _zonePool.get(r); if (!pool) { pool = []; _zonePool.set(r, pool); }
   let z = pool.pop();
   if (z) _poolStats.zoneReused++;
-  else { const mesh = new THREE.Mesh(new THREE.CircleGeometry(r, 40),
-      new THREE.MeshBasicMaterial({ color:0xff2a18, transparent:true, opacity:0.32, depthWrite:false }));
+  else { const mesh = new THREE.Mesh(
+      skillGeo('zc' + r, () => new THREE.CircleGeometry(r, 40)), _zoneFillMat);
     mesh.rotation.x = -Math.PI / 2;
-    const ring = new THREE.Mesh(new THREE.RingGeometry(r - 0.35, r, 40),
-      new THREE.MeshBasicMaterial({ color:0xff5540, transparent:true, opacity:0.9, depthWrite:false, side:THREE.DoubleSide }));
+    const ring = new THREE.Mesh(
+      skillGeo('zr' + r, () => new THREE.RingGeometry(r - 0.35, r, 40)), _zoneRingMat);
     ring.rotation.x = -Math.PI / 2;
     z = { mesh, ring, x:0, z:0, r, dmg:0, t:0, kind:'slam', id:0, guest:false };
     _poolStats.zoneCreated++; }
-  z.guest = false; z.mesh.visible = true; z.ring.visible = true;
-  z.mesh.material.opacity = 0.32; z.ring.material.opacity = 0.9;
+  z.guest = false; z.fx = null; z.mesh.visible = true; z.ring.visible = true;
   return z; }
 function releaseZone(z) {
   scene.remove(z.mesh, z.ring); z.mesh.visible = false; z.ring.visible = false;
@@ -1348,8 +1383,19 @@ function releaseMinion(mn) {
   scene.remove(mn.model.group); mn.model.group.visible = false;
   if (_minionPoolStage === G.stage && _minionPool.length < 6 && !_minionPool.includes(mn))
     _minionPool.push(mn); }
+let _skillWarmCleanup = null; // 进关预热未收尾时切关先收尾, 防池对象悬空
 function clearObjectPools() { // 切关: 池内对象 dispose, 不跨关保留
+  if (_skillWarmCleanup) { const c = _skillWarmCleanup; _skillWarmCleanup = null; c(); }
+  if (bossState?.melee) { scene.remove(bossState.melee.mesh, bossState.melee.edge);
+    bossState.melee = null; } // 死亡/切关时预警圈不残留到下一关
+  for (const c of meleeCracks) releaseCrack(c); meleeCracks.length = 0;
   for (const pool of _projPool) { for (const p of pool) disposeObject(p.mesh); pool.length = 0; }
+  for (let i = 0; i < _projTemplates.length; i++) { const tpl = _projTemplates[i];
+    if (tpl) { // 模板共享资源强制释放(disposeObject 会跳过 shared)
+      tpl.traverse(o => { o.geometry?.dispose();
+        const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+        for (const m of ms) m.dispose(); });
+      _projTemplates[i] = null; } }
   for (const pool of _zonePool.values()) for (const z of pool) { disposeObject(z.mesh); disposeObject(z.ring); }
   _zonePool.clear();
   for (const mn of _minionPool) disposeObject(mn.model.group);
@@ -1474,9 +1520,9 @@ async function setLoad(frac, label) { const pct = Math.round(frac*100);
 function disposeObject(root) {
   const geos = new Set(), mats = new Set(), texs = new Set();
   root.traverse(o => {
-    if (o.geometry) geos.add(o.geometry);
+    if (o.geometry && !o.geometry.userData.shared) geos.add(o.geometry);
     const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
-    for (const m of ms) { mats.add(m);
+    for (const m of ms) { if (m.userData.shared) continue; mats.add(m);
       for (const v of Object.values(m)) if (v && v.isTexture) texs.add(v);
       if (m.uniforms) for (const u of Object.values(m.uniforms))
         if (u && u.value && u.value.isTexture) texs.add(u.value); }
@@ -1526,21 +1572,21 @@ async function buildStageInner(stageNum) {
   // Parallel: stage modules, fx/detail, HDRI, PH textures, prop packs and
   // the current realistic weapon all download at once instead of serially.
   const modsP = loadStageMods(G.stage);
-  const fxP = fxDetail ? null : import('./fx-detail.js?v=20261220-0820');
-  const detailP = sceneDetailMod ? null : import('./models/scene-detail.js?v=20261220-0820');
+  const fxP = fxDetail ? null : import('./fx-detail.js?v=20261220-1209');
+  const detailP = sceneDetailMod ? null : import('./models/scene-detail.js?v=20261220-1209');
   const envP = applyPolyhavenEnv();
   const phTexP = modsP.then(() => { setTextureStage(G.stage);
-    return loadPolyhavenTex('20261220-0820', G.stage); });
-  const phPropsP = import('./polyhaven.js?v=20261220-0820')
+    return loadPolyhavenTex('20261220-1209', G.stage); });
+  const phPropsP = import('./polyhaven.js?v=20261220-1209')
     .then(m => { m.releasePolyhavenProps?.(G.stage);
-      m.preloadPolyhavenProps(G.stage, '20261220-0820'); return m; }).catch(() => null);
-  const mintP = import('./mint.js?v=20261220-0820')
+      m.preloadPolyhavenProps(G.stage, '20261220-1209'); return m; }).catch(() => null);
+  const mintP = import('./mint.js?v=20261220-1209')
     .then(m => { m.releaseMintProps?.(G.stage);
-      m.preloadMintProps(G.stage, '20261220-0820'); return m; }).catch(() => null);
+      m.preloadMintProps(G.stage, '20261220-1209'); return m; }).catch(() => null);
   // Preload character limbs behind the loading screen (guns are
   // procedural, instant; no GLB gun download any more).
   if (!window.__rwInstall) for (const f of ['realistic','rw-soldier'])
-    import(`./${f}.js?v=20261220-0820`).catch(() => {});
+    import(`./${f}.js?v=20261220-1209`).catch(() => {});
   // 先挂 noop catch 防未 await 到的分支 rejection 噪音(不影响下面 await 结果)
   for (const p of [modsP, fxP, detailP, envP, phTexP]) p?.catch(() => {});
   const mods = await withLoadTimeout(modsP, 'stage mods'); curMinionBuilder = mods.minion;
@@ -1572,14 +1618,14 @@ async function buildStageInner(stageNum) {
     try { const ph = await phPropsP;
       if (ph && G.stage === propStage && stage?.group === propGroup) {
         const sub = new THREE.Group(); propGroup.add(sub);
-        window.__phProps = await ph.addPolyhavenProps(propStage, sub, propColliders, '20261220-0820');
+        window.__phProps = await ph.addPolyhavenProps(propStage, sub, propColliders, '20261220-1209');
         grimify(sub, grimOpts); }
     } catch (e) { console.warn('polyhaven props fail', e); }
     await wait(1400);
     try { const mt = await mintP;
       if (mt && G.stage === propStage && stage?.group === propGroup) {
         const sub = new THREE.Group(); propGroup.add(sub);
-        window.__mintProps = await mt.addMintProps(propStage, sub, propColliders, '20261220-0820');
+        window.__mintProps = await mt.addMintProps(propStage, sub, propColliders, '20261220-1209');
         grimify(sub, grimOpts); }
     } catch (e) { console.warn('mint props fail', e); } })();
   await setLoad(0.5, t('building')); scene.add(stage.group);
@@ -1623,8 +1669,8 @@ async function buildStageInner(stageNum) {
   if (!player) { player = buildPlayer(); scene.add(player.group);
     fpBody = buildFirstPersonBody(); scene.add(fpBody.group); }
   if (!window.__rwInstall) { window.__rwInstall = true;
-    window.__rwReady = import('./realistic.js?v=20261220-0820').then(m => m.installRealistic(
-      { weaponModels, player, fpBody, version:'20261220-0820', currentWeapon:G.weapon }))
+    window.__rwReady = import('./realistic.js?v=20261220-1209').then(m => m.installRealistic(
+      { weaponModels, player, fpBody, version:'20261220-1209', currentWeapon:G.weapon }))
       .then(api => { window.__rwApi = api; return api.allReady; })
       .catch(e => { console.warn('realistic fail', e); return false; }); }
   scene.add(camera);
@@ -1737,6 +1783,7 @@ async function buildStageInner(stageNum) {
   if (window.__rwReady) await Promise.race([window.__rwReady,
     new Promise(r => setTimeout(r, 30000))]);
   await setLoad(0.86, t('ready'));
+  const skillWarmCleanup = prewarmSkillFx(); // 技能首放建模/上传/编译移入加载期
   // Pre-compile shaders + upload textures behind the loading screen so the
   // first fight frame does not freeze compiling hundreds of materials.
   try { const gl = renderer.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info');
@@ -1763,6 +1810,7 @@ async function buildStageInner(stageNum) {
     else renderer.render(scene, camera);
     window.__preReveal = true; } catch {}
   await nextFrame(); await nextFrame();
+  skillWarmCleanup(); _skillWarmCleanup = null; // 预热对象回池, 不带进战斗
   resetInputs(); G.state = 'fight'; show(null); updateHUD(); persist(); // 存档记录当前关; 加载期残留触摸不带进战斗
   if (MP.net?.connected) { MP.lastPong = performance.now(); MP.nextPingAt = 0;
     MP.heartbeatHoldUntil = performance.now() + 60000; } // 加载耗时不算心跳超时
@@ -1974,10 +2022,20 @@ function explodeBarrel(b) {
     if (other !== b && !other.userData.dead && other.position.distanceTo(b.position) < 6.5)
       setTimeout(() => explodeBarrel(other), 260);
 }
+const SUMMON_FORM = [ // 召唤阵型逐 Boss 专属(相对 Boss 朝向的角度/距离), 小弟模型本就逐关不同
+  [[-1.35, 9], [1.35, 9]],        // 1 腊味: 两侧夹击
+  [[-0.32, 10], [0.32, 10]],      // 2 咖啡: 正面双锅炉工并排推进
+  [[2.7, 8], [-2.7, 8]],          // 3 蛤蟆: 身后毒池跃出
+  [[-0.85, 11], [0.85, 11]],      // 4 老虎: 左右包抄扑袭位
+  [[-1.57, 6], [1.57, 6]],        // 5 巨熊: 贴身左右护卫蜂
+  [[-0.55, 9], [0.55, 9]],        // 6 肥猪: 仪仗队前排
+  [[2.45, 10], [-2.45, 10]] ];    // 7 沙皇: 身后卫队仪仗
 function summonMinions(n) {
+  const form = SUMMON_FORM[G.stage - 1];
   for (let i=0;i<n && minions.filter(m=>!m.dead).length < 3;i++) {
-    const mn = obtainMinion(); const a = (i / Math.max(n,1)) * Math.PI*2 + G.time;
-    mn.model.group.position.set(bossState.pos.x + Math.sin(a)*9, 0, bossState.pos.z + Math.cos(a)*9);
+    const mn = obtainMinion(); const [off, dd] = form[i % form.length];
+    const a = bossState.yaw + off;
+    mn.model.group.position.set(bossState.pos.x + Math.sin(a)*dd, 0, bossState.pos.z + Math.cos(a)*dd);
     collide(mn.model.group.position, 0.9);
     if (mn._lastPos) { mn._lastPos.x = mn.model.group.position.x; mn._lastPos.z = mn.model.group.position.z; }
     scene.add(mn.model.group);
@@ -2547,12 +2605,21 @@ function fire() {
 }
 
 // ---------------- boss AI (self-centered, no lock-on, red circles only) ----------------
-function spawnZone(x, z, r, dmg, delay=1.1, kind='slam') {
+function spawnZone(x, z, r, dmg, delay=1.1, kind='slam', fx=null) {
   const zn = obtainZone(r);
   zn.mesh.position.set(x, 0.06, z); scene.add(zn.mesh);
   zn.ring.position.set(x, 0.07, z); scene.add(zn.ring);
-  zn.x = x; zn.z = z; zn.r = r; zn.dmg = dmg; zn.t = delay; zn.kind = kind; zn.id = ++MP.zoneSeq;
+  zn.x = x; zn.z = z; zn.r = r; zn.dmg = dmg; zn.t = delay; zn.kind = kind; zn.fx = fx; zn.id = ++MP.zoneSeq;
   zones.push(zn);
+}
+// 红圈落地附加状态(逐技能不同): 蜜/冰减速、耀斑致盲、毒/火持续伤害
+function applyZoneFx(fx) {
+  if (!fx || G.rollT > 0.13) return;
+  if (fx === 'slow') { G.fxSlowMul = Math.min(G.fxSlowT > 0 ? G.fxSlowMul : 1, 0.68); G.fxSlowT = Math.max(G.fxSlowT || 0, 1.5); }
+  else if (fx === 'freeze') { G.fxSlowMul = Math.min(G.fxSlowT > 0 ? G.fxSlowMul : 1, 0.55); G.fxSlowT = Math.max(G.fxSlowT || 0, 1.6); }
+  else if (fx === 'blind') G.hurtT = Math.max(G.hurtT, 1.0);
+  else if (fx === 'dot') { G.fxDotDps = Math.max(G.fxDotT > 0 ? G.fxDotDps : 0, 3.5); G.fxDotT = Math.max(G.fxDotT || 0, 2.0); }
+  G._lastZoneFx = fx;
 }
 // 腊味将军专属远程：甩出燃烧的腊肠链（麻绳串联+肉钩），抛物线飞向落点，
 // 红圈预警，落地油脂爆炸。每关 Boss 远程攻击必须专属主题化，不用通用球体散射。
@@ -2745,87 +2812,192 @@ function makeEagleBlade() { // 钢铁沙皇专属远程：旋转双头鹰钢刃�
 // 方向在起手时锁定，玩家走出预警区即可躲开；命中才结算伤害，落地震屏+裂地+专属音。
 const MELEE_MOVES = [
  [ // 1 腊味将军：笨重力量压迫，攻速慢单伤高
-  { n:'肉钩横扫', shape:'arc', range:10, r:12, arc:2.5, wind:.95, dmg:34, knock:7, cd:3.6, col:0xff8a4a },
-  { n:'肉山砸击', shape:'circle', range:11, r:8, arc:6.29, wind:1.05, dmg:38, knock:5, cd:4.0, col:0xd86a3a },
-  { n:'野蛮冲撞', shape:'lunge', range:18, r:7, arc:6.29, wind:.9, dmg:42, lunge:12, knock:9, charge:true, cd:4.4, col:0xff6a3a },
-  { n:'狂暴连砸', shape:'circle', range:11, r:7.5, arc:6.29, wind:.8, dmg:20, cd:4.6, col:0xffa03a,
+  { n:'肉钩横扫', fx:'hook-drag', mech:'钩拖回拉+油脂减速', shape:'arc', range:10, r:12, arc:2.5, wind:.95, dmg:34, knock:7, cd:3.6, col:0xff8a4a },
+  { n:'肉山砸击', fx:'meat-quake', mech:'双环:内圈重砸+延迟外圈油爆', shape:'circle', range:11, r:8, arc:6.29, wind:1.05, dmg:38, knock:5, cd:4.0, col:0xd86a3a },
+  { n:'野蛮冲撞', fx:'charge-fireline', mech:'冲撞路径留腊油火线', shape:'lunge', range:18, r:7, arc:6.29, wind:.9, dmg:42, lunge:12, knock:9, charge:true, cd:4.4, col:0xff6a3a },
+  { n:'狂暴连砸', fx:'triple-crack', mech:'三段末击十字裂地圈', shape:'circle', range:11, r:7.5, arc:6.29, wind:.8, dmg:20, cd:4.6, col:0xffa03a,
     hits:[{at:0,rMul:.8,dmg:18},{at:.55,rMul:.85,dmg:20},{at:1.15,rMul:1.25,dmg:36}] } ],
  [ // 2 咖啡香烟：狂躁快速烟雾，频率高单伤低，烟雾短暂不夺操作
-  { n:'烫咖啡泼击', shape:'arc', range:11, r:12.5, arc:1.6, wind:.5, dmg:16, burn:true, cd:2.0, col:0x8a5a34 },
-  { n:'烟头灼烧', shape:'arc', range:8, r:9, arc:.55, wind:.42, dmg:24, blind:true, cd:2.2, col:0xff7a2a },
-  { n:'烟雾冲拳', shape:'lunge', range:15, r:6, arc:6.29, wind:.45, dmg:18, lunge:8.5, smoke:true, cd:2.0, col:0xdfe8ea },
-  { n:'疯狂连击', shape:'arc', range:9, r:10, arc:1.1, wind:.4, dmg:12, cd:2.8, col:0xffcf8a,
+  { n:'烫咖啡泼击', fx:'coffee-puddles', mech:'扇形三滩烫液持续伤害', shape:'arc', range:11, r:12.5, arc:1.6, wind:.5, dmg:16, cd:2.0, col:0x8a5a34 },
+  { n:'烟头灼烧', fx:'ember-interrupt', mech:'灼烧致盲+打断换弹', shape:'arc', range:8, r:9, arc:.55, wind:.42, dmg:24, blind:true, cd:2.2, col:0xff7a2a },
+  { n:'烟雾冲拳', fx:'smoke-through', mech:'烟雾穿身而过+呛咳减速', shape:'lunge', range:15, r:6, arc:6.29, wind:.45, dmg:18, lunge:8.5, cd:2.0, col:0xdfe8ea },
+  { n:'疯狂连击', fx:'combo-launch', mech:'左右拳横推+膝撞挑飞', shape:'arc', range:9, r:10, arc:1.1, wind:.4, dmg:12, cd:2.8, col:0xffcf8a,
     hits:[{at:0,rMul:.9,dmg:11},{at:.38,rMul:.9,dmg:12},{at:.78,rMul:1.1,dmg:22,knock:5}] } ],
  [ // 3 蛤蟆王
-  { n:'舌头捕猎', shape:'arc', range:14, r:15, arc:.5, wind:.55, dmg:20, grab:true, cd:2.8, col:0xff8aa8 },
-  { n:'蛙腿蹬踢', shape:'ring', range:10, r:11, arc:6.29, wind:.65, dmg:28, knock:8, cd:3.0, col:0x9ae04a },
-  { n:'巨蛙扑压', shape:'lunge', range:17, r:7.5, arc:6.29, wind:.8, dmg:34, lunge:10.5, cd:3.6, col:0x7ab83a },
-  { n:'腹部碾压', shape:'ring', range:9, r:10.5, arc:6.29, wind:.95, dmg:32, knock:6, cd:4.0, col:0xa8d84a } ],
+  { n:'舌头捕猎', fx:'tongue-pin', mech:'舌拉至身前定点+毒液持续伤害', shape:'arc', range:14, r:15, arc:.5, wind:.55, dmg:20, grab:true, cd:2.8, col:0xff8aa8 },
+  { n:'蛙腿蹬踢', fx:'mud-kick', mech:'环形蹬踢+泥浆减速', shape:'ring', range:10, r:11, arc:6.29, wind:.65, dmg:28, knock:8, cd:3.0, col:0x9ae04a },
+  { n:'巨蛙扑压', fx:'frog-squash', mech:'扑压毒池+压制减速', shape:'lunge', range:17, r:7.5, arc:6.29, wind:.8, dmg:34, lunge:10.5, cd:3.6, col:0x7ab83a },
+  { n:'腹部碾压', fx:'belly-roll', mech:'腹部碾压推进+毒液持续伤害', shape:'ring', range:9, r:10.5, arc:6.29, wind:.95, dmg:32, knock:6, cd:4.0, col:0xa8d84a } ],
  [ // 4 雪域猛虎
   // 雪域猛虎伤害-5%(用户2026-12-17): 34/20(18,24)/28/30 -> x0.95, 新周目倍率再叠加
-  { n:'猛虎扑杀', shape:'lunge', range:18, r:7, arc:6.29, wind:.65, dmg:32.3, lunge:11.5, cd:3.2, col:0xffffff },
-  { n:'双爪撕裂', shape:'arc', range:10, r:11.5, arc:1.8, wind:.5, dmg:19, cd:2.8, col:0xe8f4fa,
+  { n:'猛虎扑杀', fx:'pounce-bleed', mech:'扑杀爪痕流血', shape:'lunge', range:18, r:7, arc:6.29, wind:.65, dmg:32.3, lunge:11.5, cd:3.2, col:0xffffff },
+  { n:'双爪撕裂', fx:'claw-mark', mech:'首爪标记,二爪命中增伤', shape:'arc', range:10, r:11.5, arc:1.8, wind:.5, dmg:19, cd:2.8, col:0xe8f4fa,
     hits:[{at:0,rMul:.95,dmg:17.1},{at:.42,rMul:1.05,dmg:22.8}] },
-  { n:'旋身甩尾', shape:'ring', range:10, r:12, arc:6.29, wind:.7, dmg:26.6, knock:7, cd:3.2, col:0xa8dcf0 },
-  { n:'锁喉扑击', shape:'lunge', range:15, r:6, arc:6.29, wind:.6, dmg:28.5, lunge:9, grab:true, cd:3.8, col:0x9fd8ee } ],
+  { n:'旋身甩尾', fx:'tail-spin', mech:'切线击飞+雪盲', shape:'ring', range:10, r:12, arc:6.29, wind:.7, dmg:26.6, knock:7, cd:3.2, col:0xa8dcf0 },
+  { n:'锁喉扑击', fx:'choke-pin', mech:'锁喉压制重减速+流血', shape:'lunge', range:15, r:6, arc:6.29, wind:.6, dmg:28.5, lunge:9, grab:true, cd:3.8, col:0x9fd8ee } ],
  [ // 5 蜂蜜暴君/黄色巨熊
-  { n:'巨熊拍击', shape:'arc', range:10, r:12, arc:1.9, wind:.7, dmg:32, knock:7, cd:3.4, col:0xf2c86a },
-  { n:'双掌震地', shape:'circle', range:11, r:8, arc:6.29, wind:.95, dmg:36, knock:5, cd:3.8, col:0xe8a81c },
-  { n:'野蛮抱摔', shape:'arc', range:9, r:10, arc:1.0, wind:.75, dmg:34, grab:true, throwOut:true, knock:11, cd:4.2, col:0xffc23a },
-  { n:'狂暴碾压', shape:'lunge', range:16, r:7.5, arc:6.29, wind:.85, dmg:38, lunge:10, charge:true, cd:4.4, col:0xd89a2a } ],
+  { n:'巨熊拍击', fx:'honey-slap', mech:'蜂蜜黏滞减速', shape:'arc', range:10, r:12, arc:1.9, wind:.7, dmg:32, knock:7, cd:3.4, col:0xf2c86a },
+  { n:'双掌震地', fx:'fissure-line', mech:'裂地线向前蔓延三圈', shape:'circle', range:11, r:8, arc:6.29, wind:.95, dmg:36, knock:5, cd:3.8, col:0xe8a81c },
+  { n:'野蛮抱摔', fx:'bear-throw', mech:'抱摔甩出+落地眩晕减速', shape:'arc', range:9, r:10, arc:1.0, wind:.75, dmg:34, grab:true, throwOut:true, knock:11, cd:4.2, col:0xffc23a },
+  { n:'狂暴碾压', fx:'bear-trample', mech:'宽判定碾压+蜜迹圈', shape:'lunge', range:16, r:7.5, arc:6.29, wind:.85, dmg:38, lunge:10, charge:true, cd:4.4, col:0xd89a2a } ],
  [ // 6 太阳肥猪独裁者
-  { n:'权杖重击', shape:'arc', range:11, r:12.5, arc:1.2, wind:.8, dmg:34, knock:6, cd:3.6, col:0xffc23a },
-  { n:'肩部冲撞', shape:'lunge', range:16, r:7, arc:6.29, wind:.75, dmg:36, lunge:10, charge:true, knock:8, cd:3.8, col:0xff8a2a },
-  { n:'狂怒组合拳', shape:'arc', range:10, r:11, arc:1.3, wind:.55, dmg:16, cd:3.6, col:0xffa03a,
+  { n:'权杖重击', fx:'scepter-flare', mech:'太阳耀斑致盲+灼伤', shape:'arc', range:11, r:12.5, arc:1.2, wind:.8, dmg:34, knock:6, cd:3.6, col:0xffc23a },
+  { n:'肩部冲撞', fx:'shoulder-recoil', mech:'肩撞后自身反震后退', shape:'lunge', range:16, r:7, arc:6.29, wind:.75, dmg:36, lunge:10, charge:true, knock:8, cd:3.8, col:0xff8a2a },
+  { n:'狂怒组合拳', fx:'rage-combo', mech:'左右拳交替横推+双拳击退', shape:'arc', range:10, r:11, arc:1.3, wind:.55, dmg:16, cd:3.6, col:0xffa03a,
     hits:[{at:0,rMul:.9,dmg:15},{at:.4,rMul:.95,dmg:17},{at:.85,rMul:1.15,dmg:28,knock:6}] },
-  { n:'踏地震慑', shape:'ring', range:10, r:11.5, arc:6.29, wind:1.0, dmg:34, knock:6, cd:4.2, col:0xe86a1c } ],
+  { n:'踏地震慑', fx:'stomp-drain', mech:'震慑耗体力+翻滚冷却', shape:'ring', range:10, r:11.5, arc:6.29, wind:1.0, dmg:34, knock:6, cd:4.2, col:0xe86a1c } ],
  [ // 7 钢铁沙皇
-  { n:'沙皇铁拳', shape:'arc', range:10, r:11.5, arc:1.1, wind:.6, dmg:32, knock:7, cd:3.0, col:0xa8dcf0 },
-  { n:'钢铁肘击', shape:'arc', range:9, r:10, arc:2.2, wind:.5, dmg:28, knock:6, cd:2.8, col:0xcfeaff },
-  { n:'战术擒拿', shape:'arc', range:9, r:10, arc:.8, wind:.65, dmg:26, grab:true, knock:5, cd:3.6, col:0x8ab8d8 },
-  { n:'终极震地拳', shape:'circle', range:12, r:9, arc:6.29, wind:1.1, dmg:44, knock:8, cd:4.8, col:0xd8f0fa } ],
+  { n:'沙皇铁拳', fx:'iron-break', mech:'铁拳额外碎甲', shape:'arc', range:10, r:11.5, arc:1.1, wind:.6, dmg:32, knock:7, cd:3.0, col:0xa8dcf0 },
+  { n:'钢铁肘击', fx:'elbow-spin', mech:'肘击打转视角', shape:'arc', range:9, r:10, arc:2.2, wind:.5, dmg:28, knock:6, cd:2.8, col:0xcfeaff },
+  { n:'战术擒拿', fx:'grapple-face', mech:'拉近正对Boss+打断开镜', shape:'arc', range:9, r:10, arc:.8, wind:.65, dmg:26, grab:true, knock:5, cd:3.6, col:0x8ab8d8 },
+  { n:'终极震地拳', fx:'ultimate-spikes', mech:'冰刺环二次圈+冻结减速', shape:'circle', range:12, r:9, arc:6.29, wind:1.1, dmg:44, knock:8, cd:4.8, col:0xd8f0fa } ],
 ];
 const MELEE_SND = ['slam','steam','poison','frost','honey','sun','eagle'];
+// ---- 28 招专属机制: 命中状态/位移(主机与客机共用, ctx=Boss 位置/朝向/段号) ----
+// 每招 fx 唯一, 不再是同 shape 换皮; 数值同级(减速/持续伤害小额, 主伤害不变)。
+function fxSlow(mul, t) { G.fxSlowMul = Math.min(G.fxSlowT > 0 ? G.fxSlowMul : 1, mul); G.fxSlowT = Math.max(G.fxSlowT || 0, t); }
+function fxDot(dps, t) { G.fxDotDps = Math.max(G.fxDotT > 0 ? G.fxDotDps : 0, dps); G.fxDotT = Math.max(G.fxDotT || 0, t); }
+function applyFxStatus(fx, ctx) {
+  if (!fx || G.rollT > 0.13) return; // 翻滚无敌帧内不吃状态, 与伤害一致
+  G._lastFx = fx;
+  const dx = G.pos.x - ctx.x, dz = G.pos.z - ctx.z, d = Math.max(Math.hypot(dx, dz), 0.01);
+  const ux = dx / d, uz = dz / d;                       // Boss->玩家
+  const rx = Math.cos(ctx.yaw), rz = -Math.sin(ctx.yaw); // Boss 右手方向
+  const move = (mx, mz) => { G.pos.x = clamp(G.pos.x + mx, -83, 83);
+    G.pos.z = clamp(G.pos.z + mz, -83, 83); collide(G.pos, 0.7, false, G.pos.y - 1.72); };
+  switch (fx) {
+    case 'hook-drag': move(-ux * Math.min(2.6, Math.max(d - 3, 0)), -uz * Math.min(2.6, Math.max(d - 3, 0))); fxSlow(0.85, 1.2); break;
+    case 'coffee-puddles': G.hurtT = Math.max(G.hurtT, 0.7); break;
+    case 'ember-interrupt': if (G.reloadT > 0) { G.reloadT = 0; G.reloadCues = null; } break; // 烟头烫手打断换弹
+    case 'smoke-through': fxSlow(0.8, 1.0); G.hurtT = Math.max(G.hurtT, 0.8); break;
+    case 'combo-launch': if (ctx.hitIdx >= 2) { G.vy = 4.6; G.pos.y += 0.3; } else move(ux * 0.8, uz * 0.8); break; // 膝撞挑飞
+    case 'tongue-pin': move(ctx.x + ux * 3.6 - G.pos.x, ctx.z + uz * 3.6 - G.pos.z); fxDot(3, 2.0); break; // 拉到身前定点
+    case 'mud-kick': fxSlow(0.72, 1.4); break;
+    case 'frog-squash': fxSlow(0.58, 0.9); break;
+    case 'belly-roll': fxDot(2.5, 2.4); break;
+    case 'pounce-bleed': fxDot(4, 2.0); break;
+    case 'claw-mark': G._clawMarkT = 1.2; break;
+    case 'tail-spin': move(uz * 3.4, -ux * 3.4); G.hurtT = Math.max(G.hurtT, 0.6); break; // 切线击飞(非径向)
+    case 'choke-pin': move(-dx * 0.25, -dz * 0.25); fxSlow(0.45, 1.6); fxDot(3, 2.0); break;
+    case 'honey-slap': fxSlow(0.68, 1.5); break;
+    case 'bear-throw': fxSlow(0.55, 1.0); break;
+    case 'bear-trample': fxSlow(0.8, 1.0); break;
+    case 'scepter-flare': G.hurtT = Math.max(G.hurtT, 1.0); fxDot(3, 2.0); break;
+    case 'rage-combo': if (ctx.hitIdx < 2) move(rx * (ctx.hitIdx ? 1.8 : -1.8), rz * (ctx.hitIdx ? 1.8 : -1.8)); break;
+    case 'stomp-drain': G.stamina = Math.max(0, G.stamina - 40); G.rollCD += 0.8; fxSlow(0.82, 1.1); break;
+    case 'iron-break': G.armor = Math.max(0, G.armor - 15); updateHUD(); break; // 额外碎甲
+    case 'elbow-spin': G.yaw += 0.55; break; // 打转视角
+    case 'grapple-face': move(-dx * 0.35, -dz * 0.35);
+      G.yaw = Math.atan2(-(ctx.x - G.pos.x), -(ctx.z - G.pos.z)); // 被擒正对 Boss
+      if (G.ads) { G.ads = false; $('btn-aim').classList.remove('on'); $('scope').style.display = 'none'; } break;
+    case 'ultimate-spikes': fxSlow(0.62, 1.4); break;
+    default: break; // meat-quake/charge-fireline/triple-crack/fissure-line/shoulder-recoil: 机制在地形/Boss 位移侧
+  }
+}
+function burstRing(x, z, r, col, n = 10, y = 0.7) { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2;
+  burst(_vAt(x + Math.sin(a) * r, y, z + Math.cos(a) * r), col, 5, 4.5); } }
+// 主机侧地形/Boss 位移机制 + 分招特效几何(环/线/扇/十字各招不同, 非统一爆点)
+function meleeFxTerrain(m, hitIdx, ix, iz) {
+  const mv = m.mv, bp = bossState.pos, fx = mv.fx;
+  const fxDirX = Math.sin(m.yaw), fxDirZ = Math.cos(m.yaw);
+  switch (fx) {
+    case 'hook-drag': for (let i = 0; i < 7; i++) { const a = m.yaw + (i / 6 - 0.5) * mv.arc;
+      burst(_vAt(bp.x + Math.sin(a) * mv.r * 0.8, 1.6, bp.z + Math.cos(a) * mv.r * 0.8), 0xb8bcc2, 4, 3); } break; // 肉钩链弧
+    case 'meat-quake': spawnZone(m.cx, m.cz, 11.5, 8, 0.6, 'sausage', 'dot'); burstRing(ix, iz, 6, 0xffa03a, 12, 1.2); break;
+    case 'charge-fireline': for (let i = 1; i <= 3; i++)
+      spawnZone(m.fromX + fxDirX * i * 4, m.fromZ + fxDirZ * i * 4, 3.6, 8, 0.75, 'sausage', 'dot'); break;
+    case 'triple-crack': if (hitIdx >= 2) for (const [ox, oz] of [[6,0],[-6,0],[0,6],[0,-6]])
+      spawnZone(ix + ox, iz + oz, 3.4, 8, 0.65, 'sausage', 'dot'); break;
+    case 'coffee-puddles': for (const off of [-0.5, 0, 0.5]) { const a = m.yaw + off;
+      spawnZone(bp.x + Math.sin(a) * 7.5, bp.z + Math.cos(a) * 7.5, 3.8, 7, 1.25, 'coffee', 'dot'); } break;
+    case 'smoke-through': bp.x += fxDirX * 2.2; bp.z += fxDirZ * 2.2; collide(bp, 2.6, true); // 穿身而过
+      for (let i = 0; i < 5; i++) burst(_vAt(m.fromX + fxDirX * i * 2.4, 1.7, m.fromZ + fxDirZ * i * 2.4), 0xcfd8da, 14, 2.6); break;
+    case 'ember-interrupt': burst(_vAt(ix, 1.8, iz), 0xff7a2a, 26, 5); break;
+    case 'frog-squash': spawnZone(m.cx, m.cz, 6, 8, 0.85, 'venom', 'slow'); burstRing(ix, iz, 5, 0x9ae04a, 10, 0.5); break;
+    case 'belly-roll': bp.x += fxDirX * 3; bp.z += fxDirZ * 3; collide(bp, 2.6, true); // 腹部碾压推进
+      burstRing(bp.x, bp.z, 4.5, 0x7ab83a, 10, 0.5); break;
+    case 'mud-kick': burstRing(bp.x, bp.z, 8, 0x6a5a34, 12, 0.6); break;
+    case 'claw-mark': for (let i = 0; i < 6; i++) { const k = i / 5 - 0.5;
+      burst(_vAt(ix + k * 5, 1.8 - Math.abs(k) * 1.6, iz), 0xffffff, 4, 3.5);
+      burst(_vAt(ix - k * 5, 1.8 - Math.abs(k) * 1.6, iz), 0xe8f4fa, 4, 3.5); } break; // X 爪痕
+    case 'tail-spin': burstRing(bp.x, bp.z, 9, 0xffffff, 14, 1.0); break;
+    case 'honey-slap': burst(_vAt(ix, 1.0, iz), 0xe8a81c, 34, 6); break;
+    case 'fissure-line': for (let i = 1; i <= 3; i++)
+      spawnZone(bp.x + fxDirX * i * 5.5, bp.z + fxDirZ * i * 5.5, 4, 8, 0.35 + i * 0.25, 'honey', 'slow'); break;
+    case 'bear-trample': for (let i = 1; i <= 2; i++)
+      spawnZone(m.fromX + fxDirX * i * 4.5, m.fromZ + fxDirZ * i * 4.5, 3.8, 7, 0.8, 'honey', 'slow'); break;
+    case 'scepter-flare': burst(_vAt(ix, 2.4, iz), 0xffc23a, 40, 7); burstRing(ix, iz, 5, 0xff8a2a, 10, 1.6); break;
+    case 'shoulder-recoil': bp.x -= fxDirX * 2.5; bp.z -= fxDirZ * 2.5; collide(bp, 2.6, true); // 反震后退
+      burst(_vAt(bp.x, 0.5, bp.z), 0xe8b07a, 24, 7); break;
+    case 'stomp-drain': burstRing(bp.x, bp.z, 8.5, 0xe86a1c, 14, 0.5); break;
+    case 'iron-break': burst(_vAt(ix, 1.7, iz), 0xcfeaff, 30, 8); break;
+    case 'ultimate-spikes': for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2;
+      spawnZone(ix + Math.sin(a) * 8, iz + Math.cos(a) * 8, 3.2, 8, 0.65, 'eagle', 'freeze'); }
+      burstRing(ix, iz, 8, 0xa8dcf0, 12, 0.8); break;
+    default: break;
+  }
+}
 const meleeCracks = [];
-function spawnMeleeCrack(x, z, r, col) { // 裂地：放射裂纹贴地淡出，池化上限防泄漏
+const _crackPool = [];
+function makeCrack() { // 裂地池槽: 共享单位几何(缩放成形), 材质按槽独有(淡出/主题色)
   const grp = new THREE.Group();
   const mat = new THREE.MeshBasicMaterial({ color:0x1a120c, transparent:true, opacity:.85, depthWrite:false });
-  for (let i=0;i<8;i++) { const len = r*(0.55+Math.random()*0.6);
-    const seg = new THREE.Mesh(new THREE.PlaneGeometry(0.16+Math.random()*0.14, len), mat);
-    const a = i/8*Math.PI*2 + Math.random()*0.5;
-    seg.rotation.x = -Math.PI/2; seg.rotation.z = a;
-    seg.position.set(Math.sin(a)*len/2, 0, Math.cos(a)*len/2); grp.add(seg); }
-  const ring = new THREE.Mesh(new THREE.RingGeometry(r*0.42, r*0.5, 36),
-    new THREE.MeshBasicMaterial({ color:col, transparent:true, opacity:.5, depthWrite:false, side:THREE.DoubleSide }));
+  const segs = [];
+  for (let i=0;i<8;i++) { const seg = new THREE.Mesh(
+      skillGeo('crackSeg', () => new THREE.PlaneGeometry(1, 1)), mat);
+    grp.add(seg); segs.push(seg); }
+  const ringMat = new THREE.MeshBasicMaterial({ color:0xffffff, transparent:true,
+    opacity:.5, depthWrite:false, side:THREE.DoubleSide });
+  const ring = new THREE.Mesh(
+    skillGeo('crackRing', () => new THREE.RingGeometry(0.42, 0.5, 36)), ringMat);
   ring.rotation.x = -Math.PI/2; grp.add(ring);
-  grp.position.set(x, 0.09, z); scene.add(grp);
-  meleeCracks.push({ grp, mat, ringMat:ring.material, t:4 });
-  if (meleeCracks.length > 6) { const old = meleeCracks.shift(); scene.remove(old.grp); }
+  return { grp, mat, ringMat, ring, segs, t:0 };
+}
+function releaseCrack(c) { scene.remove(c.grp);
+  if (_crackPool.length < 8 && !_crackPool.includes(c)) _crackPool.push(c); }
+function spawnMeleeCrack(x, z, r, col) { // 裂地：放射裂纹贴地淡出，池化复用零新建
+  const c = _crackPool.pop() || makeCrack();
+  c.ringMat.color.set(col); c.mat.opacity = .85; c.ringMat.opacity = .5; c.t = 4;
+  for (let i=0;i<8;i++) { const len = r*(0.55+Math.random()*0.6);
+    const seg = c.segs[i], a = i/8*Math.PI*2 + Math.random()*0.5;
+    seg.scale.set(0.16+Math.random()*0.14, len, 1);
+    seg.rotation.set(-Math.PI/2, 0, a);
+    seg.position.set(Math.sin(a)*len/2, 0, Math.cos(a)*len/2); }
+  c.ring.scale.set(r, r, r);
+  c.grp.position.set(x, 0.09, z); scene.add(c.grp);
+  meleeCracks.push(c);
+  if (meleeCracks.length > 6) releaseCrack(meleeCracks.shift());
 }
 function updateMeleeCracks(dt) {
+  if (G.fxSlowT > 0) G.fxSlowT -= dt; // 技能减速/持续伤害状态 tick
+  if (G._clawMarkT > 0) G._clawMarkT -= dt;
+  if (G.fxDotT > 0 && G.state === 'fight' && !MP.downed) { G.fxDotT -= dt;
+    G.hp -= (G.fxDotDps || 0) * dt; updateHUD();
+    if (G.hp <= 0) hurtPlayer(9999, bossState?.pos.x, bossState?.pos.z); }
   for (let i=meleeCracks.length-1;i>=0;i--) { const c = meleeCracks[i]; c.t -= dt;
     const o = clamp(c.t/4, 0, 1); c.mat.opacity = .85*o; c.ringMat.opacity = .5*o;
-    if (c.t <= 0) { scene.remove(c.grp); meleeCracks.splice(i,1); } }
+    if (c.t <= 0) { releaseCrack(c); meleeCracks.splice(i,1); } }
 }
 function meleeTelegraph(mv, yaw, bp) { // 红圈/扇形预警，固定在起手位置与方向
+  // 几何按招式参数缓存共享、材质全场共享: 每招施放零新建零泄漏(主机/客机同路)
   let mesh, cx = bp.x, cz = bp.z;
-  const mat = new THREE.MeshBasicMaterial({ color:0xff2a18, transparent:true, opacity:.3,
-    depthWrite:false, side:THREE.DoubleSide });
   if (mv.shape === 'arc') {
-    mesh = new THREE.Mesh(new THREE.CircleGeometry(mv.r, 36, Math.PI/2 - mv.arc/2, mv.arc), mat);
+    mesh = new THREE.Mesh(skillGeo(`ta${mv.r}|${mv.arc}`,
+      () => new THREE.CircleGeometry(mv.r, 36, Math.PI/2 - mv.arc/2, mv.arc)), _teleFillMat);
     mesh.rotation.x = -Math.PI/2; mesh.rotation.z = -yaw;
   } else {
     const off = mv.shape === 'ring' ? 0 : mv.shape === 'lunge' ? mv.lunge : mv.r*0.72;
     cx = bp.x + Math.sin(yaw)*off; cz = bp.z + Math.cos(yaw)*off;
-    mesh = new THREE.Mesh(new THREE.CircleGeometry(mv.r, 40), mat);
+    mesh = new THREE.Mesh(skillGeo('tc' + mv.r,
+      () => new THREE.CircleGeometry(mv.r, 40)), _teleFillMat);
     mesh.rotation.x = -Math.PI/2;
   }
   mesh.position.set(cx, 0.08, cz); scene.add(mesh);
-  const edge = new THREE.Mesh(new THREE.RingGeometry(
-    mv.shape==='arc' ? mv.r-0.4 : mv.r-0.35, mv.shape==='arc' ? mv.r : mv.r, 40,
-    1, mv.shape==='arc' ? Math.PI/2 - mv.arc/2 : 0, mv.shape==='arc' ? mv.arc : Math.PI*2),
-    new THREE.MeshBasicMaterial({ color:0xff5540, transparent:true, opacity:.95,
-      depthWrite:false, side:THREE.DoubleSide }));
+  const edge = new THREE.Mesh(skillGeo(`te${mv.shape}|${mv.r}|${mv.arc}`,
+    () => new THREE.RingGeometry(
+      mv.shape==='arc' ? mv.r-0.4 : mv.r-0.35, mv.r, 40,
+      1, mv.shape==='arc' ? Math.PI/2 - mv.arc/2 : 0,
+      mv.shape==='arc' ? mv.arc : Math.PI*2)), _teleEdgeMat);
   edge.rotation.x = -Math.PI/2; if (mv.shape === 'arc') edge.rotation.z = -yaw;
   edge.position.set(cx, 0.1, cz); scene.add(edge);
   return { mesh, edge, cx, cz };
@@ -2849,7 +3021,8 @@ function startMelee(dist) {
 function strikeMelee(m, spec) {
   const mv = m.mv, bp = bossState.pos;
   const dx = G.pos.x - m.x, dz = G.pos.z - m.z, dBoss = Math.hypot(dx, dz);
-  const dmg = spec?.dmg ?? mv.dmg, rMul = spec?.rMul ?? 1;
+  let dmg = spec?.dmg ?? mv.dmg; const hitIdx = spec ? mv.hits.indexOf(spec) : 0; // m.hitIdx 调用前已自增, 用 spec 反查段号
+  const rMul = (spec?.rMul ?? 1) * (mv.fx === 'bear-trample' ? 1.25 : 1); // 狂暴碾压宽判定(双臂抡扫)
   let hit = false;
   if (mv.shape === 'arc') {
     let da = Math.atan2(dx, dz) - m.yaw;
@@ -2857,6 +3030,8 @@ function strikeMelee(m, spec) {
     hit = dBoss <= mv.r*rMul && Math.abs(da) <= mv.arc/2;
   } else hit = Math.hypot(G.pos.x-m.cx, G.pos.z-m.cz) <= mv.r*rMul;
   if (G.pos.y > 3.2) hit = false; // 跳起可躲地面重击
+  if (mv.fx === 'claw-mark') { if (hitIdx === 0 && hit) m.fxMark = true;
+    else if (hitIdx >= 1 && hit && m.fxMark) dmg *= 1.35; } // 首爪标记命中, 二爪增伤(主机/客机同判)
   const ix = mv.shape === 'arc' ? bp.x + Math.sin(m.yaw)*mv.r*0.62 : m.cx;
   const iz = mv.shape === 'arc' ? bp.z + Math.cos(m.yaw)*mv.r*0.62 : m.cz;
   burst(_vAt(ix, 0.6, iz), mv.col, 42, 11);
@@ -2866,13 +3041,12 @@ function strikeMelee(m, spec) {
     burst(_vAt(bp.x+Math.sin(aa)*mv.r*0.55, 1.4, bp.z+Math.cos(aa)*mv.r*0.55), mv.col, 7, 4); } // 横扫/扇形轨迹粒子
   explosionFx(_vAt(ix, 0.7, iz), Math.max(0.9, mv.r/6));
   spawnMeleeCrack(ix, iz, mv.r*0.8, mv.col);
-  ensureAudio(); if (hit) { getBossAudio().meleeHit(G.stage, m.idx, { x:ix, y:1.4, z:iz }); getAudio().bossHit(G.stage, { x:ix, y:1.4, z:iz }); } else getAudio().bossMelee(G.stage, m.idx, { x:ix, y:1.4, z:iz }, false); skillImpactSound(ix, iz, 1.25, MELEE_SND[G.stage-1]);
+  ensureAudio(); if (hit) { getBossAudio().meleeHit(G.stage, m.idx, { x:ix, y:1.4, z:iz }); getAudio().bossHit(G.stage, { x:ix, y:1.4, z:iz }); } else getAudio().bossMelee(G.stage, m.idx, { x:ix, y:1.4, z:iz }, false); skillImpactSound(ix, iz, 1.25, MELEE_SND[G.stage-1], mv.fx); // 分招签名落点声
   const pd = Math.hypot(G.pos.x-ix, G.pos.z-iz);
   if (pd < 34) G.shake = Math.max(G.shake, 0.42*(1-pd/34)); // 重击震屏
   if (mv.shape === 'lunge') getAudio().bossCharge(G.stage, bossPos3());
   audioLog.push({ kind:'melee-strike-' + G.stage + '-' + m.idx + (hit?'-hit':'-miss'), t:performance.now() });
-  if (mv.burn) spawnZone(ix, iz, 4.5, 10, 1.4, 'coffee'); // 烫液地面灼烧（红圈可躲）
-  if (mv.smoke) for (let i=0;i<3;i++) burst(_vAt(ix+(Math.random()-.5)*5,1.6,iz+(Math.random()-.5)*5), 0xcfd8da, 18, 3); // 烟雾短暂遮视线
+  meleeFxTerrain(m, hitIdx, ix, iz); // 专属地形/Boss位移/特效几何
   if (coopHost() && coopRemoteFresh() && !MP.remoteDowned) {
     const gx = MP.remote.x - m.x, gz = MP.remote.z - m.z;
     let gHit = false;
@@ -2881,20 +3055,22 @@ function strikeMelee(m, spec) {
       gHit = Math.hypot(gx, gz) <= mv.r*rMul && Math.abs(da) <= mv.arc/2; }
     else gHit = Math.hypot(MP.remote.x-m.cx, MP.remote.z-m.cz) <= mv.r*rMul;
     if (MP.remote.y > 4.9) gHit = false;
-    if (gHit) coopHurtGuest(dmg, bp.x, bp.z, { knock:spec?.knock ?? mv.knock,
-      blind:!!mv.blind, throwOut:!!mv.throwOut, grab:!!mv.grab,
+    if (gHit) coopHurtGuest(dmg, bp.x, bp.z, { knock:(mv.fx === 'hook-drag' || mv.fx === 'tail-spin') ? 0 : (spec?.knock ?? mv.knock),
+      blind:!!mv.blind, throwOut:!!mv.throwOut, grab:!!mv.grab, fx:mv.fx, hitIdx,
       mx:m.x, mz:m.z, yaw:m.yaw }); }
   if (hit) { hurtPlayer(dmg, bp.x, bp.z);
-    const knock = spec?.knock ?? mv.knock;
+    const knock = (mv.fx === 'hook-drag' || mv.fx === 'tail-spin') ? 0 : (spec?.knock ?? mv.knock); // 钩拖/甩尾改切线/回拉位移
     if (knock) { const kd = Math.max(dBoss,1);
       G.pos.x = clamp(G.pos.x + dx/kd*knock*0.55, -83, 83);
-      G.pos.z = clamp(G.pos.z + dz/kd*knock*0.55, -83, 83); collide(G.pos, 0.6, false, G.pos.y-1.72); } // 击退
+      G.pos.z = clamp(G.pos.z + dz/kd*knock*0.55, -83, 83); collide(G.pos, 0.7, false, G.pos.y-1.72); } // 击退
     if (mv.blind) G.hurtT = Math.max(G.hurtT, 1.1); // 烟头灼烧短暂视野干扰，不夺操作
     if (mv.throwOut) { // 野蛮抱摔：先抱到身前再甩出（与清单抱摔一致）
       G.pos.x = bp.x + Math.sin(m.yaw)*4.2 + dx/Math.max(dBoss,1)*7;
       G.pos.z = bp.z + Math.cos(m.yaw)*4.2 + dz/Math.max(dBoss,1)*7;
-      G.pos.x = clamp(G.pos.x,-83,83); G.pos.z = clamp(G.pos.z,-83,83); collide(G.pos,0.6,false,G.pos.y-1.72); }
-    else if (mv.grab) { G.pos.x += (bp.x-G.pos.x)*0.45; G.pos.z += (bp.z-G.pos.z)*0.45; } // 抓取拉近
+      G.pos.x = clamp(G.pos.x,-83,83); G.pos.z = clamp(G.pos.z,-83,83); collide(G.pos,0.7,false,G.pos.y-1.72); }
+    else if (mv.grab && !['tongue-pin','choke-pin','grapple-face'].includes(mv.fx))
+      { G.pos.x += (bp.x-G.pos.x)*0.45; G.pos.z += (bp.z-G.pos.z)*0.45; } // 其余抓取拉近(三招抓取各有专属拉法见 applyFxStatus)
+    applyFxStatus(mv.fx, { x:bp.x, z:bp.z, yaw:m.yaw, hitIdx }); // 专属命中状态/位移
   } else if (mv.grab) m.recoverBonus = 0.7; // 抓取失败硬直恢复
 }
 function updateMelee(dt) { // 返回动画阶段 0..1；前摇站桩蓄力，突进招在打击段位移
@@ -3013,6 +3189,18 @@ const MELEE_POSES = [
   { w:{shLx:-2.8,shRx:-2.8,shLz:-0.4,shRz:0.4,elL:-0.4,elR:-0.4,torX:-0.24,torY2:0.16,headX:-0.36,jaw:0.6,hipLx:-0.3,kneeL:0.4}, // 终极震地拳：双拳过头蓄力
     s:{shLx:-0.5,shRx:-0.5,shLz:0.35,shRz:-0.35,elL:-0.08,elR:-0.08,torX:0.72,torY2:-0.3,headX:0.52,jaw:0.85,hipLx:-0.75,kneeL:1.05,hipRx:0.35} } ], // 双拳砸地半跪
 ];
+// 逐 Boss 施放姿态修正(扭腰方向/前倾/左右臂不对称/头/下颌): 腊味右臂主导笨重,
+// 咖啡双臂高频不对称, 蛤蟆仰头喉囊, 老虎压身低头, 巨熊双掌对称大开, 肥猪挺腹,
+// 沙皇左盾右剑式不对称。四足 Boss 以头/躯干为主。
+const CAST_MOD = [
+  { twist:-0.34, lean:0.10, armL:0.25, armR:-0.45, head:0.10, jaw:0.15 },
+  { twist:0.42, lean:0.18, armL:-0.55, armR:0.30, head:-0.12, jaw:0.30 },
+  { twist:0.10, lean:-0.22, armL:0.35, armR:0.35, head:-0.45, jaw:0.45 },
+  { twist:-0.18, lean:0.30, armL:-0.40, armR:-0.40, head:0.35, jaw:0.35 },
+  { twist:0.06, lean:0.14, armL:-0.30, armR:-0.30, head:0.18, jaw:0.25 },
+  { twist:0.28, lean:-0.16, armL:0.40, armR:-0.35, head:-0.20, jaw:0.20 },
+  { twist:-0.46, lean:0.08, armL:0.55, armR:-0.55, head:0.06, jaw:0.10 },
+];
 // 远程施放姿态（kind: 0 环形砸地 1 专属投掷 2 远环召唤阵 3 召唤小弟）
 const CAST_POSES = [
  { w:{shLx:-2.55,shRx:-2.55,shLz:-0.6,shRz:0.6,torX:-0.18,headX:-0.32,jaw:0.6},
@@ -3060,9 +3248,14 @@ function bossPoseTarget() {
   const cast = bossState?.cast;
   if (cast) { // 远程施放：0.32s 蓄力 -> 0.18s 释放 -> 收招回零（与投射物出手同步）
     const pose = CAST_POSES[cast.kind] || CAST_POSES[0];
-    if (cast.t < 0.32) _poseLerp(null, pose.w, _easeOut(cast.t / 0.32), _poseTarget);
+    let env = 1;
+    if (cast.t < 0.32) { env = _easeOut(cast.t / 0.32); _poseLerp(null, pose.w, env, _poseTarget); }
     else if (cast.t < 0.5) _poseLerp(pose.w, pose.s, _smooth((cast.t - 0.32) / 0.18), _poseTarget);
-    else _poseLerp(pose.s, null, _smooth((cast.t - 0.5) / 0.45), _poseTarget);
+    else { env = 1 - _smooth((cast.t - 0.5) / 0.45); _poseLerp(pose.s, null, 1 - env, _poseTarget); }
+    const cm = CAST_MOD[G.stage - 1]; // 逐 Boss 施放姿态修正: 同类远程动作也不再同模
+    _poseTarget.torY += cm.twist * env; _poseTarget.torX += cm.lean * env;
+    _poseTarget.shLx += cm.armL * env; _poseTarget.shRx += cm.armR * env;
+    _poseTarget.headX += cm.head * env; _poseTarget.jaw += cm.jaw * env;
   }
   return _poseTarget;
 }
@@ -3109,112 +3302,135 @@ function applyBossSkillPose(dt) {
   if (!weap && P.handR) P.handR.rotation.x = cur.weapX; // 咖啡容器随手腕倾倒（绝对赋值防累积）
   bossState.poseEnergy = energy; // 探针用：技能时上半身姿态量
 }
+// 远程技能对照表: 四类(kind0 近身环/kind1 投掷/kind2 阵型圈/kind3 召唤)逐 Boss
+// 图案/数量/半径/延迟/附加状态/弹道弧高全不同, 不再同几何换模型。伤害大盘不变
+// (单圈 24-26 档, 分散型单圈降档), 红圈预警/不锁玩家规则不变。
+const REMOTE_SKILLS = [
+ { boss:'腊味将军', k0:['油锅沸腾','中心大圈+4油星卫星圈二次溅射'], k1:['腊肠链波次','5链扇形逐个延迟落地'], k2:['钩链火线','横排6圈封走位'], k3:['屠夫召唤','两侧夹击阵型'] },
+ { boss:'咖啡博士·黑烟暴君', k0:['蒸汽柱推进','前方三柱蒸汽依次喷发'], k1:['锅炉重弹','3发大半径慢速锅炉弹'], k2:['烟雾圈','8小圈密环烟幕'], k3:['锅炉工召唤','正面并排推进阵型'] },
+ { boss:'蛤蟆王', k0:['毒沼蔓延','内圈毒爆+延迟外圈蔓延'], k1:['毒囊菱阵','4毒囊菱形落点'], k2:['蛙卵波浪圈','6圈交替延迟波浪'], k3:['沼泽召唤','身后毒池跃出阵型'] },
+ { boss:'雪域猛虎', k0:['雪崩环','8圈环绕雪崩无中心圈'], k1:['冰锥齐射','7冰锥宽扇低弧快落'], k2:['冰刺十字','十字5圈冰刺阵'], k3:['兽群召唤','左右包抄阵型'] },
+ { boss:'黄色巨熊·蜂蜜暴君', k0:['蜜池震荡','中心圈+蜂蜜黏滞减速'], k1:['蜜罐弧阵','4蜜罐弧形落点+黏滞'], k2:['蜂群绕圈','6圈顺时针依次爆'], k3:['护卫蜂召唤','贴身左右护卫阵型'] },
+ { boss:'太阳肥猪独裁者', k0:['太阳耀斑','中心大圈+致盲'], k1:['太阳盘双波','3盘先至+2盘延迟'], k2:['日冕环','6圈环+中心延迟小圈'], k3:['仪仗召唤','前排仪仗阵型'] },
+ { boss:'钢铁沙皇', k0:['冰封王座','中心圈+冻结减速'], k1:['鹰刃齐射线','5刃同距一线齐落'], k2:['钢铁方阵','前方2行x3列方阵圈'], k3:['卫队召唤','身后卫队阵型'] },
+];
+const REMOTE_MAKERS = [makeSausageChain, makeCoffeeBomb, makeVenomGlob, makeIceShards, makeHoneyPot, makeSunDisc, makeEagleBlade];
+const REMOTE_ZONE_KIND = ['sausage', 'coffee', 'venom', 'ice', 'honey', 'sun', 'eagle'];
+const REMOTE_FLAG = [null, 'coffee', 'venom', 'ice', 'honey', 'sun', 'eagle'];
+const REMOTE_ARC = [11, 7, 8, 4.5, 10, 6.5, 5]; // 弹道弧高逐 Boss: 腊肠高抛/冰锥低平快
+// ---- 进关预热: 技能首放成本(建模/几何上传/着色器编译)移到加载屏后 ----
+// 投射物齐射数/红圈半径按各关 bossSkill+近战地形圈实表; 对象放地下 y=-60
+// 强制 frustumCulled=false 参与 compileAsync+揭屏前预渲染, 揭屏前收尾回池。
+// 客机走同一 buildStage, 预热同样覆盖客机投射物/红圈/预警/小弟。
+const _PREWARM_PROJ = [5, 3, 4, 7, 4, 5, 5];
+const _PREWARM_ZONE_R = [
+  [11, 4, 5.2, 4.6, 11.5, 3.6, 3.4, 5], [5.5, 7, 4.5, 3.8, 5],
+  [10, 15.5, 5.4, 5.6, 6, 5], [5, 4, 5.5],
+  [12.5, 6, 5.6, 4, 3.8, 5], [13, 5.4, 5.8, 6.5, 5], [12, 5, 3.2]];
+function prewarmSkillFx() {
+  const held = [], fcSaved = [];
+  const noCull = obj => obj.traverse(o => {
+    fcSaved.push([o, o.frustumCulled]); o.frustumCulled = false; });
+  try {
+    const st = G.stage;
+    for (let i = 0; i < _PREWARM_PROJ[st - 1]; i++) {
+      const p = obtainProjectile(st - 1, REMOTE_MAKERS[st - 1]);
+      p.mesh.position.set(i * 2 - 6, -60, -20); noCull(p.mesh);
+      scene.add(p.mesh); held.push(() => releaseProjectile(p)); }
+    for (const r of _PREWARM_ZONE_R[st - 1]) for (let i = 0; i < 2; i++) {
+      const z = obtainZone(r);
+      z.mesh.position.set(0, -60, -20); z.ring.position.set(0, -60, -20);
+      noCull(z.mesh); noCull(z.ring);
+      scene.add(z.mesh, z.ring); held.push(() => releaseZone(z)); }
+    for (const mv of MELEE_MOVES[st - 1]) {
+      const tel = meleeTelegraph(mv, 0, { x:0, z:-20 });
+      tel.mesh.position.y = -60; tel.edge.position.y = -60;
+      noCull(tel.mesh); noCull(tel.edge);
+      held.push(() => scene.remove(tel.mesh, tel.edge)); }
+    for (let i = 0; i < 2; i++) {
+      spawnMeleeCrack(0, -20, 6, 0xff8a4a);
+      const c = meleeCracks[meleeCracks.length - 1];
+      c.grp.position.y = -60; noCull(c.grp);
+      held.push(() => { const k = meleeCracks.indexOf(c);
+        if (k >= 0) meleeCracks.splice(k, 1); releaseCrack(c); }); }
+    if (curMinionBuilder) for (let i = 0; i < 2; i++) {
+      const mn = obtainMinion();
+      mn.model.group.position.set(i * 3 - 3, -60, -30); noCull(mn.model.group);
+      scene.add(mn.model.group); held.push(() => releaseMinion(mn)); }
+    fxDetail?.warmup?.(true);
+    held.push(() => fxDetail?.warmup?.(false));
+  } catch (e) { console.warn('skill prewarm fail', e); }
+  const cleanup = () => { for (const [o, v] of fcSaved) o.frustumCulled = v;
+    for (const fn of held) try { fn(); } catch {} };
+  _skillWarmCleanup = cleanup;
+  return cleanup;
+}
 function bossSkill() {
-  const bp = bossState.pos;
+  const bp = bossState.pos, st = G.stage;
   let kind = Math.floor(Math.random()*4);
   if (kind === 3 && bossState.summonCD > 0) kind = 0; // 召唤冷却75秒降低频率（半血固定召唤除外）
   bossState.attackT = 0.9;
-  bossState.cast = { kind, t:0 }; // 上半身施放姿态（蓄力->释放，与投射物同步）
-  if (kind === 0) { // ring slam around boss
-    spawnZone(bp.x, bp.z, 14, G.stage === 4 ? 24.7 : 26, 1.1, G.stage === 7 ? 'eagle' : G.stage === 6 ? 'sun' : G.stage === 5 ? 'honey' : G.stage === 4 ? 'frost' : G.stage === 3 ? 'poison' : G.stage === 2 ? 'steam' : 'slam'); // 四关霜冻红圈26*0.95 // 放技能无声，落地才响
-  } else if (kind === 1 && G.stage === 7) { // 专属远程：甩旋转双头鹰钢刃扇形抛射（不锁玩家，释放无声，落地钢刃冰裂）
-    const offsets = [-0.95, -0.48, 0, 0.48, 0.95], dists = [17, 23, 28, 23, 17];
-    for (let i = 0; i < 5; i++) {
-      const a = bossState.yaw + offsets[i], d = dists[i];
-      const tx = clamp(bp.x + Math.sin(a) * d, -80, 80);
-      const tz = clamp(bp.z + Math.cos(a) * d, -80, 80);
-      const dur = 1.08 + d * 0.02;
-      spawnZone(tx, tz, 5.2, 24, dur, 'eagle');
-      const p = obtainProjectile(G.stage - 1, makeEagleBlade);
-      p.from.set(bp.x + Math.sin(a) * 2.4, bp.y + 8.8 + (bp.y || 0), bp.z + Math.cos(a) * 2.4); p.to.set(tx, 0.4, tz);
-      p.t = 0; p.dur = dur; p.life = dur; p.spin = 8 + i * 1.7; p.eagle = true;
-      p.mesh.position.copy(p.from); scene.add(p.mesh); projectiles.push(p);
-    }
-  } else if (kind === 1 && G.stage === 6) { // 专属远程：甩旋转太阳盘扇形抛射（不锁玩家，释放无声，落地熔岩爆裂）
-    const offsets = [-0.95, -0.48, 0, 0.48, 0.95], dists = [17, 23, 28, 23, 17];
-    for (let i = 0; i < 5; i++) {
-      const a = bossState.yaw + offsets[i], d = dists[i];
-      const tx = clamp(bp.x + Math.sin(a) * d, -80, 80);
-      const tz = clamp(bp.z + Math.cos(a) * d, -80, 80);
-      const dur = 1.1 + d * 0.021; // 太阳盘旋转飞掷，弧高可读
-      spawnZone(tx, tz, 5.2, 24, dur, 'sun');
-      const p = obtainProjectile(G.stage - 1, makeSunDisc);
-      p.from.set(bp.x + Math.sin(a) * 2.4, bp.y + 8.4 + (bp.y || 0), bp.z + Math.cos(a) * 2.4); p.to.set(tx, 0.4, tz);
-      p.t = 0; p.dur = dur; p.life = dur; p.spin = 7 + i * 1.6; p.sun = true;
-      p.mesh.position.copy(p.from); scene.add(p.mesh); projectiles.push(p);
-    }
-  } else if (kind === 1 && G.stage === 5) { // 专属远程：甩蜜罐扇形抛射（不锁玩家，释放无声，落地陶罐碎裂+蜂群嗡鸣）
-    const offsets = [-0.95, -0.48, 0, 0.48, 0.95], dists = [17, 23, 28, 23, 17];
-    for (let i = 0; i < 5; i++) {
-      const a = bossState.yaw + offsets[i], d = dists[i];
-      const tx = clamp(bp.x + Math.sin(a) * d, -80, 80);
-      const tz = clamp(bp.z + Math.cos(a) * d, -80, 80);
-      const dur = 1.2 + d * 0.024; // 蜜罐抛物线略慢、弧高可读
-      spawnZone(tx, tz, 5.2, 24, dur, 'honey');
-      const p = obtainProjectile(G.stage - 1, makeHoneyPot);
-      p.from.set(bp.x + Math.sin(a) * 2.4, bp.y + 8.2 + (bp.y || 0), bp.z + Math.cos(a) * 2.4); p.to.set(tx, 0.4, tz);
-      p.t = 0; p.dur = dur; p.life = dur; p.spin = 4.5 + i * 1.3; p.honey = true;
-      p.mesh.position.copy(p.from); scene.add(p.mesh); projectiles.push(p);
-    }
-  } else if (kind === 1 && G.stage === 4) { // 专属远程：甩出冰锥簇扇形抛射（不锁玩家，释放无声，落地冰裂声）
-    const offsets = [-0.95, -0.48, 0, 0.48, 0.95], dists = [17, 23, 28, 23, 17];
-    for (let i = 0; i < 5; i++) {
-      const a = bossState.yaw + offsets[i], d = dists[i];
-      const tx = clamp(bp.x + Math.sin(a) * d, -80, 80);
-      const tz = clamp(bp.z + Math.cos(a) * d, -80, 80);
-      const dur = 1.05 + d * 0.02; // 冰锥更快（猛虎速度感）
-      spawnZone(tx, tz, 5.2, 22.8, dur, 'ice') // 冰锥红圈24*0.95;
-      const p = obtainProjectile(G.stage - 1, makeIceShards);
-      p.from.set(bp.x + Math.sin(a) * 2.2, bp.y + 8.4 + (bp.y || 0), bp.z + Math.cos(a) * 2.2); p.to.set(tx, 0.4, tz);
-      p.t = 0; p.dur = dur; p.life = dur; p.spin = 5 + i * 1.4; p.ice = true;
-      p.mesh.position.copy(p.from); scene.add(p.mesh); projectiles.push(p);
-    }
-  } else if (kind === 1 && G.stage === 3) { // 专属远程：喉囊毒液喷吐扇形抛射（不锁玩家，释放无声）
-    const offsets = [-0.95, -0.48, 0, 0.48, 0.95], dists = [17, 23, 28, 23, 17];
-    for (let i = 0; i < 5; i++) {
-      const a = bossState.yaw + offsets[i], d = dists[i];
-      const tx = clamp(bp.x + Math.sin(a) * d, -80, 80);
-      const tz = clamp(bp.z + Math.cos(a) * d, -80, 80);
-      const dur = 1.15 + d * 0.022;
-      spawnZone(tx, tz, 5.2, 24, dur, 'venom');
-      const p = obtainProjectile(G.stage - 1, makeVenomGlob);
-      p.from.set(bp.x + Math.sin(a) * 2.0, bp.y + 8.9 + (bp.y || 0), bp.z + Math.cos(a) * 2.0); p.to.set(tx, 0.4, tz);
-      p.t = 0; p.dur = dur; p.life = dur; p.spin = 4 + i * 1.3; p.venom = true;
-      p.mesh.position.copy(p.from); scene.add(p.mesh); projectiles.push(p);
-    }
-  } else if (kind === 1 && G.stage === 2) { // 专属远程：蒸汽咖啡锅炉弹扇形抛射（不锁玩家）
-    const offsets = [-0.95, -0.48, 0, 0.48, 0.95], dists = [17, 23, 28, 23, 17];
-    for (let i = 0; i < 5; i++) {
-      const a = bossState.yaw + offsets[i], d = dists[i];
-      const tx = clamp(bp.x + Math.sin(a) * d, -80, 80);
-      const tz = clamp(bp.z + Math.cos(a) * d, -80, 80);
-      const dur = 1.15 + d * 0.022;
-      spawnZone(tx, tz, 5.2, 24, dur, 'coffee');
-      const p = obtainProjectile(G.stage - 1, makeCoffeeBomb);
-      p.from.set(bp.x + Math.sin(a) * 2.2, bp.y + 8.2, bp.z + Math.cos(a) * 2.2); p.to.set(tx, 0.4, tz);
-      p.t = 0; p.dur = dur; p.life = dur; p.spin = 5 + i * 1.5; p.coffee = true;
-      p.mesh.position.copy(p.from); scene.add(p.mesh); projectiles.push(p);
-    }
-  } else if (kind === 1) { // 专属远程：腊肠链扇形投掷（以 Boss 朝向为中心，不锁玩家）
-    const offsets = [-0.95, -0.48, 0, 0.48, 0.95], dists = [17, 23, 28, 23, 17];
-    for (let i = 0; i < 5; i++) {
-      const a = bossState.yaw + offsets[i], d = dists[i];
-      const tx = clamp(bp.x + Math.sin(a) * d, -80, 80);
-      const tz = clamp(bp.z + Math.cos(a) * d, -80, 80);
-      const dur = 1.15 + d * 0.022; // 飞行时间=红圈预警时间
-      spawnZone(tx, tz, 5.2, 24, dur, 'sausage'); // 落点红圈预警，落地爆炸伤害由红圈结算
-      const p = obtainProjectile(G.stage - 1, makeSausageChain);
-      p.from.set(bp.x + Math.sin(a) * 2.2, bp.y + 7.6, bp.z + Math.cos(a) * 2.2); p.to.set(tx, 0.4, tz);
-      p.t = 0; p.dur = dur; p.life = dur; p.spin = 6 + i * 1.7;
-      p.mesh.position.copy(p.from); scene.add(p.mesh); projectiles.push(p);
-    }
-    // 放技能无声，落地才响
-  } else if (kind === 2) { // far ring zones around boss (self-centered)
-    for (let i=0;i<6;i++){ const a = i/6*Math.PI*2 + G.time*0.7;
-      spawnZone(bp.x + Math.sin(a)*20, bp.z + Math.cos(a)*20, 6, 24, 1.1,
-        G.stage === 7 ? 'eaglering' : G.stage === 6 ? 'sunring' : G.stage === 5 ? 'honeyring' : G.stage === 4 ? 'icering' : G.stage === 3 ? 'poisonring' : G.stage === 2 ? 'steamring' : 'ring'); }
-    // 放技能无声
-  } else { summonMinions(2); bossState.summonCD = 75; }
+  bossState.cast = { kind, t:0 }; // 上半身施放姿态（蓄力->释放，与投射物同步, 逐Boss修正见 CAST_MOD）
+  const zk = REMOTE_ZONE_KIND[st - 1];
+  const ringKind = ['ring','steamring','poisonring','icering','honeyring','sunring','eaglering'][st - 1];
+  const slamKind = ['slam','steam','poison','frost','honey','sun','eagle'][st - 1];
+  const dmgMul = st === 4 ? 0.95 : 1; // 雪域猛虎伤害-5% 既有规则
+  const at = (off, dist) => { const a = bossState.yaw + off;
+    return [clamp(bp.x + Math.sin(a) * dist, -80, 80), clamp(bp.z + Math.cos(a) * dist, -80, 80), a]; };
+  const zoneAt = (off, dist, r, dmg, delay, kind2, fx) => { const [x, z] = at(off, dist);
+    spawnZone(x, z, r, dmg * dmgMul, delay, kind2 || ringKind, fx || null); };
+  const throwAt = (off, dist, r, dmg, dur, fx) => { const [tx, tz, a] = at(off, dist);
+    spawnZone(tx, tz, r, dmg * dmgMul, dur, zk, fx || null);
+    const p = obtainProjectile(st - 1, REMOTE_MAKERS[st - 1]);
+    p.from.set(bp.x + Math.sin(a) * 2.3, bp.y + 8.4, bp.z + Math.cos(a) * 2.3); p.to.set(tx, 0.4, tz);
+    p.t = 0; p.dur = dur; p.life = dur; p.spin = 4.5 + st * 0.6 + Math.abs(off) * 2;
+    p.arcH = REMOTE_ARC[st - 1];
+    if (REMOTE_FLAG[st - 1]) p[REMOTE_FLAG[st - 1]] = true;
+    p.mesh.position.copy(p.from); scene.add(p.mesh); projectiles.push(p); };
+  if (kind === 3) { summonMinions(2); bossState.summonCD = 75; return; }
+  if (st === 1) { // 腊味将军: 油锅/腊肠波次/火线
+    if (kind === 0) { spawnZone(bp.x, bp.z, 11, 24, 1.1, slamKind, 'dot');
+      for (let i = 0; i < 4; i++) zoneAt(i / 4 * Math.PI * 2 + 0.4, 13.5, 4, 12, 1.55, zk, 'dot'); }
+    else if (kind === 1) { const offs = [-0.95, -0.48, 0, 0.48, 0.95], ds = [17, 23, 28, 23, 17];
+      offs.forEach((o, i) => throwAt(o, ds[i], 5.2, 24, 1.0 + i * 0.2 + ds[i] * 0.015, 'dot')); } // 逐个延迟波次
+    else for (let i = 0; i < 6; i++) { const lx = (i - 2.5) * 7; // 横排火线封走位
+      const x = clamp(bp.x + Math.sin(bossState.yaw) * 19 + Math.cos(bossState.yaw) * lx, -80, 80);
+      const z = clamp(bp.z + Math.cos(bossState.yaw) * 19 - Math.sin(bossState.yaw) * lx, -80, 80);
+      spawnZone(x, z, 4.6, 20, 1.15, zk, 'dot'); }
+  } else if (st === 2) { // 咖啡博士: 蒸汽柱/重弹/烟圈
+    if (kind === 0) [8, 15, 22].forEach((d, i) => zoneAt(0, d, 5.5, 22, 0.9 + i * 0.28, slamKind, 'blind'));
+    else if (kind === 1) [-0.62, 0, 0.62].forEach(o => throwAt(o, 24, 7, 26, 1.55, 'blind')); // 少而大慢
+    else for (let i = 0; i < 8; i++) zoneAt(i / 8 * Math.PI * 2 + G.time * 0.5, 16, 4.5, 16, 1.3, ringKind, 'blind');
+  } else if (st === 3) { // 蛤蟆王: 毒沼蔓延/菱阵/波浪圈
+    if (kind === 0) { spawnZone(bp.x, bp.z, 10, 22, 1.0, slamKind, 'dot');
+      spawnZone(bp.x, bp.z, 15.5, 14, 1.75, zk, 'dot'); }
+    else if (kind === 1) [[0, 28], [-0.55, 21], [0.55, 21], [0, 15]].forEach(([o, d]) => throwAt(o, d, 5.4, 24, 1.25 + d * 0.012, 'dot'));
+    else for (let i = 0; i < 6; i++) zoneAt(i / 6 * Math.PI * 2 + G.time * 0.6, 19, 5.6, 20, i % 2 ? 1.55 : 0.95, ringKind, 'slow');
+  } else if (st === 4) { // 雪域猛虎: 雪崩环/冰锥齐射/十字
+    if (kind === 0) for (let i = 0; i < 8; i++) zoneAt(i / 8 * Math.PI * 2, 13, 5, 20, 1.0, slamKind, 'freeze');
+    else if (kind === 1) { const offs = [-1.05, -0.7, -0.35, 0, 0.35, 0.7, 1.05];
+      offs.forEach(o => throwAt(o, 24 - Math.abs(o) * 5, 4, 20, 0.95, 'freeze')); } // 多而窄快
+    else { zoneAt(0, 0, 5.5, 20, 1.1, ringKind, 'freeze');
+      for (const o of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) zoneAt(o, 13, 5.5, 20, 1.25, ringKind, 'freeze'); }
+  } else if (st === 5) { // 蜂蜜暴君: 蜜池/蜜罐弧/蜂群绕圈
+    if (kind === 0) spawnZone(bp.x, bp.z, 12.5, 24, 1.15, slamKind, 'slow');
+    else if (kind === 1) [[-0.8, 16], [-0.27, 23], [0.27, 23], [0.8, 16]].forEach(([o, d]) => throwAt(o, d, 6, 24, 1.35 + d * 0.014, 'slow'));
+    else for (let i = 0; i < 6; i++) zoneAt(i / 6 * Math.PI * 2 + G.time * 0.4, 20, 5.6, 20, 0.85 + i * 0.16, ringKind, 'slow');
+  } else if (st === 6) { // 太阳肥猪: 耀斑/双波盘/日冕环
+    if (kind === 0) spawnZone(bp.x, bp.z, 13, 26, 1.1, slamKind, 'blind');
+    else if (kind === 1) { [-0.55, 0, 0.55].forEach(o => throwAt(o, 25, 5.4, 24, 1.2, 'blind'));
+      [-0.95, 0.95].forEach(o => throwAt(o, 18, 5.4, 24, 1.75, 'blind')); } // 双波
+    else { for (let i = 0; i < 6; i++) zoneAt(i / 6 * Math.PI * 2 + G.time * 0.5, 18, 5.8, 20, 1.1, ringKind, 'blind');
+      spawnZone(bp.x, bp.z, 6.5, 22, 1.65, zk, 'blind'); }
+  } else { // 钢铁沙皇: 冰封/齐射线/方阵
+    if (kind === 0) spawnZone(bp.x, bp.z, 12, 24, 1.1, slamKind, 'freeze');
+    else if (kind === 1) [-0.8, -0.4, 0, 0.4, 0.8].forEach(o => throwAt(o, 26, 5, 24, 1.25, 'freeze')); // 同距一线
+    else for (let row = 0; row < 2; row++) for (let col = -1; col <= 1; col++) {
+      const fwd = 14 + row * 9, lx = col * 8;
+      const x = clamp(bp.x + Math.sin(bossState.yaw) * fwd + Math.cos(bossState.yaw) * lx, -80, 80);
+      const z = clamp(bp.z + Math.cos(bossState.yaw) * fwd - Math.sin(bossState.yaw) * lx, -80, 80);
+      spawnZone(x, z, 5, 20, 1.05 + row * 0.3, ringKind, 'freeze'); }
+  }
 }
 const _toPlayerV = new THREE.Vector3(), _toPlayerNV = new THREE.Vector3(),
       _bossDirV = new THREE.Vector3(), _probeV = new THREE.Vector3();
@@ -3349,7 +3565,7 @@ function updateBoss(dt) {
         collide(bp, 2.6, true);
         bossStepSound(dist);
         skillImpactSound(bp.x, bp.z, G.stage === 7 ? 1.15 : 0.95, G.stage === 7 ? 'eagle' : 'sun');
-        spawnZone(bp.x, bp.z, 9.5, 26, 0.55, G.stage === 7 ? 'eagle' : 'sun'); // 重击冲击红圈预警
+        spawnZone(bp.x, bp.z, 9.5, 26, 0.55, G.stage === 7 ? 'eagle' : 'sun', G.stage === 7 ? 'freeze' : 'blind'); // 7关冻结/6关耀斑致盲
         burst(_offY(bp,0.5), G.stage === 7 ? 0xa8dcf0 : 0xff8a2a, 42, 10);
         burst(_offY(bp,0.5), G.stage === 7 ? 0xffffff : 0xe8b07a, 26, 8);
         if (dist < 36) G.shake = Math.max(G.shake, (G.stage === 7 ? 0.34 : 0.26) * (1 - dist/36)); // 重击镜头震动
@@ -3407,7 +3623,7 @@ function updateBoss(dt) {
         collide(bp, 2.6, true);
         bossStepSound(dist);
         skillImpactSound(bp.x, bp.z, 0.9, 'honey');
-        spawnZone(bp.x, bp.z, 9, 26, 0.55, 'honey'); // 拍地冲击红圈预警
+        spawnZone(bp.x, bp.z, 9, 26, 0.55, 'honey', 'slow'); // 蜜掌拍地黏滞减速
         burst(_offY(bp,0.5), 0xe8a81c, 36, 9);
         burst(_offY(bp,0.5), 0xf2dc9a, 20, 7);
         if (dist < 32) G.shake = Math.max(G.shake, 0.24 * (1 - dist/32));
@@ -3468,7 +3684,7 @@ function updateBoss(dt) {
         burst(_offY(bp,0.5), 0xffffff, 34, 9);
         burst(_offY(bp,0.5), 0x9fd8ee, 18, 7);
         if (dist < 32) G.shake = Math.max(G.shake, 0.2 * (1 - dist/32));
-        if (dist < 8) hurtPlayer(20.9, bp.x, bp.z); // 扑击近身冲击(22*0.95 伤害-5%)
+        if (dist < 8) { hurtPlayer(20.9, bp.x, bp.z); applyFxStatus('pounce-bleed', { x:bp.x, z:bp.z, yaw:bossState.yaw, hitIdx:0 }); } // 扑击爪痕流血
       }
     } else if (dist >= 13 && dist <= 34 && bossState.pounceCD <= 0 && !bossState._navBlocked) { // 蓄力后扑出（朝玩家方向，不锁红圈）
       bossState.crouch = clamp((bossState.crouch || 0) + dt * 2.4, 0, 1);
@@ -3521,7 +3737,7 @@ function updateBoss(dt) {
         burst(_offY(bp,0.5), 0x7ab83a, 26, 8);
         burst(_offY(bp,0.5), 0xd8f0b8, 16, 6);
         if (dist < 30) G.shake = Math.max(G.shake, 0.16 * (1 - dist/30));
-        if (dist < 7.5) hurtPlayer(18, bp.x, bp.z); coopHurtGuestNear(bp.x, bp.z, 18, 7.5); // 砸落近身冲击
+        if (dist < 7.5) { hurtPlayer(18, bp.x, bp.z); applyZoneFx('dot'); } coopHurtGuestNear(bp.x, bp.z, 18, 7.5); // 砸落毒液溅射
       }
     } else {
       bossState.hopCD -= dt;
@@ -4247,6 +4463,40 @@ const clock = new THREE.Clock(); let frames = 0, fpsT = performance.now(), fps =
 // 热路径 DOM 缓存+只在变化时写(此前每帧 getElementById+style 写 5 处, 移动端掉帧源之一)
 const _elScope = $('scope'), _elCross = $('crosshair'), _elHurt = $('hurtflash');
 let _lastScope = '', _lastCrossOp = '', _lastCrossTf = '', _lastHurtOp = '';
+let _stuckT = 0, _stuckAnchor = null, _escT = 0, _escDir = { x: 0, z: 0 }; // 脱困状态(见 frame 移动段)
+function antiStuckStep(dt, f, s) {
+  // 脱困: 持续输入但 1.5s 位移≈0, 且输入向+双垂直向探针全挡(楔角/口袋;
+  // 平墙贴墙时垂直向通畅不触发, 正常移动/贴墙滑行零影响) -> 沿净空最大
+  // 方向轻推 0.45s。几何已修的卡点之外, 击退/道具异步落地等挤入的残余楔点靠它兜底。
+  const inMag = Math.hypot(f, s);
+    if (_escT > 0) { _escT -= dt;
+      G.pos.x += _escDir.x * 3.4 * dt; G.pos.z += _escDir.z * 3.4 * dt;
+      collide(G.pos, 0.7, false, G.pos.y - 1.72);
+      _stuckAnchor = { x: G.pos.x, z: G.pos.z }; _stuckT = 0; }
+    else if (inMag > 0.35) {
+      if (G.pos.y < 2.6) { // 地面/低障碍顶才计卡住(跳跃顶点不误计)
+        if (!_stuckAnchor || Math.hypot(G.pos.x - _stuckAnchor.x, G.pos.z - _stuckAnchor.z) > 0.35) {
+          _stuckAnchor = { x: G.pos.x, z: G.pos.z }; _stuckT = 0; }
+        else if ((_stuckT += dt) > 1.5) {
+          _stuckT = 0; _stuckAnchor = { x: G.pos.x, z: G.pos.z };
+          const ix = (-Math.sin(G.yaw) * f + Math.cos(G.yaw) * s) / inMag;
+          const iz = (-Math.cos(G.yaw) * f - Math.sin(G.yaw) * s) / inMag;
+          const probe = (dx, dz, d) => { const x = G.pos.x + dx * d, z = G.pos.z + dz * d;
+            if (Math.abs(x) > 83.5 || Math.abs(z) > 83.5) return true;
+            return !!stage?.colliders?.some(c => { // 膝高障碍可迈步, 不算楔墙
+              if (c.bossOnly || (c.prop && !c.prop.visible)) return false;
+              if (c.y0 > 3 || (c.h !== undefined && c.h <= 0.55)) return false;
+              if (c.r) return Math.hypot(x - c.x, z - c.z) < c.r + 0.62;
+              const ddx = x - c.x, ddz = z - c.z, ry = c.ry || 0, cs = Math.cos(ry), sn = Math.sin(ry);
+              return Math.abs(ddx * cs - ddz * sn) < c.hw + 0.62 && Math.abs(ddx * sn + ddz * cs) < c.hd + 0.62; }); };
+          if (probe(ix, iz, 0.95) && probe(-iz, ix, 0.95) && probe(iz, -ix, 0.95)) {
+            let best = null, bestClear = 0;
+            for (let a = 0; a < 16; a++) { const dx = Math.cos(a * Math.PI / 8), dz = Math.sin(a * Math.PI / 8);
+              let clear = 0; for (const d of [0.7, 1.1, 1.5, 2.0]) { if (probe(dx, dz, d)) break; clear = d; }
+              if (clear > bestClear) { bestClear = clear; best = [dx, dz]; } }
+            if (best && bestClear >= 1.1) { _escDir = { x: best[0], z: best[1] }; _escT = 0.45; } } } } }
+    else { _stuckT = 0; _stuckAnchor = { x: G.pos.x, z: G.pos.z }; }
+}
 function frame() {
   requestAnimationFrame(frame);
   const dt = Math.min(clock.getDelta(), 0.05); G.time += dt;
@@ -4262,7 +4512,7 @@ function frame() {
     let f = (keys[KEYBINDS.forward]?1:0) - (keys[KEYBINDS.back]?1:0) - joyVec.y;
     let s = (keys[KEYBINDS.right]?1:0) - (keys[KEYBINDS.left]?1:0) + joyVec.x;
     const m = Math.hypot(f, s); if (m > 1) { f/=m; s/=m; }
-    const speed = (sprint ? 7.4 : 5.5) * (G.combo >= 10 ? 1.1 : 1) * (G.ads ? 0.6 : 1) * (G.rollT > 0 ? 2.1 : 1);
+    const speed = (sprint ? 7.4 : 5.5) * (G.combo >= 10 ? 1.1 : 1) * (G.ads ? 0.6 : 1) * (G.rollT > 0 ? 2.1 : (G.fxSlowT > 0 ? (G.fxSlowMul || 1) : 1)); // 技能减速(翻滚不受)
     moveSpeed = Math.hypot(f, s) * speed;
     G.moveDirF = m > 0.05 ? f / Math.max(m, 0.001) : 1;
     G.moveDirS = m > 0.05 ? s / Math.max(m, 0.001) : 0;
@@ -4270,9 +4520,11 @@ function frame() {
       G.gaitPhase += dt * (moveSpeed / stride) * Math.PI * (G.moveDirF < -0.25 ? -1 : 1); }
     G.sprintAmt += ((sprint && moveSpeed > 5.8 && !G.ads ? 1 : 0) - G.sprintAmt) * (1 - Math.exp(-dt * 6));
     G.strafeAmt += (G.moveDirS * Math.min(moveSpeed / 5.5, 1) - G.strafeAmt) * (1 - Math.exp(-dt * 8));
-    G.pos.x += (-Math.sin(G.yaw)*f + Math.cos(G.yaw)*s) * speed * dt;
-    G.pos.z += (-Math.cos(G.yaw)*f - Math.sin(G.yaw)*s) * speed * dt;
+    if (_escT <= 0) { // 脱困轻推期间暂不叠加输入位移(否则输入把人顶回楔角)
+      G.pos.x += (-Math.sin(G.yaw)*f + Math.cos(G.yaw)*s) * speed * dt;
+      G.pos.z += (-Math.cos(G.yaw)*f - Math.sin(G.yaw)*s) * speed * dt; }
     collide(G.pos, 0.7, false, G.pos.y-1.72);
+    antiStuckStep(dt, f, s);
     if (G.pos.y <= 1.73 && moveSpeed > 0.4) { stepAcc += moveSpeed * dt;
       const stride = sprint ? 3.1 : 2.3;
       if (stepAcc > stride) { stepAcc = 0;
@@ -4316,9 +4568,9 @@ function frame() {
       if (b.userData.ring) b.userData.ring.material.opacity = 0.55 + Math.sin(G.time*5)*0.3; }
     // 防重叠：玩家不能钻进 Boss/小弟模型里（镜头进模型会全黑）
     if (bossState && !bossState.dead) { const dx=G.pos.x-bossState.pos.x, dz=G.pos.z-bossState.pos.z, d=Math.hypot(dx,dz);
-      if (d>0.01 && d<3.4) { G.pos.x=bossState.pos.x+dx/d*3.4; G.pos.z=bossState.pos.z+dz/d*3.4; collide(G.pos,0.6,false,G.pos.y-1.72); } }
+      if (d>0.01 && d<3.4) { G.pos.x=bossState.pos.x+dx/d*3.4; G.pos.z=bossState.pos.z+dz/d*3.4; collide(G.pos,0.7,false,G.pos.y-1.72); } }
     for (const mn of minions) if (!mn.dead) { const gp=mn.model.group.position, dx=G.pos.x-gp.x, dz=G.pos.z-gp.z, d=Math.hypot(dx,dz);
-      if (d>0.01 && d<1.6) { G.pos.x=gp.x+dx/d*1.6; G.pos.z=gp.z+dz/d*1.6; collide(G.pos,0.6,false,G.pos.y-1.72); } }
+      if (d>0.01 && d<1.6) { G.pos.x=gp.x+dx/d*1.6; G.pos.z=gp.z+dz/d*1.6; collide(G.pos,0.7,false,G.pos.y-1.72); } }
     coopTick(dt);
     updateBoss(dt);
     // Boss 待机呼吸（材质专属，空间定位）+ 遮挡近似（0.25s 节流射线）
@@ -4381,14 +4633,14 @@ function frame() {
         burst(_vAt(z.x, 0.5, z.z), (z.kind === 'eagle' || z.kind === 'eaglering') ? 0xa8dcf0 : (z.kind === 'sun' || z.kind === 'sunring') ? 0xff8a2a : (z.kind === 'honey' || z.kind === 'honeyring') ? 0xe8a81c : (z.kind === 'ice' || z.kind === 'frost' || z.kind === 'icering') ? 0x9fd8ee : (z.kind === 'venom' || z.kind === 'poison' || z.kind === 'poisonring') ? 0x7ab83a : 0xff5522, 34, 10);
         explosionFx(_vAt(z.x, 0.7, z.z), Math.max(0.8, z.r / 6));
         skillImpactSound(z.x, z.z, Math.max(0.8, z.r / 7), z.kind); // 技能落地专属声
-        if (coopHost()) MP.net.send({ t:'zoneBoom', stage:G.stage, x:z.x, z:z.z, r:z.r, dmg:z.dmg });
-        if (!coopGuest() && Math.hypot(G.pos.x-z.x, G.pos.z-z.z) < z.r && G.pos.y < 3) hurtPlayer(z.dmg, z.x, z.z); } }
+        if (coopHost()) MP.net.send({ t:'zoneBoom', stage:G.stage, x:z.x, z:z.z, r:z.r, dmg:z.dmg, fx:z.fx });
+        if (!coopGuest() && Math.hypot(G.pos.x-z.x, G.pos.z-z.z) < z.r && G.pos.y < 3) { hurtPlayer(z.dmg, z.x, z.z); applyZoneFx(z.fx); } } }
     // projectiles
     for (let i=projectiles.length-1;i>=0;i--) { const p = projectiles[i];
       if (p.sausage) { // 腊肠链抛物线：旋转翻滚+火焰拖尾，落点与红圈同步爆炸
         p.t += dt; const k = Math.min(p.t / p.dur, 1);
         p.mesh.position.lerpVectors(p.from, p.to, k);
-        p.mesh.position.y += Math.sin(k * Math.PI) * 9.5; // 抛物线弧高
+        p.mesh.position.y += Math.sin(k * Math.PI) * (p.arcH ?? 9.5); // 抛物线弧高逐Boss不同
         p.mesh.rotation.x += p.spin * dt; p.mesh.rotation.z += p.spin * 0.6 * dt;
         if (Math.random() < dt * 22) burst(p.mesh.position, p.eagle ? 0xcfeaff : p.sun ? 0xffa03a : p.honey ? 0xf2c86a : p.ice ? 0xe8f4fa : p.venom ? 0x9ae04a : p.coffee ? 0xdfe8ea : 0xff8a2a, 2, 1.2);
         if (k >= 1) { burst(_offY(p.to,0.5), p.eagle ? 0x5c7a8a : p.sun ? 0xc85a06 : p.honey ? 0x9a5a34 : p.ice ? 0xffffff : p.venom ? 0x5a9a22 : p.coffee ? 0x3d2412 : 0x8a3a1e, 22, 8);
@@ -4643,7 +4895,7 @@ function stopPreview() { if (preview) { cancelAnimationFrame(preview.raf); previ
 async function mountPreview(wi) {
   stopPreview();
   try {
-    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261220-0820');
+    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261220-1209');
       buildWeapon = wep.buildWeapon; }
     if (curScreen !== 'shop' || shopTab !== 1) return;
     if (!previewCanvas) {
@@ -4912,11 +5164,11 @@ if (!_conn.saveData && !/2g/.test(_conn.effectiveType || '')) {
   const warm = async () => { try {
     await loadStageMods(G.stage);
     setTextureStage(G.stage);
-    loadPolyhavenTex('20261220-0820', G.stage).catch(() => {});
-    import('./polyhaven.js?v=20261220-0820').then(m => m.preloadPolyhavenProps(G.stage, '20261220-0820')).catch(() => {});
-    import('./mint.js?v=20261220-0820').then(m => m.preloadMintProps(G.stage, '20261220-0820')).catch(() => {});
+    loadPolyhavenTex('20261220-1209', G.stage).catch(() => {});
+    import('./polyhaven.js?v=20261220-1209').then(m => m.preloadPolyhavenProps(G.stage, '20261220-1209')).catch(() => {});
+    import('./mint.js?v=20261220-1209').then(m => m.preloadMintProps(G.stage, '20261220-1209')).catch(() => {});
     for (const f of ['realistic','rw-soldier'])
-      import(`./${f}.js?v=20261220-0820`).catch(() => {}); // 人物肢体菜单期预载(枪为程序化)
+      import(`./${f}.js?v=20261220-1209`).catch(() => {}); // 人物肢体菜单期预载(枪为程序化)
   } catch {} };
   if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 2500 });
   else setTimeout(warm, 1200);
@@ -4925,7 +5177,7 @@ $('btn-start').addEventListener('pointerdown', () => loadStageMods(G.stage).catc
 if (!params.has('stats')) $('stats').style.display='none';
 window.__game = { G, get bossState(){return bossState}, get stage(){return stage},
   get bossCurve(){return bossCurve}, get boss(){return boss}, get bossState(){return bossState}, get minions(){return minions}, get joyVec(){return joyVec}, get firing(){return firing}, WEAPONS, stats, effectiveStats, normalizeUpg, get save(){return save}, set save(v){save=v}, renderShop, openShop, startReload, audioLog, materialAt, bossRoar, buildStage, fire, explodeBarrel, damageBoss, damageMinion, summonMinions, scene, camera,
-  gunSound, bossStepSound, skillImpactSound, bossSkill, MELEE_MOVES, MELEE_POSES, applyBossSkillPose, startMelee, endStage, STAGES, stageDef, switchWeapon, toggleAds, minionScreech, muzzleFlash, get weaponModels(){return weaponModels}, ensureAudio, get audioState(){return AC?.state}, get audio(){return getAudio()}, MUZZLE_ATTACHMENTS,
+  gunSound, bossStepSound, skillImpactSound, bossSkill, MELEE_MOVES, MELEE_POSES, REMOTE_SKILLS, applyFxStatus, applyBossSkillPose, startMelee, endStage, STAGES, stageDef, switchWeapon, toggleAds, minionScreech, muzzleFlash, get weaponModels(){return weaponModels}, ensureAudio, get audioState(){return AC?.state}, get audio(){return getAudio()}, MUZZLE_ATTACHMENTS,
   get holeTotal(){return fxDetail?.decalCount ?? holeTotal}, get holeCount(){return fxDetail?.decalCount ?? bulletHoles.count},
   envHit, spawnBulletHole, get tracers(){return tracers}, get shells(){return shells}, advanceWeaponTimers, updateWeaponView, ngCycle, ngFactors, ngGold, ngReady, weaponUnlocked, startNewGamePlus, pointBlocked, get coopCycle(){return coopCycle}, set coopCycle(v){coopCycle=v},
   stepWeaponAnim(dt){ G.time+=dt; advanceWeaponTimers(dt); updateAdsState(dt); return updateWeaponView(dt); }, get fpBody(){return fpBody}, get thirdPerson(){return false},
@@ -4934,8 +5186,8 @@ window.__game = { G, get bossState(){return bossState}, get stage(){return stage
     playerGait:player?.parts?.gait||null, fpGait:fpBody?.group?.userData?.gait||null,
     hurtOpacity:parseFloat($('hurtflash').style.opacity||'0'), filter:renderer.domElement.style.filter,
     wmPos:weaponModels[G.weapon]?.position.toArray(), wmRot:weaponModels[G.weapon]?.rotation.toArray() }; },
-  get projectiles(){return projectiles}, get zones(){return zones}, get SET(){return SET}, poolStats, spawnZone,
-  get boss(){return boss}, get fxDetail(){return fxDetail}, get sceneDetail(){return sceneDetail}, get player(){return player}, weather, setWeather, pickWeather, updateWeather, strikeLightning, get ambientGain(){return weatherAudio ? {rain:weatherAudio.rainGain.gain.value, patter:weatherAudio.patterGain?.gain.value ?? 0, wind:weatherAudio.windGain.gain.value} : null}, get rainInfo(){return {active:rainActiveCount, layers:rainLayers.map(l=>({visible:l.visible,draw:l.geometry.drawRange.count/2,opacity:+l.material.opacity.toFixed(3)})), ripples:rippleActiveCount, wet:+wetSheen.material.opacity.toFixed(3), mist:mistSprites.map(m=>+m.material.opacity.toFixed(3)), wind:{...rainWind}}}, applyQuality, autoQualityStep, setResMode, effectiveCfg, deviceClass, get resMode(){return resMode}, get currentCfg(){return currentCfg}, charTexInfo, findPath, navDir, lineClear, collide, renderer, disposeObject, get ctxLost(){return ctxLost}, get curScreen(){return curScreen}, show, texCacheInfo:()=>matMod?.texCacheInfo?.(), get composer(){return composer}, get gradePass(){return gradePass}, get ssaoPass(){return ssaoPass}, QUALITY, pauseGame, resumeGame, persist, loadSaveData, parseSave, get quality(){return quality}, get saveRecovered(){return saveRecovered}, get saveMigratedFrom(){return saveMigratedFrom}, get saveFuture(){return saveFuture}, migrateSave, resetInputs, get keys(){return keys}, wallHitSound, isIndoor, hurtPlayer };
+  get projectiles(){return projectiles}, get zones(){return zones}, get SET(){return SET}, poolStats, spawnZone, releaseZone, releaseProjectile,
+  get boss(){return boss}, get fxDetail(){return fxDetail}, get sceneDetail(){return sceneDetail}, get player(){return player}, weather, setWeather, pickWeather, updateWeather, strikeLightning, get ambientGain(){return weatherAudio ? {rain:weatherAudio.rainGain.gain.value, patter:weatherAudio.patterGain?.gain.value ?? 0, wind:weatherAudio.windGain.gain.value} : null}, get rainInfo(){return {active:rainActiveCount, layers:rainLayers.map(l=>({visible:l.visible,draw:l.geometry.drawRange.count/2,opacity:+l.material.opacity.toFixed(3)})), ripples:rippleActiveCount, wet:+wetSheen.material.opacity.toFixed(3), mist:mistSprites.map(m=>+m.material.opacity.toFixed(3)), wind:{...rainWind}}}, applyQuality, autoQualityStep, setResMode, effectiveCfg, deviceClass, get resMode(){return resMode}, get currentCfg(){return currentCfg}, charTexInfo, findPath, navDir, lineClear, collide, supportHeight, pointBlocked, antiStuckStep, get stuckState(){return {t:_stuckT, escT:_escT, dir:_escDir}}, renderer, disposeObject, get ctxLost(){return ctxLost}, get curScreen(){return curScreen}, show, texCacheInfo:()=>matMod?.texCacheInfo?.(), get composer(){return composer}, get gradePass(){return gradePass}, get ssaoPass(){return ssaoPass}, QUALITY, pauseGame, resumeGame, persist, loadSaveData, parseSave, get quality(){return quality}, get saveRecovered(){return saveRecovered}, get saveMigratedFrom(){return saveMigratedFrom}, get saveFuture(){return saveFuture}, migrateSave, resetInputs, get keys(){return keys}, wallHitSound, isIndoor, hurtPlayer };
 if (SHOT === 'loading') { show('loading'); setLoad(0.63, t('building')); }
 else if (['fight','boss','fx','ads','hands','feet','lookdown','entrance','midfield','jump'].includes(SHOT)) {
   const shotStage = parseInt(params.get('stage') || '1', 10);
@@ -5318,19 +5570,20 @@ function coopOnMsg(m) {
       if (m.knock) { const dx = G.pos.x - m.mx, dz = G.pos.z - m.mz;
         const kd = Math.max(Math.hypot(dx, dz), 1);
         G.pos.x = clamp(G.pos.x + dx/kd*m.knock*0.55, -83, 83);
-        G.pos.z = clamp(G.pos.z + dz/kd*m.knock*0.55, -83, 83); collide(G.pos, 0.6, false, G.pos.y-1.72); }
+        G.pos.z = clamp(G.pos.z + dz/kd*m.knock*0.55, -83, 83); collide(G.pos, 0.7, false, G.pos.y-1.72); }
       if (m.blind) G.hurtT = Math.max(G.hurtT, 1.1);
       if (m.throwOut && bossState) {
         G.pos.x = clamp(bossState.pos.x + Math.sin(m.yaw)*4.2 + (G.pos.x-m.mx)/Math.max(Math.hypot(G.pos.x-m.mx,G.pos.z-m.mz),1)*7, -83, 83);
         G.pos.z = clamp(bossState.pos.z + Math.cos(m.yaw)*4.2 + (G.pos.z-m.mz)/Math.max(Math.hypot(G.pos.x-m.mx,G.pos.z-m.mz),1)*7, -83, 83);
-        collide(G.pos, 0.6, false, G.pos.y-1.72); }
-      else if (m.grab && bossState) {
+        collide(G.pos, 0.7, false, G.pos.y-1.72); }
+      else if (m.grab && bossState && !['tongue-pin','choke-pin','grapple-face'].includes(m.fx)) {
         G.pos.x += (bossState.pos.x - G.pos.x) * 0.45;
-        G.pos.z += (bossState.pos.z - G.pos.z) * 0.45; } }
+        G.pos.z += (bossState.pos.z - G.pos.z) * 0.45; }
+      if (m.fx) applyFxStatus(m.fx, { x:m.mx, z:m.mz, yaw:m.yaw, hitIdx:m.hitIdx || 0 }); }
       break;
     case 'zoneBoom': if (coopGuest() && m.stage === G.stage &&
         Math.hypot(G.pos.x - m.x, G.pos.z - m.z) < m.r && G.pos.y < 3)
-      hurtPlayer(m.dmg, m.x, m.z); break; // 红圈客机自判，翻滚无敌保留
+      { hurtPlayer(m.dmg, m.x, m.z); applyZoneFx(m.fx); } break; // 红圈客机自判，翻滚无敌保留
     case 'downed': MP.remoteDowned = true;
       coopHint(coopT('队友倒地！靠近救援', 'Teammate down! Get close to revive')); break;
     case 'revive': if (MP.downed) { MP.downed = false; G.hp = Math.max(G.hp, 150);
@@ -5356,10 +5609,10 @@ function coopSendSnap() {
       y:mn.model.group.position.y, z:mn.model.group.position.z,
       yaw:mn.model.group.rotation.y, hp:mn.hp, max:mn.max, dead:mn.dead,
       atk:mn.atkCD <= 0.2 })),
-    zones:zones.map(z => ({ id:z.id, x:z.x, z:z.z, r:z.r, t:z.t, kind:z.kind })),
+    zones:zones.map(z => ({ id:z.id, x:z.x, z:z.z, r:z.r, t:z.t, kind:z.kind, fx:z.fx })),
     projs:projectiles.filter(p => p.sausage).map(p => ({
       fx:p.from.x, fy:p.from.y, fz:p.from.z, tx:p.to.x, ty:p.to.y, tz:p.to.z,
-      t:p.t, dur:p.dur, spin:p.spin })),
+      t:p.t, dur:p.dur, spin:p.spin, arcH:p.arcH })),
     crates:stage ? stage.ammoCrates.map(c => Math.ceil(c.userData.cool || 0)) : [],
     exps:stage ? stage.explosives.map(b => b.userData.dead ? 1 : 0) : [],
     drops:drops.map(d => ({ x:d.mesh.position.x, z:d.mesh.position.z })) });
@@ -5404,7 +5657,7 @@ function coopApplySnap(m) {
   const seen = new Set();
   for (const sz of m.zones) { seen.add(sz.id);
     let z = MP.guestZones.get(sz.id);
-    if (!z) { spawnZone(sz.x, sz.z, sz.r, 0, Math.max(sz.t, 0.05), sz.kind);
+    if (!z) { spawnZone(sz.x, sz.z, sz.r, 0, Math.max(sz.t, 0.05), sz.kind, sz.fx);
       z = zones[zones.length-1]; z.id = sz.id; z.guest = true;
       MP.guestZones.set(sz.id, z); }
     z.t = Math.max(z.t, sz.t); }
@@ -5421,7 +5674,7 @@ function coopApplySnap(m) {
     if (!MP.guestProjs.has(key)) {
       const p = obtainProjectile(G.stage - 1, makers[G.stage-1]);
       p.from.set(sp.fx, sp.fy, sp.fz); p.to.set(sp.tx, sp.ty, sp.tz);
-      p.t = sp.t; p.dur = sp.dur; p.life = sp.dur; p.spin = sp.spin; p.guest = true;
+      p.t = sp.t; p.dur = sp.dur; p.life = sp.dur; p.spin = sp.spin; p.arcH = sp.arcH ?? 9.5; p.guest = true;
       p.mesh.position.copy(p.from); scene.add(p.mesh);
       projectiles.push(p); MP.guestProjs.set(key, p); } }
   for (const [key, p] of MP.guestProjs) if (!pseen.has(key) && p.t >= p.dur)

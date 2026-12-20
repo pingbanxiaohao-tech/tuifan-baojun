@@ -14,9 +14,9 @@
 // Deterministic (seeded scatter).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr, wetSurface } from '../materials.js?v=20261220-0820';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261220-0820';
-import { buildAmmoCrate } from './scene1.js?v=20261220-0820';
+import { MAT, pbr, wetSurface } from '../materials.js?v=20261220-1209';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261220-1209';
+import { buildAmmoCrate } from './scene1.js?v=20261220-1209';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.85 || Math.max(w, h, d) > 7) ? 1 : 2, r), mat, x, y, z);
@@ -294,7 +294,7 @@ export function buildScene5() {
       const rock = ell(sphere(s, i % 3 ? M.rubble : M.char, rx, s * 0.4, rz, 10, 7),
         1.25, 0.72, 0.95);
       rock.rotation.y = rnd() * 3; st.add(rock);
-      circ(rx, rz, s * 0.8, s * 0.95); // 坑缘石碰撞贴合石身, 石间缝可过人(此前 r.92+玩家半径封缝)
+      circ(rx, rz, s * 0.62, s * 0.95); // 坑缘石碰撞贴合石身, 石间缝可过人(r.8 时西北坑缘两石间 1.02m 缝+附楼成楔点)
     }
     for (let i = 0; i < 7; i++) { // ejecta streaks
       const a = rnd() * Math.PI * 2;
@@ -429,11 +429,17 @@ export function buildScene5() {
     obbAt(x, z, ry, w * 0.95, d * 0.1, w * 0.2, d * 0.4, h * 0.24);
     box(x + w * 0.34 * Math.cos(ry) + (d / 2 + 2.6) * Math.sin(ry),
       z - w * 0.34 * Math.sin(ry) + (d / 2 + 2.6) * Math.cos(ry),
-      1.25, 0.92, 1.45, ry + 0.5); // 门前坠块碰撞同模型偏转角(此前差0.5rad拐角空气墙)
+      1.0, 0.78, 1.45, ry + 0.5); // 门前坠块碰撞同模型偏转角(倾斜落地的地面 footprint 小于整块)
     for (const rock of g.children) { // 大块裙边碎石挡人, 小块可跨
       if (rock.geometry?.type === 'SphereGeometry' && rock.position.z > d / 2) {
         const rs = rock.geometry.parameters.radius;
-        if (rs > 0.95) circAt(x, z, ry, rock.position.x, rock.position.z, rs * 0.72, rs * 0.75); // 裙边大石贴身, 石链不再封死楼间缝
+        if (rs > 0.95) { // 裙边大石贴身(r.72 时石链+坠块+附楼围出口袋/楔点);
+          // 两石几乎同位时只留一个碰撞(西南塔东口双石叠加封死步行出口)
+          const wx = x + rock.position.x * Math.cos(ry) + rock.position.z * Math.sin(ry);
+          const wz = z - rock.position.x * Math.sin(ry) + rock.position.z * Math.cos(ry);
+          if (!colliders.some(c => c.r && Math.hypot(c.x - wx, c.z - wz) < 0.9))
+            circAt(x, z, ry, rock.position.x, rock.position.z, rs * 0.42, rs * 0.75);
+        }
       } }
     return g;
   }
@@ -587,10 +593,14 @@ export function buildScene5() {
     const paints = [M.hiveWhite, M.hiveYellow, M.hiveBlue];
     for (let i = 0; i < 4; i++) {
       const bx = (i - 1.5) * 1.7;
-      if (i === 2) { // knocked over, boxes spilled
-        const fallen = rbox(1.2, 0.55, 1.2, 0.05, paints[i % 3], bx + 0.8, 0.3, 1.1);
+      if (i === 2) { // knocked over, boxes spilled south of the gap, spread
+        // wide: at the old spots (1.65,1.1)/(0.35,1.7) their colliders sealed
+        // the gap's south exit (0.62m/0.23m surface gaps < player diameter
+        // 1.4m) -- entering the gap from the north wedged the player in a
+        // pocket whose only exit was back north (真机: 蜂巢棚架旁会卡在这里).
+        const fallen = rbox(1.2, 0.55, 1.2, 0.05, paints[i % 3], bx + 2.25, 0.3, 2.5);
         fallen.rotation.set(0.4, 0.7, 1.2); g.add(fallen);
-        const fallen2 = rbox(1.2, 0.55, 1.2, 0.05, paints[(i + 1) % 3], bx - 0.5, 0.28, 1.7);
+        const fallen2 = rbox(1.2, 0.55, 1.2, 0.05, paints[(i + 1) % 3], bx - 1.65, 0.28, 2.9);
         fallen2.rotation.set(-0.3, 0.2, 1.45); g.add(fallen2);
         continue;
       }
@@ -605,10 +615,10 @@ export function buildScene5() {
       }
       g.add(rbox(0.7, 0.13, 0.08, 0.03, M.dark, bx, 0.58, 0.62));
     }
-    const spill = flat(mesh(new THREE.CircleGeometry(1.7, 20), M.honey, 0.8, 0.06, 1.9));
+    const spill = flat(mesh(new THREE.CircleGeometry(1.7, 20), M.honey, 1.1, 0.06, 2.6));
     spill.rotation.x = -Math.PI / 2; spill.scale.set(1.35, 0.65, 1); g.add(spill);
-    obbAt(x, z, ry, -1.7, 0, 1.44, 0.64, 2.05); obbAt(x, z, ry, 2.55, 0, 0.59, 0.64, 2.05); // 蜂箱排两段, 倒翻的第三格缺口可穿行
-    circAt(x, z, ry, 1.65, 1.1, 0.6, 0.9); circAt(x, z, ry, 0.35, 1.7, 0.6, 0.85); // 倒翻箱
+    obbAt(x, z, ry, -1.7, 0, 1.44, 0.64, 2.05); obbAt(x, z, ry, 2.55, 0, 0.59, 0.64, 2.05); // 蜂箱排两段, 倒翻的第三格缺口南北可穿行
+    circAt(x, z, ry, 3.1, 2.5, 0.6, 0.9); circAt(x, z, ry, -0.8, 2.9, 0.6, 0.85); // 倒翻箱(与模型同位, 缺口南出口留>1.6m)
   }
   function toppledBee(x, z, ry) { // fallen bee statue, wings snapped
     const g = group(x, 0, z); g.rotation.y = ry; st.add(g);

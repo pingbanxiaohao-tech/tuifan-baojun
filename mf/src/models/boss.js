@@ -8,8 +8,8 @@
 // static meshes merge by material inside each joint. weakCore + belly are
 // noMerge (they pulse / breathe).
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261220-0820';
-import { mesh, sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261220-0820';
+import { MAT } from '../materials.js?v=20261220-1209';
+import { mesh, sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261220-1209';
 
 export function buildBoss() {
   // cache getter materials once (each MAT getter access mints a new material,
@@ -558,7 +558,7 @@ export function buildBoss() {
   // base pose (idle stance)
   const BASE = {
     hipL: -0.05, hipR: 0.05,
-    shL: { x: -0.14, z: 0.30 }, shR: { x: -0.20, z: -0.36 },
+    shL: { x: -0.14, z: -0.14 }, shR: { x: -0.20, z: 0.14 }, // 肩z: 左>0内收/右<0内收, 旧值使手行走时埋进肚侧(probe-bossarm -0.24), 改外展
     elL: -0.48, elR: -0.58, jaw: 0.22, saberZ: -2.15,
   };
   let lastT = null, walkPhase = 0, breathPhase = 0, swingPhase = 0;
@@ -633,11 +633,11 @@ export function buildBoss() {
     P.shoulderL.rotation.set(
       BASE.shL.x + Math.sin(breathPhase + 0.6) * 0.07 * alive + sw2 * 0.48 * walkAmp
         - 0.75 * attackAmt * alive,
-      0, BASE.shL.z + phase2Amt * 0.10 + dead * 0.55);
+      0, BASE.shL.z - phase2Amt * 0.08 - dead * 0.5);
     P.shoulderR.rotation.set(
       BASE.shR.x + Math.sin(breathPhase) * 0.06 * alive + sw * 0.40 * walkAmp * (1 - attackAmt)
         - 1.85 * chopV,
-      0, BASE.shR.z - phase2Amt * 0.10 - dead * 0.60 - Math.max(chopV, 0) * 0.25);
+      0, BASE.shR.z + phase2Amt * 0.08 + dead * 0.55 - Math.max(chopV, 0) * 0.25);
     P.elbowL.rotation.x = BASE.elL - 0.45 * attackAmt * alive + sw2 * 0.12 * walkAmp;
     P.elbowR.rotation.x = BASE.elR - 0.95 * Math.max(chopV, 0) + 0.35 * Math.max(-chopV, 0);
     saber.rotation.z = BASE.saberZ + 0.55 * chopV;

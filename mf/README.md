@@ -810,3 +810,33 @@ pageerror。清单 ~/workspace/push-manifests/reloadsync0820-0.nul（只 mf/，
 相对线上0609全部差异）。回滚
 hidden_files/backups/multifile-pre-reloadsync-20261220-0820.tgz。
 真机待验：快速切枪手感、HUD 与枪模型同步观感、双机队友换弹动画。
+
+## 20261220-0930（本地待推送，线上 0820）
+五关卡人修复（蜂箱排缺口南出口净空、全图逃逸扫描0卡点、脱困轻推）、
+Boss 手穿躯干修复（肩 z 角外展+曲线左臂衰减，七 Boss 手间隙全正）、
+Boss 技能专属化（28 近战+28 远程机制全唯一）、音频可听性并入
+（环境循环层接通、过弱声音抬升）。技能掉帧专项未完成，列待办下一批。
+探针：probe-stuck5/probe-stage5wall/probe-bossarm/probe-bossskills ALL PASS。
+
+## 20261220-1209（本地待推送，线上 0820，含 0930 全部内容）
+Boss 技能掉帧专项（零玩法/零数值/零视觉降级）。根因：①近战预警圈每招
+新建 2 几何+2 材质且永不 dispose（主机/客机同路，一场战斗持续泄漏）；
+②裂地特效每击新建 9 几何+2 材质、移除不释放；③红圈/投射物虽已池化但
+冷池首放现建（投射物齐射逐个新建几何/材质，首放上传+编译卡顿）；
+④fx 爆炸/枪口 rig 平时不可见，compileAsync 编译不到，首次爆炸才编译；
+⑤死亡/切关时近战预警圈与裂地残留场景。修法：技能几何按参数缓存共享+
+红圈/预警材质全场共享（shared 标记 dispose 跳过）、投射物模板克隆共享
+几何材质、裂地改真池化（共享单位几何缩放成形）、进关加载期预热
+（各关齐射数投射物/实表红圈半径/4 招预警/裂地/2 小弟/fx rig 地下
+y=-60 参与 compileAsync+揭屏前预渲染，揭屏前回池，客机同路覆盖）。
+探针 tools/probe-skillperf.mjs（修探针自身释放泄漏+加重复施放轮）：
+修前一关 geoΔ=42、重复轮 geoΔ=6、远程齐射 geoDelta=21；修后七关
+每技能 geoDelta≈0（61/63 行=0，余 2 行为异步道具加入）、重复轮
+七关 geoDelta=0/progDelta=0，ALL PASS 零 pageerror；整关 geoΔ 5-28
+为 PH/Mint 道具异步加入非技能。probe-bossskills 七关 ALL PASS
+（首跑七关进关超时为无头负载 flake，单跑七关通过）。无头数据只作
+资源计数证据，不冒充真机帧率。清单
+~/workspace/push-manifests/skillperf1209-0.nul（相对线上 0820 全部
+差异只 mf/，含 0930，取代 stuck0930-0.nul）。回滚
+hidden_files/backups/multifile-pre-skillperf-20261220-1209.tgz。
+真机待验：技能释放帧率/首放卡顿/发热、进关加载时长变化。

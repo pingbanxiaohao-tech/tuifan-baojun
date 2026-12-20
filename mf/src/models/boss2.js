@@ -7,8 +7,8 @@
 // Exclusive death: slumps forward face-down, gauge needle spins, steam vents.
 // update(t,{speed,attacking,phase2,dead,weakExposed}) mirrors boss.js.
 import * as THREE from 'three';
-import { MAT, normalFromTex } from '../materials.js?v=20261220-0820';
-import { mesh, sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261220-0820';
+import { MAT, normalFromTex } from '../materials.js?v=20261220-1209';
+import { mesh, sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261220-1209';
 
 function beanTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 512;
@@ -358,7 +358,7 @@ export function buildBoss2() {
   for (const puff of P.steam) puff.castShadow = false;
   mergeByMaterial(torso); mergeByMaterial(head); mergeByMaterial(neck);
 
-  const BASE = { hipL: 0.05, hipR: -0.05, shL: { x: -0.08, z: 0.34 }, shR: { x: -0.08, z: -0.34 },
+  const BASE = { hipL: 0.05, hipR: -0.05, shL: { x: -0.08, z: -0.34 }, shR: { x: -0.08, z: 0.34 }, // 肩z内收符号见 boss6 注; 旧内收0.34使手擦围裙/肚体(-0.11), 改外展
     elL: -0.32, elR: -0.32, jaw: 0.06 };
   let lastT = null, walkPhase = 0, breathPhase = 0, swingPhase = 0, wasAttacking = false;
   let attackAmt = 0, phase2Amt = 0, deadAmt = 0;
@@ -403,11 +403,11 @@ export function buildBoss2() {
     P.shoulderL.rotation.set(
       BASE.shL.x + Math.sin(breathPhase + 0.6) * 0.07 * alive + sw2 * 0.5 * walkAmp
         - 0.85 * attackAmt * alive - dead * 1.5,
-      0, BASE.shL.z + phase2Amt * 0.12 + dead * 0.9);
+      0, BASE.shL.z - phase2Amt * 0.10 - dead * 0.8);
     P.shoulderR.rotation.set(
       BASE.shR.x + Math.sin(breathPhase) * 0.06 * alive + sw * 0.42 * walkAmp * (1 - attackAmt)
         + chopV * 1.9 - dead * 1.7,
-      0, BASE.shR.z - phase2Amt * 0.12 - dead * 0.9);
+      0, BASE.shR.z + phase2Amt * 0.10 + dead * 0.8);
     P.elbowL.rotation.x = BASE.elL - 0.5 * attackAmt * alive + sw2 * 0.12 * walkAmp;
     P.elbowR.rotation.x = BASE.elR + Math.max(chopV, 0) * 0.5 - Math.max(-chopV, 0) * 0.7;
     P.head.rotation.y = Math.sin(t * 0.5) * 0.14 * alive * (1 - attackAmt);
