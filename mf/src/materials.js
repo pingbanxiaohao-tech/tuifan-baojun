@@ -4,7 +4,7 @@
 // roughness maps + metalness maps for metals. Normal replaces the old
 // bump-from-roughness trick (one less texture fetch, correct lighting).
 import * as THREE from 'three';
-import { TEX_DATA as TEX_CORE } from './textures-core.js?v=20261220-1209'; // 核心贴图(肉/布/枪钢/天空); 砖木锈铁等由 Poly Haven 按关包提供
+import { TEX_DATA as TEX_CORE } from './textures-core.js?v=20261220-1510'; // 核心贴图(肉/布/枪钢/天空); 砖木锈铁等由 Poly Haven 按关包提供
 const TEX_DATA = { ...TEX_CORE }; // PH 包失败时并入 textures-fallback
 
 const loader = new THREE.TextureLoader();
@@ -48,7 +48,7 @@ function phSlug(name) {
 export function tex(name, rx = 1, ry = 1, srgb = true, aniso = 8) {
   const key = `${name}|${rx}|${ry}|${srgb}|${aniso}`;
   if (cache.has(key)) return cache.get(key);
-  const t = loader.load((PH_TEX && PH_TEX[name]) || TEX_DATA[name] || `./assets/textures/${name}.jpg?v=20261220-1209`);
+  const t = loader.load((PH_TEX && PH_TEX[name]) || TEX_DATA[name] || `./assets/textures/${name}.jpg?v=20261220-1510`);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(rx, ry);
   t.anisotropy = Math.min(aniso >= 8 ? 16 : 8, MAX_ANISO); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
@@ -288,15 +288,15 @@ export const MAT = {
   gold:   new THREE.MeshStandardMaterial({ color: 0xc9973f, metalness: 1, roughness: 0.32, envMapIntensity: 1.3 }),
   brass:  new THREE.MeshStandardMaterial({ color: 0xa87f3d, metalness: 1, roughness: 0.42, envMapIntensity: 1.1 }),
   leather:new THREE.MeshStandardMaterial({ map: charTex('leather'), color: 0x8a6a4c, roughness: 0.68, metalness: 0, envMapIntensity: 0.5, ...fabricNormal(0.14, 2, 2) }),
-  glove:  new THREE.MeshStandardMaterial({ map: charTex('skin'), color: 0xd8a87e, roughness: 0.9, envMapIntensity: 0.25, ...fabricNormal(0.2, 2, 2) }),
-  glovePad:new THREE.MeshStandardMaterial({ color: 0xb98a64, roughness: 0.85, envMapIntensity: 0.3 }),
+  glove:  new THREE.MeshStandardMaterial({ map: charTex('skin'), color: 0xc08e66, roughness: 0.9, envMapIntensity: 0.25, ...fabricNormal(0.2, 2, 2) }),
+  glovePad:new THREE.MeshStandardMaterial({ color: 0x9a7350, roughness: 0.85, envMapIntensity: 0.3 }),
   sleeve: new THREE.MeshStandardMaterial({ map: charTex('cloth'), color: 0x1f2735, roughness: 0.95, envMapIntensity: 0.2, ...fabricNormal(0.28) }),
   bootLeather:new THREE.MeshStandardMaterial({ map: charTex('leather'), color: 0x6e4e34, roughness: 0.55, envMapIntensity: 0.65, ...fabricNormal(0.16, 2, 2) }),
   bootSole:new THREE.MeshStandardMaterial({ color: 0x211a14, roughness: 0.92, envMapIntensity: 0.18 }),
   skin:   new THREE.MeshStandardMaterial({ map: charTex('skin'), color: 0xdba67e, roughness: 0.58, envMapIntensity: 0.45, ...fabricNormal(0.07, 2, 2) }),
-  shirtWhite:new THREE.MeshStandardMaterial({ map: charTex('cloth'), color: 0xe2d6bc, roughness: 0.95, envMapIntensity: 0.12, ...fabricNormal(0.24) }),
+  shirtWhite:new THREE.MeshStandardMaterial({ map: charTex('cloth'), color: 0x27303e, roughness: 0.95, envMapIntensity: 0.12, ...fabricNormal(0.24) }),
   paperWhite:new THREE.MeshStandardMaterial({ map: charTex('paper'), color: 0xf7f1e2, roughness: 1, envMapIntensity: 0, side:THREE.DoubleSide }),
-  pants:  new THREE.MeshStandardMaterial({ map: charTex('cloth'), color: 0x5c6068, roughness: 0.92, envMapIntensity: 0.22, ...fabricNormal(0.26) }),
+  pants:  new THREE.MeshStandardMaterial({ map: charTex('cloth'), color: 0x333b47, roughness: 0.92, envMapIntensity: 0.22, ...fabricNormal(0.26) }),
   scarfRed:new THREE.MeshStandardMaterial({ map: charTex('cloth'), color: 0xc03228, roughness: 0.85, envMapIntensity: 0.3, ...fabricNormal(0.24) }),
   eyeWhite:new THREE.MeshStandardMaterial({ color: 0xf2ead8, roughness: 0.18, envMapIntensity: 0.9 }),
   eyeDark: new THREE.MeshStandardMaterial({ color: 0x1a120c, roughness: 0.08, envMapIntensity: 1.4 }),

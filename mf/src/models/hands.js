@@ -7,8 +7,8 @@
 // gun (userData.noMerge) so reload can move the support hand; each hand
 // is merged by material internally (~4 draw calls per hand).
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261220-1209';
-import { mesh, sphere, capsule, torus, rbox, ell, group, mergeByMaterial, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261220-1209';
+import { MAT } from '../materials.js?v=20261220-1510';
+import { mesh, sphere, capsule, torus, rbox, ell, group, mergeByMaterial, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261220-1510';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -48,7 +48,7 @@ function finger(parent, pts, r0 = 0.0165) {
 }
 // forearm from wrist out of frame: glove gauntlet, wrist strap, then a
 // thicker jacket sleeve with a folded cuff. elbow = out-of-frame end.
-function forearm(parent, wrist, elbow) {
+function forearm(parent, wrist, elbow, armband = false) {
   const mid = wrist.clone().lerp(elbow, 0.20); // short skin wrist, navy Zhongshan sleeve takes over early
   const cuffP = wrist.clone().lerp(elbow, 0.16);
   seg(parent, wrist, mid, 0.040, MAT.glove, 0.047);            // gauntlet
@@ -64,6 +64,13 @@ function forearm(parent, wrist, elbow) {
     parent.add(ring);
   }
   joint(parent, cuffP, 0.050, MAT.sleeve, 1, 0.9, 1);
+  if (armband) { // 白袖标: 与全身模型左臂一致的身份标记
+    const bandP = wrist.clone().lerp(elbow, 0.62);
+    const band = torus(0.064, 0.020, MAT.paperWhite, 0, 0, 0);
+    band.position.copy(bandP);
+    band.quaternion.setFromUnitVectors(V(0, 0, 1), dir);
+    parent.add(band);
+  }
   // phase 3: sleeve bunching folds + cuff stitching dashes
   for (const t of [0.52, 0.66, 0.80]) {
     const ring = mesh(new THREE.TorusGeometry(0.056 + t * 0.012, 0.008, 6, 16), MAT.glovePad, 0, 0, 0);
@@ -113,7 +120,7 @@ function supportHand(supZ, cy, cr) {
   const backPad = rbox(0.055, 0.020, 0.105, 0.009, MAT.glovePad, -0.082, cy - cr - 0.012, 0.008);
   backPad.rotation.z = 0.5; g.add(backPad);
   // wrist + forearm running down-left out of frame
-  forearm(g, V(-0.085, cy - cr - 0.040, 0.075), V(-0.34, -0.44, 0.62));
+  forearm(g, V(-0.085, cy - cr - 0.040, 0.075), V(-0.34, -0.44, 0.62), true);
   mergeByMaterial(g);
   g.userData.noMerge = true;
   g.userData.basePos = g.position.clone();

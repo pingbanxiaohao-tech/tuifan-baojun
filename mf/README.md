@@ -840,3 +840,46 @@ y=-60 参与 compileAsync+揭屏前预渲染，揭屏前回池，客机同路覆
 差异只 mf/，含 0930，取代 stuck0930-0.nul）。回滚
 hidden_files/backups/multifile-pre-skillperf-20261220-1209.tgz。
 真机待验：技能释放帧率/首放卡顿/发热、进关加载时长变化。
+
+## 20261220-1400（本地待推送，线上 1209）
+命中减速新玩法（用户 2026-12-20 要求）：五把枪击中敌人使其减速，
+小弟移速 -35% 持续 0.8s，Boss -15% 持续 0.6s（抗性高防风筝站桩），
+连续命中刷新不叠加幅度，只影响移动不影响技能释放/冷却/攻击；
+冷冻枪冻结 -45%/1.2s 更强，与命中减速取更强者不叠乘（小弟此前
+不受冻结，现一并生效）。爆炸物伤害不触发。数值集中 game.js
+HIT_SLOW 常量可调。视觉：脚下蓝白小圈（冻结更亮），共享几何/材质，
+无技能名字幕。联机：guest 命中走现有 claim/claimMin 通道带枪械，
+host 权威判定减速/冻结，快照新增 slowT/freezeT 同步 guest 视角
+（Boss+小弟）。图鉴加中英双语说明一行。顺修 freezeT 只在弱点
+未暴露时衰减的旧问题（现无条件衰减）。
+探针 tools/probe-hitslow.mjs：本地段 ALL PASS（五枪逐把触发、
+Boss 实测速度比 0.85/冻结 0.55、小弟实测 3.46->2.249=0.65、
+刷新不叠加、到期恢复、爆炸不触发、技能/近战/召唤冷却衰减与
+基线一致、脚下圈可见、图鉴文案、零 pageerror）；联机段 ALL PASS
+（guest 步枪命中 host Boss mul0.85/小弟 mul0.65、guest 快照同步、
+guest 冷冻枪 host 冻结 mul0.55）。回归 probe-bossskills 一关。
+清单 ~/workspace/push-manifests/hitslow1400-0.nul（相对线上 1209
+全部差异只 mf/）。回滚
+hidden_files/backups/multifile-pre-hitslow-20261220-1400.tgz。
+真机待验：减速手感/脚下圈可见度/双机同步观感，探针不算真机。
+
+## 20261220-1510（本地待推送，线上 1209，含 1400 命中减速）
+用户真机反馈「人物模型好像没有换」核查根因：Ara MakeHuman 中山装 GLB
+其实已生效（联机队友全身/低头腿部蒙皮 19 网格、soldierReady 探针实证），
+但单机玩家看不见——①菜单「查看角色」只改一行文字不展示模型；②自己全身
+第一人称恒隐藏；③低头腿部 z=-0.10 几乎全在相机正下方出画，只露鞋尖；
+④第一人称手为程序化旧手（肤色偏白）。修复零玩法零数值：菜单查看角色
+改为真模型预览屏（与战斗内同一 GLB+同一套中山装装扮 decorateSoldier，
+点开才懒加载不挡菜单首载，拖动旋转，renderer 复用单上下文，加载失败
+明示不静默充数）；低头腿部前移 z=-0.34+放大 1.10+藏青裤料/皮鞋提亮+
+保留腰带铜扣，腰腿靴可见；手部肤色加深、左前臂加白袖标与全身统一；
+备用程序化模型改藏青中山装配色（非白衬衫旧装）；人物模型加载失败弹
+横幅明示已用备用模型。探针 tools/probe-charmodel.mjs ALL PASS（菜单预览
+蒙皮>0、soldier/fpLegs ready、队友克隆蒙皮 19+动画、零 pageerror），
+截图 shots/charmodel-{menu,hands,lookdown,mate-front,mate-side,mate-back}.png
+目检：预览中山装红围巾、队友正/侧持枪纸卷、低头腰带双腿可见；
+probe-hitslow 本地段回归 ALL PASS。清单
+~/workspace/push-manifests/charmodel1510-0.nul（相对线上 1209 全部差异
+只 mf/，含 1400，取代 hitslow1400-0.nul）。回滚
+hidden_files/backups/multifile-pre-charmodel-20261220-1510.tgz。
+真机待验：查看角色预览观感/拖动、低头腰腿靴、手部袖标、双机队友全身。

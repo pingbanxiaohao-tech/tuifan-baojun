@@ -23,7 +23,7 @@ html,body{margin:0;height:100%;height:100dvh;overflow:hidden;touch-action:none;o
 .screen>*{flex-shrink:0}.screen>:first-child{margin-top:auto}.screen>:last-child{margin-bottom:auto}
 .screen{padding:calc(20px + var(--sat)) calc(20px + var(--sar)) calc(20px + var(--sab)) calc(20px + var(--sal));background:radial-gradient(ellipse at 50% 30%,rgba(179,39,26,.34),transparent 55%),linear-gradient(180deg,rgba(29,19,12,.93),rgba(16,11,8,.97) 70%)}
 .screen input[type=range]{touch-action:pan-y}
-#pause,#result,#shop,#codex{background:radial-gradient(ellipse at 50% 26%,rgba(179,39,26,.30),transparent 52%),linear-gradient(180deg,rgba(26,17,11,.90),rgba(13,9,6,.96) 72%);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#pause,#result,#shop,#codex,#char{background:radial-gradient(ellipse at 50% 26%,rgba(179,39,26,.30),transparent 52%),linear-gradient(180deg,rgba(26,17,11,.90),rgba(13,9,6,.96) 72%);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 .screen h1{margin:0;font-size:clamp(40px,9vw,76px);letter-spacing:.14em;color:var(--gold);text-shadow:0 3px 0 var(--red2),0 6px 22px #000;font-weight:900}
 .screen .en{font-size:clamp(11px,2.4vw,15px);letter-spacing:.42em;color:#e8d3a2}
 .screen h2{margin:0;font-size:clamp(22px,5vw,34px);letter-spacing:.18em;color:var(--gold)}
@@ -118,19 +118,19 @@ input,select,textarea{font-size:16px}
 </style>
 <!-- importmap 必须在任何 modulepreload 之前: SW 缓存秒回预加载时,
      若 importmap 未解析, game.js 的裸 specifier three 解析失败(离线/重复访问挂) -->
-<script type="importmap">{"imports":{"three":"./vendor/three.module.js?v=20261220-1209","three/addons/":"./vendor/addons/"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js?v=20261220-1510","three/addons/":"./vendor/addons/"}}</script>
 <link rel="modulepreload" href="./vendor/three.core.js">
-<link rel="modulepreload" href="./vendor/three.module.js?v=20261220-1209">
-<link rel="modulepreload" href="./src/game.js?v=20261220-1209">
-<link rel="modulepreload" href="./src/models/helpers.js?v=20261220-1209">
-<link rel="modulepreload" href="./src/weapon-system.js?v=20261220-1209">
-<link rel="modulepreload" href="./src/audio-manager.js?v=20261220-1209">
+<link rel="modulepreload" href="./vendor/three.module.js?v=20261220-1510">
+<link rel="modulepreload" href="./src/game.js?v=20261220-1510">
+<link rel="modulepreload" href="./src/models/helpers.js?v=20261220-1510">
+<link rel="modulepreload" href="./src/weapon-system.js?v=20261220-1510">
+<link rel="modulepreload" href="./src/audio-manager.js?v=20261220-1510">
 <link rel="modulepreload" href="./vendor/addons/postprocessing/EffectComposer.js">
 <link rel="modulepreload" href="./vendor/addons/postprocessing/UnrealBloomPass.js">
 <link rel="modulepreload" href="./vendor/addons/environments/RoomEnvironment.js">
-<link rel="modulepreload" href="./vendor/three.module.js?v=20261220-1209">
+<link rel="modulepreload" href="./vendor/three.module.js?v=20261220-1510">
 <link rel="modulepreload" href="./vendor/three.core.js">
-<link rel="modulepreload" href="./src/game.js?v=20261220-1209">
+<link rel="modulepreload" href="./src/game.js?v=20261220-1510">
 </head>
 <body>
 <div id="app"></div>
@@ -301,6 +301,16 @@ d.onclick=function(){location.reload()};boot.appendChild(d);},20000);</script>
   <button class="btn small cut" id="btn-codex-back">返回</button>
 </div>
 
+<div id="char" class="screen hidden" style="justify-content:flex-start;overflow:auto">
+  <h2 id="char-title">查看角色</h2>
+  <div id="char-view" style="flex:none;width:min(420px,92vw);height:min(52vh,420px);background:radial-gradient(ellipse at 50% 62%,rgba(227,179,78,.20),rgba(0,0,0,.38));border:1px solid rgba(227,179,78,.5)">
+    <canvas id="char-canvas" style="width:100%;height:100%;display:block"></canvas>
+  </div>
+  <div class="muted" id="char-text" style="text-align:center;max-width:640px"></div>
+  <div class="muted" id="char-status"></div>
+  <button class="btn small cut" id="btn-char-back">返回</button>
+</div>
+
 <div id="result" class="screen hidden">
   <h2 id="result-title"></h2><div class="muted" id="result-text"></div>
   <button class="btn primary cut hidden" id="btn-next">进入第二关 · 咖啡博士</button>
@@ -325,7 +335,7 @@ d.onclick=function(){location.reload()};boot.appendChild(d);},20000);</script>
   <button class="btn small cut hidden" id="loadretry">加载失败，点击重试 · Retry</button>
 </div>
 
-<script type="module" src="./src/main.js?v=20261220-1209"></script>
+<script type="module" src="./src/main.js?v=20261220-1510"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',function(){
 /* updateViaCache:'none': sw.js 更新检查绕过 HTTP 缓存(GitHub Pages max-age=600),
    否则新版 SW 最长迟到约10分钟才装; 注册后主动 update(), 长开页面切回前台再查一次(节流60s)。

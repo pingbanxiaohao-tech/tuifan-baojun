@@ -180,6 +180,75 @@ function localBox(wm, obj) {
                 size: mx.clone().sub(mn) } : null;
 }
 
+// 中山装装扮(藏青布料/立领/四口袋/纽扣列/红围巾/白袖标/腰带/背包纸卷):
+// 游戏内全身与菜单「查看角色」预览共用同一套, 保证所见即所用。
+function decorateSoldier(root) {
+const cloth = (() => { const c = document.createElement('canvas'); c.width = c.height = 256;
+  const x = c.getContext('2d'); x.fillStyle = '#2e3440'; x.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 9000; i++) { const v = 38 + Math.random() * 26 | 0;
+    x.fillStyle = `rgb(${v},${v + 5},${v + 14})`; x.fillRect(Math.random() * 256, Math.random() * 256, 2, 1); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace; return t; })();
+root.traverse(o => { if (!o.isMesh) return;
+  o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
+  const mats = Array.isArray(o.material) ? o.material : [o.material];
+  o.material = mats.map(m => { if (!m) return m; const mat = m.clone();
+    if (mat.name === 'Outfit') { mat.map = cloth; mat.color.set(0xffffff); mat.roughness = 0.88; }
+    if (mat.name === 'Hair') { mat.color.set(0x14100c); mat.roughness = 0.55; } // 黑发更分明
+    if (mat.name === 'Skin') { mat.roughness = 0.62; } // 脸/手皮肤不塑料
+    if (mat.name === 'Oxford leather') { mat.roughness = 0.38; } // 皮鞋抛光
+    if (mat.name === 'Backpack') { mat.color.set(0x5a4a34); mat.roughness = 0.95; }
+    if (mat.name === 'Gold watch' || mat.name === 'Watch face') mat.color.set(0x222222);
+    return mat; });
+  if (o.material.length === 1) o.material = o.material[0]; });
+const scarfMat = new THREE.MeshStandardMaterial({ color: 0xb02318, roughness: 0.85 });
+const neck = root.getObjectByName('Neck'), spine = root.getObjectByName('Spine2');
+if (neck) {
+  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.032, 10, 22), scarfMat);
+  scarf.rotation.x = Math.PI / 2 - 0.25; scarf.position.y = 0.03; neck.add(scarf);
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.20, 0.015), scarfMat);
+  tail.position.set(0.05, -0.10, 0.10); tail.rotation.x = 0.18; neck.add(tail);
+}
+const suitMat = new THREE.MeshStandardMaterial({ color: 0x1d232e, roughness: 0.92 });
+const btnMat = new THREE.MeshStandardMaterial({ color: 0x0b0c0e, roughness: 0.4, metalness: 0.3 });
+if (neck) {
+  const collarMat = suitMat.clone(); collarMat.side = THREE.DoubleSide;
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.088, 0.075, 20, 1, true), collarMat);
+  collar.position.y = -0.015; neck.add(collar);
+}
+if (spine) {
+  for (const [px, py] of [[-0.105, 0.10], [0.105, 0.10], [-0.115, -0.16], [0.115, -0.16]]) {
+    const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.045, 0.018), suitMat);
+    pocket.position.set(px, py, 0.155); pocket.rotation.x = -0.06; spine.add(pocket);
+    const btn = new THREE.Mesh(new THREE.SphereGeometry(0.011, 10, 8), btnMat);
+    btn.position.set(px, py + 0.005, 0.168); spine.add(btn);
+  }
+  for (let i = 0; i < 5; i++) {
+    const btn = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), btnMat);
+    btn.position.set(0, 0.16 - i * 0.085, 0.165 - Math.abs(i - 2) * 0.006); spine.add(btn);
+  }
+  const paper = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.42, 14),
+    new THREE.MeshStandardMaterial({ color: 0xf2ead8, roughness: 0.9 }));
+  paper.rotation.z = 0.5; paper.position.set(0.10, 0.02, -0.20); spine.add(paper);
+}
+// 可见身份细节: 白袖标(左臂)+腰带, 队友/全身一眼可辨, 普通人非军人
+const leftArm = root.getObjectByName('LeftArm');
+if (leftArm) {
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.09, 18, 1, true),
+    new THREE.MeshStandardMaterial({ color: 0xf2ead8, roughness: 0.9, side: THREE.DoubleSide }));
+  band.position.y = 0.10; leftArm.add(band);
+}
+const hips = root.getObjectByName('Hips');
+if (hips) {
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.175, 0.055, 22, 1, true),
+    new THREE.MeshStandardMaterial({ color: 0x2a1c10, roughness: 0.55, side: THREE.DoubleSide }));
+  belt.scale.z = 0.78; belt.position.y = 0.10; belt.name = 'fpBelt'; hips.add(belt);
+  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.04, 0.012),
+    new THREE.MeshStandardMaterial({ color: 0xc9973f, roughness: 0.35, metalness: 0.7 }));
+  buckle.position.set(0, 0.10, 0.135); buckle.name = 'fpBuckle'; hips.add(buckle);
+}
+}
+
 export async function installRealistic({ weaponModels, player, fpBody, version, currentWeapon = 0 }) {
   const api = { ready: [false, false, false, false, false], soldierReady: false,
     parts: [null, null, null, null, null], clip: '', update() {}, weaponAnim() {} };
@@ -266,7 +335,7 @@ export async function installRealistic({ weaponModels, player, fpBody, version, 
   // Zhongshan-suit character (FP arms/legs, co-op teammate) loads.
   api.ready = [true, true, true, true, true]; // procedural guns always ready
   api.allReady = installSoldier()
-    .catch(e => console.warn('realistic soldier fail', e)).then(() => true);
+    .catch(e => { api.soldierError = String(e && e.message || e); console.warn('realistic soldier fail', e); return false; });
 
 
   // ---- FP limbs from the character GLB (not procedural re-skin) ----
@@ -362,70 +431,7 @@ export async function installRealistic({ weaponModels, player, fpBody, version, 
     const gltf = await loadGlb('rw-soldier', version);
     const root = gltf.scene;
     root.scale.setScalar(1.80 / 1.97);
-    const cloth = (() => { const c = document.createElement('canvas'); c.width = c.height = 256;
-      const x = c.getContext('2d'); x.fillStyle = '#2e3440'; x.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 9000; i++) { const v = 38 + Math.random() * 26 | 0;
-        x.fillStyle = `rgb(${v},${v + 5},${v + 14})`; x.fillRect(Math.random() * 256, Math.random() * 256, 2, 1); }
-      const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping;
-      t.colorSpace = THREE.SRGBColorSpace; return t; })();
-    root.traverse(o => { if (!o.isMesh) return;
-      o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
-      const mats = Array.isArray(o.material) ? o.material : [o.material];
-      o.material = mats.map(m => { if (!m) return m; const mat = m.clone();
-        if (mat.name === 'Outfit') { mat.map = cloth; mat.color.set(0xffffff); mat.roughness = 0.88; }
-        if (mat.name === 'Hair') { mat.color.set(0x14100c); mat.roughness = 0.55; } // 黑发更分明
-        if (mat.name === 'Skin') { mat.roughness = 0.62; } // 脸/手皮肤不塑料
-        if (mat.name === 'Oxford leather') { mat.roughness = 0.38; } // 皮鞋抛光
-        if (mat.name === 'Backpack') { mat.color.set(0x5a4a34); mat.roughness = 0.95; }
-        if (mat.name === 'Gold watch' || mat.name === 'Watch face') mat.color.set(0x222222);
-        return mat; });
-      if (o.material.length === 1) o.material = o.material[0]; });
-    const scarfMat = new THREE.MeshStandardMaterial({ color: 0xb02318, roughness: 0.85 });
-    const neck = root.getObjectByName('Neck'), spine = root.getObjectByName('Spine2');
-    if (neck) {
-      const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.032, 10, 22), scarfMat);
-      scarf.rotation.x = Math.PI / 2 - 0.25; scarf.position.y = 0.03; neck.add(scarf);
-      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.20, 0.015), scarfMat);
-      tail.position.set(0.05, -0.10, 0.10); tail.rotation.x = 0.18; neck.add(tail);
-    }
-    const suitMat = new THREE.MeshStandardMaterial({ color: 0x1d232e, roughness: 0.92 });
-    const btnMat = new THREE.MeshStandardMaterial({ color: 0x0b0c0e, roughness: 0.4, metalness: 0.3 });
-    if (neck) {
-      const collarMat = suitMat.clone(); collarMat.side = THREE.DoubleSide;
-      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.088, 0.075, 20, 1, true), collarMat);
-      collar.position.y = -0.015; neck.add(collar);
-    }
-    if (spine) {
-      for (const [px, py] of [[-0.105, 0.10], [0.105, 0.10], [-0.115, -0.16], [0.115, -0.16]]) {
-        const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.045, 0.018), suitMat);
-        pocket.position.set(px, py, 0.155); pocket.rotation.x = -0.06; spine.add(pocket);
-        const btn = new THREE.Mesh(new THREE.SphereGeometry(0.011, 10, 8), btnMat);
-        btn.position.set(px, py + 0.005, 0.168); spine.add(btn);
-      }
-      for (let i = 0; i < 5; i++) {
-        const btn = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), btnMat);
-        btn.position.set(0, 0.16 - i * 0.085, 0.165 - Math.abs(i - 2) * 0.006); spine.add(btn);
-      }
-      const paper = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.42, 14),
-        new THREE.MeshStandardMaterial({ color: 0xf2ead8, roughness: 0.9 }));
-      paper.rotation.z = 0.5; paper.position.set(0.10, 0.02, -0.20); spine.add(paper);
-    }
-    // 可见身份细节: 白袖标(左臂)+腰带, 队友/全身一眼可辨, 普通人非军人
-    const leftArm = root.getObjectByName('LeftArm');
-    if (leftArm) {
-      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.09, 18, 1, true),
-        new THREE.MeshStandardMaterial({ color: 0xf2ead8, roughness: 0.9, side: THREE.DoubleSide }));
-      band.position.y = 0.10; leftArm.add(band);
-    }
-    const hips = root.getObjectByName('Hips');
-    if (hips) {
-      const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.175, 0.055, 22, 1, true),
-        new THREE.MeshStandardMaterial({ color: 0x2a1c10, roughness: 0.55, side: THREE.DoubleSide }));
-      belt.scale.z = 0.78; belt.position.y = 0.10; hips.add(belt);
-      const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.04, 0.012),
-        new THREE.MeshStandardMaterial({ color: 0xc9973f, roughness: 0.35, metalness: 0.7 }));
-      buckle.position.set(0, 0.10, 0.135); hips.add(buckle);
-    }
+    decorateSoldier(root);
     const mixer = new THREE.AnimationMixer(root);
     const actions = {};
     for (const clip of gltf.animations) actions[clip.name] = mixer.clipAction(clip);
@@ -603,8 +609,14 @@ export async function installRealistic({ weaponModels, player, fpBody, version, 
       // FP legs: skeleton clone filtered to hips/legs, mocap gait.
       if (fpBody) {
         const legsRoot = SkeletonUtils.clone(root);
-        legsRoot.traverse(o => { if (o.isSkinnedMesh) filterToBones(o, LEGS);
-          else if (o.isMesh) o.visible = false; });
+        legsRoot.traverse(o => { if (o.isSkinnedMesh) { filterToBones(o, LEGS);
+            // 低头视角腿部提亮: 藏青布料在地面阴影里几乎全黑看不见
+            const mats = Array.isArray(o.material) ? o.material : [o.material];
+            o.material = mats.map(m => { if (!m) return m; const c = m.clone();
+              if (c.name === 'Outfit') { c.map = null; c.color.set(0x3d4756); }
+              if (c.name.startsWith('Oxford')) c.color.set(0x8a6844); return c; });
+            if (o.material.length === 1) o.material = o.material[0];
+          } else if (o.isMesh && o.name !== 'fpBelt' && o.name !== 'fpBuckle') o.visible = false; });
         legMixer = new THREE.AnimationMixer(legsRoot);
         const legActions = {};
         for (const clip of gltf.animations) legActions[clip.name] = legMixer.clipAction(clip);
@@ -624,7 +636,7 @@ export async function installRealistic({ weaponModels, player, fpBody, version, 
           if (legCur) legCur.fadeOut(0.18);
           legCur = a; };
         for (const c of [...fpBody.group.children]) c.visible = false;
-        legsRoot.rotation.y = Math.PI; legsRoot.position.z = -0.10; fpBody.group.add(legsRoot);
+        legsRoot.rotation.y = Math.PI; legsRoot.position.z = -0.34; legsRoot.scale.multiplyScalar(1.10); fpBody.group.add(legsRoot); // 前移: 低头可见腰腿靴(原-0.10几乎全在相机正下方出画)
         api.fpLegsReady = true;
       }
     } catch (e) { console.warn('fp limbs fail', e); }
@@ -714,4 +726,74 @@ export async function installRealistic({ weaponModels, player, fpBody, version, 
     }
   };
   return api;
+}
+
+// ---- 菜单「查看角色」预览: 与战斗内同一 GLB + 同一套中山装装扮 ----
+// 只在用户点开时懒加载(不阻塞菜单首载); renderer/scene 全程复用一个
+// 上下文(商店预览泄漏教训), 关闭只停 RAF。拖动旋转, 松手缓转。
+let _pv = null;
+export async function mountCharacterPreview(canvas, version) {
+  if (!_pv) {
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    const scene = new THREE.Scene();
+    scene.add(new THREE.HemisphereLight(0xfff2dd, 0x40342a, 1.5));
+    const key = new THREE.DirectionalLight(0xffe2b0, 2.8); key.position.set(2, 3, 3); scene.add(key);
+    const rim = new THREE.DirectionalLight(0x9fc4e8, 1.6); rim.position.set(-3, 1.5, -2); scene.add(rim);
+    const fill = new THREE.DirectionalLight(0xffffff, 0.7); fill.position.set(0, 1, 4); scene.add(fill);
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(0.85, 40),
+      new THREE.MeshStandardMaterial({ color: 0x2a2118, roughness: 0.95 }));
+    ground.rotation.x = -Math.PI / 2; ground.position.y = 0.001; scene.add(ground);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.80, 0.85, 48),
+      new THREE.MeshBasicMaterial({ color: 0xc9973f, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.004; scene.add(ring);
+    _pv = { renderer, scene, root: null, mixer: null, raf: 0, rotY: 0.35, drag: null, ready: false };
+    canvas.style.touchAction = 'none';
+    canvas.addEventListener('pointerdown', e => { _pv.drag = { id: e.pointerId, x: e.clientX };
+      try { canvas.setPointerCapture(e.pointerId); } catch {} });
+    canvas.addEventListener('pointermove', e => { if (!_pv.drag || e.pointerId !== _pv.drag.id) return;
+      _pv.rotY += (e.clientX - _pv.drag.x) * 0.012; _pv.drag.x = e.clientX; });
+    const end = e => { if (_pv.drag && e.pointerId === _pv.drag.id) _pv.drag = null; };
+    canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
+  }
+  const pv = _pv;
+  if (!pv.root) {
+    const gltf = await loadGlb('rw-soldier', version);
+    const root = gltf.scene;
+    root.scale.setScalar(1.80 / 1.97);
+    decorateSoldier(root);
+    root.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false; } });
+    pv.scene.add(root); pv.root = root;
+    pv.mixer = new THREE.AnimationMixer(root);
+    const idle = gltf.animations.find(c => /idle/i.test(c.name)) || gltf.animations[0];
+    if (idle) pv.mixer.clipAction(idle).play();
+    let mesh = 0, skinned = 0;
+    root.traverse(o => { if (o.isMesh) { mesh++; if (o.isSkinnedMesh) skinned++; } });
+    pv.info = { mesh, skinned, clip: idle?.name || null };
+    pv.ready = true;
+  }
+  const cam = new THREE.PerspectiveCamera(36, 1, 0.05, 30);
+  cam.position.set(0, 1.15, 2.85); cam.lookAt(0, 0.92, 0);
+  cancelAnimationFrame(pv.raf);
+  let last = performance.now();
+  const tick = now => {
+    if (!canvas.isConnected || canvas.offsetParent === null) return;
+    const dt = Math.min((now - last) / 1000, 0.05); last = now;
+    const w = canvas.clientWidth || 300, h = canvas.clientHeight || 300;
+    if (canvas.width !== Math.round(w * pv.renderer.getPixelRatio())) {
+      pv.renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+    if (!pv.drag) pv.rotY += dt * 0.45;
+    if (pv.root) pv.root.rotation.y = pv.rotY;
+    pv.mixer?.update(dt);
+    pv.renderer.render(pv.scene, cam);
+    pv.raf = requestAnimationFrame(tick);
+  };
+  pv.raf = requestAnimationFrame(tick);
+  return { ready: true, info: pv.info, stop: () => cancelAnimationFrame(pv.raf) };
+}
+export function characterPreviewState() {
+  return _pv ? { ready: _pv.ready, info: _pv.info || null } : { ready: false, info: null };
 }

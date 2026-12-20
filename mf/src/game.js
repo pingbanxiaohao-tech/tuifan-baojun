@@ -14,13 +14,13 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 // Stage modules load on demand (only current stage parsed, not all 7):
 // cuts ~450KB JS parse from first load; idle-preloaded after menu shows.
 const STAGE_MODS = {
-  1: () => Promise.all([import('./models/scene1.js?v=20261220-1209'), import('./models/boss.js?v=20261220-1209'), import('./models/minion.js?v=20261220-1209')]),
-  2: () => Promise.all([import('./models/scene2.js?v=20261220-1209'), import('./models/boss2.js?v=20261220-1209'), import('./models/minion2.js?v=20261220-1209')]),
-  3: () => Promise.all([import('./models/scene3.js?v=20261220-1209'), import('./models/boss3.js?v=20261220-1209'), import('./models/minion3.js?v=20261220-1209')]),
-  4: () => Promise.all([import('./models/scene4.js?v=20261220-1209'), import('./models/boss4.js?v=20261220-1209'), import('./models/minion4.js?v=20261220-1209')]),
-  5: () => Promise.all([import('./models/scene5.js?v=20261220-1209'), import('./models/boss5.js?v=20261220-1209'), import('./models/minion5.js?v=20261220-1209')]),
-  6: () => Promise.all([import('./models/scene6.js?v=20261220-1209'), import('./models/boss6.js?v=20261220-1209'), import('./models/minion6.js?v=20261220-1209')]),
-  7: () => Promise.all([import('./models/scene7.js?v=20261220-1209'), import('./models/boss7.js?v=20261220-1209'), import('./models/minion7.js?v=20261220-1209')]),
+  1: () => Promise.all([import('./models/scene1.js?v=20261220-1510'), import('./models/boss.js?v=20261220-1510'), import('./models/minion.js?v=20261220-1510')]),
+  2: () => Promise.all([import('./models/scene2.js?v=20261220-1510'), import('./models/boss2.js?v=20261220-1510'), import('./models/minion2.js?v=20261220-1510')]),
+  3: () => Promise.all([import('./models/scene3.js?v=20261220-1510'), import('./models/boss3.js?v=20261220-1510'), import('./models/minion3.js?v=20261220-1510')]),
+  4: () => Promise.all([import('./models/scene4.js?v=20261220-1510'), import('./models/boss4.js?v=20261220-1510'), import('./models/minion4.js?v=20261220-1510')]),
+  5: () => Promise.all([import('./models/scene5.js?v=20261220-1510'), import('./models/boss5.js?v=20261220-1510'), import('./models/minion5.js?v=20261220-1510')]),
+  6: () => Promise.all([import('./models/scene6.js?v=20261220-1510'), import('./models/boss6.js?v=20261220-1510'), import('./models/minion6.js?v=20261220-1510')]),
+  7: () => Promise.all([import('./models/scene7.js?v=20261220-1510'), import('./models/boss7.js?v=20261220-1510'), import('./models/minion7.js?v=20261220-1510')]),
 };
 const stageModCache = {};
 let curMinionBuilder = null, createBossCurveLayer = null, bossCurve = null;
@@ -31,8 +31,8 @@ async function loadStageMods(n) {
   for (let attempt = 0; ; attempt++) {
     try {
       const [[sc, bo, mi], mat, wep, pla, bc] = await Promise.all([STAGE_MODS[n](),
-        import('./materials.js?v=20261220-1209'), import('./models/weapons.js?v=20261220-1209'),
-        import('./models/player.js?v=20261220-1209'), import('./boss-curves.js?v=20261220-1209')]);
+        import('./materials.js?v=20261220-1510'), import('./models/weapons.js?v=20261220-1510'),
+        import('./models/player.js?v=20261220-1510'), import('./boss-curves.js?v=20261220-1510')]);
       tex = mat.tex; MAT = mat.MAT; matMod = mat;
       if (pendingAniso) mat.setMaxAnisotropy(pendingAniso);
       buildWeapon = wep.buildWeapon;
@@ -60,13 +60,13 @@ const loadPolyhavenTex = (v, s) => matMod.loadPolyhavenTex(v, s);
 const setTextureStage = n => matMod?.setTextureStage(n);
 const polyhavenTexReady = () => !!matMod?.polyhavenTexReady();
 let fxDetail=null, sceneDetail=null, sceneDetailMod=null; // 3A阶段4/5细节层(动态加载,不拖菜单) // lazy: textures 1.1MB parse deferred past menu
-import { grimify, mergeByMaterial } from './models/helpers.js?v=20261220-1209';
+import { grimify, mergeByMaterial } from './models/helpers.js?v=20261220-1510';
 import { WEAPONS, INIT_RESERVE, RESERVE_MAX, AMMO_PICKUP, AMMO_CRATE_PICKUP,
   UPG_LINES, normalizeUpg, effectiveStats, upgradePrice, falloffMul, shotDamage,
-  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261220-1209';
-import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261220-1209';
-import { CoopNet, createCoopPanel, buildDiagText } from './coop.js?v=20261220-1209';
-import { createBossAudio } from './boss-audio.js?v=20261220-1209';
+  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261220-1510';
+import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261220-1510';
+import { CoopNet, createCoopPanel, buildDiagText } from './coop.js?v=20261220-1510';
+import { createBossAudio } from './boss-audio.js?v=20261220-1510';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -411,7 +411,7 @@ async function applyPolyhavenEnv() {
   if (key === _envKey && scene.environment) return;
   try {
     if (!_envCache[key]) {
-      const { PH_HDRI_ONE } = await import(`./ph-env-${key}.js?v=20261220-1209`);
+      const { PH_HDRI_ONE } = await import(`./ph-env-${key}.js?v=20261220-1510`);
       const tex = await new THREE.TextureLoader().loadAsync(PH_HDRI_ONE);
       tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace;
       const pmrem = new THREE.PMREMGenerator(renderer);
@@ -1372,6 +1372,7 @@ function obtainMinion() {
   else { mn = { model:curMinionBuilder(), hp:1, max:1, dead:false, atkCD:0, speed:3.46, stepAcc:0 };
     _poolStats.minionCreated++; }
   mn.dead = false; mn.gone = false; mn.deathT = 0; mn.hitReactT = 0; mn.lastSqueal = 0;
+  mn.hitSlowT = 0; mn.freezeT = 0; if (mn._slowRing) mn._slowRing.visible = false;
   mn.snap = null; mn.atkCD = 0; mn.stepAcc = 0; mn.speed = 3.46;
   mn._nav = null; mn._navBlocked = false; mn._escT = 0; mn._stuckT = 0; mn._escFlip = false;
   const grp = mn.model.group;
@@ -1380,6 +1381,7 @@ function obtainMinion() {
   grp.rotation.x = 0;
   return mn; }
 function releaseMinion(mn) {
+  if (mn._slowRing) mn._slowRing.visible = false;
   scene.remove(mn.model.group); mn.model.group.visible = false;
   if (_minionPoolStage === G.stage && _minionPool.length < 6 && !_minionPool.includes(mn))
     _minionPool.push(mn); }
@@ -1403,7 +1405,7 @@ function clearObjectPools() { // 切关: 池内对象 dispose, 不跨关保留
 
 let curScreen = 'menu'; // 当前 UI 屏(null=战斗); 商店/图鉴/选难度不是 G.state, context 恢复靠它回原屏
 function show(id) { curScreen = id;
-  for (const s of ['menu','diff','intro','pause','result','loading','shop','codex'])
+  for (const s of ['menu','diff','intro','pause','result','loading','shop','codex','char'])
   $(s).classList.toggle('hidden', s !== id);
   const inGame = !id;
   $('hud').classList.toggle('hidden', !inGame);
@@ -1572,21 +1574,21 @@ async function buildStageInner(stageNum) {
   // Parallel: stage modules, fx/detail, HDRI, PH textures, prop packs and
   // the current realistic weapon all download at once instead of serially.
   const modsP = loadStageMods(G.stage);
-  const fxP = fxDetail ? null : import('./fx-detail.js?v=20261220-1209');
-  const detailP = sceneDetailMod ? null : import('./models/scene-detail.js?v=20261220-1209');
+  const fxP = fxDetail ? null : import('./fx-detail.js?v=20261220-1510');
+  const detailP = sceneDetailMod ? null : import('./models/scene-detail.js?v=20261220-1510');
   const envP = applyPolyhavenEnv();
   const phTexP = modsP.then(() => { setTextureStage(G.stage);
-    return loadPolyhavenTex('20261220-1209', G.stage); });
-  const phPropsP = import('./polyhaven.js?v=20261220-1209')
+    return loadPolyhavenTex('20261220-1510', G.stage); });
+  const phPropsP = import('./polyhaven.js?v=20261220-1510')
     .then(m => { m.releasePolyhavenProps?.(G.stage);
-      m.preloadPolyhavenProps(G.stage, '20261220-1209'); return m; }).catch(() => null);
-  const mintP = import('./mint.js?v=20261220-1209')
+      m.preloadPolyhavenProps(G.stage, '20261220-1510'); return m; }).catch(() => null);
+  const mintP = import('./mint.js?v=20261220-1510')
     .then(m => { m.releaseMintProps?.(G.stage);
-      m.preloadMintProps(G.stage, '20261220-1209'); return m; }).catch(() => null);
+      m.preloadMintProps(G.stage, '20261220-1510'); return m; }).catch(() => null);
   // Preload character limbs behind the loading screen (guns are
   // procedural, instant; no GLB gun download any more).
   if (!window.__rwInstall) for (const f of ['realistic','rw-soldier'])
-    import(`./${f}.js?v=20261220-1209`).catch(() => {});
+    import(`./${f}.js?v=20261220-1510`).catch(() => {});
   // 先挂 noop catch 防未 await 到的分支 rejection 噪音(不影响下面 await 结果)
   for (const p of [modsP, fxP, detailP, envP, phTexP]) p?.catch(() => {});
   const mods = await withLoadTimeout(modsP, 'stage mods'); curMinionBuilder = mods.minion;
@@ -1618,14 +1620,14 @@ async function buildStageInner(stageNum) {
     try { const ph = await phPropsP;
       if (ph && G.stage === propStage && stage?.group === propGroup) {
         const sub = new THREE.Group(); propGroup.add(sub);
-        window.__phProps = await ph.addPolyhavenProps(propStage, sub, propColliders, '20261220-1209');
+        window.__phProps = await ph.addPolyhavenProps(propStage, sub, propColliders, '20261220-1510');
         grimify(sub, grimOpts); }
     } catch (e) { console.warn('polyhaven props fail', e); }
     await wait(1400);
     try { const mt = await mintP;
       if (mt && G.stage === propStage && stage?.group === propGroup) {
         const sub = new THREE.Group(); propGroup.add(sub);
-        window.__mintProps = await mt.addMintProps(propStage, sub, propColliders, '20261220-1209');
+        window.__mintProps = await mt.addMintProps(propStage, sub, propColliders, '20261220-1510');
         grimify(sub, grimOpts); }
     } catch (e) { console.warn('mint props fail', e); } })();
   await setLoad(0.5, t('building')); scene.add(stage.group);
@@ -1657,7 +1659,7 @@ async function buildStageInner(stageNum) {
   bossState = { hp:maxHp, max:maxHp, pos:boss.group.position, yaw:0, speed:stageDef().speed*DIFF.sp[G.diff]*ngFactors().speed,
     skillCD:3.2, summonCD:30, weakCD:10, weakT:0, phase2:false, dead:false, attackT:0, hitFlash:0,
     entranceT: G.stage === 7 ? 3.0 : G.stage === 2 || G.stage === 5 || G.stage === 6 ? 2.8 : G.stage === 4 ? 2.6 : 2.4, entranceDur: G.stage === 7 ? 3.0 : G.stage === 2 || G.stage === 5 || G.stage === 6 ? 2.8 : G.stage === 4 ? 2.6 : 2.4,
-    halfSummoned:false, weakLineT:0, hopT:0, hopDur:0, hopFrom:null, hopTo:null, hopCD:0.6, crouch:0, jumping:false, jumpK:0, hopCount:0, pounceCD:5 };
+    halfSummoned:false, weakLineT:0, hitSlowT:0, freezeT:0, hopT:0, hopDur:0, hopFrom:null, hopTo:null, hopCD:0.6, crouch:0, jumping:false, jumpK:0, hopCount:0, pounceCD:5 };
   applyLang();
   await setLoad(0.68, t('building'));
   if (!weaponModels.length) { weaponModels = WEAPONS.map((_, i) => {
@@ -1669,10 +1671,11 @@ async function buildStageInner(stageNum) {
   if (!player) { player = buildPlayer(); scene.add(player.group);
     fpBody = buildFirstPersonBody(); scene.add(fpBody.group); }
   if (!window.__rwInstall) { window.__rwInstall = true;
-    window.__rwReady = import('./realistic.js?v=20261220-1209').then(m => m.installRealistic(
-      { weaponModels, player, fpBody, version:'20261220-1209', currentWeapon:G.weapon }))
+    window.__rwReady = import('./realistic.js?v=20261220-1510').then(m => m.installRealistic(
+      { weaponModels, player, fpBody, version:'20261220-1510', currentWeapon:G.weapon }))
       .then(api => { window.__rwApi = api; return api.allReady; })
-      .catch(e => { console.warn('realistic fail', e); return false; }); }
+      .then(ok => { if (!ok) banner(lang==='zh' ? '人物模型加载失败，已用备用模型' : 'Character model failed to load; using fallback', 3200); return ok; })
+      .catch(e => { console.warn('realistic fail', e); banner(lang==='zh' ? '人物模型加载失败，已用备用模型' : 'Character model failed to load; using fallback', 3200); return false; }); }
   scene.add(camera);
   if (!window.__skyDone) { window.__skyDone = true;
     // 云层：柔边精灵簇（多团叠加、大小/透明度/高度分层），不要白色椭圆片
@@ -1953,7 +1956,45 @@ function addCombo() { G.combo++; G.comboT = G.combo >= 25 ? 2.5 : 2.0; // 25连�
   if ([10,25,50,100].includes(G.combo))
     banner(lang==='zh' ? {10:'10连 · 疾风 移速+10%',25:'25连 · 熟手 换弹+25%',50:'50连 · 破绽 弱点×5',100:'100连 · 革命之怒'}[G.combo]
                        : {10:'10 Combo · Gale +10% speed',25:'25 Combo · Adept +25% reload',50:'50 Combo · Weak x5',100:'100 Combo · Revolutionary Wrath'}[G.combo], 1600); }
-function damageBoss(dmg, pos, kind) {
+
+// 命中减速(用户2026-12-20): 五枪命中都触发, 刷新不叠加; 只减移动, 不影响技能/冷却/攻击。
+// 冷冻枪冻结更强, 与命中减速取更强者不叠乘。数值集中在此可调。
+const HIT_SLOW = { minionMul:0.65, minionDur:0.8, bossMul:0.85, bossDur:0.6,
+  freezeMul:0.55, freezeDur:1.2 };
+const bossSlowMul = () => Math.min(bossState?.hitSlowT > 0 ? HIT_SLOW.bossMul : 1,
+  bossState?.freezeT > 0 ? HIT_SLOW.freezeMul : 1);
+const minionSlowMul = mn => Math.min(mn.hitSlowT > 0 ? HIT_SLOW.minionMul : 1,
+  mn.freezeT > 0 ? HIT_SLOW.freezeMul : 1);
+// 减速视觉: 脚下蓝白小圈(冻结更亮), 共享几何/材质不逐帧新建, 无技能名字幕
+const _slowRingGeo = new THREE.RingGeometry(0.78, 1, 36);
+const _slowRingMat = new THREE.MeshBasicMaterial({ color:0x9fd4f2, transparent:true,
+  opacity:0.55, depthWrite:false, side:THREE.DoubleSide });
+const _freezeRingMat = new THREE.MeshBasicMaterial({ color:0xd8f4ff, transparent:true,
+  opacity:0.8, depthWrite:false, side:THREE.DoubleSide });
+let _bossSlowRing = null;
+function updateBossSlowRing() {
+  if (!_bossSlowRing) { _bossSlowRing = new THREE.Mesh(_slowRingGeo, _slowRingMat);
+    _bossSlowRing.rotation.x = -Math.PI/2; _bossSlowRing.scale.setScalar(3.4);
+    _bossSlowRing.renderOrder = 2; scene.add(_bossSlowRing); }
+  const on = bossState && !bossState.dead &&
+    (bossState.hitSlowT > 0 || bossState.freezeT > 0);
+  _bossSlowRing.visible = !!on;
+  if (on) { _bossSlowRing.position.set(bossState.pos.x, 0.07, bossState.pos.z);
+    _bossSlowRing.material = bossState.freezeT > 0 ? _freezeRingMat : _slowRingMat; }
+}
+function minionSlowRing(mn) { // 挂小弟组(池复用), 随模型移动
+  if (!mn._slowRing) { mn._slowRing = new THREE.Mesh(_slowRingGeo, _slowRingMat);
+    mn._slowRing.rotation.x = -Math.PI/2; mn._slowRing.position.y = 0.05;
+    mn._slowRing.scale.setScalar(0.95); mn._slowRing.renderOrder = 2;
+    mn.model.group.add(mn._slowRing); }
+  return mn._slowRing;
+}
+function updateMinionSlowRing(mn) {
+  const on = !mn.dead && (mn.hitSlowT > 0 || mn.freezeT > 0);
+  const ring = minionSlowRing(mn); ring.visible = !!on;
+  if (on) ring.material = mn.freezeT > 0 ? _freezeRingMat : _slowRingMat;
+}
+function damageBoss(dmg, pos, kind, weapon = G.weapon) {
   if (!bossState || bossState.dead) return;
   if (coopGuest() && kind !== 'boom') { const fc = MP.fireCtx || { w:G.weapon, lv:upgLvl(G.weapon,0), combo:G.combo };
     MP.claim++;
@@ -1963,7 +2004,9 @@ function damageBoss(dmg, pos, kind) {
     $('hitmark').style.opacity = 1; setTimeout(() => $('hitmark').style.opacity = 0, 90);
     updateHUD(); return; }
   if (coopHost()) MP.aggroHost += dmg;
-  bossState.hp -= dmg; bossState.hitFlash = 0.12; if (G.weapon===4) bossState.freezeT = 1.2; // 冰冻枪减速
+  bossState.hp -= dmg; bossState.hitFlash = 0.12;
+  if (weapon >= 0 && weapon <= 4) { bossState.hitSlowT = HIT_SLOW.bossDur; // 命中减速-15%/0.6s刷新不叠加
+    if (weapon === 4) bossState.freezeT = HIT_SLOW.freezeDur; } // 冷冻枪冻结更强, 取强不叠乘
   if (performance.now() - (bossState.lastHurtSnd || 0) > 380) { bossState.lastHurtSnd = performance.now();
     ensureAudio(); getBossAudio().hurt(G.stage, bossPos3()); } bossState.hitReactT = kind === 'weak' ? 0.3 : 0.18; if (bossCurve) bossCurve.hit(); addCombo(); // 受击动作
   burst(pos, kind === 'weak' ? 0xffb03a : 0xff6a3a, kind === 'weak' ? 22 : 10, 8);
@@ -1977,7 +2020,7 @@ function damageBoss(dmg, pos, kind) {
   if (bossState.hp <= 0) { bossState.dead = true; bossState.deathT = 2.8; if (bossState.melee) { scene.remove(bossState.melee.mesh, bossState.melee.edge); bossState.melee = null; } banner(stageDef().lines[lang].death, 2400); bossRoar('death'); boomSound(1.1, bossState.pos); G.shake = 0.5;
     burst(_offY(bossState.pos, 5), 0xff7722, 60, 12); }
 }
-function damageMinion(m, dmg, pos, kind, byGuest = false) {
+function damageMinion(m, dmg, pos, kind, byGuest = false, weapon = G.weapon) {
   if (coopGuest() && !byGuest) { const fc = MP.fireCtx || { w:G.weapon, lv:upgLvl(G.weapon,0), combo:G.combo };
     MP.claim++; const gp = m.model.group.position;
     MP.net.send({ t:'claimMin', stage:G.stage, dmg, part:kind, w:fc.w, lv:fc.lv, combo:fc.combo,
@@ -1987,6 +2030,8 @@ function damageMinion(m, dmg, pos, kind, byGuest = false) {
     $('hitmark').style.opacity = 1; setTimeout(() => $('hitmark').style.opacity = 0, 90);
     updateHUD(); return; }
   m.hp -= dmg; m.hitReactT = kind === 'head' ? 0.28 : 0.18; addCombo(); // 受击动作
+  if (weapon >= 0 && weapon <= 4) { m.hitSlowT = HIT_SLOW.minionDur; // 命中减速-35%/0.8s刷新不叠加
+    if (weapon === 4) m.freezeT = HIT_SLOW.freezeDur; } // 冷冻枪冻结更强, 取强不叠乘
   dmgNum(pos, (kind==='head' ? t('head')+' ' : '') + Math.round(dmg),
     kind==='head' ? '#ff6655' : '#cfe8a8', kind==='head' ? 19 : 15);
   burst(pos, 0xff6a3a, kind==='head' ? 14 : 8, 7);
@@ -2012,9 +2057,9 @@ function explodeBarrel(b) {
   G.shake = Math.min(0.7, G.shake + 0.3);
   const fall = (d, r, center, edge) => d >= r ? 0 : center + (edge-center) * (d/r);
   if (bossState && !bossState.dead) { const d = bossState.pos.distanceTo(b.position);
-    const dmg = fall(d, 10, 400, 180); if (dmg) damageBoss(dmg, pos, 'boom'); }
+    const dmg = fall(d, 10, 400, 180); if (dmg) damageBoss(dmg, pos, 'boom', -1); } // 爆炸物非枪击, 不触发命中减速
   for (const m of minions) if (!m.dead) { const d = m.model.group.position.distanceTo(b.position);
-    const dmg = fall(d, 8, 400, 160); if (dmg) damageMinion(m, dmg, pos); }
+    const dmg = fall(d, 8, 400, 160); if (dmg) damageMinion(m, dmg, pos, undefined, false, -1); }
   coopHurtGuestNear(b.position.x, b.position.z, 22, 6);
   const dp = G.pos.distanceTo(b.position), pd = fall(dp, 6, 30, 8);
   if (pd) hurtPlayer(pd, undefined, undefined, 'self');
@@ -3456,6 +3501,7 @@ function updateBoss(dt) {
       burst(_offY(bp,4.2), 0xff8a2a, 14, 6); // 太阳徽熄灭余烬+热气蒸腾
     if (G.stage === 7 && Math.random() < dt*6)
       burst(_offY(bp,4.6), 0xa8dcf0, 14, 6); // 双头鹰徽熄灭+冰晶崩碎
+    updateBossSlowRing();
     if (bossState.deathT <= 0 && G.state === 'fight') endStage(true);
     return; }
   const _tgt = coopBossTargetPos();
@@ -3549,7 +3595,7 @@ function updateBoss(dt) {
   }
   else if (bossState.melee) { bossState.meleePhase = updateMelee(dt); } // 近战前摇/打击/收招站桩
   else if ((G.stage === 6 || G.stage === 7) && (bossState.jumping || dist > 4.4)) { // 六关举权杖砸地 / 七关举巨剑重劈（红圈预警+近身冲击+震屏碎地）
-    const sp = bossState.speed * (bossState.phase2 ? 1.15 : 1) * (bossState.freezeT>0?0.55:1);
+    const sp = bossState.speed * (bossState.phase2 ? 1.15 : 1) * bossSlowMul();
     bossState.pounceCD = Math.max(0, (bossState.pounceCD ?? 5) - dt);
     if (bossState.jumping) { // 权杖砸地跃砸：短距前扑，权杖砸裂焦土
       bossState.hopT += dt;
@@ -3585,7 +3631,7 @@ function updateBoss(dt) {
         (bossState.hopTo ??= new THREE.Vector3()).copy(bp).addScaledVector(dir, len); bossState.hopTo.y = 0;
         bossState.hopTo.x = clamp(bossState.hopTo.x, -82, 82);
         bossState.hopTo.z = clamp(bossState.hopTo.z, -82, 82);
-        bossState.hopDur = clamp(len / 14, 0.5, 0.85);
+        bossState.hopDur = clamp(len / 14, 0.5, 0.85) / bossSlowMul(); // 减速时跃砸飞行同步变慢
         bossState.hopH = 2.2 + len * 0.12;
         bossState.hopT = 0; bossState.jumping = true; bossState.jumpK = 0;
         bossState.crouch = 0; bossState.hopCount = (bossState.hopCount || 0) + 1;
@@ -3607,7 +3653,7 @@ function updateBoss(dt) {
     }
   }
   else if (G.stage === 5 && (bossState.jumping || dist > 4.4)) { // 蜂蜜暴君：真迈步追近 + 周期站立怒吼拍胸后熊掌拍地（红圈预警+近身冲击）
-    const sp = bossState.speed * (bossState.phase2 ? 1.15 : 1) * (bossState.freezeT>0?0.55:1);
+    const sp = bossState.speed * (bossState.phase2 ? 1.15 : 1) * bossSlowMul();
     bossState.pounceCD = Math.max(0, (bossState.pounceCD ?? 5) - dt);
     if (bossState.jumping) { // 熊掌拍地跃砸：短距前扑砸地
       bossState.hopT += dt;
@@ -3643,7 +3689,7 @@ function updateBoss(dt) {
         (bossState.hopTo ??= new THREE.Vector3()).copy(bp).addScaledVector(dir, len); bossState.hopTo.y = 0;
         bossState.hopTo.x = clamp(bossState.hopTo.x, -82, 82);
         bossState.hopTo.z = clamp(bossState.hopTo.z, -82, 82);
-        bossState.hopDur = clamp(len / 14, 0.5, 0.85);
+        bossState.hopDur = clamp(len / 14, 0.5, 0.85) / bossSlowMul(); // 减速时跃砸飞行同步变慢
         bossState.hopH = 2.2 + len * 0.12;
         bossState.hopT = 0; bossState.jumping = true; bossState.jumpK = 0;
         bossState.crouch = 0; bossState.hopCount = (bossState.hopCount || 0) + 1;
@@ -3665,7 +3711,7 @@ function updateBoss(dt) {
     }
   }
   else if (G.stage === 4 && (bossState.jumping || dist > 6.6)) { // 雪域猛虎：快速追近 + 周期扑击（蓄力蹲伏->扑出->砸雪）
-    const sp = bossState.speed * (bossState.phase2 ? 1.18 : 1) * (bossState.freezeT>0?0.55:1);
+    const sp = bossState.speed * (bossState.phase2 ? 1.18 : 1) * bossSlowMul();
     bossState.pounceCD = Math.max(0, (bossState.pounceCD ?? 5) - dt);
     if (bossState.jumping) {
       bossState.hopT += dt;
@@ -3699,7 +3745,7 @@ function updateBoss(dt) {
         (bossState.hopTo ??= new THREE.Vector3()).copy(bp).addScaledVector(dir, len); bossState.hopTo.y = 0;
         bossState.hopTo.x = clamp(bossState.hopTo.x, -82, 82);
         bossState.hopTo.z = clamp(bossState.hopTo.z, -82, 82);
-        bossState.hopDur = clamp(len / 17, 0.55, 0.95);
+        bossState.hopDur = clamp(len / 17, 0.55, 0.95) / bossSlowMul(); // 减速时跃砸飞行同步变慢
         bossState.hopH = 3.2 + len * 0.16;
         bossState.hopT = 0; bossState.jumping = true; bossState.jumpK = 0;
         bossState.crouch = 0; bossState.hopCount = (bossState.hopCount || 0) + 1;
@@ -3720,7 +3766,7 @@ function updateBoss(dt) {
     }
   }
   else if (G.stage === 3 && (bossState.jumping || dist > 6.2)) { // 蛤蟆王：跳跃为主要接近方式（蹲伏蓄力->跃起->砸落，真动作不平移）
-    const sp = bossState.speed * (bossState.phase2 ? 1.18 : 1) * (bossState.freezeT>0?0.55:1);
+    const sp = bossState.speed * (bossState.phase2 ? 1.18 : 1) * bossSlowMul();
     if (bossState.jumping) {
       bossState.hopT += dt;
       const k = Math.min(bossState.hopT / bossState.hopDur, 1);
@@ -3762,7 +3808,7 @@ function updateBoss(dt) {
       }
     }
   }
-  else if (dist > 4.4) { const sp = bossState.speed * (bossState.phase2 ? 1.15 : 1) * (bossState.freezeT>0?0.55:1);
+  else if (dist > 4.4) { const sp = bossState.speed * (bossState.phase2 ? 1.15 : 1) * bossSlowMul();
     const stepLen = bossState._navBlocked ? sp*dt : Math.min(sp*dt, dist-4.2);
     const beforeX = bp.x, beforeZ = bp.z;
     bp.addScaledVector(bossState.navDir||toPlayerN, stepLen); moving = sp;
@@ -3775,9 +3821,13 @@ function updateBoss(dt) {
     if (bossStepAcc > 3.4) { bossStepAcc = 0; // 沉重脚步，距离衰减
       bossStepSound(dist); // 沉重脚步：震地+摩擦+碎石
       if (dist < 26) G.shake = Math.max(G.shake, 0.10 * (1 - dist/26)); } }
+  // 命中减速/冻结计时(只减移动, 技能冷却照常走); 弱点暴露期也照常衰减
+  if (bossState.hitSlowT > 0) bossState.hitSlowT = Math.max(0, bossState.hitSlowT - dt);
+  if (bossState.freezeT > 0) bossState.freezeT = Math.max(0, bossState.freezeT - dt);
+  updateBossSlowRing();
   // weak point cycle: cd 22s (16 phase2), exposed 3.5s, initial 10s
   if (bossState.weakT > 0) bossState.weakT -= dt;
-  else { if (bossState.freezeT>0) bossState.freezeT-=dt; bossState.weakCD -= dt;
+  else { bossState.weakCD -= dt;
     if (bossState.weakCD <= 0) { bossState.weakT = 3.5;
       bossState.weakCD = G.combo >= 100 ? 14 : (bossState.phase2 ? 16 : 22) + ngFactors().weakAdd; bossRoar('weak'); // 旧版词缀弱点冷却+4s/周目
       if (G.time - (bossState.weakLineT || 0) > 24) { bossState.weakLineT = G.time;
@@ -4589,10 +4639,13 @@ function frame() {
     // minions
     for (const mn of minions) { const gp = mn.model.group.position;
       if (coopGuest()) { // 客机小弟：快照插值，同款模型动画
-        if (mn.dead) { mn.deathT = (mn.deathT ?? 0.8) - dt;
+        if (mn.dead) { if (mn._slowRing) mn._slowRing.visible = false;
+          mn.deathT = (mn.deathT ?? 0.8) - dt;
           mn.model.group.rotation.x = Math.min(1.4, mn.model.group.rotation.x + dt*3);
           if (mn.deathT <= 0) mn.model.group.visible = false; continue; }
         mn.model.group.visible = true; mn.model.group.rotation.x = 0;
+        if (mn.snap) { mn.hitSlowT = mn.snap.slowT || 0; mn.freezeT = mn.snap.freezeT || 0; }
+        updateMinionSlowRing(mn);
         if (mn.snap) { const k = 1 - Math.exp(-dt*10);
           const ox = gp.x, oz = gp.z;
           gp.x += (mn.snap.x-gp.x)*k; gp.y += (mn.snap.y-gp.y)*k; gp.z += (mn.snap.z-gp.z)*k;
@@ -4602,25 +4655,29 @@ function frame() {
           const spd = Math.hypot(gp.x-ox, gp.z-oz) / Math.max(dt, 0.001);
           _minionOpts.speed = Math.min(spd, 4); _minionOpts.attacking = !!mn.snap.atk; mn.model.update(G.time, _minionOpts); }
         continue; }
-      if (mn.dead) { mn.deathT -= dt; mn.model.group.rotation.x = Math.min(1.4, mn.model.group.rotation.x + dt*3);
+      if (mn.dead) { if (mn._slowRing) mn._slowRing.visible = false; mn.deathT -= dt; mn.model.group.rotation.x = Math.min(1.4, mn.model.group.rotation.x + dt*3);
         if (mn.deathT <= 0) { releaseMinion(mn); mn.gone = true; } continue; }
       const _mt = (coopHost() && coopRemoteFresh() && !MP.remoteDowned &&
         Math.hypot(MP.remote.x-gp.x, MP.remote.z-gp.z) < Math.hypot(G.pos.x-gp.x, G.pos.z-gp.z))
         ? _mtGuest : G.pos;
       if (_mt === _mtGuest) { _mtGuest.x = MP.remote.x; _mtGuest.y = MP.remote.y; _mtGuest.z = MP.remote.z; }
+      if (mn.hitSlowT > 0) mn.hitSlowT = Math.max(0, mn.hitSlowT - dt);
+      if (mn.freezeT > 0) mn.freezeT = Math.max(0, mn.freezeT - dt);
+      updateMinionSlowRing(mn);
+      const mSpd = mn.speed * minionSlowMul(mn); // 命中减速只减移动, 攻击冷却不变
       const d = Math.hypot(_mt.x-gp.x, _mt.z-gp.z);
       const mdir = navDir(mn, gp, _mt, 0.9, false, dt);
       mn.model.group.rotation.y = Math.atan2(mdir.x, mdir.z);
       if (d > 2.6) { const bx = gp.x, bz = gp.z, dir = mdir;
-        gp.x += dir.x*mn.speed*dt; gp.z += dir.z*mn.speed*dt; collide(gp, 0.9);
-        if (Math.hypot(gp.x-bx, gp.z-bz) < mn.speed*dt*0.35 && d > 4)
-          tangentStep(gp, dir, mn.speed, dt, 0.9); // 绕建筑追侧翼玩家，不卡墙
-        mn.stepAcc = (mn.stepAcc || 0) + mn.speed * dt;
+        gp.x += dir.x*mSpd*dt; gp.z += dir.z*mSpd*dt; collide(gp, 0.9);
+        if (Math.hypot(gp.x-bx, gp.z-bz) < mSpd*dt*0.35 && d > 4)
+          tangentStep(gp, dir, mSpd, dt, 0.9); // 绕建筑追侧翼玩家，不卡墙
+        mn.stepAcc = (mn.stepAcc || 0) + mSpd * dt;
         if (mn.stepAcc > 2.2) { mn.stepAcc = 0; _sndPos.x = gp.x; _sndPos.y = 1; _sndPos.z = gp.z; minionStepSound(d, _sndPos); } }
       else { mn.atkCD -= dt; if (mn.atkCD <= 0) { mn.atkCD = 1.2;
         _sndPos.x = gp.x; _sndPos.y = 1.6; _sndPos.z = gp.z; minionScreech('attack', d, _sndPos);
         if (_mt.guest) coopHurtGuest(17.6, gp.x, gp.z); else hurtPlayer(17.6, gp.x, gp.z); } }
-      _minionOpts.speed = d > 2.6 ? 3.46 : 0; _minionOpts.attacking = d <= 2.6; mn.model.update(G.time, _minionOpts);
+      _minionOpts.speed = d > 2.6 ? mSpd : 0; // 步态随减速放慢 _minionOpts.attacking = d <= 2.6; mn.model.update(G.time, _minionOpts);
       if (mn.hitReactT > 0) { mn.hitReactT -= dt;
         mn.model.group.rotation.x = -0.16 * Math.sin(Math.max(mn.hitReactT,0) / 0.28 * Math.PI); }
       else mn.model.group.rotation.x = 0; }
@@ -4895,7 +4952,7 @@ function stopPreview() { if (preview) { cancelAnimationFrame(preview.raf); previ
 async function mountPreview(wi) {
   stopPreview();
   try {
-    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261220-1209');
+    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261220-1510');
       buildWeapon = wep.buildWeapon; }
     if (curScreen !== 'shop' || shopTab !== 1) return;
     if (!previewCanvas) {
@@ -5029,7 +5086,8 @@ function renderCodex() {
        蜂蜜暴君：蜂蜜城的黄色巨熊，会站立怒吼拍胸、熊掌拍地、甩蜜罐，惧冰，弱点在肚皮蜜罐发光核心，暴露时×4。冷冻枪本关解锁。<br>
        太阳肥猪独裁者：烈日焦土行宫里的肥猪，自封太阳、红制服金肩章、皇冠光环太阳权杖，会举权杖砸地、甩旋转太阳盘，惧冰，弱点在巨肚太阳徽发光核心，暴露时×4。五把枪全部解锁。<br>
        钢铁沙皇：冰封帝国北境都城的最后暴君，黑钢铠甲深红披风虎纹肩甲，会举巨剑重劈砸裂冰面、甩旋转双头鹰钢刃，弱点在胸口双头鹰徽章发光核心，暴露时×4。推翻他，七位暴君全部倒下。<br>
-       白纸革命者：主角，红围巾、白袖标。打发光弱点×4 推翻暴君。<br><br>成就：<br>`
+       白纸革命者：主角，红围巾、白袖标。打发光弱点×4 推翻暴君。<br>
+       命中减速：五把枪击中敌人都会使其减速——小弟移速-35%持续0.8秒，Boss移速-15%持续0.6秒，连续命中只刷新不叠加；冷冻枪冻结更强，取更强者不叠乘。减速只影响移动，不影响技能与攻击。<br><br>成就：<br>`
     : `General Cured-Meat: weak point is the glowing navel core, x4 while exposed.<br>
        Dr. Coffee: weak point is the glowing pressure gauge on his chest, x4 while exposed.<br>
        Toad King: hops to approach and spits venom; weak point is the glowing throat poison sac, x4 while exposed.<br>
@@ -5037,17 +5095,39 @@ function renderCodex() {
        The Honey Tyrant: giant yellow bear of Honey City; rears up roaring, slams its paws and hurls honey pots; fears ice. Weak point is the glowing belly honey-pot core, x4 while exposed. Freeze gun unlocks here.<br>
        The Sun Pig Dictator: a fat pig in a red uniform with gold epaulettes, crown, sun halo and scepter, ruling the scorched earth from its palace; slams its scepter and hurls spinning sun discs; fears ice. Weak point is the glowing sun-emblem core on its giant belly, x4 while exposed. All five guns unlocked.<br>
        The Iron Tsar: last tyrant of the frozen northern capital, black steel armor, crimson cape and tiger-stripe pauldrons; slams his greatsword through the ice and hurls spinning double-headed eagle blades. Weak point is the glowing eagle core on his chest, x4 while exposed. Overthrow him and all seven tyrants fall.<br>
-       The White-Paper Revolutionary: the hero, red scarf and white armband. Hit the glowing weak point x4 to overthrow the tyrants.<br><br>Achievements:<br>`)
+       The White-Paper Revolutionary: the hero, red scarf and white armband. Hit the glowing weak point x4 to overthrow the tyrants.<br>
+       Hit slow: every gun slows enemies on hit — minions -35% move speed for 0.8s, bosses -15% for 0.6s; repeated hits refresh, never stack. The freeze gun freezes harder; only the stronger effect applies. Slow affects movement only, not skills or attacks.<br><br>Achievements:<br>`)
     + ACH.map(a => `${a[3]() ? '✅' : '⬜'} ${lang==='zh' ? a[1] : a[2]}`).join('<br>');
 }
 let codexReturn = 'menu';
 $('btn-codex-menu').addEventListener('click', () => { codexReturn='menu'; renderCodex(); show('codex'); });
 $('btn-codex-pause').addEventListener('click', () => { codexReturn='pause'; renderCodex(); show('codex'); });
 $('btn-codex-back').addEventListener('click', () => show(codexReturn));
-$('btn-char-menu').addEventListener('click', () => {
-  $('menu-note').textContent = lang==='zh'
-    ? '白纸革命者：红围巾、白袖标、背包。第一人称战斗，低头可见双腿。'
-    : 'The White-Paper Revolutionary: red scarf, white armband, backpack. First-person combat; look down to see your legs.'; });
+// 查看角色: 真模型预览(与战斗内同一中山装 GLB, 点开才懒加载不挡菜单首载)
+let charPreview = null, charPreviewState = { ready:false, info:null, error:null };
+async function openCharacter() {
+  show('char');
+  $('char-title').textContent = lang==='zh' ? '查看角色' : 'Character';
+  $('char-text').textContent = lang==='zh'
+    ? '白纸革命者：藏青中山装、红围巾、白袖标、背包纸卷。拖动旋转查看，第一人称战斗中低头可见腰腿靴，联机队友即此全身模型。'
+    : 'The White-Paper Revolutionary: navy Zhongshan suit, red scarf, white armband, backpack paper roll. Drag to rotate; look down in first person to see waist, legs and boots. Your co-op teammate uses this full-body model.';
+  $('btn-char-back').textContent = t('back');
+  if (charPreview?.ready) { $('char-status').textContent = ''; return; }
+  $('char-status').textContent = lang==='zh' ? '人物模型加载中…' : 'Loading character model…';
+  try {
+    const m = await import('./realistic.js?v=20261220-1510');
+    if (curScreen !== 'char') return;
+    charPreview = await m.mountCharacterPreview($('char-canvas'), '20261220-1510');
+    charPreviewState = { ready:true, info:charPreview.info, error:null };
+    if (curScreen === 'char') $('char-status').textContent = lang==='zh' ? '拖动旋转' : 'Drag to rotate';
+  } catch (e) { // 加载失败明示, 不拿旧模型静默充数
+    charPreviewState = { ready:false, info:null, error:String(e && e.message || e) };
+    if (curScreen === 'char') $('char-status').textContent = lang==='zh'
+      ? '人物模型加载失败，请检查网络后重试' : 'Character model failed to load; check network and retry';
+  }
+}
+$('btn-char-menu').addEventListener('click', openCharacter);
+$('btn-char-back').addEventListener('click', () => { charPreview?.stop?.(); show('menu'); });
 // save export/import
 $('btn-save-export').addEventListener('click', () => {
   persist(); const blob = new Blob([lsGet(SAVE_KEY) || '{}'], { type:'application/json' });
@@ -5164,11 +5244,11 @@ if (!_conn.saveData && !/2g/.test(_conn.effectiveType || '')) {
   const warm = async () => { try {
     await loadStageMods(G.stage);
     setTextureStage(G.stage);
-    loadPolyhavenTex('20261220-1209', G.stage).catch(() => {});
-    import('./polyhaven.js?v=20261220-1209').then(m => m.preloadPolyhavenProps(G.stage, '20261220-1209')).catch(() => {});
-    import('./mint.js?v=20261220-1209').then(m => m.preloadMintProps(G.stage, '20261220-1209')).catch(() => {});
+    loadPolyhavenTex('20261220-1510', G.stage).catch(() => {});
+    import('./polyhaven.js?v=20261220-1510').then(m => m.preloadPolyhavenProps(G.stage, '20261220-1510')).catch(() => {});
+    import('./mint.js?v=20261220-1510').then(m => m.preloadMintProps(G.stage, '20261220-1510')).catch(() => {});
     for (const f of ['realistic','rw-soldier'])
-      import(`./${f}.js?v=20261220-1209`).catch(() => {}); // 人物肢体菜单期预载(枪为程序化)
+      import(`./${f}.js?v=20261220-1510`).catch(() => {}); // 人物肢体菜单期预载(枪为程序化)
   } catch {} };
   if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 2500 });
   else setTimeout(warm, 1200);
@@ -5176,11 +5256,14 @@ if (!_conn.saveData && !/2g/.test(_conn.effectiveType || '')) {
 $('btn-start').addEventListener('pointerdown', () => loadStageMods(G.stage).catch(()=>{}), { passive:true }); // 触摸开始即预载
 if (!params.has('stats')) $('stats').style.display='none';
 window.__game = { G, get bossState(){return bossState}, get stage(){return stage},
-  get bossCurve(){return bossCurve}, get boss(){return boss}, get bossState(){return bossState}, get minions(){return minions}, get joyVec(){return joyVec}, get firing(){return firing}, WEAPONS, stats, effectiveStats, normalizeUpg, get save(){return save}, set save(v){save=v}, renderShop, openShop, startReload, audioLog, materialAt, bossRoar, buildStage, fire, explodeBarrel, damageBoss, damageMinion, summonMinions, scene, camera,
+  get bossCurve(){return bossCurve}, get boss(){return boss}, get bossState(){return bossState}, get minions(){return minions}, get joyVec(){return joyVec}, get firing(){return firing}, WEAPONS, stats, effectiveStats, normalizeUpg, get save(){return save}, set save(v){save=v}, renderShop, openShop, startReload, audioLog, materialAt, bossRoar, buildStage, fire, explodeBarrel, damageBoss, damageMinion, summonMinions, HIT_SLOW, bossSlowMul, minionSlowMul, updateBoss, renderCodex, scene, camera,
   gunSound, bossStepSound, skillImpactSound, bossSkill, MELEE_MOVES, MELEE_POSES, REMOTE_SKILLS, applyFxStatus, applyBossSkillPose, startMelee, endStage, STAGES, stageDef, switchWeapon, toggleAds, minionScreech, muzzleFlash, get weaponModels(){return weaponModels}, ensureAudio, get audioState(){return AC?.state}, get audio(){return getAudio()}, MUZZLE_ATTACHMENTS,
   get holeTotal(){return fxDetail?.decalCount ?? holeTotal}, get holeCount(){return fxDetail?.decalCount ?? bulletHoles.count},
   envHit, spawnBulletHole, get tracers(){return tracers}, get shells(){return shells}, advanceWeaponTimers, updateWeaponView, ngCycle, ngFactors, ngGold, ngReady, weaponUnlocked, startNewGamePlus, pointBlocked, get coopCycle(){return coopCycle}, set coopCycle(v){coopCycle=v},
   stepWeaponAnim(dt){ G.time+=dt; advanceWeaponTimers(dt); updateAdsState(dt); return updateWeaponView(dt); }, get fpBody(){return fpBody}, get thirdPerson(){return false},
+  charState(){ const a=window.__rwApi; return { soldierReady:!!a?.soldierReady, soldierError:a?.soldierError||null,
+    fpLegsReady:!!a?.fpLegsReady, fpArms:a?.fpArms||null, mateAttached:!!MP.mate?.userData?.mxAttached,
+    preview:charPreviewState }; },
   get animState(){ return { switchT:G.switchT, switchDur:G.switchDur, dispW:(G.switchT>0&&!G.switchSwapped)?G.switchFrom:G.weapon,
     reloadP:G.reloadT>0?1-G.reloadT/(G.reloadDur||1):0, gaitPhase:G.gaitPhase,
     playerGait:player?.parts?.gait||null, fpGait:fpBody?.group?.userData?.gait||null,
@@ -5518,7 +5601,7 @@ function coopOnMsg(m) {
       const cap = coopClaimCap(m.w, m.lv, m.part, m.dist, m.combo);
       const dmg = Math.min(Math.max(0, m.dmg || 0), cap);
       if (dmg > 0) { MP.aggroGuest += dmg;
-        damageBoss(dmg, _vAt(m.x, m.y, m.z), m.part); }
+        damageBoss(dmg, _vAt(m.x, m.y, m.z), m.part, m.w); } // 房主按客机枪械判减速/冻结
       coopTopCounter(); break; }
     case 'claimMin': {
       if (!coopHost() || m.stage !== G.stage || !coopRateOk()) break;
@@ -5531,7 +5614,7 @@ function coopOnMsg(m) {
       if (best) { const cap = coopClaimCap(m.w, m.lv, m.part, m.dist, m.combo);
         const dmg = Math.min(Math.max(0, m.dmg || 0), cap);
         if (dmg > 0) { MP.aggroGuest += dmg * 0.5;
-          damageMinion(best, dmg, _vAt(m.x, m.y, m.z), m.part, true); } }
+          damageMinion(best, dmg, _vAt(m.x, m.y, m.z), m.part, true, m.w); } }
       coopTopCounter(); break; }
     case 'expHit': {
       if (!coopHost() || m.stage !== G.stage) break;
@@ -5601,14 +5684,14 @@ function coopSendSnap() {
       dead:bs.dead, deathT:bs.deathT || 0, phase2:bs.phase2, weakT:bs.weakT,
       entranceT:bs.entranceT, attackT:bs.attackT, crouch:bs.crouch || 0,
       jumping:!!bs.jumping, jumpK:bs.jumpK || 0, moving:bs.moving || 0,
-      hitReactT:bs.hitReactT || 0, target:MP.bossTarget,
+      hitReactT:bs.hitReactT || 0, slowT:bs.hitSlowT || 0, freezeT:bs.freezeT || 0, target:MP.bossTarget,
       melee:m ? { idx:m.idx, t:m.t, wind:m.wind, yaw:m.yaw, x:m.x, z:m.z,
         cx:m.cx, cz:m.cz } : null,
       cast:bs.cast ? { kind:bs.cast.kind, t:bs.cast.t } : null },
     minions:minions.map(mn => ({ x:mn.model.group.position.x,
       y:mn.model.group.position.y, z:mn.model.group.position.z,
       yaw:mn.model.group.rotation.y, hp:mn.hp, max:mn.max, dead:mn.dead,
-      atk:mn.atkCD <= 0.2 })),
+      atk:mn.atkCD <= 0.2, slowT:mn.hitSlowT || 0, freezeT:mn.freezeT || 0 })),
     zones:zones.map(z => ({ id:z.id, x:z.x, z:z.z, r:z.r, t:z.t, kind:z.kind, fx:z.fx })),
     projs:projectiles.filter(p => p.sausage).map(p => ({
       fx:p.from.x, fy:p.from.y, fz:p.from.z, tx:p.to.x, ty:p.to.y, tz:p.to.z,
@@ -5623,7 +5706,7 @@ function coopApplySnap(m) {
   bs.hp = b.hp; bs.max = b.max; bs.phase2 = b.phase2; bs.weakT = b.weakT;
   bs.entranceT = b.entranceT; bs.attackT = b.attackT; bs.crouch = b.crouch;
   bs.jumping = b.jumping; bs.jumpK = b.jumpK; bs.moving = b.moving;
-  bs.hitReactT = b.hitReactT; MP.bossTarget = b.target;
+  bs.hitReactT = b.hitReactT; bs.hitSlowT = b.slowT || 0; bs.freezeT = b.freezeT || 0; MP.bossTarget = b.target;
   if (b.dead && !bs.dead) { bs.dead = true; bs.deathT = Math.max(b.deathT, 0.1);
     banner(stageDef().lines[lang].death, 2400); bossRoar('death'); }
   if (b.dead) bs.deathT = Math.min(bs.deathT || b.deathT, b.deathT + 0.3);
@@ -5695,6 +5778,7 @@ function coopApplySnap(m) {
 }
 function coopGuestBossVisual(dt) {
   const bs = bossState, bp = bs.pos, b = MP.snapBoss;
+  updateBossSlowRing(); // 客机脚下减速圈跟房主快照走
   if (bs.dead) { bs.deathT -= dt;
     if (bossCurve) bossCurve.restore();
     boss.update(G.time, setBossOpts(0, false, bs.phase2, false, false, 0, 0, true));
