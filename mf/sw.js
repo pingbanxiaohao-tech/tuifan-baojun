@@ -14,7 +14,7 @@
 //   revalidate for fast repeat loads without pinning stale copies.
 // Cache name carries the build version. Only our own tyrant-mf-* caches
 // are cleaned (CacheStorage is origin-wide; other projects share it).
-const CACHE = 'tyrant-mf-20261220-0609';
+const CACHE = 'tyrant-mf-20261220-0820';
 const PREFIX = 'tyrant-mf-';
 self.addEventListener('install', e => {
   self.skipWaiting();

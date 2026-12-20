@@ -14,13 +14,13 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 // Stage modules load on demand (only current stage parsed, not all 7):
 // cuts ~450KB JS parse from first load; idle-preloaded after menu shows.
 const STAGE_MODS = {
-  1: () => Promise.all([import('./models/scene1.js?v=20261220-0609'), import('./models/boss.js?v=20261220-0609'), import('./models/minion.js?v=20261220-0609')]),
-  2: () => Promise.all([import('./models/scene2.js?v=20261220-0609'), import('./models/boss2.js?v=20261220-0609'), import('./models/minion2.js?v=20261220-0609')]),
-  3: () => Promise.all([import('./models/scene3.js?v=20261220-0609'), import('./models/boss3.js?v=20261220-0609'), import('./models/minion3.js?v=20261220-0609')]),
-  4: () => Promise.all([import('./models/scene4.js?v=20261220-0609'), import('./models/boss4.js?v=20261220-0609'), import('./models/minion4.js?v=20261220-0609')]),
-  5: () => Promise.all([import('./models/scene5.js?v=20261220-0609'), import('./models/boss5.js?v=20261220-0609'), import('./models/minion5.js?v=20261220-0609')]),
-  6: () => Promise.all([import('./models/scene6.js?v=20261220-0609'), import('./models/boss6.js?v=20261220-0609'), import('./models/minion6.js?v=20261220-0609')]),
-  7: () => Promise.all([import('./models/scene7.js?v=20261220-0609'), import('./models/boss7.js?v=20261220-0609'), import('./models/minion7.js?v=20261220-0609')]),
+  1: () => Promise.all([import('./models/scene1.js?v=20261220-0820'), import('./models/boss.js?v=20261220-0820'), import('./models/minion.js?v=20261220-0820')]),
+  2: () => Promise.all([import('./models/scene2.js?v=20261220-0820'), import('./models/boss2.js?v=20261220-0820'), import('./models/minion2.js?v=20261220-0820')]),
+  3: () => Promise.all([import('./models/scene3.js?v=20261220-0820'), import('./models/boss3.js?v=20261220-0820'), import('./models/minion3.js?v=20261220-0820')]),
+  4: () => Promise.all([import('./models/scene4.js?v=20261220-0820'), import('./models/boss4.js?v=20261220-0820'), import('./models/minion4.js?v=20261220-0820')]),
+  5: () => Promise.all([import('./models/scene5.js?v=20261220-0820'), import('./models/boss5.js?v=20261220-0820'), import('./models/minion5.js?v=20261220-0820')]),
+  6: () => Promise.all([import('./models/scene6.js?v=20261220-0820'), import('./models/boss6.js?v=20261220-0820'), import('./models/minion6.js?v=20261220-0820')]),
+  7: () => Promise.all([import('./models/scene7.js?v=20261220-0820'), import('./models/boss7.js?v=20261220-0820'), import('./models/minion7.js?v=20261220-0820')]),
 };
 const stageModCache = {};
 let curMinionBuilder = null, createBossCurveLayer = null, bossCurve = null;
@@ -31,8 +31,8 @@ async function loadStageMods(n) {
   for (let attempt = 0; ; attempt++) {
     try {
       const [[sc, bo, mi], mat, wep, pla, bc] = await Promise.all([STAGE_MODS[n](),
-        import('./materials.js?v=20261220-0609'), import('./models/weapons.js?v=20261220-0609'),
-        import('./models/player.js?v=20261220-0609'), import('./boss-curves.js?v=20261220-0609')]);
+        import('./materials.js?v=20261220-0820'), import('./models/weapons.js?v=20261220-0820'),
+        import('./models/player.js?v=20261220-0820'), import('./boss-curves.js?v=20261220-0820')]);
       tex = mat.tex; MAT = mat.MAT; matMod = mat;
       if (pendingAniso) mat.setMaxAnisotropy(pendingAniso);
       buildWeapon = wep.buildWeapon;
@@ -60,13 +60,13 @@ const loadPolyhavenTex = (v, s) => matMod.loadPolyhavenTex(v, s);
 const setTextureStage = n => matMod?.setTextureStage(n);
 const polyhavenTexReady = () => !!matMod?.polyhavenTexReady();
 let fxDetail=null, sceneDetail=null, sceneDetailMod=null; // 3A阶段4/5细节层(动态加载,不拖菜单) // lazy: textures 1.1MB parse deferred past menu
-import { grimify, mergeByMaterial } from './models/helpers.js?v=20261220-0609';
+import { grimify, mergeByMaterial } from './models/helpers.js?v=20261220-0820';
 import { WEAPONS, INIT_RESERVE, RESERVE_MAX, AMMO_PICKUP, AMMO_CRATE_PICKUP,
   UPG_LINES, normalizeUpg, effectiveStats, upgradePrice, falloffMul, shotDamage,
-  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261220-0609';
-import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261220-0609';
-import { CoopNet, createCoopPanel, buildDiagText } from './coop.js?v=20261220-0609';
-import { createBossAudio } from './boss-audio.js?v=20261220-0609';
+  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261220-0820';
+import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261220-0820';
+import { CoopNet, createCoopPanel, buildDiagText } from './coop.js?v=20261220-0820';
+import { createBossAudio } from './boss-audio.js?v=20261220-0820';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -411,7 +411,7 @@ async function applyPolyhavenEnv() {
   if (key === _envKey && scene.environment) return;
   try {
     if (!_envCache[key]) {
-      const { PH_HDRI_ONE } = await import(`./ph-env-${key}.js?v=20261220-0609`);
+      const { PH_HDRI_ONE } = await import(`./ph-env-${key}.js?v=20261220-0820`);
       const tex = await new THREE.TextureLoader().loadAsync(PH_HDRI_ONE);
       tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace;
       const pmrem = new THREE.PMREMGenerator(renderer);
@@ -1273,6 +1273,7 @@ const G = { state:'menu', stage: Math.min(7, Math.max(1, Math.floor(Number(save.
   bossKills:save.bossKills|0, runT:save.runT||0, combo:0, comboT:0, weapon:0,
   mag:[...save.ammo], reserve:[...save.reserve], reloadT:0, reloadDur:0, reloadEmpty:false, reloadShells:0, reloadCues:null,
   switchT:0, switchDur:0, switchFrom:0, switchSwapped:true, switchCueDone:true,
+  switchQueued:-1, reloadQueued:false, // 切枪动画中途的输入缓冲: 最后一次切枪/换弹意图不丢弃
   gaitPhase:0, landT:0, sprintAmt:0, adsAmt:0, strafeAmt:0, pumpT:0, boltT:0, glowPulse:0,
   moveDirF:1, moveDirS:0, fireCD:0, ads:false, muzzleAttachment:'none', flashScale:1,
   yaw:0, pitch:0, bloom:0, recoilPitch:0, recoilYaw:0, recoilGun:0, nextShotAt:0, hurtT:0, pos:new THREE.Vector3(0, 1.72, 50), vy:0, rollT:0, rollCD:0, shake:0,
@@ -1371,8 +1372,11 @@ function updateHUD() {
   $('hpfill').style.width = clamp(G.hp/300*100, 0, 100) + '%';
   $('armfill').style.width = clamp(G.armor, 0, 100) + '%';
   $('stamfill').style.width = clamp(G.stamina, 0, 100) + '%';
-  $('ammo-num').textContent = `${G.mag[G.weapon]} / ${G.reserve[G.weapon]}`;
-  $('weapon-name').textContent = t('weapons')[G.weapon] + (G.reloadT > 0 ? ' …' : '');
+  // HUD 跟随可见枪模型: 切枪收枪阶段(模型未换)显示旧枪弹药, 换模瞬间刷新
+  const dw = (G.switchT > 0 && !G.switchSwapped) ? G.switchFrom : G.weapon;
+  $('ammo-num').textContent = `${G.mag[dw]} / ${G.reserve[dw]}`;
+  $('weapon-name').textContent = t('weapons')[dw] +
+    (G.reloadT > 0 && dw === G.weapon ? ' …' : '');
   if (bossState) $('bossfill').style.width =
     clamp(bossState.hp / bossState.max * 100, 0, 100) + '%';
 }
@@ -1522,21 +1526,21 @@ async function buildStageInner(stageNum) {
   // Parallel: stage modules, fx/detail, HDRI, PH textures, prop packs and
   // the current realistic weapon all download at once instead of serially.
   const modsP = loadStageMods(G.stage);
-  const fxP = fxDetail ? null : import('./fx-detail.js?v=20261220-0609');
-  const detailP = sceneDetailMod ? null : import('./models/scene-detail.js?v=20261220-0609');
+  const fxP = fxDetail ? null : import('./fx-detail.js?v=20261220-0820');
+  const detailP = sceneDetailMod ? null : import('./models/scene-detail.js?v=20261220-0820');
   const envP = applyPolyhavenEnv();
   const phTexP = modsP.then(() => { setTextureStage(G.stage);
-    return loadPolyhavenTex('20261220-0609', G.stage); });
-  const phPropsP = import('./polyhaven.js?v=20261220-0609')
+    return loadPolyhavenTex('20261220-0820', G.stage); });
+  const phPropsP = import('./polyhaven.js?v=20261220-0820')
     .then(m => { m.releasePolyhavenProps?.(G.stage);
-      m.preloadPolyhavenProps(G.stage, '20261220-0609'); return m; }).catch(() => null);
-  const mintP = import('./mint.js?v=20261220-0609')
+      m.preloadPolyhavenProps(G.stage, '20261220-0820'); return m; }).catch(() => null);
+  const mintP = import('./mint.js?v=20261220-0820')
     .then(m => { m.releaseMintProps?.(G.stage);
-      m.preloadMintProps(G.stage, '20261220-0609'); return m; }).catch(() => null);
+      m.preloadMintProps(G.stage, '20261220-0820'); return m; }).catch(() => null);
   // Preload character limbs behind the loading screen (guns are
   // procedural, instant; no GLB gun download any more).
   if (!window.__rwInstall) for (const f of ['realistic','rw-soldier'])
-    import(`./${f}.js?v=20261220-0609`).catch(() => {});
+    import(`./${f}.js?v=20261220-0820`).catch(() => {});
   // 先挂 noop catch 防未 await 到的分支 rejection 噪音(不影响下面 await 结果)
   for (const p of [modsP, fxP, detailP, envP, phTexP]) p?.catch(() => {});
   const mods = await withLoadTimeout(modsP, 'stage mods'); curMinionBuilder = mods.minion;
@@ -1568,14 +1572,14 @@ async function buildStageInner(stageNum) {
     try { const ph = await phPropsP;
       if (ph && G.stage === propStage && stage?.group === propGroup) {
         const sub = new THREE.Group(); propGroup.add(sub);
-        window.__phProps = await ph.addPolyhavenProps(propStage, sub, propColliders, '20261220-0609');
+        window.__phProps = await ph.addPolyhavenProps(propStage, sub, propColliders, '20261220-0820');
         grimify(sub, grimOpts); }
     } catch (e) { console.warn('polyhaven props fail', e); }
     await wait(1400);
     try { const mt = await mintP;
       if (mt && G.stage === propStage && stage?.group === propGroup) {
         const sub = new THREE.Group(); propGroup.add(sub);
-        window.__mintProps = await mt.addMintProps(propStage, sub, propColliders, '20261220-0609');
+        window.__mintProps = await mt.addMintProps(propStage, sub, propColliders, '20261220-0820');
         grimify(sub, grimOpts); }
     } catch (e) { console.warn('mint props fail', e); } })();
   await setLoad(0.5, t('building')); scene.add(stage.group);
@@ -1619,8 +1623,8 @@ async function buildStageInner(stageNum) {
   if (!player) { player = buildPlayer(); scene.add(player.group);
     fpBody = buildFirstPersonBody(); scene.add(fpBody.group); }
   if (!window.__rwInstall) { window.__rwInstall = true;
-    window.__rwReady = import('./realistic.js?v=20261220-0609').then(m => m.installRealistic(
-      { weaponModels, player, fpBody, version:'20261220-0609', currentWeapon:G.weapon }))
+    window.__rwReady = import('./realistic.js?v=20261220-0820').then(m => m.installRealistic(
+      { weaponModels, player, fpBody, version:'20261220-0820', currentWeapon:G.weapon }))
       .then(api => { window.__rwApi = api; return api.allReady; })
       .catch(e => { console.warn('realistic fail', e); return false; }); }
   scene.add(camera);
@@ -1707,7 +1711,8 @@ async function buildStageInner(stageNum) {
   G.restoreSnapshot = false;
   G.hp = snap ? snap.hp : 300;
   G.armor = snap ? snap.armor : clamp(save.armor ?? 100, 0, 100);
-  G.stamina = 100; G.combo = 0; G.reloadT = 0; G.ads = false; G.switchT = 0;
+  G.stamina = 100; G.combo = 0; G.reloadT = 0; G.reloadCues = null; G.ads = false; G.switchT = 0;
+  G.switchQueued = -1; G.reloadQueued = false;
   // Reset every viewmodel transient: leftover adsAmt/FOV/recoil from a
   // death while ADS made the gun enter oversized, then shrink back.
   // Gun screen size itself is unchanged (hip 1.34 / ADS 1.662).
@@ -2250,20 +2255,26 @@ function envHit(origin, dir) {
 function switchWeapon(i, force) {
   if (!force && !weaponUnlocked(i)) { // 激光第4关/冷冻第5关解锁(新周目全解锁)
     banner(t('locked')(t('weapons')[i], WEAPONS[i].unlock), 1400); return; }
-  if (force) { G.weapon = i; G.reloadT = 0; G.switchT = 0; G.ads = false; G.adsAmt = 0;
+  if (force) { G.weapon = i; G.reloadT = 0; G.reloadCues = null; G.switchT = 0;
+    G.switchQueued = -1; G.reloadQueued = false; G.ads = false; G.adsAmt = 0;
     G.recoilGun = 0; G.pumpT = 0; G.boltT = 0;
     for (const wm of weaponModels) wm.scale.setScalar(1.34);
     $('btn-aim').classList.remove('on'); $('scope').style.display = 'none';
     weaponModels.forEach((w, k) => w.visible = k === i); updateHUD(); return; }
-  if (i === G.weapon || G.switchT > 0) return; // 切枪中不重复触发刷动画
-  G.switchFrom = G.weapon; G.weapon = i; G.reloadT = 0; // 切枪打断换弹,弹药状态不变
+  if (G.switchT > 0) { // 切枪动画中途的输入缓冲: 只记最后一次意图, 切完立即执行
+    if (i !== G.weapon) { G.switchQueued = i; G.reloadQueued = false; }
+    else G.switchQueued = -1;
+    return; }
+  if (i === G.weapon) return;
+  G.switchFrom = G.weapon; G.weapon = i; G.reloadT = 0; G.reloadCues = null; // 切枪打断换弹,弹药状态不变
   G.ads = false; $('btn-aim').classList.remove('on'); $('scope').style.display = 'none';
   G.switchDur = SWITCH_DUR[i]; G.switchT = G.switchDur;
   G.switchSwapped = false; G.switchCueDone = false;
   updateHUD(); ensureAudio(); getAudio().weaponSwitch(i); // 收枪/掏枪声
 }
 function startReload() { const w = stats(G.weapon);
-  if (G.reloadT > 0 || G.switchT > 0 || G.mag[G.weapon] >= magCap(G.weapon) || G.reserve[G.weapon] <= 0) return;
+  if (G.switchT > 0) { G.reloadQueued = true; return; } // 切枪中途按换弹: 切完自动换当前枪
+  if (G.reloadT > 0 || G.mag[G.weapon] >= magCap(G.weapon) || G.reserve[G.weapon] <= 0) return;
   // Reload always exits ADS/scope so the animation is visible (sniper
   // scoped reload was hidden behind the scope overlay).
   if (G.ads) { G.ads = false; $('btn-aim').classList.remove('on');
@@ -4026,7 +4037,7 @@ function advanceWeaponTimers(dt) {
     if (G.reloadCues) for (const cue of G.reloadCues) // 声音对齐动画关键帧,掉帧补触发
       if (!cue.done && rp >= cue.p) { cue.done = true;
         ensureAudio(); getAudio().gunReload(G.weapon, cue.phase); }
-    if (G.reloadT <= 0) { const w = WEAPONS[G.weapon];
+    if (G.reloadT <= 0) { G.reloadT = 0; const w = WEAPONS[G.weapon];
       const take = Math.min(magCap(G.weapon) - G.mag[G.weapon], G.reserve[G.weapon]);
       G.mag[G.weapon] += take; G.reserve[G.weapon] -= take; G.reloadCues = null; updateHUD(); } }
   if (G.switchT > 0) { G.switchT -= dt;
@@ -4038,11 +4049,16 @@ function advanceWeaponTimers(dt) {
         to.userData.lastYaw = from.userData.lastYaw; to.userData.lastPitch = from.userData.lastPitch; }
       G.adsAmt = 0; // new gun enters at hip size, no ADS scale leak
       weaponModels.forEach((w, k) => { w.visible = k === G.weapon;
-        if (k === G.weapon) w.scale.setScalar(1.34); }); }
+        if (k === G.weapon) w.scale.setScalar(1.34); });
+      updateHUD(); } // 换模瞬间 HUD 切到新枪, 与可见模型同步
     if (!G.switchCueDone && sp >= 0.80) { G.switchCueDone = true; // 掏枪末尾标志动作声
       ensureAudio(); getAudio().gunReload(G.weapon,
         G.weapon === 1 ? 'pump' : G.weapon === 2 || G.weapon === 0 ? 'bolt' : 'charge'); }
-    if (G.switchT <= 0) G.switchT = 0; }
+    if (G.switchT <= 0) { G.switchT = 0;
+      if (G.switchQueued >= 0 && G.switchQueued !== G.weapon) {
+        const q = G.switchQueued; G.switchQueued = -1; switchWeapon(q); }
+      else { G.switchQueued = -1;
+        if (G.reloadQueued) { G.reloadQueued = false; startReload(); } } } }
   G.pumpT = Math.max(0, G.pumpT - dt); G.boltT = Math.max(0, G.boltT - dt);
   G.glowPulse *= Math.exp(-dt * 9); G.landT *= Math.exp(-dt * 7);
 }
@@ -4627,7 +4643,7 @@ function stopPreview() { if (preview) { cancelAnimationFrame(preview.raf); previ
 async function mountPreview(wi) {
   stopPreview();
   try {
-    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261220-0609');
+    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261220-0820');
       buildWeapon = wep.buildWeapon; }
     if (curScreen !== 'shop' || shopTab !== 1) return;
     if (!previewCanvas) {
@@ -4896,11 +4912,11 @@ if (!_conn.saveData && !/2g/.test(_conn.effectiveType || '')) {
   const warm = async () => { try {
     await loadStageMods(G.stage);
     setTextureStage(G.stage);
-    loadPolyhavenTex('20261220-0609', G.stage).catch(() => {});
-    import('./polyhaven.js?v=20261220-0609').then(m => m.preloadPolyhavenProps(G.stage, '20261220-0609')).catch(() => {});
-    import('./mint.js?v=20261220-0609').then(m => m.preloadMintProps(G.stage, '20261220-0609')).catch(() => {});
+    loadPolyhavenTex('20261220-0820', G.stage).catch(() => {});
+    import('./polyhaven.js?v=20261220-0820').then(m => m.preloadPolyhavenProps(G.stage, '20261220-0820')).catch(() => {});
+    import('./mint.js?v=20261220-0820').then(m => m.preloadMintProps(G.stage, '20261220-0820')).catch(() => {});
     for (const f of ['realistic','rw-soldier'])
-      import(`./${f}.js?v=20261220-0609`).catch(() => {}); // 人物肢体菜单期预载(枪为程序化)
+      import(`./${f}.js?v=20261220-0820`).catch(() => {}); // 人物肢体菜单期预载(枪为程序化)
   } catch {} };
   if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 2500 });
   else setTimeout(warm, 1200);
@@ -5473,7 +5489,9 @@ function coopTick(dt) {
     MP.net.send({ t:'pos', x:G.pos.x, y:G.pos.y, z:G.pos.z, yaw:G.yaw,
       pitch:G.pitch, hp:G.hp, downed:MP.downed, speed:moveSpeed,
       dirF:G.moveDirF, dirS:G.moveDirS, sprint:moveSpeed > 6, ads:G.ads,
-      weapon:G.weapon, roll:G.rollT > 0, airborne:G.pos.y > 1.74,
+      // 同步可见枪(切枪收枪阶段仍是旧枪), 队友看到的持枪与本地模型一致
+      weapon:(G.switchT > 0 && !G.switchSwapped) ? G.switchFrom : G.weapon,
+      roll:G.rollT > 0, airborne:G.pos.y > 1.74,
       hurt:clamp(G.hurtT / 0.4, 0, 1), switching:G.switchT > 0,
       reloading:G.reloadT > 0 ? 1 - G.reloadT/(G.reloadDur || stats(G.weapon).rl) : 0,
       reloadDur:G.reloadT > 0 ? G.reloadDur : 0 }); }
