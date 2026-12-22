@@ -14,9 +14,9 @@
 // Deterministic (seeded scatter).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr, wetSurface } from '../materials.js?v=20261220-1510';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261220-1510';
-import { buildAmmoCrate } from './scene1.js?v=20261220-1510';
+import { MAT, pbr, wetSurface } from '../materials.js?v=20261222-1509';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261222-1509';
+import { buildAmmoCrate } from './scene1.js?v=20261222-1509';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.85 || Math.max(w, h, d) > 7) ? 1 : 2, r), mat, x, y, z);
@@ -707,7 +707,7 @@ export function buildScene5() {
       const hanging = rbox(4.6, 0.7, 6.8, 0.08, M.concDark, 2.8, 10.4, 0);
       hanging.rotation.z = -0.62; g.add(hanging);
       // 悬空断板低端约 9m, Boss 头会撞: bossOnly 碰撞让 Boss 绕行, 玩家/小弟从下面过
-      circ(x + Math.cos(ry) * 2.8, z - Math.sin(ry) * 2.8, 3.6, 11, { bossOnly: true });
+      circ(x + Math.cos(ry) * 2.8, z - Math.sin(ry) * 2.8, 3.6, 13, { bossOnly: true, y0: 8.5 }); // y0: 子弹打断板, 地面从下过
     }
   }
   overpass([[64, 66], [50, 40], [43, 16]], [[43, 16, 1.85]]);

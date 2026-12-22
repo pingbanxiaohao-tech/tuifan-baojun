@@ -20,9 +20,9 @@
 // material; ammo crates + frozen ammo piles stay separate for gameplay.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr, snowMat, wetIce } from '../materials.js?v=20261220-1510';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261220-1510';
-import { buildAmmoCrate } from './scene1.js?v=20261220-1510';
+import { MAT, pbr, snowMat, wetIce } from '../materials.js?v=20261222-1509';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261222-1509';
+import { buildAmmoCrate } from './scene1.js?v=20261222-1509';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.5 || Math.max(w, h, d) > 5) ? 1 : 2, r), mat, x, y, z);
@@ -940,9 +940,9 @@ colliders.push({ x, z, hw: 1.47, hd: 0.42, h: 1.2, ry });
 
   // ================= pickups =================
   const ammoCrates = [
-    buildAmmoCrate(-10, 44, 0.5), buildAmmoCrate(10, 44, -0.5),    // spawn
-    buildAmmoCrate(-20, 32, 0.9), buildAmmoCrate(20, 14, -0.9),    // river south bank
-    buildAmmoCrate(-16, -27, 0.4), buildAmmoCrate(16, -27, -0.4),  // courtyard approach
+    buildAmmoCrate(-9, 44, 0.5), buildAmmoCrate(9, 44, -0.5), // 避开灯柱    // spawn
+    buildAmmoCrate(-18, 33.5, 0.9), buildAmmoCrate(20, 14, -0.9),    // river south bank(西箱避开掩体,此前嵌入)
+    buildAmmoCrate(-16, -27, 0.4), buildAmmoCrate(14.5, -25.5, -0.4), // 避开冰岩(此前嵌入)  // courtyard approach
   ];
   const explosives = [
     buildFrozenAmmoPile(13, 36),       // ahead-right of spawn

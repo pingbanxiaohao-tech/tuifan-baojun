@@ -63,6 +63,8 @@ input,select,textarea{font-size:16px}
 #crosshair:before,#crosshair:after{content:"";position:absolute;background:#ffe9b0;box-shadow:0 0 4px #000}
 #crosshair:before{left:50%;top:0;width:2px;height:100%;transform:translateX(-50%);clip-path:polygon(0 0,100% 0,100% 32%,0 32%,0 68%,100% 68%,100% 100%,0 100%)}
 #crosshair:after{top:50%;left:0;height:2px;width:100%;transform:translateY(-50%);clip-path:polygon(0 0,32% 0,32% 100%,0 100%,68% 0,100% 0,100% 100%,68% 100%)}
+#crosshair.circle{border:2px solid rgba(255,233,176,.95);border-radius:50%;box-shadow:0 0 4px #000,inset 0 0 4px rgba(0,0,0,.6);background:radial-gradient(circle,#ffe9b0 0 1.5px,transparent 2.5px)}
+#crosshair.circle:before,#crosshair.circle:after{display:none}
 #hitmark{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(45deg);width:18px;height:18px;opacity:0}
 #hitmark:before,#hitmark:after{content:"";position:absolute;background:#ffdf8a}
 #hitmark:before{left:8px;top:0;width:2px;height:18px}#hitmark:after{top:8px;left:0;height:2px;width:18px}
@@ -118,19 +120,25 @@ input,select,textarea{font-size:16px}
 </style>
 <!-- importmap 必须在任何 modulepreload 之前: SW 缓存秒回预加载时,
      若 importmap 未解析, game.js 的裸 specifier three 解析失败(离线/重复访问挂) -->
-<script type="importmap">{"imports":{"three":"./vendor/three.module.js?v=20261220-1510","three/addons/":"./vendor/addons/"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js?v=20261222-1509","three/addons/":"./vendor/addons/"}}</script>
 <link rel="modulepreload" href="./vendor/three.core.js">
-<link rel="modulepreload" href="./vendor/three.module.js?v=20261220-1510">
-<link rel="modulepreload" href="./src/game.js?v=20261220-1510">
-<link rel="modulepreload" href="./src/models/helpers.js?v=20261220-1510">
-<link rel="modulepreload" href="./src/weapon-system.js?v=20261220-1510">
-<link rel="modulepreload" href="./src/audio-manager.js?v=20261220-1510">
+<link rel="modulepreload" href="./vendor/three.module.js?v=20261222-1509">
+<link rel="modulepreload" href="./src/main.js?v=20261222-1509">
+<link rel="modulepreload" href="./src/game.js?v=20261222-1509">
+<link rel="modulepreload" href="./src/models/helpers.js?v=20261222-1509">
+<link rel="modulepreload" href="./src/weapon-system.js?v=20261222-1509">
+<link rel="modulepreload" href="./src/audio-manager.js?v=20261222-1509">
+<link rel="modulepreload" href="./src/coop.js?v=20261222-1509">
+<link rel="modulepreload" href="./src/boss-audio.js?v=20261222-1509">
 <link rel="modulepreload" href="./vendor/addons/postprocessing/EffectComposer.js">
+<link rel="modulepreload" href="./vendor/addons/postprocessing/RenderPass.js">
 <link rel="modulepreload" href="./vendor/addons/postprocessing/UnrealBloomPass.js">
+<link rel="modulepreload" href="./vendor/addons/postprocessing/OutputPass.js">
+<link rel="modulepreload" href="./vendor/addons/postprocessing/ShaderPass.js">
+<link rel="modulepreload" href="./vendor/addons/postprocessing/Pass.js">
 <link rel="modulepreload" href="./vendor/addons/environments/RoomEnvironment.js">
-<link rel="modulepreload" href="./vendor/three.module.js?v=20261220-1510">
-<link rel="modulepreload" href="./vendor/three.core.js">
-<link rel="modulepreload" href="./src/game.js?v=20261220-1510">
+<link rel="modulepreload" href="./vendor/addons/geometries/RoundedBoxGeometry.js">
+<link rel="modulepreload" href="./vendor/addons/utils/BufferGeometryUtils.js">
 </head>
 <body>
 <div id="app"></div>
@@ -141,11 +149,17 @@ input,select,textarea{font-size:16px}
 </div>
 <script>var __bootP=12;window.__bootTimer=setInterval(function(){__bootP=Math.min(__bootP+7,88);
 var b=document.getElementById('bootbar');if(b)b.style.width=__bootP+'%';},450);
-setTimeout(function(){var boot=document.getElementById('boot');if(!boot)return;
-var d=document.createElement('div');d.className='muted';
-d.innerHTML='加载较慢，网络不佳时请稍候，或点此重试 · Slow network, tap to retry';
-d.style.cssText='cursor:pointer;text-decoration:underline;margin-top:10px';
-d.onclick=function(){location.reload()};boot.appendChild(d);},20000);</script>
+function __bootRetry(msg){var boot=document.getElementById('boot');
+if(!boot||document.getElementById('bootretry'))return;
+var d=document.createElement('div');d.className='muted';d.id='bootretry';
+d.innerHTML=msg;d.style.cssText='cursor:pointer;text-decoration:underline;margin-top:10px';
+d.onclick=function(){location.reload()};boot.appendChild(d);}
+/* 首载模块失败(断网/404/缓存混版)立即给重试入口, 不让用户对着88%等20秒;
+   只是慢则12秒后给慢网提示。boot 已撤(菜单可点)后不再触发。 */
+addEventListener('error',function(e){var t=e.target;
+if(t&&(t.tagName==='SCRIPT'||t.tagName==='LINK'))
+__bootRetry('加载失败，请检查网络后点此重试 · Load failed, tap to retry');},true);
+setTimeout(function(){__bootRetry('加载较慢，网络不佳时请稍候，或点此重试 · Slow network, tap to retry');},12000);</script>
 <div id="hurtflash"></div><div id="hitdir"></div>
 
 <div id="hud" class="hidden">
@@ -335,15 +349,23 @@ d.onclick=function(){location.reload()};boot.appendChild(d);},20000);</script>
   <button class="btn small cut hidden" id="loadretry">加载失败，点击重试 · Retry</button>
 </div>
 
-<script type="module" src="./src/main.js?v=20261220-1510"></script>
+<script type="module" src="./src/main.js?v=20261222-1509"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',function(){
 /* updateViaCache:'none': sw.js 更新检查绕过 HTTP 缓存(GitHub Pages max-age=600),
    否则新版 SW 最长迟到约10分钟才装; 注册后主动 update(), 长开页面切回前台再查一次(节流60s)。
    新 SW skipWaiting+claim 立即接管, 已加载模块不换(不混版), 下次打开/刷新即新版。 */
+var hadController=!!navigator.serviceWorker.controller;
 navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(r){
 var last=Date.now();r.update().catch(function(){});
 document.addEventListener('visibilitychange',function(){
 if(document.visibilityState==='visible'&&Date.now()-last>60000){last=Date.now();r.update().catch(function(){});}});
-}).catch(function(){});});</script>
+}).catch(function(){});
+/* 新版 SW 接管后旧页面懒加载未缓存模块会拿到新内容混版: 菜单时自动刷新
+   升新版; 战斗/暂停/商店中不打断, 回到主菜单再刷新。首次安装接管不刷新。 */
+navigator.serviceWorker.addEventListener('controllerchange',function(){
+if(!hadController){hadController=true;return;}
+window.__swUpdateReady=true;
+var iv=setInterval(function(){var g=window.__game;
+if(g&&g.curScreen==='menu'&&g.G.state==='menu'){clearInterval(iv);location.reload();}},1500);});});</script>
 </body>
 </html>

@@ -9,11 +9,11 @@ const UPPER = new Set(['torso','neck','head','jaw','shoulderL','shoulderR','elbo
 const CONF = [
   null,
   { walk:'human/walk-large', idle:'human/idle-a', attack:'human/attack-ground-pound', roar:'human/zombie-yell', hit:'human/hit-knockback', death:'human/death-b', stride:6.83, amp:{shoulderL:0.55,elbowL:0.6,handL:0.5,shoulderR:0.45,elbowR:0.5,handR:0.4} },
-  { walk:'human/walk-large', idle:'human/idle-a', attack:'human/two-handed-overhead-slam', roar:'human/angry', hit:'human/hit-chest', death:'human/death-a', stride:6.61, amp:{shoulderL:0.55,elbowL:0.6,handL:0.5,shoulderR:0.5,elbowR:0.5,handR:0.4} },
+  { walk:'human/walk-large', idle:'human/idle-a', attack:'human/two-handed-overhead-slam', roar:'human/angry', hit:'human/hit-chest', death:'human/death-a', stride:6.61, amp:{shoulderL:0.55,elbowL:0.6,handL:0.5,shoulderR:0.5,elbowR:0.5,handR:0.4,hipL:0.5,hipR:0.5,kneeL:0.5,kneeR:0.5,ankleL:0.5,ankleR:0.5,toeL:0.5,toeR:0.5} }, // 腿部曲线衰减防脚入地
   { walk:null, idle:'fox/sneak', attack:'fox/bite', roar:'kaiju/roar', hit:'fox/shake-off', death:'fox/death', stride:5.5, amp:{jaw:0.35,torso:0.6,neck:0.8,shoulderL:0.5,shoulderR:0.5,hipL:0.5,hipR:0.5}, idleAmp:0.35 },
   { walk:'fox/trot', run:'fox/run', idle:'fox/sneak', attack:'fox/bite', roar:'kaiju/roar', hit:'fox/shake-off', death:'fox/death', stride:5.03, walkAmp:0.8, amp:{jaw:0.3,neck:1.35,torso:1.2,shoulderL:0.75,shoulderR:0.75,elbowL:0.8,elbowR:0.8} },
-  { walk:'kaiju/walk', idle:'kaiju/walk', attack:'kaiju/attack', roar:'kaiju/roar', hit:'kaiju/hit', death:'kaiju/death', stride:6.83, walkAmp:0.65, amp:{jaw:0.6}, idleAmp:0.25 },
-  { walk:'human/walk-large', idle:'human/idle-a', attack:'human/attack-ground-pound', roar:'kaiju/roar', hit:'human/hit-knockback', death:'human/death-b', stride:6.61, amp:{shoulderL:0.5,elbowL:0.55,handL:0.45,shoulderR:0.45,elbowR:0.5,handR:0.4,jaw:0.6,neck:1.2,torso:1.1} /* 左臂原未衰减, 步态曲线把手甩进巨肚(穿模), 与右臂对称衰减 */ },
+  { walk:'kaiju/walk', idle:'kaiju/walk', attack:'kaiju/attack', roar:'kaiju/roar', hit:'kaiju/hit', death:'kaiju/death', stride:6.83, walkAmp:0.65, amp:{jaw:0.6,hipL:0.5,hipR:0.5,kneeL:0.5,kneeR:0.5,ankleL:0.5,ankleR:0.5}, idleAmp:0.25 },
+  { walk:'human/walk-large', idle:'human/idle-a', attack:'human/attack-ground-pound', roar:'kaiju/roar', hit:'human/hit-knockback', death:'human/death-b', stride:6.61, amp:{shoulderL:0.5,elbowL:0.55,handL:0.45,shoulderR:0.45,elbowR:0.5,handR:0.4,jaw:0.6,neck:1.2,torso:1.1,hipL:0.5,hipR:0.5,kneeL:0.5,kneeR:0.5,ankleL:0.5,ankleR:0.5,toeL:0.5,toeR:0.5} /* 左臂原未衰减, 步态曲线把手甩进巨肚(穿模), 与右臂对称衰减 */ },
   { walk:'human/walk-large', idle:'human/idle-sword', attack:'human/sword-regular-combo', roar:'human/angry', hit:'human/hit-knockback', death:'human/death-a', stride:5.98, amp:{shoulderL:0.6,elbowL:0.65,handL:0.55,shoulderR:0.55,elbowR:0.6,handR:0.5} },
 ];
 const decoded = {};
@@ -47,6 +47,7 @@ export function createBossCurveLayer(stage) {
   const conf = CONF[stage]; if (!conf) return null;
   const clips = {}; for (const k of ['walk','run','idle','attack','roar','hit','death']) clips[k] = clip(conf[k]);
   let phase = 0, idleT = Math.random() * 2, atkT = 0, roarT = 99, hitT = 99;
+  let lastParts = null; // restore 兜底归零 torso x/z 用
   // 每帧池复用: layers 元组/deltas/sampled 数组/saved 四元数全复用, 零分配。
   // saved 保留到下帧 restore() 才失效, 池对象不外泄故安全。
   const layers = [], layerPool = [], deltas = {}, deltaKeys = [], deltaPool = {};
@@ -58,10 +59,16 @@ export function createBossCurveLayer(stage) {
     roar() { roarT = 0; },
     hit() { if (hitT > 0.95) hitT = 0; }, // 受击曲线冷却: 连射时不反复重触发抽搐
     restore() { for (let i = 0; i < saved.length; i++) { saved[i][0].quaternion.copy(saved[i][1]);
-      if (saved[i][2]) saved[i][0].position.copy(saved[i][2]); } saved.length = 0; },
+      if (saved[i][2]) saved[i][0].position.copy(saved[i][2]); } saved.length = 0;
+      // 待机/狐系剪辑无 torso 骨: saved 里没有 torso, 技能姿态层的腰补偿
+      // (position.x/z +=) 无人归零会逐帧累积, 上半身越打越偏离下半身。
+      // torso 基础 x/z 恒为 0, 每帧 restore 无条件归零兜底。
+      if (lastParts?.torso) { lastParts.torso.position.x = 0;
+        lastParts.torso.position.z = 0; } },
     // ctx: {dt, moving, attacking, melee, cast, jumping, dead, deathK}
     apply(parts, ctx) {
-      const dt = Math.min(ctx.dt || 0.016, 0.05);
+      lastParts = parts;
+      const dt = Math.min(Math.max(ctx.dt || 0.016, 0), 0.05);
       idleT += dt; atkT += dt; roarT += dt; hitT += dt;
       layers.length = 0; // [clip, time, loop, weight] 池复用
       if (ctx.dead) {

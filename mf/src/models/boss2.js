@@ -7,8 +7,8 @@
 // Exclusive death: slumps forward face-down, gauge needle spins, steam vents.
 // update(t,{speed,attacking,phase2,dead,weakExposed}) mirrors boss.js.
 import * as THREE from 'three';
-import { MAT, normalFromTex } from '../materials.js?v=20261220-1510';
-import { mesh, sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261220-1510';
+import { MAT, normalFromTex } from '../materials.js?v=20261222-1509';
+import { mesh, sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261222-1509';
 
 function beanTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 512;
@@ -391,7 +391,7 @@ export function buildBoss2() {
     torso.rotation.z = sw * 0.08 * walkAmp + br * 0.008 * alive;
     // exclusive death: slump FORWARD face-down, arms sprawl, gauge spins
     body.rotation.x = 1.28 * dead;
-    body.position.y = 0.12 * dead + 0.04 * Math.max(Math.abs(sw), Math.abs(sw2)) * walkAmp;
+    body.position.y = 0.12 * dead + 0.30 * Math.max(Math.abs(sw), Math.abs(sw2)) * walkAmp // 步态极值抬身防脚入地(探针量测-0.7~-0.9m);
     P.hipL.rotation.set(sw * 0.55 * walkAmp - dead * 0.35, 0, BASE.hipL + dead * 0.3);
     P.hipR.rotation.set(sw2 * 0.55 * walkAmp - dead * 0.2, 0, BASE.hipR - dead * 0.34);
     P.kneeL.rotation.x = Math.max(0, -sw) * 0.7 * walkAmp + dead * 0.25;

@@ -1,28 +1,62 @@
-// Update-reliable caching (2026-12-20 audit):
+// Update-reliable caching (2026-12-20 audit, 2026-12-21 load/SW audit):
 // - Page: network-first with cache:'no-cache' so GitHub Pages' max-age=600
 //   HTTP cache cannot serve a stale index for up to 10 minutes; the fresh
 //   page is stored under both its URL and plain index.html for offline.
+//   A non-OK network response falls back to the cached page too.
 // - Versioned assets (?v=...): cache-first across caches. Keeping the
 //   previous generation's cache means a still-open old page lazy-loading
 //   a stage module (?v=<old>) gets the old file, not new content served
 //   under the old URL (mixed-version). Older generations are deleted.
+//   Only current-version assets are stored into the current cache; an
+//   old-version asset fetched from the network (server now serves new
+//   content under the old URL) is not pinned into the new cache.
 // - Unversioned JS (vendor/three.core.js, vendor/addons/**, which cannot
 //   carry ?v= through the import map / relative imports): network-first
-//   with revalidation, cache fallback offline. Cache-first here was the
-//   mixed-version vector: new index + old cache served stale addons.
+//   with revalidation, cache fallback offline / on non-OK. Cache-first
+//   here was the mixed-version vector: new index + old cache served
+//   stale addons.
 // - Other unversioned files (icons, manifest, textures): stale-while-
 //   revalidate for fast repeat loads without pinning stale copies.
+// - Install precaches the whole first-load module graph (menu shell), not
+//   just index+manifest: the first visit is not SW-controlled while its
+//   modules download, so without this an offline reopen after a single
+//   visit hung on the boot screen. Registration happens on window load,
+//   so precache fetches revalidate against the HTTP cache (ETag) instead
+//   of competing with the first load. Stage packs stay lazy and are
+//   cached when first played (offline replay of a cached stage works).
 // Cache name carries the build version. Only our own tyrant-mf-* caches
 // are cleaned (CacheStorage is origin-wide; other projects share it).
-const CACHE = 'tyrant-mf-20261220-1510';
+const CACHE = 'tyrant-mf-20261222-1509';
 const PREFIX = 'tyrant-mf-';
+const VER = (CACHE.match(/\d{8}-\d{4}/) || [''])[0];
+const SHELL = [
+  './index.html', './manifest.webmanifest',
+  `./src/main.js?v=${VER}`, `./src/game.js?v=${VER}`,
+  `./src/models/helpers.js?v=${VER}`, `./src/weapon-system.js?v=${VER}`,
+  `./src/audio-manager.js?v=${VER}`, `./src/coop.js?v=${VER}`,
+  `./src/boss-audio.js?v=${VER}`, `./vendor/three.module.js?v=${VER}`,
+  './vendor/three.core.js',
+  './vendor/addons/environments/RoomEnvironment.js',
+  './vendor/addons/geometries/RoundedBoxGeometry.js',
+  './vendor/addons/postprocessing/EffectComposer.js',
+  './vendor/addons/postprocessing/MaskPass.js',
+  './vendor/addons/postprocessing/OutputPass.js',
+  './vendor/addons/postprocessing/Pass.js',
+  './vendor/addons/postprocessing/RenderPass.js',
+  './vendor/addons/postprocessing/ShaderPass.js',
+  './vendor/addons/postprocessing/UnrealBloomPass.js',
+  './vendor/addons/shaders/CopyShader.js',
+  './vendor/addons/shaders/LuminosityHighPassShader.js',
+  './vendor/addons/shaders/OutputShader.js',
+  './vendor/addons/utils/BufferGeometryUtils.js',
+];
 self.addEventListener('install', e => {
   self.skipWaiting();
   // Precache the shell so offline works even if the first visit was not
-  // yet SW-controlled; failure must not block install.
-  e.waitUntil(caches.open(CACHE).then(c => Promise.all(
-    ['./index.html', './manifest.webmanifest'].map(u =>
-      fetch(u, { cache: 'no-cache' }).then(r => { if (r.ok) return c.put(u, r); }).catch(() => {})))));
+  // yet SW-controlled; failure of any file must not block install.
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u =>
+    fetch(u, { cache:'no-cache' }).then(r => { if (r.ok) return c.put(u, r); })
+      .catch(() => {})))));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => {
@@ -35,6 +69,11 @@ function putCopy(cacheName, req, res) {
   const copy = res.clone();
   caches.open(cacheName).then(c => c.put(req, copy)).catch(() => {});
 }
+async function cacheFallback(req, ignoreSearch) {
+  const opts = ignoreSearch ? { ignoreSearch:true } : undefined;
+  return (await caches.open(CACHE).then(c => c.match(req, opts))) ||
+    (await caches.match(req, opts)) || Response.error();
+}
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || !req.url.startsWith(self.location.origin)) return;
@@ -43,39 +82,39 @@ self.addEventListener('fetch', e => {
   const isPage = req.mode === 'navigate' || url.pathname.endsWith('/') ||
     url.pathname.endsWith('/index.html');
   if (isPage) {
-    e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
-      .then(res => {
+    e.respondWith(fetch(req.url, { cache:'no-cache', credentials:'same-origin' })
+      .then(async res => {
         if (res.ok) {
           putCopy(CACHE, req, res);
           putCopy(CACHE, new URL('./index.html', self.registration.scope).href, res);
+          return res;
         }
-        return res;
-      }).catch(async () =>
-        (await caches.open(CACHE).then(c => c.match(req, { ignoreSearch: true }))) ||
-        (await caches.match(req, { ignoreSearch: true })) ||
-        Response.error()));
+        const hit = await cacheFallback(req, true);
+        return hit.type === 'error' ? res : hit;
+      }).catch(() => cacheFallback(req, true)));
     return;
   }
   if (url.searchParams.has('v')) { // immutable versioned asset
     e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
-      if (res.ok) putCopy(CACHE, req, res);
+      if (res.ok && url.searchParams.get('v') === VER) putCopy(CACHE, req, res);
       return res;
     })));
     return;
   }
   if (url.pathname.endsWith('.js')) { // unversioned JS: never pin stale code
-    e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
-      .then(res => { if (res.ok) putCopy(CACHE, req, res); return res; })
-      .catch(async () =>
-        (await caches.open(CACHE).then(c => c.match(req))) ||
-        (await caches.match(req)) || Response.error()));
+    e.respondWith(fetch(req.url, { cache:'no-cache', credentials:'same-origin' })
+      .then(async res => {
+        if (res.ok) { putCopy(CACHE, req, res); return res; }
+        const hit = await cacheFallback(req, false);
+        return hit.type === 'error' ? res : hit;
+      }).catch(() => cacheFallback(req, false)));
     return;
   }
   // Everything else: stale-while-revalidate.
   e.respondWith(caches.match(req).then(hit => {
-    const net = fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
+    const net = fetch(req.url, { cache:'no-cache', credentials:'same-origin' })
       .then(res => { if (res.ok) putCopy(CACHE, req, res); return res; });
     if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
-    return net;
+    return net.catch(() => Response.error());
   }));
 });

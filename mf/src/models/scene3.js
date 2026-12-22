@@ -14,9 +14,9 @@
 // separate for gameplay. Deterministic layout.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr, wetSurface } from '../materials.js?v=20261220-1510';
-import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261220-1510';
-import { buildAmmoCrate } from './scene1.js?v=20261220-1510';
+import { MAT, pbr, wetSurface } from '../materials.js?v=20261222-1509';
+import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261222-1509';
+import { buildAmmoCrate } from './scene1.js?v=20261222-1509';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.4 || Math.max(w, h, d) > 20) ? 1 : 2, r), mat, x, y, z);
@@ -930,8 +930,8 @@ export function buildScene3() {
   // ---------- pickups (separate groups, never merged) --------------------
   const ammoCrates = [
     buildAmmoCrate(8, 47, -0.5), buildAmmoCrate(-12, 30, 0.7),      // spawn / west bend
-    buildAmmoCrate(14, 18, -0.8), buildAmmoCrate(-30, -24, 0.5),    // midfield
-    buildAmmoCrate(30, -38, -0.4), buildAmmoCrate(-33, 36, 0.9),    // boss flank / west flank
+    buildAmmoCrate(14, 18, -0.8), buildAmmoCrate(-31.5, -25.5, 0.5), // 避开破船船体(此前嵌入)    // midfield
+    buildAmmoCrate(30, -38, -0.4), buildAmmoCrate(-33, 38.5, 0.9), // 避开礁石(此前嵌入)    // boss flank / west flank
   ];
   const explosives = [
     buildPoisonTank(-6, 38),          // ahead-left of spawn, by the walkway

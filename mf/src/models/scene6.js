@@ -18,9 +18,9 @@
 // Static geometry merged by material; ammo crates + sun oil tanks separate.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr } from '../materials.js?v=20261220-1510';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261220-1510';
-import { buildAmmoCrate } from './scene1.js?v=20261220-1510';
+import { MAT, pbr } from '../materials.js?v=20261222-1509';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261222-1509';
+import { buildAmmoCrate } from './scene1.js?v=20261222-1509';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.4 || Math.max(w, h, d) > 20) ? 1 : 2, r), mat, x, y, z);
@@ -803,14 +803,14 @@ colliders.push({ x, z, hw: 2.3, hd: 0.65, h: 1.5, ry }); // 瓦砾路障薄盒
 
   // ================= pickups =================
   const ammoCrates = [
-    buildAmmoCrate(-10, 44, 0.5), buildAmmoCrate(10, 44, -0.5),    // spawn
+    buildAmmoCrate(-8, 44.5, 0.5), buildAmmoCrate(10, 44, -0.5),    // spawn(西箱避开基座,此前嵌入)
     buildAmmoCrate(-22, 16, 0.9), buildAmmoCrate(22, 18, -0.9),    // plaza rim
     buildAmmoCrate(-15, -29, 0.4), buildAmmoCrate(15, -29, -0.4),  // arena approach
   ];
   const explosives = [
-    buildSunOilTank(13, 32),           // ahead-right of spawn
+    buildSunOilTank(12.5, 31),           // ahead-right of spawn
     buildSunOilTank(-24, -2),          // plaza west rim
-    buildSunOilTank(24, -12),          // plaza east rim
+    buildSunOilTank(26, -10.5), // 避开基座(此前嵌入)          // plaza east rim
     buildSunOilTank(-12, -31),         // arena approach
   ];
   ammoCrates.forEach(c => root.add(c));

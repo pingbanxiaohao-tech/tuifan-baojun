@@ -24,13 +24,14 @@ export const BOSS_AUDIO_PROFILES = [
 let sampleData = null;
 async function loadSamples() {
   if (!sampleData) {
-    const m = await import('./boss-samples.js?v=20261220-1510');
+    const m = await import('./boss-samples.js?v=20261222-1509');
     sampleData = m.BOSS_SAMPLES;
   }
   return sampleData;
 }
 export function createBossAudio(mgr, opts = {}) {
-  const buffers = new Map(); const cooldowns = new Map(); const log = [];
+  const buffers = new Map(); const decoding = new Map();
+  const cooldowns = new Map(); const log = [];
   let spatial = opts.spatial !== false; let voiceVol = 1, attackVol = 1; let disposed = false;
   const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
   function cool(key, ms) {
@@ -39,14 +40,19 @@ export function createBossAudio(mgr, opts = {}) {
   }
   async function decode(name) {
     if (buffers.has(name)) return buffers.get(name);
+    if (decoding.has(name)) return decoding.get(name); // preload 与登场同帧不重复解码同一采样
     const ctx = mgr && mgr.ctx; if (!ctx) return null;
-    const data = await loadSamples(); const b64 = data[name]; if (!b64) return null;
-    const bin = atob(b64); const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    try {
-      const buf = await ctx.decodeAudioData(bytes.buffer.slice(0));
-      buffers.set(name, buf); return buf;
-    } catch (e) { buffers.set(name, null); return null; }
+    const job = (async () => {
+      const data = await loadSamples(); const b64 = data[name]; if (!b64) return null;
+      const bin = atob(b64); const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      try {
+        const buf = await ctx.decodeAudioData(bytes.buffer.slice(0));
+        buffers.set(name, buf); return buf;
+      } catch (e) { buffers.set(name, null); return null; }
+      finally { decoding.delete(name); }
+    })();
+    decoding.set(name, job); return job;
   }
   // 空间采样播放：PannerNode 距离衰减+左右定位，spatial 关则直连 boss 总线。
   async function playSample(name, pos, { vol = 0.8, rate = 1, delay = 0, kind = 'voice' } = {}) {
@@ -63,8 +69,11 @@ export function createBossAudio(mgr, opts = {}) {
       p.distanceModel = 'inverse'; p.refDistance = 14; p.maxDistance = 160; p.rolloffFactor = 0.45;
       if (p.positionX) { p.positionX.value = pos.x; p.positionY.value = pos.y ?? 1.4; p.positionZ.value = pos.z; }
       else if (p.setPosition) p.setPosition(pos.x, pos.y ?? 1.4, pos.z);
-      g.connect(p); p.connect(bus || ctx.destination);
+      src._panner = p; g.connect(p); p.connect(bus || ctx.destination);
     } else g.connect(bus || ctx.destination);
+    src.onended = () => { for (const n of [src, g]) {
+      try { n.disconnect(); } catch (e) { /* 已断开 */ } }
+      if (src._panner) { try { src._panner.disconnect(); } catch (e) { /* 已断开 */ } } };
     src.start(ctx.currentTime + delay);
     log.push({ name, kind, t: nowMs() }); if (log.length > 80) log.shift();
     return true;
@@ -145,7 +154,7 @@ export function createBossAudio(mgr, opts = {}) {
       if (cool('roar' + stage, 3000)) playSample(prof(stage).roar, pos, { vol: 0.85, rate: 0.9 });
     },
     preload(stage) { const p = prof(stage); decode(p.roar); decode(p.entrance); decode(p.hurt); decode(p.move); },
-    dispose() { disposed = true; buffers.clear(); cooldowns.clear(); },
+    dispose() { disposed = true; buffers.clear(); decoding.clear(); cooldowns.clear(); },
     get spatial() { return spatial; },
     get subVolumes() { return { voice: voiceVol, attack: attackVol }; },
   };

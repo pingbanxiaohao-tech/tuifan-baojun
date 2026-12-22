@@ -11,8 +11,8 @@
 // crouch = slam wind-up (squat, both paws raised overhead, roaring);
 // jumping/jumpK = paw-slam: raise (k<0.35) -> smash down (0.35-0.58) -> recover.
 import * as THREE from 'three';
-import { MAT, normalFromTex } from '../materials.js?v=20261220-1510';
-import { mesh, sphere, capsule, cyl, torus, lathe, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261220-1510';
+import { MAT, normalFromTex } from '../materials.js?v=20261222-1509';
+import { mesh, sphere, capsule, cyl, torus, lathe, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261222-1509';
 
 function furTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 512;
@@ -447,7 +447,7 @@ export function buildBoss5() {
     const twitch = dead > 0.4 && dead < 1 ? Math.sin(t * 18) * 0.06 * (1 - dead) : 0;
     body.rotation.x = -1.32 * dead;
     body.rotation.z = 0.14 * dead;
-    body.position.y = 0.52 * dead + 0.04 * Math.max(Math.abs(sw), Math.abs(sw2)) * walkAmp
+    body.position.y = 0.52 * dead + 0.42 * Math.max(Math.abs(sw), Math.abs(sw2)) * walkAmp // 步态极值抬身防脚入地(探针量测-0.7~-0.9m)
       - squat * 0.22;
     body.position.z = -0.25 * dead;
     body.position.x = 0.12 * dead;

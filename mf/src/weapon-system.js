@@ -143,12 +143,17 @@ export function sampleSpread(spread, r1, r2) {
 export function statRows(w, upg, lang = 'zh') {
   const s = effectiveStats(w, upg);
   const dps = s.dmg * s.pel / s.cd;
+  // 霰弹逐发装弹: 实际时长随发数变(空仓 8 发 2.50s/补 1 发 0.68s),
+  // 显示逐发口径与战斗公式 (0.42+0.26*n)*(rl/1.8) 同源, 不再显示 rl=1.80s 误导。
+  const rlTxt = lang === 'zh'
+    ? (w === 1 ? `${(0.26 * s.rl / 1.8).toFixed(2)}s/发` : `${s.rl.toFixed(2)}s`)
+    : (w === 1 ? `${(0.26 * s.rl / 1.8).toFixed(2)}s/shell` : `${s.rl.toFixed(2)}s`);
   const rows = lang === 'zh' ? [
     ['伤害', s.pel > 1 ? `${s.dmg.toFixed(1)}×${s.pel}` : s.dmg.toFixed(1)],
     ['射速', `${(1 / s.cd).toFixed(1)}/s`],
     ['弹匣', `${s.mag}`],
-    ['换弹', `${s.rl.toFixed(2)}s`],
-    ['有效射程', `${s.rangeStart}m`],
+    ['换弹', rlTxt],
+    ['有效射程', `${s.rangeStart}-${s.rangeEnd}m`],
     ['爆头倍率', `×${s.headMul.toFixed(1)}`],
     ['后坐力', `${Math.round(s.recoil * 1000)}`],
     ['散布', `${(s.spr * 1000).toFixed(0)}`],
@@ -158,8 +163,8 @@ export function statRows(w, upg, lang = 'zh') {
     ['Damage', s.pel > 1 ? `${s.dmg.toFixed(1)}x${s.pel}` : s.dmg.toFixed(1)],
     ['Fire rate', `${(1 / s.cd).toFixed(1)}/s`],
     ['Magazine', `${s.mag}`],
-    ['Reload', `${s.rl.toFixed(2)}s`],
-    ['Range', `${s.rangeStart}m`],
+    ['Reload', rlTxt],
+    ['Range', `${s.rangeStart}-${s.rangeEnd}m`],
     ['Headshot', `x${s.headMul.toFixed(1)}`],
     ['Recoil', `${Math.round(s.recoil * 1000)}`],
     ['Spread', `${(s.spr * 1000).toFixed(0)}`],

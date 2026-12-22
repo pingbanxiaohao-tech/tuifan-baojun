@@ -187,8 +187,9 @@ export function createAudioManager(opts = {}) {
   let masterGain = null, compressor = null, musicStateGain = null; let convolver = null, wetGain = null;
   const busGains = {}, reverbSends = {}, noiseBuffers = {}, irCache = {};
   let reverbMode = opts.reverbMode === 'indoor' ? 'indoor' : 'outdoor'; const voices = new Set();
-  let droppedVoices = 0, stolenVoices = 0; const emitters = new Map(); let listenerPos = { x: 0, y: 0, z: 0 };
-  let wasRunningBeforeHide = false; let three = null, threeRaf = 0; const now = () => (ctx ? ctx.currentTime : 0);
+  let droppedVoices = 0, stolenVoices = 0; const droppedByPriority = {}; const emitters = new Map(); let listenerPos = { x: 0, y: 0, z: 0 };
+  let pauseIntent = false, hiddenIntent = false; let three = null, threeRaf = 0;
+  let spatial = opts.spatial !== false; const bossSub = { voice:1, attack:1 }; const subGains = {}; const now = () => (ctx ? ctx.currentTime : 0);
   const effMaster = () => (volumes.muted ? 0 : volumes.master);
   const effBus = (bus) => {
     if (bus === 'music') return volumes.musicOn ? volumes.music : 0;
@@ -228,6 +229,9 @@ export function createAudioManager(opts = {}) {
       busGains[bus] = ctx.createGain(); busGains[bus].connect(masterGain); reverbSends[bus] = ctx.createGain();
       // send 增益随总线有效音量走，保证关 sfx/music 时混响尾巴也静音
     }
+    for (const sub of ['bossVoice', 'bossAttack']) { // Boss 声音/攻击子总线: 合成层与采样层同受子音量滑杆
+      subGains[sub] = ctx.createGain(); subGains[sub].gain.value = bossSub[sub === 'bossVoice' ? 'voice' : 'attack'];
+      subGains[sub].connect(busGains.boss); }
     musicStateGain = ctx.createGain(); // 音乐状态淡入淡出层
     musicStateGain.gain.value = 0; musicStateGain.connect(busGains.music); convolver = ctx.createConvolver();
     convolver.buffer = makeIR(reverbMode); wetGain = ctx.createGain(); wetGain.gain.value = reverbMode === 'indoor' ? 0.38 : 0.24;
@@ -248,20 +252,36 @@ export function createAudioManager(opts = {}) {
       }
       buildGraph();
     }
-    if (ctx.state === 'suspended' && !isOfflineCtx(ctx)) {
+    // 暂停/切后台意图期间 ensure(任意 pointerdown) 不得误恢复, 否则暂停菜单里环境/音乐漏响;
+    // iOS interrupted 与 suspended 同样在无意图时恢复。
+    if ((ctx.state === 'suspended' || ctx.state === 'interrupted')
+        && !isOfflineCtx(ctx) && !pauseIntent && !hiddenIntent) {
       const p = ctx.resume(); if (p && p.catch) p.catch(() => {});
     }
     return ctx;
   }
   function ensureGraph() { return graphReady ? ctx : ensure(); }
-  function handleVisibility(hidden) {
+  // 暂停与切后台是两个独立意图: 暂停中切后台再回前台仍是暂停, 恢复游戏才出声;
+  // 任一出口(恢复/退出/重开)必须 setPaused(false), 否则菜单/新局全程无声。
+  function syncSuspend() {
     if (!ctx || isOfflineCtx(ctx)) return;
-    if (hidden) {
-      wasRunningBeforeHide = ctx.state === 'running';
-      if (wasRunningBeforeHide) { const p = ctx.suspend(); if (p && p.catch) p.catch(() => {}); }
-    } else if (wasRunningBeforeHide) {
-      wasRunningBeforeHide = false; const p = ctx.resume(); if (p && p.catch) p.catch(() => {});
-    }
+    if (pauseIntent || hiddenIntent) {
+      if (ctx.state === 'running' || ctx.state === 'interrupted') {
+        const p = ctx.suspend(); if (p && p.catch) p.catch(() => {}); }
+    } else if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+      const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
+  }
+  function handleVisibility(hidden) { hiddenIntent = !!hidden; syncSuspend(); }
+  function setPaused(v) { pauseIntent = !!v; syncSuspend(); return pauseIntent; }
+  function setSpatial(v) { spatial = !!v; return spatial; }
+  function setBossSubVolumes({ voice, attack } = {}) {
+    if (voice !== undefined) bossSub.voice = clamp01(voice);
+    if (attack !== undefined) bossSub.attack = clamp01(attack);
+    if (graphReady) { const t = now();
+      for (const [node, v] of [[subGains.bossVoice, bossSub.voice], [subGains.bossAttack, bossSub.attack]]) {
+        if (offline) node.gain.setValueAtTime(v, t);
+        else { node.gain.cancelScheduledValues(t); node.gain.setTargetAtTime(v, t, 0.03); } } }
+    return { ...bossSub };
   }
   function applyVolumes(ramp = 0.05) {
     if (!graphReady) return; const t = now();
@@ -295,7 +315,10 @@ export function createAudioManager(opts = {}) {
   }
   function getVolumes() { return { ...volumes }; }
   function setReverbMode(mode) {
-    reverbMode = mode === 'indoor' ? 'indoor' : 'outdoor'; if (!graphReady) return reverbMode;
+    const next = mode === 'indoor' ? 'indoor' : 'outdoor';
+    // 每枪都调本函数: 同模式重复设置不得反复把湿声压到 0.001 再淡入(连发时混响恒被压没)
+    if (graphReady && next === reverbMode) return reverbMode;
+    reverbMode = next; if (!graphReady) return reverbMode;
     const wet = reverbMode === 'indoor' ? 0.38 : 0.24;
     if (offline) { convolver.buffer = makeIR(reverbMode); wetGain.gain.setValueAtTime(wet, now()); }
     else {
@@ -314,29 +337,38 @@ export function createAudioManager(opts = {}) {
       v.gain.gain.cancelScheduledValues(now()); v.gain.gain.setTargetAtTime(0.0001, now(), fade / 3);
     } catch (e) { /* 节点已释放 */ }
     for (const s of v.sources) { try { s.stop(now() + fade + 0.02); } catch (e) { /* 已停 */ } }
+    if (!offline) setTimeout(() => { for (const n of [v.gain, ...(v.nodes || [])]) {
+      try { n.disconnect(); } catch (e) { /* 已断开 */ } } }, (fade + 0.06) * 1000);
   }
   // 返回 true 表示可发声；满时低优先级丢弃，高优先级抢占最低优先级声部。
   function allocate(priority) {
     if (voices.size < maxVoices) return true; let lowest = null;
     for (const v of voices) if (!lowest || v.priority < lowest.priority) lowest = v;
-    if (lowest && priority > lowest.priority) {
+    // 同优先级旧尾音(>0.3s)可被新关键声抢占, 否则满池同为枪声时 Boss 吼/受伤被丢;
+    // 优先级 10(爆炸/死亡)永不被抢。
+    if (lowest && lowest.priority < 10 && (priority > lowest.priority
+        || (priority === lowest.priority && now() - lowest.born > 0.22))) {
       stopVoice(lowest); stolenVoices++; return true;
     }
-    droppedVoices++; return false;
+    droppedVoices++; droppedByPriority[priority] = (droppedByPriority[priority] || 0) + 1;
+    return false;
   }
-  function registerVoice(priority, gain, sources) {
-    const v = { priority, gain, sources, ended: false };
+  function registerVoice(priority, gain, sources, nodes = []) {
+    const v = { priority, gain, sources, nodes, ended: false, born: now() };
     voices.add(v); const main = sources[0];
     if (main) main.onended = () => {
-      if (v.ended) return; v.ended = true; voices.delete(v); try { gain.disconnect(); } catch (e) { /* 已断开 */ } };
+      if (v.ended) return; v.ended = true; voices.delete(v);
+      // 整条链(env/filter/panner/send)一并断开, 长时间战斗不堆积已连接节点
+      for (const n of [gain, ...nodes]) { try { n.disconnect(); } catch (e) { /* 已断开 */ } } };
     return { stop: () => stopVoice(v), priority };
   }
   // ---- 空间化路由：env -> [occlusion lowpass] -> [panner|pan] -> bus ----
-  function makePanner(pos) {
+  function makePanner(pos, o = {}) {
     const p = ctx.createPanner();
     p.panningModel = 'equalpower'; // 安卓省电且左右定位稳定
-    p.distanceModel = 'inverse'; p.refDistance = opts.refDistance ?? 14; p.maxDistance = opts.maxDistance ?? 160;
-    p.rolloffFactor = opts.rolloffFactor ?? 0.45; setPannerPos(p, pos); return p;
+    p.distanceModel = 'inverse'; p.refDistance = o.refDistance ?? opts.refDistance ?? 14;
+    p.maxDistance = o.maxDistance ?? opts.maxDistance ?? 160;
+    p.rolloffFactor = o.rolloffFactor ?? opts.rolloffFactor ?? 0.45; setPannerPos(p, pos); return p;
   }
   function setPannerPos(p, pos) {
     const { x, y, z } = pos;
@@ -348,29 +380,35 @@ export function createAudioManager(opts = {}) {
     return 18000 * Math.pow(400 / 18000, clamp01(occ));
   }
   const _routePos = { x:0, y:0, z:0 }; // route 同步消费, 不保留引用
-  function route(envGain, busName, pan, posIn, occlusion, echo) {
-    const bus = busGains[busName] ? busName : 'sfx'; let node = envGain;
+  function route(envGain, busName, pan, posIn, occlusion, echo, o = {}) {
+    const sub = (busName === 'bossVoice' || busName === 'bossAttack') ? busName : null;
+    const bus = sub ? 'boss' : (busGains[busName] ? busName : 'sfx');
+    const dest = bus === 'music' ? musicStateGain : (sub ? subGains[sub] : busGains[bus]);
+    const nodes = []; let node = envGain;
     if (occlusion > 0) {
       const f = ctx.createBiquadFilter();
-      f.type = 'lowpass'; f.frequency.value = occlusionFreq(occlusion); f.Q.value = 0.5; node.connect(f); node = f;
+      f.type = 'lowpass'; f.frequency.value = occlusionFreq(occlusion); f.Q.value = 0.5;
+      node.connect(f); node = f; nodes.push(f);
     }
-    const pos = readPosInto(posIn, _routePos);
+    const pos = spatial ? readPosInto(posIn, _routePos) : null; // 空间关: 合成层与采样层一致直连
     if (pos) {
-      const p = makePanner(pos);
-      node.connect(p); p.connect(bus === 'music' ? musicStateGain : busGains[bus]);
-    } else if (pan) {
+      const p = makePanner(pos, o);
+      node.connect(p); p.connect(dest); nodes.push(p);
+    } else if (pan && spatial) {
       const sp = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
       if (sp) {
         sp.pan.value = clamp(pan, -1, 1);
-        node.connect(sp); sp.connect(bus === 'music' ? musicStateGain : busGains[bus]);
-      } else node.connect(bus === 'music' ? musicStateGain : busGains[bus]);
-    } else {
-      node.connect(bus === 'music' ? musicStateGain : busGains[bus]);
-    }
+        node.connect(sp); sp.connect(dest); nodes.push(sp);
+      } else node.connect(dest);
+    } else node.connect(dest);
     if (echo > 0) {
-      const send = ctx.createGain(); send.gain.value = clamp(echo, 0, 1) * 0.6;
-      node.connect(send); send.connect(reverbSends[bus]);
+      const send = ctx.createGain();
+      // 混响 send 在子总线之前分叉: 必须同乘子音量, 否则 voice=0 时湿尾巴仍响
+      send.gain.value = clamp(echo, 0, 1) * 0.6
+        * (sub ? bossSub[sub === 'bossVoice' ? 'voice' : 'attack'] : 1);
+      node.connect(send); send.connect(reverbSends[bus]); nodes.push(send);
     }
+    return nodes;
   }
   function envelope(gainNode, t, dur, vol, o) {
     const attack = Math.min(o.attack ?? 0.006, dur * 0.4); const g = gainNode.gain; g.setValueAtTime(0.0001, t);
@@ -400,8 +438,9 @@ export function createAudioManager(opts = {}) {
     filter.Q.value = o.q ?? 0.8; const env = ctx.createGain();
     const vol = clamp(o.vol ?? 0.3, 0, 1.2) * (1 - 0.55 * clamp01(o.occlusion ?? 0)); envelope(env, t, dur, vol, o);
     src.connect(filter); filter.connect(env);
-    route(env, o.bus || 'sfx', o.pan, o.pos, o.occlusion ?? 0, o.echo ?? 0.15);
-    src.start(t, rng() * 1.6); src.stop(t + dur + 0.05); return registerVoice(priority, env, [src]);
+    const nodes = route(env, o.bus || 'sfx', o.pan, o.pos, o.occlusion ?? 0, o.echo ?? 0.15, o);
+    src.start(t, rng() * 1.6); src.stop(t + dur + 0.05);
+    return registerVoice(priority, env, [src], [filter, ...nodes]);
   }
   // 底层音调合成，兼容旧 toneLayer 语义；也支持对象参数形式。
   // harmonic: 叠加二倍频谐波增益（低频声靠它在手机扬声器上可听）。
@@ -430,9 +469,9 @@ export function createAudioManager(opts = {}) {
       if (endF !== startF) h.frequency.exponentialRampToValueAtTime(endF * ratio, t + d);
       const hg = ctx.createGain(); hg.gain.value = extra.harmonic; h.connect(hg); hg.connect(env); sources.push(h);
     }
-    route(env, bus || 'sfx', extra.pan, pos, extra.occlusion ?? 0, echo ?? 0.15);
+    const nodes = route(env, bus || 'sfx', extra.pan, pos, extra.occlusion ?? 0, echo ?? 0.15, extra);
     for (const s of sources) { s.start(t); s.stop(t + d + 0.05); }
-    return registerVoice(pri, env, sources);
+    return registerVoice(pri, env, sources, nodes);
   }
   // 内部快捷方式
   const _nzScratch = {};
@@ -481,11 +520,10 @@ export function createAudioManager(opts = {}) {
   }
   // 可选 Three.js 集成：THREE 由集成层传入，不强制依赖。
   function attachThreeListener(THREE, camera) {
-    if (!THREE || !camera) return null; ensure(); let listener = null;
-    try {
-      listener = new THREE.AudioListener(); camera.add(listener);
-    } catch (e) { listener = null; }
-    three = { THREE, camera, listener, posV: THREE.Vector3 ? new THREE.Vector3() : null,
+    if (!THREE || !camera) return null; ensure();
+    // 不建 THREE.AudioListener: 它会另开一个 AudioContext(iOS 上下文数受限且恒挂起),
+    // 本管理器直接把相机位姿写进自己 ctx 的 listener。
+    three = { THREE, camera, listener: null, posV: THREE.Vector3 ? new THREE.Vector3() : null,
       dirV: THREE.Vector3 ? new THREE.Vector3() : null };
     updateThreeListener();
     if (!offline && typeof requestAnimationFrame !== 'undefined') {
@@ -493,7 +531,7 @@ export function createAudioManager(opts = {}) {
         if (disposed || !three) return; updateThreeListener(); threeRaf = requestAnimationFrame(tick); };
       threeRaf = requestAnimationFrame(tick);
     }
-    return listener;
+    return null;
   }
   function updateThreeListener() {
     if (!three) return; const { camera, posV, dirV } = three;
@@ -505,16 +543,19 @@ export function createAudioManager(opts = {}) {
   function stats() {
     return {
       activeVoices: voices.size, maxVoices, droppedVoices, stolenVoices,
+      droppedByPriority: { ...droppedByPriority },
       buses: { master: effMaster(), music: effBus('music'), sfx: effBus('sfx'),
         ambience: effBus('ambience'), boss: effBus('boss') },
       ambienceStage: amb.stage, musicStage: mus.stage, musicState: mus.state,
-      reverbMode, ctxState: ctx ? ctx.state : 'none', offline, };
+      reverbMode, reverbWet: wetGain ? wetGain.gain.value : 0, spatial,
+      bossSub: { ...bossSub }, paused: pauseIntent,
+      ctxState: ctx ? ctx.state : 'none', offline, };
   }
   // ---- 环境音 -----------------------------------------------------------
   const amb = { stage: 0, gain: null, sources: [], timer: null, weather: 'clear', rainGain: null, eventScale: 1, eventIndex: 0 };
   function metalClang(freq, vol, o = {}) {
     // 非谐泛音列模拟金属碰撞，中频为主保证手机可听
-    for (const [ratio, g] of [[1, 1], [1.51, 0.6], [2.44, 0.35], [3.9, 0.18]]) {
+    for (const [ratio, g] of [[1, 1], [1.51, 0.6], [2.44, 0.35]]) { // 3 泛音+噪声=4 声部, 弹壳/金属命中不抢池
       tn(freq * ratio, freq * ratio * 0.98, 0.55, 'triangle', vol * g, { ...o, echo: o.echo ?? 0.4 });
     }
     nz({ dur: 0.05, type: 'highpass', freq: 2800, vol: vol * 0.7, ...o });
@@ -667,7 +708,10 @@ export function createAudioManager(opts = {}) {
         const wait = (minInterval + rng() * (maxInterval - minInterval))
           * amb.eventScale * 1000;
         amb.timer = setTimeout(() => {
-          if (disposed || amb.stage !== st) return; const el = cfg.elements[Math.floor(rng() * cfg.elements.length)];
+          if (disposed || amb.stage !== st) return;
+          // ctx 挂起(暂停/后台)时定时器照跑: 不排事件, 否则声部在冻结时间上堆积、恢复瞬间爆响
+          if (ctx && ctx.state !== 'running') { schedule(); return; }
+          const el = cfg.elements[Math.floor(rng() * cfg.elements.length)];
           ambEvent(st, el, 0); schedule();
         }, wait); };
       schedule();
@@ -695,9 +739,10 @@ export function createAudioManager(opts = {}) {
     return amb.weather;
   }
   // ---- Boss -------------------------------------------------------------
-  const bossOpts = (pos, extra = {}) => ({ bus: 'boss', pos: pos || null, priority: 8, echo: 0.35, ...extra });
+  const bossOpts = (pos, extra = {}, kind = 'attack') => ({ bus: kind === 'voice' ? 'bossVoice' : 'bossAttack',
+    pos: pos || null, priority: 8, echo: 0.35, ...extra });
   function bossBreath(stage, pos) {
-    const st = clampStage(stage), v = BOSS_VOICES[st - 1]; const o = bossOpts(pos, { priority: 6, echo: 0.3 });
+    const st = clampStage(stage), v = BOSS_VOICES[st - 1]; const o = bossOpts(pos, { priority: 6, echo: 0.3 }, 'voice');
     // 通用气息层：带通噪声扫频 + 低沉共振（非真人声）
     nz({ dur: v.breathDur, type: 'bandpass', freq: v.breathFreq * 0.7,
       freqEnd: v.breathFreq * 1.25, q: 1.1, vol: 0.21, sustain: true, attack: 0.3, ...o });
@@ -738,7 +783,7 @@ export function createAudioManager(opts = {}) {
     tn(v.stepFreq + 34, v.stepFreq * 0.72, 0.34, 'triangle', 0.62 * v.stepGain * g,
       { ...o, harmonic: 1.25 }); // 中频谐波保证手机可听
     nz({ dur: 0.22, type: 'lowpass', freq: v.noiseFreq, freqEnd: 240, vol: 0.42 * g, ...o });
-    nz({ dur: 0.16, type: 'bandpass', freq: 620, freqEnd: 340, q: 1.1, vol: 0.3 * g, ...o }); // 地面碾压中频, 手机扬声器可听
+    nz({ dur: 0.16, type: 'bandpass', freq: 620, freqEnd: 340, q: 1.1, vol: 0.44 * g, ...o }); // 地面碾压中频, 手机扬声器可听
     if (st === 3) nz({ dur: 0.3, type: 'bandpass', freq: 700, q: 0.8, vol: 0.14 * g, ...o }); // 水花
     if (st === 7) metalClang(430, 0.1 * g, o); // 钢铁脚步
     if (st === 4) nz({ dur: 0.12, type: 'highpass', freq: 2200, vol: 0.08 * g, ...o }); // 爪尖
@@ -778,22 +823,22 @@ export function createAudioManager(opts = {}) {
         break;
       case 'slam': heavyImpact(freq, vol, o, dur); // 肉山砸击: 单发肉感重砸
         nz({ dur: dur * 0.7, type: 'bandpass', freq: 640, freqEnd: 240, q: 0.8, vol: vol * 0.55, sustain: true, attack: 0.08, ...o });
-        debrisClicks(5, vol * 0.3, { ...o, bus: 'boss' }, dur * 0.7); break;
+        debrisClicks(4, vol * 0.3, { ...o }, dur * 0.7); break;
       case 'quake': heavyImpact(freq, vol, o, dur); // 双掌震地: 双掌先后两记
         heavyImpact(freq * 0.86, vol * 0.85, { ...o, delay: 0.16 }, dur);
-        debrisClicks(8, vol * 0.35, { ...o, bus: 'boss' }, dur * 0.9); break;
+        debrisClicks(5, vol * 0.35, { ...o }, dur * 0.9); break;
       case 'stomp': heavyImpact(freq, vol, o, dur); // 踏地震慑: 踏地+地面回响
         tn(freq * 1.6, freq * 0.9, dur * 1.2, 'sine', vol * 0.4, { ...o, delay: 0.1, echo: 0.6 });
-        debrisClicks(6, vol * 0.32, { ...o, bus: 'boss' }, dur * 0.8); break;
+        debrisClicks(4, vol * 0.32, { ...o }, dur * 0.8); break;
       case 'ultimate': heavyImpact(freq, vol, o, dur); // 终极震地拳: 三段递进+冰裂
         heavyImpact(freq * 0.8, vol * 0.8, { ...o, delay: 0.2 }, dur);
         heavyImpact(freq * 0.62, vol * 0.65, { ...o, delay: 0.42 }, dur * 1.1);
-        debrisClicks(12, vol * 0.4, { ...o, bus: 'boss' }, dur);
+        debrisClicks(6, vol * 0.4, { ...o }, dur);
         nz({ dur: 0.5, type: 'highpass', freq: 3800, freqEnd: 1600, vol: vol * 0.35, ...o, delay: 0.08 }); break;
       case 'crush': heavyImpact(freq, vol, o, dur); // 扑压/碾压: 持续碾压摩擦
         nz({ dur, type: 'lowpass', freq: 560, freqEnd: 180, vol: vol * 0.5, sustain: true, attack: 0.12, ...o });
         nz({ dur: dur * 0.8, type: 'bandpass', freq: 420, freqEnd: 200, q: 1.2, vol: vol * 0.4, sustain: true, attack: 0.2, ...o, delay: 0.12 });
-        debrisClicks(6, vol * 0.3, { ...o, bus: 'boss' }, dur * 0.8); break;
+        debrisClicks(4, vol * 0.3, { ...o }, dur * 0.8); break;
       case 'charge': case 'pounce': case 'shoulder': nz({ dur: dur * 0.7, type: 'lowpass', freq: 500, freqEnd: 1400,
           vol: vol * 0.55, sustain: true, attack: 0.18, ...o });
         heavyImpact(kind === 'pounce' ? 96 : 84, vol, { ...o, delay: dur * 0.55 }, 0.45);
@@ -801,8 +846,11 @@ export function createAudioManager(opts = {}) {
           freqEnd: 900, q: 2, vol: 0.22, ...o, delay: dur * 0.4 });
         break;
       case 'multi': case 'combo': for (let h = 0; h < hits; h++) {
-          heavyImpact(freq * (1 - h * 0.06), vol * (0.8 + h * 0.12), { ...o, delay: h * 0.19 }, 0.34);
-          nz({ dur: 0.16, type: 'bandpass', freq: 1300 + h * 220, q: 1.6, vol: vol * 0.4, ...o, delay: h * 0.19 });
+          // 连打每记轻量两层(原 heavyImpact 三层+噪声=每招 17 声部挤爆池)
+          tn(freq * (1 - h * 0.06) + 40, freq * 0.6, 0.34, 'triangle',
+            vol * (0.8 + h * 0.12), { ...o, delay: h * 0.19, harmonic: 1.15 });
+          nz({ dur: 0.2, type: 'bandpass', freq: 900 + h * 220, freqEnd: 320, q: 1.0,
+            vol: vol * 0.55, ...o, delay: h * 0.19 });
         }
         break;
       case 'liquid': nz({ dur, type: 'bandpass', freq: 1050, freqEnd: 480, q: 0.7,
@@ -827,7 +875,7 @@ export function createAudioManager(opts = {}) {
       case 'grind': nz({ dur, type: 'bandpass', freq: 480, freqEnd: 260, q: 1.4,
           vol: vol * 0.85, sustain: true, attack: 0.1, ...o });
         tn(freq * 0.5, freq * 0.36, dur, 'triangle', vol * 0.7, { ...o, harmonic: 1.2, sustain: true, attack: 0.1 });
-        debrisClicks(6, vol * 0.3, { ...o, bus: 'boss' }, dur);
+        debrisClicks(4, vol * 0.3, { ...o }, dur);
         break;
       case 'claw': for (let h = 0; h < hits; h++) {
           nz({ dur: 0.24, type: 'bandpass', freq: freq, freqEnd: freq * 0.42, q: 3.2, vol: vol * 0.9, ...o, delay: h * 0.13 });
@@ -844,7 +892,7 @@ export function createAudioManager(opts = {}) {
       case 'throw': nz({ dur: 0.4, type: 'bandpass', freq: 600, freqEnd: 1500, q: 1.4,
           vol: vol * 0.55, sustain: true, attack: 0.12, ...o });
         heavyImpact(freq * 0.7, vol, { ...o, delay: 0.38 }, 0.55);
-        debrisClicks(5, vol * 0.3, { ...o, bus: 'boss', delay: 0.4 }, 0.4);
+        debrisClicks(3, vol * 0.3, { ...o, delay: 0.4 }, 0.4);
         break;
       case 'scepter': case 'iron': metalClang(freq * 1.9, vol * 0.55, o); heavyImpact(freq * 0.42, vol, o, dur); break;
       default: heavyImpact(freq, vol, o, dur);
@@ -853,15 +901,15 @@ export function createAudioManager(opts = {}) {
   }
   function bossHit(stage, pos) { // 命中玩家/地面的重击
     const v = BOSS_VOICES[clampStage(stage) - 1];
-    heavyImpact(v.stepFreq + 18, 0.95, bossOpts(pos, { priority: 9, echo: 0.45 }), 0.6);
+    heavyImpact(v.stepFreq + 18, 0.95, bossOpts(pos, { priority: 8, echo: 0.45 }), 0.6);
   }
   function bossHurt(stage, pos) {
-    const v = BOSS_VOICES[clampStage(stage) - 1]; const o = bossOpts(pos, { priority: 7 });
+    const v = BOSS_VOICES[clampStage(stage) - 1]; const o = bossOpts(pos, { priority: 7 }, 'voice');
     tn(v.baseFreq * 1.5, v.baseFreq * 0.95, 0.32, 'sawtooth', 0.42, { ...o, lowpass: 1100, harmonic: 0.95 });
     nz({ dur: 0.24, type: 'bandpass', freq: v.noiseFreq, q: 1.1, vol: 0.34, ...o });
   }
   function bossRoar(stage, kind = 'entrance', pos) {
-    const st = clampStage(stage), v = BOSS_VOICES[st - 1]; const o = bossOpts(pos, { priority: 9, echo: 0.55 });
+    const st = clampStage(stage), v = BOSS_VOICES[st - 1]; const o = bossOpts(pos, { priority: 9, echo: 0.55 }, 'voice');
     const conf = {
       entrance: { dur: 1.5, vol: 0.95, end: 0.82 }, phase2: { dur: 1.2, vol: 1.0, end: 1.18 },
       weak: { dur: 0.8, vol: 0.6, end: 0.7 }, death: { dur: 2.0, vol: 1.0, end: 0.45 }, enrage: { dur: 1.4, vol: 1.05, end: 1.25 },
@@ -870,20 +918,20 @@ export function createAudioManager(opts = {}) {
     tn(v.roarFreq, v.roarFreq * conf.end, conf.dur, 'sawtooth', conf.vol,
       { ...o, lowpass: 760, harmonic: v.harmonicGain + 0.35, sustain: true, attack: 0.16 });
     for (const f of v.formant) {
-      nz({ dur: conf.dur * 0.92, type: 'bandpass', freq: f, q: 3.2, vol: conf.vol * 0.42, sustain: true, attack: 0.18, ...o });
+      nz({ dur: conf.dur * 0.92, type: 'bandpass', freq: f, q: 3.2, vol: conf.vol * 0.58, sustain: true, attack: 0.18, ...o });
     }
-    tn(v.roarFreq * 3, v.roarFreq * 3 * conf.end, conf.dur * 0.85, 'triangle', conf.vol * 0.2,
+    tn(v.roarFreq * 3, v.roarFreq * 3 * conf.end, conf.dur * 0.85, 'triangle', conf.vol * 0.32,
       { ...o, harmonic: 0.5, sustain: true, attack: 0.16 }); // 中频吼芯, 手机扬声器可听
     if (st === 3) tn(150, 96, conf.dur * 0.8, 'sawtooth', 0.22, { ...o, lowpass: 560 });
     if (st === 7) metalClang(392, 0.1, { ...o, delay: conf.dur * 0.5 });
     if (kind === 'death') {
       heavyImpact(64, 0.95, { ...o, delay: conf.dur * 0.72 }, 0.8);
-      debrisClicks(9, 0.3, { ...o, bus: 'boss', delay: conf.dur * 0.75 }, 0.8);
+      debrisClicks(5, 0.3, { ...o, delay: conf.dur * 0.75 }, 0.8);
     }
   }
   function bossEnrage(stage, pos) {
     bossRoar(stage, 'enrage', pos); const v = BOSS_VOICES[clampStage(stage) - 1];
-    tn(v.baseFreq * 2, v.baseFreq * 4.2, 0.7, 'triangle', 0.16, bossOpts(pos, { priority: 8, echo: 0.4 }));
+    tn(v.baseFreq * 2, v.baseFreq * 4.2, 0.7, 'triangle', 0.16, bossOpts(pos, { priority: 8, echo: 0.4 }, 'voice'));
   }
   function bossDeath(stage, pos) { bossRoar(stage, 'death', pos); }
   function bossCharge(stage, pos) {
@@ -905,35 +953,42 @@ export function createAudioManager(opts = {}) {
     return clamp(Math.round(Number(w) || 0), 0, 4);
   }
   function mechClick(vol, delay, o = {}, freq = 2600) {
-    nz({ dur: 0.045, type: 'highpass', freq, vol, delay, priority: 6, echo: 0.1, ...o });
-    tn(freq * 0.62, freq * 0.5, 0.05, 'triangle', vol * 0.5, { ...o, delay, echo: 0.1 });
+    // 单声部机械咔哒(原噪声+音调双声部, 连发时每枪多占 3 声部挤掉 Boss 声)
+    nz({ dur: 0.05, type: 'bandpass', freq, q: 1.6, vol: vol * 1.5, delay,
+      priority: o.priority ?? 5, echo: 0.1, ...o });
   }
   // 五枪独立合成；attachment 应用 MUZZLE_ATTACHMENTS，返回 {flashScale} 调枪口火焰。
   function gun(w, opts2 = {}) {
     const i = gunIndex(w);
     const attName = MUZZLE_ATTACHMENTS[opts2.attachment] ? opts2.attachment : 'none'; const att = MUZZLE_ATTACHMENTS[attName];
-    const echo = (opts2.indoor ? 0.5 : 0.2) * att.echo; const o = { bus: 'sfx', pos: opts2.pos || null, priority: 9, echo };
+    const echo = (opts2.indoor ? 0.5 : 0.2) * att.echo;
+    const o = { bus: 'sfx', pos: opts2.pos || null, priority: 8, echo,
+      refDistance: opts2.refDistance, rolloffFactor: opts2.rolloffFactor };
+    const ob = { ...o, priority: 7 }; // 枪身/低频层低于爆裂层与 Boss 关键声
     const cap = (f) => Math.min(f, att.lowpass); const crackType = att.lowpass < 2000 ? 'lowpass' : 'highpass';
     const crackFreq = att.lowpass < 2000 ? att.lowpass : 1300;
     if (i === 0) { // AK: sharp crack + metallic bolt clack, short and dry
       nz({ dur: 0.10, type: crackType, freq: crackFreq, vol: 0.92 * att.gain, ...o });
-      nz({ dur: 0.16, type: 'bandpass', freq: cap(2100), freqEnd: cap(900), q: 1.4, vol: 0.55 * att.gain, ...o });
-      nz({ dur: 0.18, type: 'lowpass', freq: cap(950), freqEnd: cap(320), vol: 0.62 * att.gain, ...o });
-      tn(190, 82, 0.12, 'triangle', 0.44 * att.gain, { ...o, harmonic: 0.9 });
-      mechClick(0.30 * att.mechGain, 0.055, o, 2400); mechClick(0.24 * att.mechGain, 0.105, o, 1800);
-    } else if (i === 1) { // 霰弹: deep boom, longest low body of the five + pump
-      nz({ dur: 0.62, type: 'lowpass', freq: cap(680), freqEnd: cap(150), vol: 1.0 * att.gain, ...o, echo: echo + 0.15 });
-      nz({ dur: 0.14, type: crackType, freq: crackFreq, vol: 0.66 * att.gain, ...o });
-      tn(104, 40, 0.55, 'triangle', 0.62 * att.gain, { ...o, harmonic: 1.15 });
+      nz({ dur: 0.16, type: 'bandpass', freq: cap(2100), freqEnd: cap(900), q: 1.4, vol: 0.55 * att.gain, ...ob });
+      nz({ dur: 0.18, type: 'lowpass', freq: cap(950), freqEnd: cap(320), vol: 0.62 * att.gain, ...ob });
+      tn(190, 82, 0.12, 'triangle', 0.44 * att.gain, { ...ob, harmonic: 0.9 });
+      mechClick(0.30 * att.mechGain, 0.07, o, 2100);
+    } else if (i === 1) { // 霰弹: deep boom + 中频胸腔重击(手机频段占比原仅 0.056, 闷) + pump
+      nz({ dur: 0.62, type: 'lowpass', freq: cap(680), freqEnd: cap(150), vol: 0.5 * att.gain, ...ob, echo: echo + 0.15 });
+      nz({ dur: 0.14, type: crackType, freq: crackFreq, vol: 1.0 * att.gain, ...o });
+      nz({ dur: 0.3, type: 'bandpass', freq: cap(560), freqEnd: cap(300), q: 0.9, vol: 1.15 * att.gain, ...ob });
+      nz({ dur: 0.2, type: 'bandpass', freq: cap(1150), freqEnd: cap(650), q: 1.1, vol: 0.72 * att.gain, ...ob });
+      tn(104, 40, 0.55, 'triangle', 0.28 * att.gain, { ...ob, harmonic: 1.15 });
       mechClick(0.2 * att.mechGain, 0.3, o, 1700); mechClick(0.24 * att.mechGain, 0.44, o, 1400);
-    } else if (i === 2) { // 狙击: cannon crack + long rolling echo tail + bolt
-      nz({ dur: 0.20, type: crackType, freq: crackFreq, vol: 0.80 * att.gain, ...o, echo: echo + 0.45 });
-      nz({ dur: 1.15, type: 'lowpass', freq: cap(500), freqEnd: cap(120), vol: 0.85 * att.gain, ...o, echo: echo + 0.55 });
-      tn(88, 34, 0.95, 'triangle', 0.62 * att.gain, { ...o, harmonic: 1.25, echo: echo + 0.45 });
+    } else if (i === 2) { // 狙击: cannon crack + 中频爆鸣(手机频段原仅 0.018) + long echo tail + bolt
+      nz({ dur: 0.20, type: crackType, freq: crackFreq, vol: 1.1 * att.gain, ...o, echo: echo + 0.45 });
+      nz({ dur: 0.42, type: 'bandpass', freq: cap(820), freqEnd: cap(380), q: 0.9, vol: 1.2 * att.gain, ...ob, echo: echo + 0.4 });
+      nz({ dur: 1.15, type: 'lowpass', freq: cap(500), freqEnd: cap(120), vol: 0.42 * att.gain, ...ob, echo: echo + 0.55 });
+      tn(88, 34, 0.95, 'triangle', 0.28 * att.gain, { ...ob, harmonic: 1.25, echo: echo + 0.45 });
       mechClick(0.26 * att.mechGain, 0.55, o, 2100); mechClick(0.30 * att.mechGain, 0.78, o, 1500);
     } else if (i === 3) { // 激光: descending electric zap, no powder body
-      tn(2600, 240, 0.34, 'sawtooth', 0.56 * att.gain, { ...o, lowpass: cap(6000), harmonic: 0.4 });
-      tn(3400, 520, 0.24, 'square', 0.25 * att.gain, { ...o, lowpass: cap(7000) });
+      tn(3300, 240, 0.34, 'sawtooth', 0.56 * att.gain, { ...o, lowpass: cap(7000), harmonic: 0.4 });
+      tn(4300, 520, 0.24, 'square', 0.25 * att.gain, { ...o, lowpass: cap(8000) });
       tn(880, 1760, 0.16, 'sine', 0.19 * att.gain, { ...o, delay: 0.02 });
       nz({ dur: 0.2, type: 'highpass', freq: cap(3400), vol: 0.27 * att.gain, ...o });
       tn(120, 70, 0.2, 'triangle', 0.24 * att.gain, { ...o, harmonic: 1.0 });
@@ -943,7 +998,7 @@ export function createAudioManager(opts = {}) {
       [1568, 2093, 2637, 3520].forEach((f, k) => {
         tn(f, f * 0.92, 0.40, 'sine', 0.15 * att.gain, { ...o, delay: k * 0.06 }); });
       nz({ dur: 0.30, type: 'highpass', freq: cap(5200), vol: 0.22 * att.gain, ...o, delay: 0.05 }); // ice shatter
-      debrisClicks(5, 0.12 * att.gain, { ...o, priority: 7 }, 0.4);
+      debrisClicks(3, 0.14 * att.gain, { ...o, priority: 6 }, 0.4);
       tn(140, 82, 0.3, 'triangle', 0.2 * att.gain, { ...o, harmonic: 0.9 });
     }
     // 机械层：消音时相对突出（mechGain），制退器时被爆鸣盖住
@@ -951,12 +1006,13 @@ export function createAudioManager(opts = {}) {
     return { flashScale: att.flash, attachment: attName, weapon: GUN_NAMES[i] };
   }
   // 换弹分阶段机械声，与动画同步调用：start/magOut/magIn/bolt/pump/shell/charge/end
-  function gunReload(w, phase = 'start') {
-    const i = gunIndex(w); const o = { bus: 'sfx', priority: 7, echo: 0.12 };
+  function gunReload(w, phase = 'start', pos = null) {
+    const i = gunIndex(w); const o = { bus: 'sfx', priority: 7, echo: 0.12, pos: pos || null,
+      refDistance: 6, rolloffFactor: 1 };
     const pitch = [1, 0.82, 0.9, 1.35, 1.2][i];
     switch (phase) {
-      case 'magOut': mechClick(0.24, 0, o, 1900 * pitch);
-        nz({ dur: 0.16, type: 'bandpass', freq: 1100 * pitch, q: 2, vol: 0.14, ...o, delay: 0.05 });
+      case 'magOut': mechClick(0.34, 0, o, 1900 * pitch);
+        nz({ dur: 0.16, type: 'bandpass', freq: 1100 * pitch, q: 2, vol: 0.22, ...o, delay: 0.05 });
         break;
       case 'magIn': nz({ dur: 0.12, type: 'bandpass', freq: 800 * pitch, q: 1.6, vol: 0.2, ...o });
         mechClick(0.3, 0.13, o, 1500 * pitch); break;
@@ -965,8 +1021,8 @@ export function createAudioManager(opts = {}) {
         mechClick(0.32, 0.22, o, 1700 * pitch); break;
       case 'pump': nz({ dur: 0.13, type: 'bandpass', freq: 950, q: 1.8, vol: 0.22, ...o });
         mechClick(0.3, 0.16, o, 1350); break;
-      case 'shell': mechClick(0.2, 0, o, 2400);
-        nz({ dur: 0.1, type: 'bandpass', freq: 1250, q: 2, vol: 0.15, ...o, delay: 0.07 });
+      case 'shell': mechClick(0.3, 0, o, 2400);
+        nz({ dur: 0.1, type: 'bandpass', freq: 1250, q: 2, vol: 0.22, ...o, delay: 0.07 });
         break;
       case 'charge': // 激光/冷冻充能
         tn(i === 3 ? 420 : 660, i === 3 ? 1680 : 1320, 0.42, i === 3 ? 'sawtooth' : 'sine',
@@ -982,22 +1038,23 @@ export function createAudioManager(opts = {}) {
   }
   function gunEmpty(w) {
     const pitch = [1, 0.85, 0.92, 1.3, 1.15][gunIndex(w)];
-    mechClick(0.4, 0, { bus: 'sfx', priority: 7, echo: 0.08 }, 3200 * pitch);
+    mechClick(0.55, 0, { bus: 'sfx', priority: 7, echo: 0.08 }, 3200 * pitch);
     tn(980 * pitch, 760 * pitch, 0.06, 'square', 0.07, { lowpass: 2600, priority: 7 });
   }
   function shellLand(w, pos) {
     const i = gunIndex(w); const o = { bus: 'sfx', pos: pos || null, priority: 4, echo: 0.2 };
     if (i === 3 || i === 4) { // 能量碎片
       tn(i === 3 ? 2340 : 2870, i === 3 ? 1560 : 1980, 0.22, 'sine', 0.17, o); debrisClicks(3, 0.11, o, 0.25);
-    } else { // 弹壳金属叮 + 弹跳
-      metalClang(2100 + rng() * 500, 0.09, o); metalClang(2600 + rng() * 400, 0.05, { ...o, delay: 0.16 });
+    } else { // 弹壳金属叮 + 一次弹跳咔哒(原两次全泛音列=10 声部/壳)
+      metalClang(2100 + rng() * 500, 0.09, o);
+      mechClick(0.1, 0.16, { ...o, priority: 4 }, 2900);
     }
   }
   function weaponSwitch(w) {
     const pitch = [1, 0.85, 0.92, 1.3, 1.15][gunIndex(w)]; nz({ dur: 0.14, type: 'bandpass', freq: 900 * pitch, q: 1.6, vol: 0.16,
       priority: 7, echo: 0.1 });
-    mechClick(0.26, 0.12, { priority: 7 }, 1900 * pitch);
-    mechClick(0.2, 0.24, { priority: 7 }, 2300 * pitch);
+    mechClick(0.36, 0.12, { priority: 7 }, 1900 * pitch);
+    mechClick(0.28, 0.24, { priority: 7 }, 2300 * pitch);
   }
   // ---- 战斗 -------------------------------------------------------------
   function materialHit(mat, pos, dist) {
@@ -1023,6 +1080,22 @@ export function createAudioManager(opts = {}) {
       tn(320, 170, 0.15, 'triangle', 0.28 * g, { ...o, harmonic: 0.6 });
       nz({ dur: 0.16, type: 'bandpass', freq: 1400, q: 1.2, vol: 0.26 * g, ...o });
       debrisClicks(4, 0.1 * g, o, 0.3);
+    } else if (m.includes('snow') || m.includes('雪')) { // 雪: 闷扑+雪粒沙沙, 无硬质脆响
+      nz({ dur: 0.26, type: 'lowpass', freq: 480, freqEnd: 200, vol: 0.34 * g, sustain: true, attack: 0.02, ...o });
+      nz({ dur: 0.2, type: 'bandpass', freq: 2600, freqEnd: 1500, q: 0.7, vol: 0.13 * g, ...o });
+    } else if (m.includes('ice') || m.includes('冰')) { // 冰: 高频脆裂+冰面震鸣
+      nz({ dur: 0.16, type: 'highpass', freq: 3400, vol: 0.3 * g, ...o });
+      tn(1900, 1250, 0.3, 'sine', 0.14 * g, o); debrisClicks(4, 0.1 * g, o, 0.3);
+    } else if (m.includes('grass') || m.includes('草')) { // 草地: 柔和叶簌
+      nz({ dur: 0.24, type: 'bandpass', freq: 2100, freqEnd: 1100, q: 0.6, vol: 0.26 * g, sustain: true, attack: 0.03, ...o });
+      nz({ dur: 0.14, type: 'lowpass', freq: 520, vol: 0.18 * g, ...o });
+    } else if (m.includes('scorch') || m.includes('焦')) { // 焦土: 干裂脆响+灰烬沙沙
+      nz({ dur: 0.14, type: 'bandpass', freq: 2200, freqEnd: 900, q: 1.3, vol: 0.38 * g, ...o });
+      debrisClicks(5, 0.11 * g, o, 0.35);
+      tn(260, 140, 0.14, 'triangle', 0.18 * g, { ...o, harmonic: 0.6 });
+    } else if (m.includes('honey') || m.includes('蜜')) { // 蜜: 黏稠泼溅低中频
+      nz({ dur: 0.34, type: 'bandpass', freq: 620, freqEnd: 300, q: 0.8, vol: 0.36 * g, sustain: true, attack: 0.03, ...o });
+      tn(340, 170, 0.24, 'sine', 0.16 * g, o);
     } else { // concrete 及兜底
       nz({ dur: 0.18, type: 'bandpass', freq: 1250, freqEnd: 620, q: 0.9, vol: 0.34 * g, ...o });
       tn(210, 110, 0.16, 'triangle', 0.26 * g, { ...o, harmonic: 0.8 });
@@ -1034,7 +1107,7 @@ export function createAudioManager(opts = {}) {
     nz({ dur: 0.25, type: 'highpass', freq: 1800, vol: 0.5 * s, ...o });
     nz({ dur: 1.15 * s, type: 'lowpass', freq: 1100, freqEnd: 130, vol: 0.92 * s, sustain: true, attack: 0.012, ...o });
     tn(112, 36, 0.95 * s, 'triangle', 0.72 * s, { ...o, harmonic: 1.25 });
-    debrisClicks(9, 0.24 * s, { ...o, delay: 0.25 }, 0.9);
+    debrisClicks(5, 0.28 * s, { ...o, delay: 0.25 }, 0.9);
   }
   function debris(pos) {
     const o = { bus: 'sfx', pos: pos || null, priority: 4, echo: 0.3 };
@@ -1042,8 +1115,8 @@ export function createAudioManager(opts = {}) {
       sustain: true, attack: 0.08, ...o });
   }
   function groundSlam(pos, scale = 1, kind = 'slam') {
-    const s = clamp(scale, 0.3, 2.5); const o = { bus: 'boss', pos: pos || null, priority: 9, echo: 0.5 };
-    heavyImpact(kind === 'quake' ? 58 : 74, 0.92 * s, o, 0.75 * s); debrisClicks(8, 0.28 * s, { ...o, bus: 'boss' }, 0.7);
+    const s = clamp(scale, 0.3, 2.5); const o = { bus: 'bossAttack', pos: pos || null, priority: 9, echo: 0.5 };
+    heavyImpact(kind === 'quake' ? 58 : 74, 0.92 * s, o, 0.75 * s); debrisClicks(5, 0.28 * s, { ...o }, 0.7);
     if (kind === 'ice') tn(1750, 1180, 0.4, 'sine', 0.1 * s, o); if (kind === 'metal') metalClang(460, 0.16 * s, o);
   }
   function playerHurt() {
@@ -1057,14 +1130,24 @@ export function createAudioManager(opts = {}) {
     nz({ dur: 1.0, type: 'lowpass', freq: 900, freqEnd: 200, vol: 0.3, sustain: true, attack: 0.1, ...o });
     heavyImpact(70, 0.6, { ...o, bus: 'sfx', delay: 0.55 }, 0.6);
   }
-  function playerStep(mat, vol = 0.16) {
+  function playerStep(mat, vol = 0.16, pos = null) {
     const m = String(mat || 'concrete').toLowerCase();
-    const o = { bus: 'sfx', priority: 3, echo: 0.08, pan: (rng() - 0.5) * 0.24 };
-    const freq = m.includes('metal') ? 1500 : m.includes('wood') ? 820 : m.includes('water') || m.includes('mud') ? 560 : 980;
-    nz({ dur: 0.1, type: 'bandpass', freq, q: 1.1, vol, ...o });
-    tn(128, 78, 0.1, 'triangle', vol * 0.7, { ...o, harmonic: 0.8 });
-    if (m.includes('metal')) metalClang(1500, vol * 0.35, o); if (m.includes('water')) nz({ dur: 0.18, type: 'bandpass', freq: 900,
-      q: 0.7, vol: vol * 0.8, ...o });
+    const o = { bus: 'sfx', priority: 4, echo: 0.08, pos: pos || null,
+      refDistance: 5, rolloffFactor: 1, pan: pos ? 0 : (rng() - 0.5) * 0.24 };
+    // 材质各异(原雪/冰/草/焦土/蜜全落混凝土配方); 音量抬升: 原峰值 0.029 被音乐/雨声盖住
+    const cfg = m.includes('metal') ? [1500, 1.1, 0.1] : m.includes('wood') ? [820, 1.4, 0.11]
+      : m.includes('water') ? [620, 0.8, 0.16] : m.includes('mud') ? [480, 0.9, 0.14]
+      : m.includes('snow') ? [2400, 0.6, 0.18] : m.includes('ice') ? [2900, 1.8, 0.09]
+      : m.includes('grass') ? [1900, 0.6, 0.16] : m.includes('scorch') ? [1650, 1.3, 0.1]
+      : m.includes('honey') ? [540, 0.8, 0.17] : [980, 1.1, 0.1];
+    nz({ dur: cfg[2], type: 'bandpass', freq: cfg[0], q: cfg[1], vol: vol * 2.1, ...o });
+    tn(m.includes('snow') || m.includes('grass') ? 96 : 128, 72, 0.1, 'triangle',
+      vol * (m.includes('ice') || m.includes('metal') || m.includes('scorch') ? 0.55 : 1.25),
+      { ...o, harmonic: 0.8 });
+    if (m.includes('metal')) metalClang(1500, vol * 0.4, o);
+    if (m.includes('water') || m.includes('honey')) nz({ dur: 0.18, type: 'bandpass',
+      freq: m.includes('honey') ? 700 : 900, q: 0.7, vol: vol * 1.1, ...o });
+    if (m.includes('ice')) tn(2300, 1600, 0.12, 'sine', vol * 0.55, o);
   }
   function playerJump() {
     nz({ dur: 0.22, type: 'bandpass', freq: 520, freqEnd: 1050, q: 1.4,
@@ -1078,26 +1161,26 @@ export function createAudioManager(opts = {}) {
   }
   // 小怪声走 boss 总线（与 Boss 同属敌方声场，设置里 boss 音量一并控制）
   function minionVoice(stage, kind = 'attack', pos) {
-    const st = clampStage(stage), v = BOSS_VOICES[st - 1]; const o = bossOpts(pos, { priority: 6, echo: 0.3 });
+    const st = clampStage(stage), v = BOSS_VOICES[st - 1]; const o = bossOpts(pos, { priority: 6, echo: 0.3 }, 'voice');
     const base = v.baseFreq * 2.1; // 小怪音高约为 Boss 两倍
     if (kind === 'summon') {
-      tn(base * 0.8, base * 1.5, 0.4, 'sawtooth', 0.44, { ...o, lowpass: 1300, harmonic: 0.7 });
-      nz({ dur: 0.35, type: 'bandpass', freq: v.noiseFreq * 1.4, q: 1.4, vol: 0.3, ...o });
+      tn(base * 0.8, base * 1.5, 0.4, 'sawtooth', 0.6, { ...o, lowpass: 1300, harmonic: 0.7 });
+      nz({ dur: 0.35, type: 'bandpass', freq: v.noiseFreq * 1.4, q: 1.4, vol: 0.42, ...o });
     } else if (kind === 'hurt') {
-      tn(base * 1.6, base, 0.2, 'sawtooth', 0.46, { ...o, lowpass: 1500, harmonic: 0.6 });
+      tn(base * 1.6, base, 0.2, 'sawtooth', 0.62, { ...o, lowpass: 1500, harmonic: 0.6 });
     } else if (kind === 'death') {
-      tn(base * 1.3, base * 0.42, 0.55, 'sawtooth', 0.52, { ...o, lowpass: 1200, harmonic: 0.7 });
+      tn(base * 1.3, base * 0.42, 0.55, 'sawtooth', 0.68, { ...o, lowpass: 1200, harmonic: 0.7 });
       nz({ dur: 0.4, type: 'lowpass', freq: 700, vol: 0.4, ...o, delay: 0.15 });
     } else { // attack
-      nz({ dur: 0.22, type: 'bandpass', freq: 1500, freqEnd: 700, q: 1.8, vol: 0.42, ...o });
-      tn(base * 1.4, base * 0.9, 0.22, 'sawtooth', 0.44, { ...o, lowpass: 1400, harmonic: 0.6 });
+      nz({ dur: 0.22, type: 'bandpass', freq: 1500, freqEnd: 700, q: 1.8, vol: 0.56, ...o });
+      tn(base * 1.4, base * 0.9, 0.22, 'sawtooth', 0.6, { ...o, lowpass: 1400, harmonic: 0.6 });
     }
   }
   function minionStep(stage, pos) {
     const v = BOSS_VOICES[clampStage(stage) - 1]; const o = bossOpts(pos, { priority: 4, echo: 0.22 });
-    tn(v.stepFreq + 58, v.stepFreq + 20, 0.16, 'triangle', 0.36, { ...o, harmonic: 1.1 });
+    tn(v.stepFreq + 58, v.stepFreq + 20, 0.16, 'triangle', 0.48, { ...o, harmonic: 1.1 });
     nz({ dur: 0.12, type: 'lowpass', freq: v.noiseFreq, vol: 0.28, ...o });
-    nz({ dur: 0.1, type: 'bandpass', freq: 700, freqEnd: 420, q: 1.1, vol: 0.2, ...o });
+    nz({ dur: 0.1, type: 'bandpass', freq: 700, freqEnd: 420, q: 1.1, vol: 0.3, ...o });
   }
   // ---- 动态音乐 ---------------------------------------------------------
   // lookahead 调度器排 8 分音符步进：pad 和弦 + bass 脉冲 + 打击 + 稀疏 lead。
@@ -1116,11 +1199,11 @@ export function createAudioManager(opts = {}) {
     const scale = mus.state === 'victory' ? [0, 2, 4, 5, 7, 9, 11] : profile.scale;
     const prog = mus.state === 'death' ? [0, 5, 3, 0] : profile.progression; const degree = prog[bar % prog.length];
     const rootHz = profile.root * (mus.state === 'death' ? 0.5 : 1); const noteHz = (deg, oct = 0) => rootHz
-      * Math.pow(2, (degreeSemitone(scale, deg) + oct * 12) / 12); const o = { bus: 'music', priority: 3, echo: 0.32, delay };
+      * Math.pow(2, (degreeSemitone(scale, deg) + oct * 12) / 12); const o = { bus: 'music', priority: 3, echo: 0.32, delay }; const oPad = { ...o, priority: 2 };
     if (inBar === 0) { // pad 和弦：每小节一次，长释放
       for (const d of [degree, degree + 2, degree + 4]) {
         tn(noteHz(d, 1), noteHz(d, 1), stepDur * 16 * 1.05, profile.wave,
-          0.045 + 0.05 * inten, { ...o, lowpass: 2400, sustain: true, attack: stepDur * 3, release: stepDur * 5 });
+          0.045 + 0.05 * inten, { ...oPad, lowpass: 2400, sustain: true, attack: stepDur * 3, release: stepDur * 5 });
       }
     }
     const bassSteps = mus.state === 'enrage' ? [0, 2, 4, 6, 8, 10, 12, 14] : inten > 0.5 ? [0, 3, 6, 8, 11, 14] : [0, 8];
@@ -1220,7 +1303,7 @@ export function createAudioManager(opts = {}) {
     three = null;
     if (graphReady) {
       for (const n of [musicStateGain, convolver, wetGain, masterGain, compressor,
-        ...Object.values(busGains), ...Object.values(reverbSends)]) {
+        ...Object.values(busGains), ...Object.values(reverbSends), ...Object.values(subGains)]) {
         try { n.disconnect(); } catch (e) { /* 已断开 */ }
       }
       graphReady = false;
@@ -1231,7 +1314,7 @@ export function createAudioManager(opts = {}) {
     }
   }
   const manager = {
-    ensure, handleVisibility, dispose, setVolumes, getVolumes, applyVolumes, voiceNoise, voiceTone, setReverbMode, stats,
+    ensure, handleVisibility, setPaused, setSpatial, setBossSubVolumes, dispose, setVolumes, getVolumes, applyVolumes, voiceNoise, voiceTone, setReverbMode, stats,
     setListener, createEmitter, updateEmitter, attachThreeListener, updateThreeListener,
     startAmbience, stopAmbience, setAmbienceWeather, bossBreath, bossStep, bossWindup, bossMelee, bossHit, bossHurt,
     bossEnrage, bossDeath, bossRoar, bossCharge, gun, gunReload, gunEmpty, shellLand, weaponSwitch,
@@ -1239,7 +1322,8 @@ export function createAudioManager(opts = {}) {
     minionVoice, minionStep, startMusic, setMusicState, stopMusic, setWeatherAudio, weatherGainTarget, get ctx() { return ctx; },
     get activeVoices() { return voices.size; }, get droppedVoices() { return droppedVoices; },
     get stolenVoices() { return stolenVoices; }, get maxVoices() { return maxVoices; }, get volumes() { return getVolumes(); },
-    get buses() { return busGains; }, get masterGain() { return masterGain; }, };
+    get buses() { return busGains; }, get subBuses() { return subGains; },
+    get spatial() { return spatial; }, get masterGain() { return masterGain; }, };
   if (injectedCtx) ensure(); // 注入 context 时立即建图，探针可直接排声
   return manager;
 }
