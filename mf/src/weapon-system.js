@@ -48,7 +48,10 @@ export const RESERVE_MAX = [180, 180, 120, 240, 120];
 export const AMMO_PICKUP = [15, 12, 10, 20, 10];
 export const AMMO_CRATE_PICKUP = 50;
 
-const clampLvl = v => Math.max(0, Math.min(UPG_MAX, Math.floor(Number(v) || 0)));
+// 只认数字/数字字符串: null/布尔/数组不是等级(true 此前变 Lv1)
+const clampLvl = v => { const n = (typeof v === 'number' ||
+    (typeof v === 'string' && v.trim() !== '')) ? Number(v) : NaN;
+  return Number.isFinite(n) ? Math.max(0, Math.min(UPG_MAX, Math.floor(n))) : 0; };
 
 // 校验 + 迁移任意存档 upg 结构，永远返回 {0:[5级],...} 完整对象。
 export function normalizeUpg(raw) {

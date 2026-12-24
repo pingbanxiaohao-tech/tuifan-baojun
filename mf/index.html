@@ -71,7 +71,7 @@ input,select,textarea{font-size:16px}
 #bossplate{position:absolute;left:50%;top:calc(12px + var(--sat));transform:translateX(-50%);width:min(540px,62vw);text-align:center}
 #bossplate .name{font-size:15px;font-weight:800;letter-spacing:.22em;color:#ffd978;text-shadow:0 2px 6px #000}
 #bossplate .bar{height:12px;margin-top:4px;background:rgba(0,0,0,.6);border:1px solid rgba(227,179,78,.7);padding:2px}
-#bossfill{height:100%;width:100%;background:linear-gradient(90deg,#7e1a10,#d13a24 55%,#e8792e)}
+#boss-pct{font-size:12px;color:#ffe9b0;letter-spacing:0}#bossfill{height:100%;width:100%;background:linear-gradient(90deg,#7e1a10,#d13a24 55%,#e8792e)}
 #lefttop{position:absolute;left:calc(12px + var(--sal));top:calc(10px + var(--sat));background:linear-gradient(160deg,rgba(20,14,9,.82),rgba(20,14,9,.5));border-left:4px solid var(--red);padding:7px 12px;font-size:13px;line-height:1.55}
 #lefttop b{color:var(--gold);font-size:15px}
 #minimap{position:absolute;left:calc(12px + var(--sal));top:calc(86px + var(--sat));width:118px;height:118px;background:rgba(10,8,6,.66);border:1px solid rgba(227,179,78,.5)}
@@ -112,6 +112,7 @@ input,select,textarea{font-size:16px}
 #joy{position:absolute;touch-action:none;user-select:none;-webkit-user-select:none;left:calc(30px + var(--sal));bottom:calc(86px + var(--sab));width:124px;height:124px;border-radius:50%;border:1px solid rgba(227,179,78,.5);background:rgba(20,14,8,.35);pointer-events:auto}
 #joyknob{position:absolute;left:50%;top:50%;width:52px;height:52px;border-radius:50%;background:rgba(227,179,78,.55);transform:translate(-50%,-50%)}
 @media (hover:hover) and (pointer:fine){#touch{display:none!important}}
+@media (any-pointer:coarse){#touch:not(.hidden){display:block!important}} /* 触屏笔记本不丢触控按钮 */
 @media (max-height:430px){#bossplate{width:50vw}#minimap{width:92px;height:92px;top:calc(78px + var(--sat))}#joy{bottom:calc(98px + var(--sab))}#btn-roll{bottom:calc(176px + var(--sab))}#btn-jump{bottom:calc(142px + var(--sab))}#btn-weapon{bottom:calc(150px + var(--sab))}.tbtn{width:58px;height:58px}#btn-fire{width:78px;height:78px}.screen{gap:8px;padding:calc(10px + var(--sat)) calc(10px + var(--sar)) calc(10px + var(--sab)) calc(10px + var(--sal))}.screen h1{font-size:42px}.btn{padding:10px 26px;min-height:44px}}
 #rotate-tip{position:fixed;left:0;top:var(--vvtop);width:var(--vvw);height:var(--vvh);z-index:90;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(16,11,8,.96);text-align:center;padding:24px}
 #rotate-tip .ph{font-size:54px;animation:rotph 1.6s ease-in-out infinite}
@@ -120,16 +121,16 @@ input,select,textarea{font-size:16px}
 </style>
 <!-- importmap 必须在任何 modulepreload 之前: SW 缓存秒回预加载时,
      若 importmap 未解析, game.js 的裸 specifier three 解析失败(离线/重复访问挂) -->
-<script type="importmap">{"imports":{"three":"./vendor/three.module.js?v=20261222-1509","three/addons/":"./vendor/addons/"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js?v=20261224-0909","three/addons/":"./vendor/addons/"}}</script>
 <link rel="modulepreload" href="./vendor/three.core.js">
-<link rel="modulepreload" href="./vendor/three.module.js?v=20261222-1509">
-<link rel="modulepreload" href="./src/main.js?v=20261222-1509">
-<link rel="modulepreload" href="./src/game.js?v=20261222-1509">
-<link rel="modulepreload" href="./src/models/helpers.js?v=20261222-1509">
-<link rel="modulepreload" href="./src/weapon-system.js?v=20261222-1509">
-<link rel="modulepreload" href="./src/audio-manager.js?v=20261222-1509">
-<link rel="modulepreload" href="./src/coop.js?v=20261222-1509">
-<link rel="modulepreload" href="./src/boss-audio.js?v=20261222-1509">
+<link rel="modulepreload" href="./vendor/three.module.js?v=20261224-0909">
+<link rel="modulepreload" href="./src/main.js?v=20261224-0909">
+<link rel="modulepreload" href="./src/game.js?v=20261224-0909">
+<link rel="modulepreload" href="./src/models/helpers.js?v=20261224-0909">
+<link rel="modulepreload" href="./src/weapon-system.js?v=20261224-0909">
+<link rel="modulepreload" href="./src/audio-manager.js?v=20261224-0909">
+<link rel="modulepreload" href="./src/coop.js?v=20261224-0909">
+<link rel="modulepreload" href="./src/boss-audio.js?v=20261224-0909">
 <link rel="modulepreload" href="./vendor/addons/postprocessing/EffectComposer.js">
 <link rel="modulepreload" href="./vendor/addons/postprocessing/RenderPass.js">
 <link rel="modulepreload" href="./vendor/addons/postprocessing/UnrealBloomPass.js">
@@ -164,7 +165,7 @@ setTimeout(function(){__bootRetry('加载较慢，网络不佳时请稍候，或
 
 <div id="hud" class="hidden">
   <div id="crosshair"></div><div id="hitmark"></div><div id="dmgnums"></div>
-  <div id="bossplate"><div class="name" id="bossname">腊 味 将 军</div><div class="bar cut"><div id="bossfill"></div></div></div>
+  <div id="bossplate"><div class="name"><span id="bossname">腊 味 将 军</span> <span id="boss-pct">100%</span></div><div class="bar cut"><div id="bossfill"></div></div></div>
   <div id="lefttop"><b id="stage-label">第一关 · 腊味将军</b><br><span id="gold-label">金币 0</span> · <span id="combo-label">连击 0</span></div>
   <canvas id="minimap" width="118" height="118"></canvas>
   <div id="vitals"><span id="hp-text">生命 300</span><div class="vbar cut"><i id="hpfill"></i></div>
@@ -223,7 +224,7 @@ setTimeout(function(){__bootRetry('加载较慢，网络不佳时请稍候，或
 </div>
 
 <div id="pause" class="screen hidden" style="justify-content:flex-start;overflow:auto">
-  <h2 id="pause-title">暂停 · 设置</h2>
+  <h2 id="pause-title">暂停 · 设置</h2><div class="muted" id="pause-info"></div>
   <div class="row" id="set-tabs" style="flex-wrap:wrap">
     <button class="btn small cut on" data-setpage="0">操作</button>
     <button class="btn small cut" data-setpage="1">陀螺仪</button>
@@ -349,7 +350,7 @@ setTimeout(function(){__bootRetry('加载较慢，网络不佳时请稍候，或
   <button class="btn small cut hidden" id="loadretry">加载失败，点击重试 · Retry</button>
 </div>
 
-<script type="module" src="./src/main.js?v=20261222-1509"></script>
+<script type="module" src="./src/main.js?v=20261224-0909"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',function(){
 /* updateViaCache:'none': sw.js 更新检查绕过 HTTP 缓存(GitHub Pages max-age=600),
    否则新版 SW 最长迟到约10分钟才装; 注册后主动 update(), 长开页面切回前台再查一次(节流60s)。

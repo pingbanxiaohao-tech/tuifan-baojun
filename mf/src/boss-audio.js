@@ -24,7 +24,7 @@ export const BOSS_AUDIO_PROFILES = [
 let sampleData = null;
 async function loadSamples() {
   if (!sampleData) {
-    const m = await import('./boss-samples.js?v=20261222-1509');
+    const m = await import('./boss-samples.js?v=20261224-0909');
     sampleData = m.BOSS_SAMPLES;
   }
   return sampleData;
@@ -59,22 +59,33 @@ export function createBossAudio(mgr, opts = {}) {
     if (disposed || !mgr || !mgr.ctx || !name) return false;
     const buf = await decode(name); if (!buf || disposed) return false;
     const ctx = mgr.ctx; const src = ctx.createBufferSource(); src.buffer = buf;
-    src.playbackRate.value = rate;
     const g = ctx.createGain();
-    g.gain.value = vol * 1.9 * (kind === 'attack' ? attackVol : voiceVol); // 真机无声:采样电平+距离衰减叠加太小,整体抬升
+    // 采样层接子总线节点 (与合成层同口径): 播放中拉 Boss 呼吸咆哮/攻击滑杆
+    // 实时跟随, 不再只在起始瞬间乘子音量 (原播放中拉到底采样仍响)。
+    // 无子总线时才回退起始乘子音量。毒值有限化, 不进增益/Panner。
+    const subBus = mgr.subBuses
+      && mgr.subBuses[kind === 'attack' ? 'bossAttack' : 'bossVoice'];
+    const fin = (v, lo, hi, d) => { const n = Number(v);
+      return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+    g.gain.value = fin(vol, 0, 2, 0.8) * 1.9
+      * (subBus ? 1 : (kind === 'attack' ? attackVol : voiceVol)); // 真机无声:采样电平+距离衰减叠加太小,整体抬升
+    src.playbackRate.value = fin(rate, 0.25, 4, 1);
     src.connect(g);
-    const bus = mgr.buses && mgr.buses.boss;
+    const bus = subBus || (mgr.buses && mgr.buses.boss);
     if (spatial && pos && ctx.createPanner) {
       const p = ctx.createPanner(); p.panningModel = 'equalpower';
       p.distanceModel = 'inverse'; p.refDistance = 14; p.maxDistance = 160; p.rolloffFactor = 0.45;
-      if (p.positionX) { p.positionX.value = pos.x; p.positionY.value = pos.y ?? 1.4; p.positionZ.value = pos.z; }
-      else if (p.setPosition) p.setPosition(pos.x, pos.y ?? 1.4, pos.z);
+      const px = fin(pos.x, -400, 400, 0), py = fin(pos.y ?? 1.4, -50, 100, 1.4),
+        pz = fin(pos.z, -400, 400, 0);
+      if (p.positionX) { p.positionX.value = px; p.positionY.value = py; p.positionZ.value = pz; }
+      else if (p.setPosition) p.setPosition(px, py, pz);
       src._panner = p; g.connect(p); p.connect(bus || ctx.destination);
     } else g.connect(bus || ctx.destination);
     src.onended = () => { for (const n of [src, g]) {
       try { n.disconnect(); } catch (e) { /* 已断开 */ } }
       if (src._panner) { try { src._panner.disconnect(); } catch (e) { /* 已断开 */ } } };
-    src.start(ctx.currentTime + delay);
+    src.start(ctx.currentTime + (Number.isFinite(Number(delay))
+      ? Math.min(15, Math.max(0, Number(delay))) : 0));
     log.push({ name, kind, t: nowMs() }); if (log.length > 80) log.shift();
     return true;
   }
@@ -83,8 +94,10 @@ export function createBossAudio(mgr, opts = {}) {
     profiles: BOSS_AUDIO_PROFILES, log,
     setSpatial(v) { spatial = !!v; return spatial; },
     setSubVolumes({ voice, attack } = {}) {
-      if (voice !== undefined) voiceVol = Math.min(1, Math.max(0, voice));
-      if (attack !== undefined) attackVol = Math.min(1, Math.max(0, attack));
+      const c01 = v => { const n = Number(v);
+        return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0; };
+      if (voice !== undefined) voiceVol = c01(voice);
+      if (attack !== undefined) attackVol = c01(attack);
       return { voice: voiceVol, attack: attackVol };
     },
     // 登场：环境让位由集成层调 ambience，低频氛围+专属采样+合成咆哮

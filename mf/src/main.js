@@ -1,2 +1,2 @@
 // Entry: multi-file stage-1 full playable (see game.js)
-import './game.js?v=20261222-1509';
+import './game.js?v=20261224-0909';

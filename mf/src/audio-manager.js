@@ -130,6 +130,12 @@ export function weatherGainTarget(input = {}) {
 // 小工具
 // ---------------------------------------------------------------------------
 function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, Number(v) || 0)); }
+// 毒值不进 AudioParam/Panner (NaN/Infinity 赋值抛 TypeError 且可毒化整条链):
+// 时长/延迟/速率/Q/距离参数一律先有限化再钳制, 非有限坐标按 0 处理。
+function finClamp(v, lo, hi, d) { const n = Number(v);
+  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; }
+function finCoord(v) { const n = Number(v);
+  return Number.isFinite(n) ? Math.min(400, Math.max(-400, n)) : 0; }
 function clamp01(v) { return clamp(v, 0, 1); }
 function clampStage(s) { return clamp(Math.round(Number(s) || 1), 1, 7); }
 function normalizeWeather(w) {
@@ -150,12 +156,12 @@ function seededRng(seed) {
 }
 function readPos(pos) {
   if (!pos) return null; const p = typeof pos === 'function' ? pos() : pos; if (!p) return null;
-  return { x: Number(p.x) || 0, y: Number(p.y) || 0, z: Number(p.z) || 0 };
+  return { x: finCoord(p.x), y: finCoord(p.y), z: finCoord(p.z) };
 }
 // 同步消费版: 把坐标标量拷进复用对象, 调用方不得保留引用跨调用
 function readPosInto(pos, out) {
   if (!pos) return null; const p = typeof pos === 'function' ? pos() : pos; if (!p) return null;
-  out.x = Number(p.x) || 0; out.y = Number(p.y) || 0; out.z = Number(p.z) || 0; return out;
+  out.x = finCoord(p.x); out.y = finCoord(p.y); out.z = finCoord(p.z); return out;
 }
 function degreeSemitone(scale, degree) {
   const n = scale.length; const oct = Math.floor(degree / n); return scale[((degree % n) + n) % n] + oct * 12;
@@ -366,12 +372,14 @@ export function createAudioManager(opts = {}) {
   function makePanner(pos, o = {}) {
     const p = ctx.createPanner();
     p.panningModel = 'equalpower'; // 安卓省电且左右定位稳定
-    p.distanceModel = 'inverse'; p.refDistance = o.refDistance ?? opts.refDistance ?? 14;
-    p.maxDistance = o.maxDistance ?? opts.maxDistance ?? 160;
-    p.rolloffFactor = o.rolloffFactor ?? opts.rolloffFactor ?? 0.45; setPannerPos(p, pos); return p;
+    p.distanceModel = 'inverse';
+    p.refDistance = finClamp(o.refDistance ?? opts.refDistance ?? 14, 0.1, 200, 14);
+    p.maxDistance = finClamp(o.maxDistance ?? opts.maxDistance ?? 160, 1, 1000, 160);
+    p.rolloffFactor = finClamp(o.rolloffFactor ?? opts.rolloffFactor ?? 0.45, 0, 4, 0.45);
+    setPannerPos(p, pos); return p;
   }
   function setPannerPos(p, pos) {
-    const { x, y, z } = pos;
+    const x = finCoord(pos.x), y = finCoord(pos.y), z = finCoord(pos.z);
     if (p.positionX) {
       p.positionX.value = x; p.positionY.value = y; p.positionZ.value = z;
     } else if (p.setPosition) p.setPosition(x, y, z);
@@ -411,10 +419,11 @@ export function createAudioManager(opts = {}) {
     return nodes;
   }
   function envelope(gainNode, t, dur, vol, o) {
-    const attack = Math.min(o.attack ?? 0.006, dur * 0.4); const g = gainNode.gain; g.setValueAtTime(0.0001, t);
+    const attack = Math.min(finClamp(o.attack ?? 0.006, 0.001, 5, 0.006), dur * 0.4);
+    const g = gainNode.gain; g.setValueAtTime(0.0001, t);
     g.exponentialRampToValueAtTime(Math.max(vol, 0.0002), t + attack);
     if (o.sustain) {
-      const rel = Math.min(o.release ?? dur * 0.3, dur * 0.8);
+      const rel = Math.min(finClamp(o.release ?? dur * 0.3, 0.001, 10, dur * 0.3), dur * 0.8);
       g.setValueAtTime(Math.max(vol, 0.0002), Math.max(t + attack, t + dur - rel)); g.exponentialRampToValueAtTime(0.0001, t + dur);
     } else {
       g.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -424,18 +433,20 @@ export function createAudioManager(opts = {}) {
   // type 可为滤波类型（lowpass/bandpass/highpass/peaking）或噪声颜色（white/pink/brown）。
   function voiceNoise(o = {}) {
     if (disposed || !ensureGraph()) return null; const priority = priorityValue(o.priority); if (!allocate(priority)) return null;
-    const dur = Math.max(0.02, o.dur ?? 0.3); const t = now() + Math.max(0, o.delay ?? 0);
+    const dur = finClamp(o.dur ?? 0.3, 0.02, 15, 0.3);
+    const t = now() + finClamp(o.delay ?? 0, 0, 15, 0);
     const colors = ['white', 'pink', 'brown'];
     const filterTypes = ['lowpass', 'bandpass', 'highpass', 'peaking', 'notch', 'lowshelf', 'highshelf'];
     const color = o.noise || (colors.includes(o.type) ? o.type : 'white'); const src = ctx.createBufferSource();
-    src.buffer = noiseBuffers[color] || noiseBuffers.white; src.loop = true; src.playbackRate.value = o.rate ?? 1;
+    src.buffer = noiseBuffers[color] || noiseBuffers.white; src.loop = true;
+    src.playbackRate.value = finClamp(o.rate ?? 1, 0.1, 4, 1);
     const filter = ctx.createBiquadFilter();
     filter.type = filterTypes.includes(o.type) ? o.type : (o.filter || 'lowpass'); const f0 = clamp(o.freq ?? 1000, 30, 18000);
     filter.frequency.setValueAtTime(f0, t);
     if (o.freqEnd) {
       filter.frequency.exponentialRampToValueAtTime(clamp(o.freqEnd, 30, 18000), t + dur);
     }
-    filter.Q.value = o.q ?? 0.8; const env = ctx.createGain();
+    filter.Q.value = finClamp(o.q ?? 0.8, 0.01, 30, 0.8); const env = ctx.createGain();
     const vol = clamp(o.vol ?? 0.3, 0, 1.2) * (1 - 0.55 * clamp01(o.occlusion ?? 0)); envelope(env, t, dur, vol, o);
     src.connect(filter); filter.connect(env);
     const nodes = route(env, o.bus || 'sfx', o.pan, o.pos, o.occlusion ?? 0, o.echo ?? 0.15, o);
@@ -451,11 +462,13 @@ export function createAudioManager(opts = {}) {
         o.dur ?? 0.3, o.type || 'sine', o.vol ?? 0.3, o.delay ?? 0, o.echo ?? 0.15, o.bus || 'sfx', o.pos || null, o.priority, o);
     }
     if (disposed || !ensureGraph()) return null; const pri = priorityValue(priority); if (!allocate(pri)) return null;
-    const d = Math.max(0.02, dur ?? 0.3); const t = now() + Math.max(0, delay ?? 0); const osc = ctx.createOscillator();
+    const d = finClamp(dur ?? 0.3, 0.02, 15, 0.3);
+    const t = now() + finClamp(delay ?? 0, 0, 15, 0); const osc = ctx.createOscillator();
     osc.type = ['sine', 'triangle', 'sawtooth', 'square'].includes(type) ? type : 'sine';
     const startF = clamp(f0 ?? 220, 20, 16000); const endF = clamp(f1 ?? startF, 20, 16000);
     osc.frequency.setValueAtTime(startF, t);
-    if (endF !== startF) osc.frequency.exponentialRampToValueAtTime(endF, t + d); if (extra.detune) osc.detune.value = extra.detune;
+    if (endF !== startF) osc.frequency.exponentialRampToValueAtTime(endF, t + d);
+    if (extra.detune) osc.detune.value = finClamp(extra.detune, -2400, 2400, 0);
     const env = ctx.createGain();
     const v = clamp(vol ?? 0.3, 0, 1.2) * (1 - 0.55 * clamp01(extra.occlusion ?? 0)); envelope(env, t, d, v, extra); let head = osc;
     if (extra.lowpass) {
@@ -464,10 +477,12 @@ export function createAudioManager(opts = {}) {
     }
     head.connect(env); const sources = [osc];
     if (extra.harmonic > 0) {
-      const h = ctx.createOscillator(); h.type = extra.harmonicType || 'triangle'; const ratio = extra.harmonicRatio ?? 2;
+      const h = ctx.createOscillator(); h.type = extra.harmonicType || 'triangle';
+      const ratio = finClamp(extra.harmonicRatio ?? 2, 0.25, 8, 2);
       h.frequency.setValueAtTime(startF * ratio, t);
       if (endF !== startF) h.frequency.exponentialRampToValueAtTime(endF * ratio, t + d);
-      const hg = ctx.createGain(); hg.gain.value = extra.harmonic; h.connect(hg); hg.connect(env); sources.push(h);
+      const hg = ctx.createGain(); hg.gain.value = finClamp(extra.harmonic, 0, 2, 0);
+      h.connect(hg); hg.connect(env); sources.push(h);
     }
     const nodes = route(env, bus || 'sfx', extra.pan, pos, extra.occlusion ?? 0, echo ?? 0.15, extra);
     for (const s of sources) { s.start(t); s.stop(t + d + 0.05); }
@@ -486,8 +501,11 @@ export function createAudioManager(opts = {}) {
   // ---- 听者与移动声源 ---------------------------------------------------
   function setListener({ pos, forward, up } = {}) {
     readPosInto(pos, listenerPos); if (!ctx) return; const L = ctx.listener;
-    const f = forward || { x: 0, y: 0, z: -1 };
-    const u = up || { x: 0, y: 1, z: 0 };
+    const vec = (v, d) => { const x = Number(v?.x), y = Number(v?.y), z = Number(v?.z);
+      return (Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z)
+        && (x || y || z)) ? { x, y, z } : d; };
+    const f = vec(forward, { x: 0, y: 0, z: -1 });
+    const u = vec(up, { x: 0, y: 1, z: 0 });
     if (L.positionX) {
       L.positionX.value = listenerPos.x; L.positionY.value = listenerPos.y; L.positionZ.value = listenerPos.z;
       L.forwardX.value = f.x; L.forwardY.value = f.y; L.forwardZ.value = f.z;
@@ -678,7 +696,8 @@ export function createAudioManager(opts = {}) {
     }
     if (amb.stage) stopAmbience(0.18); // 切关先停旧，避免叠加
     const cfg = STAGE_AMBIENCE[st - 1]; amb.stage = st; amb.eventIndex = 0; amb.gain = ctx.createGain();
-    const fadeIn = opts2.fade ?? (offline ? 0.05 : 0.9); amb.gain.gain.setValueAtTime(0.0001, now());
+    const fadeIn = finClamp(opts2.fade ?? (offline ? 0.05 : 0.9), 0.02, 5, 0.9);
+    amb.gain.gain.setValueAtTime(0.0001, now());
     amb.gain.gain.exponentialRampToValueAtTime(0.75, now() + fadeIn); // 环境层克制不盖枪声/Boss
     amb.gain.connect(busGains.ambience); amb.sources = []; // 0909审计修复: 此行此前被写进注释, 七关环境循环层从未接通总线
     ambLoopLayer(cfg.loop, cfg.loop, amb.gain, amb.sources);
@@ -722,7 +741,7 @@ export function createAudioManager(opts = {}) {
     if (amb.timer) { clearTimeout(amb.timer); amb.timer = null; }
     if (!amb.gain) { amb.stage = 0; return; }
     const gain = amb.gain, sources = amb.sources; amb.gain = null; amb.sources = []; amb.rainGain = null; amb.stage = 0;
-    const t = now(), f = Math.max(0.02, fade);
+    const t = now(), f = finClamp(fade, 0.02, 5, 0.5);
     try {
       gain.gain.cancelScheduledValues(t); gain.gain.setTargetAtTime(0.0001, t, f / 3);
     } catch (e) { /* 已释放 */ }
@@ -1282,7 +1301,8 @@ export function createAudioManager(opts = {}) {
   }
   function stopMusic(fade = 0.8) {
     if (mus.timer) { clearInterval(mus.timer); mus.timer = null; }
-    mus.state = 'off'; mus.targetIntensity = 0; rampMusicGain(0, Math.max(0.05, fade));
+    mus.state = 'off'; mus.targetIntensity = 0;
+    rampMusicGain(0, finClamp(fade, 0.05, 5, 0.8)); fade = finClamp(fade, 0.05, 5, 0.8);
     if (!offline) setTimeout(() => { if (mus.state === 'off') mus.intensity = 0; }, fade * 1000);
   }
   // 天气协调：计算目标增益并应用到环境雨层/事件频率；不自动 start 环境音

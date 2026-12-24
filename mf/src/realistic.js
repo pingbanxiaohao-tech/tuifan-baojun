@@ -511,23 +511,56 @@ export async function installRealistic({ weaponModels, player, fpBody, version, 
     const DEATH_CLIPS = ['Kevin death1', 'Kevin death2', 'Kevin death3'];
     const HURT_CLIPS = ['Kevin damage1', 'Kevin damage2', 'Rifle hit from front'];
     function makeActor(mixer, acts, onClip) {
-      let cur = null, wasDown = false, deathPick = null, deathIdx = 0;
-      let hurtIdx = 0, hurtT = 0, hurtCD = 0, prevReload = 0;
+      let cur = null, curName = null, wasDown = false, deathPick = null, deathIdx = 0;
+      let hurtIdx = 0, hurtT = 0, hurtCD = 0, prevReload = 0, hurtPick = null;
+      // 叠加层: 移动/跳跃中换弹或受击时, 基础层继续迈步/腾空, 换弹/受击
+      // 剪辑以部分权重叠加 (此前整段换弹剪辑独占, 队友滑步横移/空中僵直)。
+      let overlay = null, overlayName = null, overlayW = 0;
+      const fin = (v, d) => Number.isFinite(v) ? v : d;
+      const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
       const play = (name, loop = true, speed = 1, fade = 0.18, force = false) => {
         const a = acts[name]; if (!a) return null;
-        a.timeScale = speed;
+        a.timeScale = clamp(fin(speed, 1), 0.05, 4);
         if (cur === a && !force) { a.paused = false; return a; }
         a.reset(); a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
         a.clampWhenFinished = !loop; a.fadeIn(fade); a.play();
         if (cur && cur !== a) cur.fadeOut(fade);
-        cur = a; onClip(name, a); return a;
+        cur = a; curName = name;
+        if (!overlay) onClip(name, a, name);
+        return a;
       };
-      const update = (dt, st) => {
+      const setOverlay = (name, speed, targetW, force = false) => {
+        if (!name || !acts[name]) {
+          if (overlay) { overlay.fadeOut(0.12); overlay = null; overlayName = null;
+            if (cur) { cur.setEffectiveWeight(1); onClip(curName, cur, curName); } }
+          overlayW = 0; return null;
+        }
+        const a = acts[name];
+        a.timeScale = clamp(fin(speed, 1), 0.05, 4);
+        if (overlay !== a || force) {
+          if (overlay && overlay !== a) overlay.fadeOut(0.12);
+          a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true;
+          a.enabled = true; a.setEffectiveWeight(0); a.play();
+          overlay = a; overlayName = name;
+        }
+        overlayW = targetW;
+        onClip(name, a, curName);
+        return a;
+      };
+      const update = (dtRaw, st) => {
         if (!st) return;
-        const sp = st.speed || 0, prog = st.reloading || 0;
+        // 毒状态钳制: 极大 speed 曾让 timeScale=1.35e8, NaN dt 毒化 mixer
+        const dt = clamp(fin(dtRaw, 0), 0, 0.1);
+        const sp = clamp(fin(st.speed, 0), 0, 9);
+        const prog = clamp(fin(typeof st.reloading === 'number' ? st.reloading : 0, 0), 0, 1);
+        const hurt = clamp(fin(st.hurt, 0), 0, 1);
+        const recoil = clamp(fin(st.recoil, 0), 0, 1);
+        const dirSt = { dirF: clamp(fin(st.dirF, 1), -1, 1),
+          dirS: clamp(fin(st.dirS, 0), -1, 1) };
         const prevProg = prevReload; prevReload = prog;
         hurtCD -= dt; if (hurtT > 0) hurtT -= dt;
         const down = !!(st.dead || st.down);
+        if (down || st.roll) setOverlay(null);
         if (down && !wasDown) {
           const cands = DEATH_CLIPS.filter(n => acts[n]);
           deathPick = cands.length ? cands[deathIdx++ % cands.length]
@@ -535,40 +568,71 @@ export async function installRealistic({ weaponModels, player, fpBody, version, 
           play(deathPick, false, 1, 0.12, true);
         } else if (down) play(deathPick || 'Rifle death (fall forward)', false);
         else if (st.roll) play('Forward roll', false, 1.6);
-        else if (prog > 0) {
-          const w = Math.min(4, Math.max(0, st.weapon | 0));
-          const name = acts[RELOAD_CLIPS[w]] ? RELOAD_CLIPS[w] : 'Rifle reload';
-          const a = acts[name];
-          if (a) {
-            const dur = a.getClip().duration;
-            const rd = st.reloadDur > 0 ? st.reloadDur : RELOAD_FALLBACK_DUR[w];
-            const fresh = cur !== a || prevProg <= 0 || prog < prevProg - 0.5;
-            play(name, false, dur / Math.max(rd, 0.2), 0.12, fresh);
-            if (fresh) a.time = Math.min(prog, 0.98) * dur; // sync to sender progress
-          }
-        } else if (st.hurt > 0.55 && hurtCD <= 0 && hurtT <= 0) {
-          const cands = HURT_CLIPS.filter(n => acts[n]);
-          const name = cands.length ? cands[hurtIdx++ % cands.length] : null;
-          if (name) {
-            const dur = acts[name].getClip().duration;
-            const speed = Math.min(2.4, dur / 0.7); // ~0.7s stagger, latched
-            hurtT = dur / speed; hurtCD = 1.1;
-            play(name, false, speed, 0.10, true);
-          } else play('Rifle idle (low ready)');
-        } else if (hurtT > 0) { /* latched hurt clip finishes */ }
-        else if (st.crouch) play('Crouch aim idle');
-        else if (st.airborne) play('Jump', false, 1.3);
-        else if (sp > 6) play(moveClip(st, true) || 'Rifle sprint', true, sp / 7.4);
-        else if (sp > 3.2) play(moveClip(st, true) || 'Rifle run', true, sp / 5.5);
-        else if (sp > 0.4) play(moveClip(st, false) || 'Rifle walk (aiming)', true, sp / 2.2);
-        else if (st.recoil > 0.45) play('Rifle fire (full auto)', true, 2.2);
-        else play(st.ads ? 'Rifle aim idle' : 'Rifle idle (low ready)');
+        else {
+          // 基础层: 腾空/蹲/移动/开火/待机 (换弹受击不再独占基础层)
+          const base = () => {
+            if (st.airborne) play('Jump', false, 1.3);
+            else if (st.crouch && sp <= 0.4) play('Crouch aim idle');
+            else if (sp > 6) play(moveClip(dirSt, true) || 'Rifle sprint', true, sp / 5.5);
+            else if (sp > 3.2) play(moveClip(dirSt, true) || 'Rifle run', true, sp / 5.5);
+            else if (sp > 0.4) play(moveClip(dirSt, false) || 'Rifle walk (aiming)', true, sp / 2.2);
+            else if (recoil > 0.45) play('Rifle fire (full auto)', true, 2.2);
+            else play(st.ads ? 'Rifle aim idle' : 'Rifle idle (low ready)');
+          };
+          const moving = sp > 0.4 || st.airborne;
+          if (prog > 0) {
+            const w = clamp(Math.round(fin(st.weapon, 0)), 0, 4);
+            const name = acts[RELOAD_CLIPS[w]] ? RELOAD_CLIPS[w] : 'Rifle reload';
+            const a = acts[name];
+            if (a) {
+              const dur = a.getClip().duration;
+              const rd = clamp(fin(st.reloadDur, 0) > 0 ? st.reloadDur
+                : RELOAD_FALLBACK_DUR[w], 0.2, 4);
+              const fresh = (moving ? overlay !== a : cur !== a) ||
+                prevProg <= 0 || prog < prevProg - 0.5;
+              if (moving) {
+                base();
+                const ov = setOverlay(name, dur / rd, 0.72, fresh);
+                if (fresh && ov) ov.time = Math.min(prog, 0.98) * dur;
+              } else {
+                setOverlay(null);
+                play(name, false, dur / rd, 0.12, fresh);
+                if (fresh) a.time = Math.min(prog, 0.98) * dur; // sync to sender progress
+              }
+            } else base();
+          } else if (hurt > 0.55 && hurtCD <= 0 && hurtT <= 0) {
+            const cands = HURT_CLIPS.filter(n => acts[n]);
+            hurtPick = cands.length ? cands[hurtIdx++ % cands.length] : null;
+            if (hurtPick) {
+              const dur = acts[hurtPick].getClip().duration;
+              const speed = Math.min(2.4, dur / 0.7); // ~0.7s stagger, latched
+              hurtT = dur / speed; hurtCD = 1.1;
+              if (moving) { base(); setOverlay(hurtPick, speed, 0.65, true); }
+              else { setOverlay(null); play(hurtPick, false, speed, 0.10, true); }
+            } else { setOverlay(null); base(); }
+          } else if (hurtT > 0 && hurtPick) {
+            // 受击闩锁: 移动中叠加层续播, 静止时基础层续播
+            if (moving) { base();
+              if (overlayName !== hurtPick) {
+                const dur = acts[hurtPick].getClip().duration;
+                setOverlay(hurtPick, Math.min(2.4, dur / 0.7), 0.65, true); } }
+            else if (overlay) { setOverlay(null);
+              const dur = acts[hurtPick].getClip().duration;
+              play(hurtPick, false, Math.min(2.4, dur / 0.7), 0.10, true); }
+          } else { setOverlay(null); base(); }
+        }
         wasDown = down;
+        if (overlay) { // 叠加权重平滑; 基础层让出部分权重防双倍姿态
+          const w = overlay.getEffectiveWeight();
+          const nw = w + (overlayW - w) * (1 - Math.exp(-dt * 14));
+          overlay.setEffectiveWeight(nw);
+          if (cur && cur !== overlay) cur.setEffectiveWeight(1 - nw * 0.35);
+        }
         mixer.update(dt);
       };
       return { play, update };
     }
-    const actor = makeActor(mixer, actions, (n, a) => { api.clip = n; api.clipAction = a; });
+    const actor = makeActor(mixer, actions, (n, a, b) => { api.clip = n; api.clipAction = a; api.baseClip = b; });
     const play = actor.play;
     if (player) {
       for (const child of [...player.group.children]) child.visible = false;
@@ -617,6 +681,21 @@ export async function installRealistic({ weaponModels, player, fpBody, version, 
               if (c.name.startsWith('Oxford')) c.color.set(0x8a6844); return c; });
             if (o.material.length === 1) o.material = o.material[0];
           } else if (o.isMesh && o.name !== 'fpBelt' && o.name !== 'fpBuckle') o.visible = false; });
+        // 腰部实心收口(2026-12-22 真机低头截图): 按骨骼过滤后 Hips 以上
+        // 三角被截断, 低头看到敞口空心圆筒内壁。加中山装下摆+腰盖封口:
+        // 扁椭球盖住截面, 下摆裙筒遮住截断边缘到大腿的过渡。
+        const legHips = legsRoot.getObjectByName('Hips');
+        if (legHips) {
+          const hemMat = new THREE.MeshStandardMaterial({ color: 0x333d4c, roughness: 0.92, side: THREE.DoubleSide });
+          const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), hemMat);
+          cap.scale.set(0.184, 0.055, 0.146); cap.position.y = 0.040; cap.name = 'fpWaistCap';
+          // 腰带下移贴住腰盖, 免得冲刺低头时腰带环悬空(只改 FP 腿克隆, 队友全身不变)
+          legsRoot.traverse(o => { if (o.name === 'fpBelt' || o.name === 'fpBuckle') o.position.y -= 0.025; });
+          legHips.add(cap);
+          const hem = new THREE.Mesh(new THREE.CylinderGeometry(0.172, 0.192, 0.15, 24, 1, true), hemMat);
+          hem.scale.z = 0.80; hem.position.y = -0.045; hem.name = 'fpWaistHem';
+          legHips.add(hem);
+        }
         legMixer = new THREE.AnimationMixer(legsRoot);
         const legActions = {};
         for (const clip of gltf.animations) legActions[clip.name] = legMixer.clipAction(clip);
@@ -629,26 +708,35 @@ export async function installRealistic({ weaponModels, player, fpBody, version, 
         if (kevinClips) for (const [name, clip] of Object.entries(kevinClips))
           legActions['Kevin ' + name] = legMixer.clipAction(clip);
         let legCur = null;
-        legPlay = (name, speed = 1) => { const a = legActions[name]; if (!a) return;
-          a.timeScale = speed;
+        legPlay = (name, speed = 1, loop = true) => { const a = legActions[name]; if (!a) return;
+          a.timeScale = Math.min(4, Math.max(0.05, Number.isFinite(speed) ? speed : 1));
+          api.legClip = name;
           if (legCur === a) { a.paused = false; return; }
-          a.reset(); a.setLoop(THREE.LoopRepeat, Infinity); a.fadeIn(0.18); a.play();
+          a.reset(); a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
+          a.clampWhenFinished = !loop; a.fadeIn(0.18); a.play();
           if (legCur) legCur.fadeOut(0.18);
           legCur = a; };
         for (const c of [...fpBody.group.children]) c.visible = false;
-        legsRoot.rotation.y = Math.PI; legsRoot.position.z = -0.34; legsRoot.scale.multiplyScalar(1.10); fpBody.group.add(legsRoot); // 前移: 低头可见腰腿靴(原-0.10几乎全在相机正下方出画)
+        legsRoot.rotation.y = Math.PI; legsRoot.position.z = -0.40; legsRoot.scale.multiplyScalar(1.10); fpBody.group.add(legsRoot); // 前移: 低头可见腰腿靴(原-0.10几乎全在相机正下方出画; -0.34 时靴子仍在画面下缘外, 2026-12-22 真机截图再前移)
         api.fpLegsReady = true;
       }
     } catch (e) { console.warn('fp limbs fail', e); }
     api.soldierReady = true; api.soldierRoot = root;
-    api.update = (dt, st) => {
+    api.update = (dtRaw, st) => {
       if (!st) return;
-      const sp = st.speed || 0;
+      const dt = Math.min(0.1, Math.max(0, Number.isFinite(dtRaw) ? dtRaw : 0));
+      const sp = Math.min(9, Math.max(0, Number.isFinite(st.speed) ? st.speed : 0));
+      const dirSt = { dirF: Math.min(1, Math.max(-1, Number.isFinite(st.dirF) ? st.dirF : 1)),
+        dirS: Math.min(1, Math.max(-1, Number.isFinite(st.dirS) ? st.dirS : 0)) };
       actor.update(dt, st);
       if (legMixer && legPlay) {
-        if (sp > 6) legPlay(moveClip(st, true) || 'Rifle sprint', sp / 7.4);
-        else if (sp > 3.2) legPlay(moveClip(st, true) || 'Rifle run', sp / 5.5);
-        else if (sp > 0.4) legPlay(moveClip(st, false) || 'Rifle walk (aiming)', sp / 2.2);
+        // 低头腿: 翻滚/跳跃用对应剪辑 (此前只按速度选走跑待机,
+        // 翻滚低头看到站立腿、跳跃看到走路腿)
+        if (st.roll) legPlay('Forward roll', 1.6, false);
+        else if (st.airborne) legPlay('Jump', 1.3, false);
+        else if (sp > 6) legPlay(moveClip(dirSt, true) || 'Rifle sprint', sp / 5.5);
+        else if (sp > 3.2) legPlay(moveClip(dirSt, true) || 'Rifle run', sp / 5.5);
+        else if (sp > 0.4) legPlay(moveClip(dirSt, false) || 'Rifle walk (aiming)', sp / 2.2);
         else legPlay('Rifle idle (low ready)');
         legMixer.update(dt);
       }
@@ -677,15 +765,28 @@ export async function installRealistic({ weaponModels, player, fpBody, version, 
         }
         if (kevinClips) for (const [name, clip] of Object.entries(kevinClips))
           mActions['Kevin ' + name] = mMixer.clipAction(clip);
-        const mateActor = makeActor(mMixer, mActions, (n, a) => { api.mateClip = n; api.mateAction = a; });
-        const mateGuns = []; let mateWeapon = -1;
-        api.updateMate = (dt, st) => {
-          mateActor.update(dt, st);
-          const w = Math.min(4, Math.max(0, st.weapon | 0));
+        const mateActor = makeActor(mMixer, mActions, (n, a, b) => { api.mateClip = n; api.mateAction = a; api.mateBaseClip = b; });
+        const mateGuns = []; let mateWeapon = -1, mateSwitchSm = 0;
+        api.updateMate = (dtRaw, st) => {
+          const dt = Math.min(0.1, Math.max(0, Number.isFinite(dtRaw) ? dtRaw : 0));
+          mateActor.update(dt, st || {});
+          const w = Math.min(4, Math.max(0,
+            Math.round(Number.isFinite(st?.weapon) ? st.weapon : 0)));
           if (mateGuns.length && w !== mateWeapon) { // 队友枪随当前武器切换
             mateWeapon = w;
             mateGuns.forEach((g, i) => { g.visible = i === w; });
             api.mateGun = mateGuns[w];
+          }
+          // 切枪姿态: 持枪下沉+枪口下压 (此前 switching 字段被忽略,
+          // 队友枪瞬间换形无收枪动作); 开火后坐枪身后移
+          mateSwitchSm += ((st?.switching ? 1 : 0) - mateSwitchSm) *
+            (1 - Math.exp(-dt * 10));
+          const recoil = Math.min(1, Math.max(0,
+            Number.isFinite(st?.recoil) ? st.recoil : 0));
+          for (const gun of mateGuns) {
+            gun.position.set(0.02, 0.05 - mateSwitchSm * 0.09,
+              0.10 + recoil * 0.03);
+            gun.rotation.set(1.35 + mateSwitchSm * 0.55, 0, 0.15);
           }
         };
         // 程序化五枪挂右手骨骼(藏双手模型, 只留枪身), 按队友当前武器显隐

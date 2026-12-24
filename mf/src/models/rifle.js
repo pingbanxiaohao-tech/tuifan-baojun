@@ -1,9 +1,9 @@
 // First-person rifle: rounded receiver/handguard, cylindrical barrel,
 // extruded curved magazine, tube optic, gloved hands. Points down -Z.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261222-1509';
-import { mesh, sphere, capsule, cyl, torus, rbox, ell, group, mergeByMaterial, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261222-1509';
-import { addHands } from './hands.js?v=20261222-1509';
+import { MAT } from '../materials.js?v=20261224-0909';
+import { mesh, sphere, capsule, cyl, torus, rbox, ell, group, mergeByMaterial, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261224-0909';
+import { addHands } from './hands.js?v=20261224-0909';
 
 export function buildRifle() {
   const gm = MAT.gunmetal, dm = MAT.darkMetal;

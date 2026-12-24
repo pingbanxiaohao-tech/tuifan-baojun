@@ -42,6 +42,9 @@ export const FX_QUALITY = {
   ultra:  { particles: 1.15, lights: 4, ambient: 340, decals: 224, maxPoint: 320, detail: 2 },
 };
 const QNAMES = Object.keys(FX_QUALITY);
+// 毒值有限化: NaN/Infinity/极大值进特效 API 不抛错/不挂死/不毒化池 (与音频批同口径)
+const fin = (v, d) => Number.isFinite(v) ? v : d;
+const clampN = (v, lo, hi, d) => Math.min(hi, Math.max(lo, fin(v, d)));
 
 // ------------------------------------------------------------ 武器枪口档案
 // 下标与 WEAPONS 一致：0步枪 1霰弹 2狙击 3激光 4冰冻；字符串 id 亦可。
@@ -248,6 +251,13 @@ class ParticlePool {
     this.geometry = geo;
   }
   spawn(x, y, z, vx, vy, vz, r, g, b, life, size, alpha, gravity, drag, growth, fadePow = 1.4) {
+    x = clampN(x, -500, 500, 0); y = clampN(y, -500, 500, 0); z = clampN(z, -500, 500, 0);
+    vx = clampN(vx, -200, 200, 0); vy = clampN(vy, -200, 200, 0); vz = clampN(vz, -200, 200, 0);
+    r = clampN(r, 0, 1, 1); g = clampN(g, 0, 1, 1); b = clampN(b, 0, 1, 1);
+    life = clampN(life, 0.01, 30, 0.7); size = clampN(size, 0, 8, 0.16);
+    alpha = clampN(alpha, 0, 1, 0.9); gravity = clampN(gravity, -40, 40, 9);
+    drag = clampN(drag, 0, 12, 0.6); growth = clampN(growth, -2, 12, 0);
+    fadePow = clampN(fadePow, 0, 5, 1.4);
     const i = this.cursor; this.cursor = (this.cursor + 1) % this.capacity;
     const o3 = i * 3, o8 = i * 8;
     if (this.par[o8] <= 0) this.active++;
@@ -317,6 +327,12 @@ class DebrisPool {
     this._m.makeScale(0, 0, 0); this.mesh.setMatrixAt(i, this._m);
   }
   spawn(x, y, z, vx, vy, vz, color, life, sx, sy, sz, gravity, bounce, groundY) {
+    x = clampN(x, -500, 500, 0); y = clampN(y, -500, 500, 0); z = clampN(z, -500, 500, 0);
+    vx = clampN(vx, -200, 200, 0); vy = clampN(vy, -200, 200, 0); vz = clampN(vz, -200, 200, 0);
+    color = fin(color, 0x9a8d7c); life = clampN(life, 0.01, 30, 0.9);
+    sx = clampN(sx, 0, 4, 0.07); sy = clampN(sy, 0, 4, 0.07); sz = clampN(sz, 0, 4, 0.07);
+    gravity = clampN(gravity, -40, 40, 9.5); bounce = clampN(bounce, 0, 1, 0.25);
+    groundY = clampN(groundY, -50, 100, 0);
     const i = this.cursor; this.cursor = (this.cursor + 1) % this.capacity;
     const o3 = i * 3, o4 = i * 4;
     if (this.par[o4] <= 0) this.active++;
@@ -386,13 +402,16 @@ class LightBudget {
     }
   }
   setBudget(n) {
-    this.budget = Math.max(0, Math.min(this.slots.length, n));
+    this.budget = Math.max(0, Math.min(this.slots.length, Math.floor(fin(n, 0))));
     for (let i = this.budget; i < this.slots.length; i++) {
       this.slots[i].life = 0; this.slots[i].light.intensity = 0;
     }
   }
   // priority: 爆炸 3 / 命中闪光 2 / 枪口 1。返回是否拿到灯。
   request(pos, parent, color, peak, distance, life, priority, flicker = 0) {
+    peak = fin(peak, 0); distance = clampN(distance, 0, 120, 30);
+    life = clampN(life, 0.01, 5, 0.5); color = fin(color, 0xffa040);
+    priority = clampN(priority, -1, 9, 0); flicker = clampN(flicker, 0, 1, 0);
     if (!this.budget || peak <= 0) return false;
     let slot = null, weakest = null, weakestScore = Infinity;
     for (let i = 0; i < this.budget; i++) {
@@ -407,7 +426,8 @@ class LightBudget {
     }
     const host = parent || this.parent;
     if (slot.light.parent !== host) host.add(slot.light);
-    slot.light.position.copy(pos);
+    slot.light.position.set(clampN(pos?.x, -500, 500, 0),
+      clampN(pos?.y, -500, 500, 0), clampN(pos?.z, -500, 500, 0));
     slot.light.color.set(color); slot.light.distance = distance;
     slot.light.intensity = peak;
     slot.life = life; slot.maxLife = life; slot.peak = peak;
@@ -452,7 +472,7 @@ export function createFxDetail(options = {}) {
   // maxLights 可压低灯池实体数（默认 4）；注意 three 按场景内灯总数编译
   // shader，预算只限制同时点亮数——低端机集成可传 maxLights:2 换帧率。
   const lights = new LightBudget(root,
-    THREE.MathUtils.clamp(options.maxLights ?? CAP.lights, 0, CAP.lights));
+    clampN(options.maxLights ?? CAP.lights, 0, CAP.lights, CAP.lights));
   root.add(sparks.points, dust.points, debris.mesh);
 
   // ---- 弹孔贴花池：InstancedMesh + 图集变体 + 新鲜焦痕辉光（激光/爆炸后渐冷）
@@ -620,12 +640,16 @@ export function createFxDetail(options = {}) {
 
   const readVec = (p, out) => {
     if (!p) return out.set(0, 0, 0);
-    if (Array.isArray(p)) return out.set(p[0] || 0, p[1] || 0, p[2] || 0);
-    return out.set(p.x || 0, p.y || 0, p.z || 0);
+    if (Array.isArray(p)) return out.set(clampN(p[0], -500, 500, 0),
+      clampN(p[1], -500, 500, 0), clampN(p[2], -500, 500, 0));
+    return out.set(clampN(p.x, -500, 500, 0), clampN(p.y, -500, 500, 0),
+      clampN(p.z, -500, 500, 0));
   };
-  const scaled = (n, min = 0) => Math.max(min, Math.round(n * particleScale));
+  // count 先钳 [0,4096] 再乘系数: Infinity/极大 count 不挂死, NaN 发 0
+  const scaled = (n, min = 0) => Math.min(2048,
+    Math.max(min, Math.round(clampN(n, 0, 4096, 0) * particleScale)));
   const weaponIndex = w => {
-    if (typeof w !== 'string') return w | 0;
+    if (typeof w !== 'string') return fin(w, 0) | 0;
     for (let i = 0; i < FX_WEAPON_PROFILES.length; i++)
       if (FX_WEAPON_PROFILES[i].id === w) return i;
     return 0; };
@@ -633,7 +657,7 @@ export function createFxDetail(options = {}) {
 
   function setQuality(q) {
     if (typeof q === 'number') {                       // 直接给 particles 系数
-      particleScale = THREE.MathUtils.clamp(q, 0.1, 1.3);
+      particleScale = clampN(q, 0.1, 1.3, particleScale);
       qualityName = QNAMES.reduce((best, n) =>
         Math.abs(FX_QUALITY[n].particles - particleScale)
           < Math.abs(FX_QUALITY[best].particles - particleScale) ? n : best, 'high');
@@ -654,8 +678,9 @@ export function createFxDetail(options = {}) {
     return qualityName;
   }
   function setViewport(heightPx, pixelRatio = 1) {
-    const fov = camera?.fov || 72;
-    const scale = (heightPx * pixelRatio) / (2 * Math.tan(THREE.MathUtils.degToRad(fov) / 2));
+    const fov = clampN(camera?.fov, 10, 170, 72);
+    const scale = (clampN(heightPx, 1, 10000, 900) * clampN(pixelRatio, 0.1, 8, 1))
+      / (2 * Math.tan(THREE.MathUtils.degToRad(fov) / 2));
     sparks.material.uniforms.uScale.value = scale;
     dust.material.uniforms.uScale.value = scale;
     ambMat.uniforms.uScale.value = scale;
@@ -663,12 +688,16 @@ export function createFxDetail(options = {}) {
 
   // 通用粒子喷射：dir 为主方向，spread 为锥半角弧度（>=PI 近似全向）
   function emit(pool, pos, dir, count, speed, color, o = EMPTY_OPTS) {
+    count = Math.floor(clampN(count, 0, 2048, 0));
     if (count <= 0) return;
-    _c1.set(color);
-    const spread = o.spread ?? Math.PI, life = o.life ?? 0.7;
-    const size = o.size ?? 0.16, alpha = o.alpha ?? 0.9;
-    const gravity = o.gravity ?? 9, drag = o.drag ?? 0.6, growth = o.growth ?? 0;
-    const upBias = o.upBias ?? 0, jitter = o.jitter ?? 0;
+    speed = clampN(speed, 0, 120, 6);
+    _c1.set(fin(color, 0xffffff));
+    const spread = clampN(o.spread, 0, 4, Math.PI), life = clampN(o.life, 0.01, 10, 0.7);
+    const size = clampN(o.size, 0, 6, 0.16), alpha = clampN(o.alpha, 0, 1, 0.9);
+    const gravity = clampN(o.gravity, -40, 40, 9), drag = clampN(o.drag, 0, 12, 0.6);
+    const growth = clampN(o.growth, -2, 12, 0);
+    const upBias = clampN(o.upBias, -5, 5, 0), jitter = clampN(o.jitter, 0, 10, 0);
+    const fadePow = clampN(o.fadePow, 0, 5, 1.4);
     for (let i = 0; i < count; i++) {
       // 锥内随机方向：dir 附近扰动后归一（spread>=PI 时退化为全向+上偏）
       let vx, vy, vz;
@@ -695,12 +724,16 @@ export function createFxDetail(options = {}) {
         Math.min(1, _c1.r * warm), Math.min(1, _c1.g * warm), Math.min(1, _c1.b * warm),
         life * (0.55 + Math.random() * 0.8),
         size * (0.6 + Math.random() * 0.9), alpha,
-        gravity, drag, growth, o.fadePow ?? 1.4);
+        gravity, drag, growth, fadePow);
     }
   }
   function emitDebris(pos, dir, count, speed, color, o = EMPTY_OPTS) {
+    count = Math.floor(clampN(count, 0, 2048, 0));
     if (count <= 0) return;
-    const spread = o.spread ?? 1.1, base = o.size ?? 0.07;
+    speed = clampN(speed, 0, 120, 6); color = fin(color, 0x9a8d7c);
+    const spread = clampN(o.spread, 0, 4, 1.1), base = clampN(o.size, 0, 2, 0.07);
+    const dLife = clampN(o.life, 0.01, 10, 0.9), dGrav = clampN(o.gravity, -40, 40, 9.5);
+    const dBounce = clampN(o.bounce, 0, 1, 0.25), dGround = clampN(o.groundY, -50, 100, 0);
     for (let i = 0; i < count; i++) {
       const t = Math.tan(Math.min(spread, 1.45)) * Math.sqrt(Math.random());
       const a = Math.random() * Math.PI * 2;
@@ -712,9 +745,9 @@ export function createFxDetail(options = {}) {
       const s = base * (0.55 + Math.random() * 1.1);
       const elong = o.splinter ? 2.6 : 1;              // 木屑/玻璃碴拉长
       debris.spawn(pos.x, pos.y, pos.z, vx / vl * sp, vy / vl * sp, vz / vl * sp,
-        color, (o.life ?? 0.9) * (0.6 + Math.random() * 0.7),
+        color, dLife * (0.6 + Math.random() * 0.7),
         s, s * (o.splinter ? 0.35 : 0.8), s * elong,
-        o.gravity ?? 9.5, o.bounce ?? 0.25, o.groundY ?? 0);
+        dGrav, dBounce, dGround);
     }
   }
 
@@ -723,8 +756,9 @@ export function createFxDetail(options = {}) {
     if (disposed) return false;
     readVec(pos, _v1);
     const dir = opts.dir ? readVec(opts.dir, _v2).normalize() : _v2.set(0, 1, 0);
+    if (!(n > 0)) return true;                          // n=0/负/NaN 不发 (此前恒发 2)
     const pool = opts.kind === 'dust' || opts.kind === 'smoke' ? dust : sparks;
-    emit(pool, _v1, dir, Math.max(2, scaled(n, 1)), speed, color, eo(
+    emit(pool, _v1, dir, scaled(n, n >= 2 ? 2 : 1), speed, color, eo(
       opts.spread ?? Math.PI, opts.life ?? 0.8,
       opts.size ?? (pool === dust ? 0.55 : 0.2),
       opts.alpha ?? (pool === dust ? 0.4 : 0.95),
@@ -747,9 +781,10 @@ export function createFxDetail(options = {}) {
     readVec(opts.position, _v1);
     rig.group.position.copy(_v1);
     const dir = opts.direction ? readVec(opts.direction, _v2).normalize() : _v2.copy(NEG_Z);
+    if (dir.lengthSq() < 0.5) dir.copy(NEG_Z);
     rig.group.quaternion.setFromUnitVectors(NEG_Z, dir);
     rig.group.rotateZ(Math.random() * Math.PI * 2);   // 星芒随机滚转，每发不同
-    const scale = prof.scale * (opts.scale ?? 1) * (opts.ads ? 0.8 : 1)
+    const scale = prof.scale * clampN(opts.scale, 0.05, 4, 1) * (opts.ads ? 0.8 : 1)
                 * (0.88 + Math.random() * 0.3);
     rig.baseScale = scale; rig.age = 0; rig.life = prof.life;
     rig.flicker = 0.85 + Math.random() * 0.3;
@@ -788,15 +823,16 @@ export function createFxDetail(options = {}) {
     if (disposed) return false;
     readVec(pos, _v1);
     const kind = EXPLOSION_KINDS[opts.kind] || EXPLOSION_KINDS.fire;
+    scale = clampN(scale, 0, 4, 1);
     const rig = explosionRigs[explosionCursor++ % CAP.explosionRigs];
     rig.age = 0; rig.life = 0.62; rig.scale = scale; rig.kind = kind;
-    rig.groundY = opts.groundY ?? 0;
+    rig.groundY = clampN(opts.groundY, -50, 100, 0);
     rig.group.position.copy(_v1); rig.group.visible = true;
-    rig.ball.material.color.set(opts.color ?? kind.ball);
+    rig.ball.material.color.set(fin(opts.color, kind.ball));
     rig.core.material.color.set(kind.core);
     rig.shell.material.color.set(kind.ring);
     rig.ring.material.color.set(kind.ring);
-    rig.pillar.material.color.set(opts.color ?? kind.ball);
+    rig.pillar.material.color.set(fin(opts.color, kind.ball));
     rig.ball.rotation.set(Math.random() * 3, Math.random() * 3, 0);
     rig.core.rotation.set(Math.random() * 3, Math.random() * 3, 0);
     rig.shell.visible = rig.pillar.visible = qcfg.detail >= 1;
@@ -827,7 +863,7 @@ export function createFxDetail(options = {}) {
     const n = normal ? readVec(normal, _v2).normalize() : _v2.set(0, 1, 0);
     if (n.lengthSq() < 0.5) n.set(0, 1, 0);
     const prof = FX_MATERIAL_PROFILES[mat] || DEFAULT_MAT;
-    const power = opts.power ?? 1, wi = weaponIndex(opts.weapon ?? 0);
+    const power = clampN(opts.power, 0, 4, 1), wi = weaponIndex(opts.weapon ?? 0);
     // 反射方向（金属/玻璃火花沿镜面溅射更真实）；无入射方向时用法线
     const refl = _refl.copy(n);
     if (opts.dir) {
@@ -845,7 +881,7 @@ export function createFxDetail(options = {}) {
     if (prof.debris[1] > 0)
       emitDebris(_v1, n, scaled(prof.debris[1] * power, 1), prof.debris[2] * power,
         prof.debris[0], do_(1.05, 0.85, 0.055, prof.gravity, prof.bounce,
-          opts.groundY ?? 0, !!prof.splinter));
+          clampN(opts.groundY, -50, 100, 0), !!prof.splinter));
     if (prof.dust[1] > 0)
       emit(dust, _v1, n, scaled(prof.dust[1] * power, 1), prof.dust[2] * power,
         prof.dust[0], eo(1.15, 0.75, 0.3, 0.36,
@@ -870,7 +906,7 @@ export function createFxDetail(options = {}) {
     const wi = weaponIndex(opts.weapon ?? 0);
     const cap = Math.min(qcfg.decals, CAP.decals);
     const idx = decalIdx % cap;
-    const size = (opts.size ?? WEAPON_HOLE_SIZE[wi] ?? 0.17) * prof.decal[1]
+    const size = clampN(opts.size, 0.01, 2, WEAPON_HOLE_SIZE[wi] ?? 0.17) * prof.decal[1]
                * (0.85 + Math.random() * 0.4);
     _q1.setFromUnitVectors(Z_AXIS, n);
     _q1.multiply(_q2.setFromAxisAngle(Z_AXIS, Math.random() * Math.PI * 2));
@@ -896,6 +932,7 @@ export function createFxDetail(options = {}) {
   // ---- 地面尘土/烟雾团（脚步、落地、Boss 踏步、技能落地）
   function dustPuff(pos, scale = 1, color = 0xa88a6c, opts = EMPTY_OPTS) {
     if (disposed) return false;
+    scale = clampN(scale, 0, 4, 1); color = fin(color, 0xa88a6c);
     readVec(pos, _v1); _v2.set(0, 1, 0);
     emit(dust, _v1, _v2, scaled(9 * scale, 2), 2.4 * Math.sqrt(scale), color, eo(
       1.3, opts.life ?? 0.95, 0.62 * scale, opts.alpha ?? 0.32, 0.3, 2.2, 2.4,
@@ -904,6 +941,7 @@ export function createFxDetail(options = {}) {
   }
   function smokePuff(pos, scale = 1, color = 0x8a8078, opts = EMPTY_OPTS) {
     if (disposed) return false;
+    scale = clampN(scale, 0, 4, 1); color = fin(color, 0x8a8078);
     readVec(pos, _v1); _v2.set(0, 1, 0);
     emit(dust, _v1, _v2, scaled(7 * scale, 2), 1.3, color, eo(
       0.8, opts.life ?? 1.8, 0.8 * scale, opts.alpha ?? 0.38, -1.1, 1.4, 2.8,
@@ -915,12 +953,12 @@ export function createFxDetail(options = {}) {
   function setAmbient(opts = EMPTY_OPTS) {
     if (typeof opts === 'number') opts = { stage: opts };
     if (opts.stage !== undefined) {
-      ambient.stage = opts.stage;
-      ambient.profile = FX_STAGE_AMBIENT[opts.stage] || FX_STAGE_AMBIENT[1];
+      ambient.stage = FX_STAGE_AMBIENT[opts.stage] ? opts.stage : 1;
+      ambient.profile = FX_STAGE_AMBIENT[ambient.stage];
       ambient.placed = false;                            // 换关重铺，避免旧关微粒残留
     }
     if (opts.weather !== undefined) ambient.weather = opts.weather;
-    if (opts.intensity !== undefined) ambient.intensity = opts.intensity;
+    if (opts.intensity !== undefined) ambient.intensity = clampN(opts.intensity, 0, 3, 1);
     if (opts.enabled !== undefined) ambient.enabled = !!opts.enabled;
     ambGeo.setDrawRange(0, ambient.enabled ? qcfg.ambient : 0);
     // 颜色/尺寸按档案刷新（仅 setAmbient 时写，不进每帧）
@@ -936,8 +974,8 @@ export function createFxDetail(options = {}) {
 
   function updateAmbient(dt, focus) {
     if (!ambient.enabled || !qcfg.ambient) return;
-    const fx = focus ? focus.x : (camera?.position.x || 0);
-    const fz = focus ? focus.z : (camera?.position.z || 0);
+    const fx = clampN(focus ? focus.x : camera?.position.x, -500, 500, 0);
+    const fz = clampN(focus ? focus.z : camera?.position.z, -500, 500, 0);
     if (!ambient.placed || Math.hypot(fx - ambient.centerX, fz - ambient.centerZ) > 70) {
       for (let i = 0; i < CAP.ambient; i++) {           // 焦点跳变（换关/出生）整池重铺
         ambPos[i * 3] = fx + (Math.random() - 0.5) * 64;
@@ -1068,7 +1106,7 @@ export function createFxDetail(options = {}) {
 
   setQuality(options.quality ?? 'high');
   if (options.particleScale !== undefined) {
-    particleScale = THREE.MathUtils.clamp(options.particleScale, 0.1, 1.3);
+    particleScale = clampN(options.particleScale, 0.1, 1.3, particleScale);
   }
   setViewport(options.viewportHeight ?? 900, options.pixelRatio ?? 1);
   setAmbient({ stage: options.stage ?? 1, weather: options.weather ?? 'sunny',

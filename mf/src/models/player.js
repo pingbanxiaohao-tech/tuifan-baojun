@@ -7,9 +7,9 @@
 // drives run / jump / roll-tuck / reload / raise-paper poses.
 // Also exports buildFirstPersonBody(): torso+legs seen looking down.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261222-1509';
-import { sphere, capsule, cyl, torus, rbox, ell, group, mergeByMaterial, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261222-1509';
-import { buildWeapon } from './weapons.js?v=20261222-1509';
+import { MAT } from '../materials.js?v=20261224-0909';
+import { sphere, capsule, cyl, torus, rbox, ell, group, mergeByMaterial, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261224-0909';
+import { buildWeapon } from './weapons.js?v=20261224-0909';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 function seg(parent, a, b, r, mat, rEnd = null) {
@@ -254,14 +254,20 @@ export function buildPlayer() {
   let ampSm = 0, airSm = 0, rollSm = 0, sprintSm = 0, adsSm = 0, landAmt = 0, wasAir = false;
   let dirFSm = 1, dirSSm = 0, recoilSm = 0, switchSm = 0, downSm = 0;
   const clamp = THREE.MathUtils.clamp;
-  const sm = (cur, tgt, k, dt) => cur + (tgt - cur) * (1 - Math.exp(-dt * k));
+  // 毒状态钳制: NaN 经 clamp 仍是 NaN, 会永久毒化平滑量/步态/持枪
+  // (队友 pos 字段曾可带 NaN/极大值)。非有限一律回退默认值, 平滑量
+  // 若已被毒化则直接吸附目标自愈。
+  const fin = (v, d) => Number.isFinite(v) ? v : d;
+  const sm = (cur, tgt, k, dt) => Number.isFinite(cur)
+    ? cur + (tgt - cur) * (1 - Math.exp(-dt * k)) : tgt;
   // state: { speed, dirF, dirS, sprint, ads, reloading, roll, airborne, vy,
   //          hurt, dead, down, weapon, recoil, switching }
   function update(t, state = {}) {
-    const dt = lastT === null || t < lastT ? 0.016 : clamp(t - lastT, 0, 0.05);
-    lastT = t;
-    const speed = Math.max(0, state.speed || 0);
-    const dirF = clamp(state.dirF ?? 1, -1, 1), dirS = clamp(state.dirS ?? 0, -1, 1);
+    const tt = fin(t, lastT ?? 0);
+    const dt = lastT === null || tt < lastT ? 0.016 : clamp(tt - lastT, 0, 0.05);
+    lastT = tt; t = tt;
+    const speed = clamp(fin(state.speed, 0), 0, 12);
+    const dirF = clamp(fin(state.dirF, 1), -1, 1), dirS = clamp(fin(state.dirS, 0), -1, 1);
     dirFSm = sm(dirFSm, dirF, 8, dt); dirSSm = sm(dirSSm, dirS, 8, dt);
     const sprintTgt = state.sprint && speed > 5.8 ? 1 : 0;
     sprintSm = sm(sprintSm, sprintTgt, 6, dt);
@@ -270,13 +276,14 @@ export function buildPlayer() {
     rollSm = sm(rollSm, state.roll ? 1 : 0, 14, dt);
     downSm = sm(downSm, state.down ? 1 : 0, 5, dt);
     switchSm = sm(switchSm, state.switching ? 1 : 0, 10, dt);
-    recoilSm = sm(recoilSm, clamp(state.recoil || 0, 0, 1), 18, dt);
+    recoilSm = sm(recoilSm, clamp(fin(state.recoil, 0), 0, 1), 18, dt);
     if (wasAir && !state.airborne) landAmt = 1;          // 落地缓冲下蹲
     wasAir = !!state.airborne;
     landAmt *= Math.exp(-dt * 7);
     // 步频与移速严格匹配: 每步步长随速度增长,相位按距离推进
     const stride = clamp(0.7 + speed * 0.23, 0.85, 2.45);
     const cadence = speed / stride;                       // 步/秒
+    if (!Number.isFinite(walkPhase)) walkPhase = 0;
     walkPhase += dt * cadence * Math.PI * (dirFSm < -0.25 ? -1 : 1);
     const ampTgt = clamp(speed / 5.5, 0, 1.3) * (1 - airSm) * (1 - rollSm) * (1 - downSm);
     ampSm = sm(ampSm, ampTgt, 7, dt);                    // 起步/停步平滑过渡
@@ -284,8 +291,9 @@ export function buildPlayer() {
     const sw = Math.sin(walkPhase), sw2 = Math.sin(walkPhase + Math.PI);
     paperAmt = sm(paperAmt, state.paper ? 1 : 0, 7, dt);
     deadAmt = sm(deadAmt, state.dead ? 1 : 0, 3.2, dt);
-    hurtAmt = sm(hurtAmt, clamp(state.hurt || 0, 0, 1), 14, dt);
-    const rl = typeof state.reloading === 'number' ? Math.sin(clamp(state.reloading, 0, 1) * Math.PI)
+    hurtAmt = sm(hurtAmt, clamp(fin(state.hurt, 0), 0, 1), 14, dt);
+    const rl = typeof state.reloading === 'number'
+      ? Math.sin(clamp(fin(state.reloading, 0), 0, 1) * Math.PI)
       : (state.reloading ? 0.7 : 0);
     reloadAmt = sm(reloadAmt, rl, 10, dt);
     const pa = paperAmt * paperAmt * (3 - 2 * paperAmt);
@@ -340,7 +348,7 @@ export function buildPlayer() {
     paper.visible = pa > 0.04;
     paper.position.y = 1.52 + pa * 0.10;
     paper.rotation.x = 0.12 * pa;
-    const wi = state.weapon ?? 0;
+    const wi = clamp(Math.round(fin(state.weapon, 0)), 0, 4);
     guns.forEach((g, i) => g.visible = i === wi && pa < 0.5);
     for (const g of guns) {
       g.position.copy(gunPos);
@@ -368,7 +376,7 @@ export function buildFirstPersonBody() {
   // Bob/sway must offset an inner group: writing root.position here
   // overwrote the player position the game sets each frame, pinning
   // the legs at x=0 so they mirror-moved against the player.
-  const inner = group(0, 0, 0); root.add(inner);
+  const inner = group(0, 0, -0.20); root.add(inner); // 前移: 低头靴子进画(与 GLB 腿口径一致)
   const waist = group(0, 0, 0); inner.add(waist);
   // flat belt + hip block only (no round torso ball blocking look-down view)
   waist.add(rbox(0.30, 0.13, 0.19, 0.045, MAT.pants, 0, 0.94, 0.06));
@@ -386,17 +394,20 @@ export function buildFirstPersonBody() {
   bakeVertexAO(root, { strength: 0.30, dirt: 0.42, seed: 7 }); // phase 3 AO/grime
   let lastT = null, walkPhase = 0, ampSm = 0, airSm = 0, rollSm = 0, landAmt = 0, wasAir = false;
   function update(t, state = {}) {
-    const dt = lastT === null || t < lastT ? 0.016 : Math.min(Math.max(t - lastT, 0), 0.05);
-    lastT = t;
-    const speed = Math.max(0, state.speed || 0);
-    const sm = (c, tg, k) => c + (tg - c) * (1 - Math.exp(-dt * k));
+    const fin = (v, d) => Number.isFinite(v) ? v : d;
+    const tt = fin(t, lastT ?? 0);
+    const dt = lastT === null || tt < lastT ? 0.016 : Math.min(Math.max(tt - lastT, 0), 0.05);
+    lastT = tt;
+    const speed = Math.min(Math.max(fin(state.speed, 0), 0), 12);
+    const sm = (c, tg, k) => Number.isFinite(c) ? c + (tg - c) * (1 - Math.exp(-dt * k)) : tg;
     airSm = sm(airSm, state.airborne ? 1 : 0, 12);
     rollSm = sm(rollSm, state.roll ? 1 : 0, 14);
     if (wasAir && !state.airborne) landAmt = 1;
     wasAir = !!state.airborne;
     landAmt *= Math.exp(-dt * 7);
     const stride = Math.min(Math.max(0.7 + speed * 0.23, 0.85), 2.45);
-    walkPhase += dt * (speed / stride) * Math.PI * ((state.dirF ?? 1) < -0.25 ? -1 : 1);
+    if (!Number.isFinite(walkPhase)) walkPhase = 0;
+    walkPhase += dt * (speed / stride) * Math.PI * (fin(state.dirF, 1) < -0.25 ? -1 : 1);
     ampSm = sm(ampSm, Math.min(speed / 5.5, 1.25) * (1 - airSm) * (1 - rollSm), 7);
     const walkAmp = ampSm, crouch = landAmt * 0.16 + rollSm * 0.3;
     const sw = Math.sin(walkPhase), sw2 = Math.sin(walkPhase + Math.PI);
@@ -404,7 +415,7 @@ export function buildFirstPersonBody() {
       const swingBend = Math.pow(Math.max(Math.cos(ph), 0), 1.5);
       lg.hip.rotation.x = sww * 0.68 * walkAmp - airSm * (side < 0 ? 0.72 : 0.32)
         - rollSm * 0.95 - crouch * 0.7;
-      lg.hip.rotation.z = side * 0.03 + (state.dirS || 0) * (0.10 + 0.22 * sww) * walkAmp;
+      lg.hip.rotation.z = side * 0.03 + Math.min(Math.max(fin(state.dirS, 0), -1), 1) * (0.10 + 0.22 * sww) * walkAmp;
       lg.knee.rotation.x = -((swingBend * 1.0 + Math.max(-sww, 0) * 0.26 + 0.06) * walkAmp
         + airSm * 0.98 + rollSm * 1.3 + crouch * 1.1);
       lg.ankle.rotation.x = (0.38 * Math.cos(ph) - 0.12) * walkAmp - airSm * 0.4 + crouch * 0.5;
