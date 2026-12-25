@@ -26,7 +26,7 @@
 //   cached when first played (offline replay of a cached stage works).
 // Cache name carries the build version. Only our own tyrant-mf-* caches
 // are cleaned (CacheStorage is origin-wide; other projects share it).
-const CACHE = 'tyrant-mf-20261224-0909';
+const CACHE = 'tyrant-mf-20261225-2109';
 const PREFIX = 'tyrant-mf-';
 const VER = (CACHE.match(/\d{8}-\d{4}/) || [''])[0];
 const SHELL = [

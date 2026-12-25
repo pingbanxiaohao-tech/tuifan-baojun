@@ -9,7 +9,7 @@
 // (same call pattern as addPolyhavenProps; failures are non-fatal dressing.)
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { mergeByMaterial } from './models/helpers.js?v=20261224-0909';
+import { mergeByMaterial } from './models/helpers.js?v=20261225-2109';
 
 // collider half-extents at scale 1 (processed bbox/2), origin centre-XZ ground-Y0
 const META = {

@@ -24,7 +24,7 @@ export const BOSS_AUDIO_PROFILES = [
 let sampleData = null;
 async function loadSamples() {
   if (!sampleData) {
-    const m = await import('./boss-samples.js?v=20261224-0909');
+    const m = await import('./boss-samples.js?v=20261225-2109');
     sampleData = m.BOSS_SAMPLES;
   }
   return sampleData;

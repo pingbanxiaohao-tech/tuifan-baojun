@@ -142,7 +142,8 @@ export function sampleSpread(spread, r1, r2) {
   return [Math.cos(a) * r, Math.sin(a) * r];
 }
 
-// 工作台属性行：当前值与强化后值同源 effectiveStats。
+// 工作台属性行：当前值与强化后值同源 effectiveStats。散布=腰射/ADS 双值,
+// 射程带衰减下限%, 射速两位小数(一位小数把狙击 0.625/s 显示成 0.6/s)。
 export function statRows(w, upg, lang = 'zh') {
   const s = effectiveStats(w, upg);
   const dps = s.dmg * s.pel / s.cd;
@@ -153,24 +154,24 @@ export function statRows(w, upg, lang = 'zh') {
     : (w === 1 ? `${(0.26 * s.rl / 1.8).toFixed(2)}s/shell` : `${s.rl.toFixed(2)}s`);
   const rows = lang === 'zh' ? [
     ['伤害', s.pel > 1 ? `${s.dmg.toFixed(1)}×${s.pel}` : s.dmg.toFixed(1)],
-    ['射速', `${(1 / s.cd).toFixed(1)}/s`],
+    ['射速', `${(1 / s.cd).toFixed(2)}/s`],
     ['弹匣', `${s.mag}`],
     ['换弹', rlTxt],
-    ['有效射程', `${s.rangeStart}-${s.rangeEnd}m`],
+    ['有效射程', `${s.rangeStart}-${s.rangeEnd}m·最低${Math.round(s.minDmgMul * 100)}%`],
     ['爆头倍率', `×${s.headMul.toFixed(1)}`],
     ['后坐力', `${Math.round(s.recoil * 1000)}`],
-    ['散布', `${(s.spr * 1000).toFixed(0)}`],
+    ['散布', `${(s.spr * 1000).toFixed(0)}/${(s.adsSpr * 1000).toFixed(0)}`],
     ['移动稳定性', `${Math.round(100 / s.moveSpreadMul)}`],
     ['理论DPS', `${Math.round(dps)}`],
   ] : [
     ['Damage', s.pel > 1 ? `${s.dmg.toFixed(1)}x${s.pel}` : s.dmg.toFixed(1)],
-    ['Fire rate', `${(1 / s.cd).toFixed(1)}/s`],
+    ['Fire rate', `${(1 / s.cd).toFixed(2)}/s`],
     ['Magazine', `${s.mag}`],
     ['Reload', rlTxt],
-    ['Range', `${s.rangeStart}-${s.rangeEnd}m`],
+    ['Range', `${s.rangeStart}-${s.rangeEnd}m·min ${Math.round(s.minDmgMul * 100)}%`],
     ['Headshot', `x${s.headMul.toFixed(1)}`],
     ['Recoil', `${Math.round(s.recoil * 1000)}`],
-    ['Spread', `${(s.spr * 1000).toFixed(0)}`],
+    ['Spread', `${(s.spr * 1000).toFixed(0)}/${(s.adsSpr * 1000).toFixed(0)}`],
     ['Move stability', `${Math.round(100 / s.moveSpreadMul)}`],
     ['DPS', `${Math.round(dps)}`],
   ];
