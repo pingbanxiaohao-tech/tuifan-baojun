@@ -37,7 +37,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // instance + texture cache are shared, not duplicated).
 let PBR = null;
 if (typeof document !== 'undefined') {
-  try { PBR = await import('../materials.js?v=20261225-2109'); } catch { PBR = null; }
+  try { PBR = await import('../materials.js?v=20261226-1509'); } catch { PBR = null; }
 }
 
 export const DETAIL_BOUNDS = 83.5;          // play-area half extent
@@ -107,8 +107,10 @@ class Batch {
       const n = g.attributes.position.count;
       g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
     }
-    if (!this.byMat.has(mat)) this.byMat.set(mat, []);
-    this.byMat.get(mat).push(g);
+    const wp = new THREE.Vector3().setFromMatrixPosition(_m4);
+    const key = mat.uuid + '|' + Math.floor(wp.x / 56) + ',' + Math.floor(wp.z / 56); // 分区: 整圈立面合并永不裁剪
+    if (!this.byMat.has(key)) this.byMat.set(key, { mat, geos: [] });
+    this.byMat.get(key).geos.push(g);
   }
   box(mat, w, h, d, x, y, z, rx, ry, rz, parent) {
     this.add(new THREE.BoxGeometry(w, h, d), mat, x, y, z, rx, ry, rz, parent);
@@ -118,7 +120,7 @@ class Batch {
   }
   build(parentGroup) {
     let tris = 0;
-    for (const [mat, geos] of this.byMat) {
+    for (const { mat, geos } of this.byMat.values()) {
       const merged = mergeGeometries(geos, false);
       geos.forEach(g => g.dispose());
       if (!merged) continue;
@@ -500,7 +502,7 @@ export function enhanceSceneDetail(stage, group, colliders, opts = {}) {
   }
   const tuftGeo = mergeGeometries(bladeGeos, false);
   bladeGeos.forEach(g => g.dispose());
-  const tuftH = st === 3 ? [0.9, 1.7] : st === 6 ? [0.4, 0.8] : [0.45, 0.95];
+  const tuftH = st === 3 ? [0.45, 0.85] : st === 6 ? [0.3, 0.55] : [0.4, 0.75]; // 无碰撞草簇/芦苇压低免穿身 (六关先例; 三关芦苇原1.7m齐脸)
   const tufts = scatter(T.tufts, () => {
     const p = sample({ tall: true, margin: 0.45 }); if (!p) return null;
     const h = rr(tuftH[0], tuftH[1]);

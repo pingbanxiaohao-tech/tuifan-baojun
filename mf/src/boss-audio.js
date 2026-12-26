@@ -24,7 +24,7 @@ export const BOSS_AUDIO_PROFILES = [
 let sampleData = null;
 async function loadSamples() {
   if (!sampleData) {
-    const m = await import('./boss-samples.js?v=20261225-2109');
+    const m = await import('./boss-samples.js?v=20261226-1509');
     sampleData = m.BOSS_SAMPLES;
   }
   return sampleData;
@@ -32,6 +32,14 @@ async function loadSamples() {
 export function createBossAudio(mgr, opts = {}) {
   const buffers = new Map(); const decoding = new Map();
   const cooldowns = new Map(); const log = [];
+  const active = new Set(); const MAX_SAMPLES = 10; // 采样并发上限, 满时抢最旧
+  function stopSample(rec, fade = 0.03) {
+    if (!active.has(rec)) return; active.delete(rec);
+    const ctx = mgr && mgr.ctx;
+    try { if (ctx && fade > 0) { rec.g.gain.cancelScheduledValues(ctx.currentTime);
+      rec.g.gain.setTargetAtTime(0.0001, ctx.currentTime, fade / 3);
+      rec.src.stop(ctx.currentTime + fade + 0.02); }
+      else rec.src.stop(); } catch (e) { /* 已停 */ } }
   let spatial = opts.spatial !== false; let voiceVol = 1, attackVol = 1; let disposed = false;
   const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
   function cool(key, ms) {
@@ -56,8 +64,10 @@ export function createBossAudio(mgr, opts = {}) {
   }
   // 空间采样播放：PannerNode 距离衰减+左右定位，spatial 关则直连 boss 总线。
   async function playSample(name, pos, { vol = 0.8, rate = 1, delay = 0, kind = 'voice' } = {}) {
-    if (disposed || !mgr || !mgr.ctx || !name) return false;
-    const buf = await decode(name); if (!buf || disposed) return false;
+    if (disposed || !mgr || !mgr.ctx || !name || mgr.suspendedIntent) return false;
+    const buf = await decode(name);
+    if (!buf || disposed || mgr.suspendedIntent) return false; // 暂停/后台期不排采样, 防恢复爆发
+    while (active.size >= MAX_SAMPLES) stopSample(active.values().next().value);
     const ctx = mgr.ctx; const src = ctx.createBufferSource(); src.buffer = buf;
     const g = ctx.createGain();
     // 采样层接子总线节点 (与合成层同口径): 播放中拉 Boss 呼吸咆哮/攻击滑杆
@@ -81,7 +91,9 @@ export function createBossAudio(mgr, opts = {}) {
       else if (p.setPosition) p.setPosition(px, py, pz);
       src._panner = p; g.connect(p); p.connect(bus || ctx.destination);
     } else g.connect(bus || ctx.destination);
-    src.onended = () => { for (const n of [src, g]) {
+    const rec = { src, g, kind };
+    active.add(rec);
+    src.onended = () => { active.delete(rec); for (const n of [src, g]) {
       try { n.disconnect(); } catch (e) { /* 已断开 */ } }
       if (src._panner) { try { src._panner.disconnect(); } catch (e) { /* 已断开 */ } } };
     src.start(ctx.currentTime + (Number.isFinite(Number(delay))
@@ -94,12 +106,15 @@ export function createBossAudio(mgr, opts = {}) {
     profiles: BOSS_AUDIO_PROFILES, log,
     setSpatial(v) { spatial = !!v; return spatial; },
     setSubVolumes({ voice, attack } = {}) {
-      const c01 = v => { const n = Number(v);
-        return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0; };
-      if (voice !== undefined) voiceVol = c01(voice);
-      if (attack !== undefined) attackVol = c01(attack);
+      const c01 = (v, prev) => { const n = (typeof v === 'number'
+          || (typeof v === 'string' && v.trim() !== '')) ? Number(v) : NaN;
+        return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : prev; };
+      if (voice !== undefined) voiceVol = c01(voice, voiceVol);
+      if (attack !== undefined) attackVol = c01(attack, attackVol);
       return { voice: voiceVol, attack: attackVol };
     },
+    stopAll() { for (const rec of [...active]) stopSample(rec, 0.05); },
+    get activeSamples() { return active.size; },
     // 登场：环境让位由集成层调 ambience，低频氛围+专属采样+合成咆哮
     entrance(stage, pos) {
       const p = prof(stage);
@@ -167,7 +182,7 @@ export function createBossAudio(mgr, opts = {}) {
       if (cool('roar' + stage, 3000)) playSample(prof(stage).roar, pos, { vol: 0.85, rate: 0.9 });
     },
     preload(stage) { const p = prof(stage); decode(p.roar); decode(p.entrance); decode(p.hurt); decode(p.move); },
-    dispose() { disposed = true; buffers.clear(); decoding.clear(); cooldowns.clear(); },
+    dispose() { disposed = true; for (const rec of [...active]) stopSample(rec, 0); buffers.clear(); decoding.clear(); cooldowns.clear(); },
     get spatial() { return spatial; },
     get subVolumes() { return { voice: voiceVol, attack: attackVol }; },
   };

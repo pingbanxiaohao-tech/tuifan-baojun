@@ -14,9 +14,9 @@
 // Deterministic (seeded scatter).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr, wetSurface } from '../materials.js?v=20261225-2109';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261225-2109';
-import { buildAmmoCrate } from './scene1.js?v=20261225-2109';
+import { MAT, pbr, wetSurface } from '../materials.js?v=20261226-1509';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261226-1509';
+import { buildAmmoCrate } from './scene1.js?v=20261226-1509';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.85 || Math.max(w, h, d) > 7) ? 1 : 2, r), mat, x, y, z);
@@ -294,7 +294,7 @@ export function buildScene5() {
       const rock = ell(sphere(s, i % 3 ? M.rubble : M.char, rx, s * 0.4, rz, 10, 7),
         1.25, 0.72, 0.95);
       rock.rotation.y = rnd() * 3; st.add(rock);
-      circ(rx, rz, s * 0.62, s * 0.95); // 坑缘石碰撞贴合石身, 石间缝可过人(r.8 时西北坑缘两石间 1.02m 缝+附楼成楔点)
+      circ(rx, rz, s * 0.72, s * 0.95); // 坑缘石碰撞贴合石身, 石间缝可过人(r.8 时西北坑缘两石间 1.02m 缝+附楼成楔点)
     }
     for (let i = 0; i < 7; i++) { // ejecta streaks
       const a = rnd() * Math.PI * 2;
@@ -417,8 +417,8 @@ export function buildScene5() {
     for (let i = 0; i < 7; i++) {
       const s = 0.5 + rnd() * 0.9;
       const rx = (rnd() - 0.5) * w * 1.15, rz = d / 2 + 0.7 + rnd() * 1.6;
-      const rock = ell(sphere(s, i % 3 ? M.rubble : M.brickDark, rx, s * 0.38, rz, 10, 7),
-        1.25, 0.7, 0.95);
+      const rock = ell(sphere(s, i % 3 ? M.rubble : M.brickDark, rx, s * 0.3, rz, 10, 7),
+        1.25, 0.48, 0.95); // 裙边石压低: 小块无碰撞不穿腰
       rock.rotation.y = rnd() * 3; g.add(rock);
     }
     const chunk = rbox(2.6, 1.5, 1.9, 0.1, M.concDark, w * 0.34, 0.7, d / 2 + 2.6);
@@ -463,8 +463,8 @@ export function buildScene5() {
     hiveMass(g, w * 0.24, fh * 1.02, 0, 2.0, fh * 1.7, Math.PI / 2);
     for (let i = 0; i < 6; i++) {
       const s = 0.5 + rnd() * 0.8;
-      const rock = ell(sphere(s, M.rubble, (rnd() - 0.5) * w, s * 0.38, d / 2 + 1 + rnd() * 1.4, 9, 7),
-        1.25, 0.7, 0.95);
+      const rock = ell(sphere(s, M.rubble, (rnd() - 0.5) * w, s * 0.3, d / 2 + 1 + rnd() * 1.4, 9, 7),
+        1.25, 0.48, 0.95); // 同上压低
       rock.rotation.y = rnd() * 3; g.add(rock);
     }
     // 框架废墟内部是空的: 只挡柱子+残墙, 玩家可穿行(此前整块空气墙);
@@ -872,7 +872,7 @@ export function buildScene5() {
       const rock = ell(sphere(s, rnd() < 0.4 ? M.brickDark : M.rubble, x, s * 0.38, z, 9, 7),
         1.3, 0.68, 0.95);
       rock.rotation.y = rnd() * 3; st.add(rock);
-      if (s > 0.55) circ(x, z, s * 0.78, s * 0.8); // 大碎石挡人/可跳上, 小块跨过; 贴身不封楼间缝
+      if (s > 0.55) circ(x, z, s * 0.85, s * 0.8); // 大碎石挡人/可跳上, 小块跨过; 贴身不封楼间缝
     } else if (r < 0.52) { // weed tuft in the cracks
       const tuft = mesh(new THREE.ConeGeometry(0.34 + rnd() * 0.26, 0.6 + rnd() * 0.45, 8),
         rnd() < 0.5 ? M.weed : M.vine, x, 0.3, z);
@@ -935,6 +935,6 @@ export function buildScene5() {
     pts.frustumCulled = false; pts.userData.noMerge = true; st.add(pts);
   }
   st.traverse(o => { if (o.isMesh) o.receiveShadow = true; });
-  mergeByMaterial(st);
+  mergeByMaterial(st, { sector: 56 }); // 分区合并恢复视锥/阴影裁剪
   return { group: root, explosives, ammoCrates, lampLights, colliders, bounds: 83.5 };
 }

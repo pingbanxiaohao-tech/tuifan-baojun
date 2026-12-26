@@ -14,9 +14,9 @@
 // separate for gameplay. Deterministic layout.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr, wetSurface } from '../materials.js?v=20261225-2109';
-import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261225-2109';
-import { buildAmmoCrate } from './scene1.js?v=20261225-2109';
+import { MAT, pbr, wetSurface } from '../materials.js?v=20261226-1509';
+import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261226-1509';
+import { buildAmmoCrate } from './scene1.js?v=20261226-1509';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.4 || Math.max(w, h, d) > 20) ? 1 : 2, r), mat, x, y, z);
@@ -635,7 +635,7 @@ export function buildScene3() {
     for (let i = 0; i < n; i++) {
       const a = rnd() * Math.PI * 2, dd = Math.sqrt(rnd()) * r;
       const rx = x + Math.cos(a) * dd, rz = z + Math.sin(a) * dd;
-      const h = 1.8 + rnd() * 1.8;
+      const h = 1.1 + rnd() * 0.9; // 芦苇原1.8-3.6m齐脸穿身, 降到腰胸
       const blade = mesh(new THREE.ConeGeometry(0.055, h, 5),
         rnd() < 0.62 ? M.reed : M.reedDry, rx, h / 2, rz);
       blade.rotation.set((rnd() - 0.5) * 0.26, 0, (rnd() - 0.5) * 0.26);
@@ -802,7 +802,7 @@ export function buildScene3() {
       egg.castShadow = false; st.add(egg);
     }
     st.add(ell(sphere(0.55, M.moss, x, 0.16, z, 10, 7), 1.5, 0.4, 1.3));
-    colCirc(x, z, 0.95, 0.65);
+    colCirc(x, z, 0.8, 0.65); // 蛋簇稀疏: 原r0.95外圈空气环
   }
   eggCluster(-18, 38); eggCluster(20, 40); eggCluster(-20, -10);
   eggCluster(22, -14); eggCluster(-36, -30); eggCluster(36, -24);
@@ -819,9 +819,9 @@ export function buildScene3() {
     const skull = ell(sphere(0.85, M.bone, x + Math.sin(ry) * 3.6, 0.55,
       z + Math.cos(ry) * 3.6, 13, 10), 0.9, 0.8, 1.25);
     skull.rotation.y = ry; st.add(skull);
-    // 肋骨隧道两侧挡, 中间可穿行(此前圆链封死隧道); 头骨单独挡
-    colObbAt(x, z, ry, 2.0, 0, 0.38, 2.9, 2.2);
-    colObbAt(x, z, ry, -2.0, 0, 0.38, 2.9, 2.2);
+    // 肋骨隧道两侧挡, 中间可穿行; 逐肋分段盒贴肋脚(整条墙肋间全是空气墙), 头骨单独挡
+    for (const sd of [-1, 1]) for (let i = 0; i < 5; i++)
+      colObbAt(x, z, ry, 2.0 * sd, -2.4 + i * 1.2, 0.32, 0.38, 2.2);
     colCirc(x + Math.sin(ry) * 3.6, z + Math.cos(ry) * 3.6, 1.0, 1.3);
   }
   boneRibs(-30, 58, 0.5); boneRibs(32, 58, -0.4);
@@ -994,6 +994,6 @@ export function buildScene3() {
   }
 
   st.traverse(o => { if (o.isMesh) o.receiveShadow = true; });
-  mergeByMaterial(st);
+  mergeByMaterial(st, { sector: 56 }); // 分区合并恢复视锥/阴影裁剪
   return { group: root, explosives, ammoCrates, lampLights, colliders, bounds: 83.5 };
 }

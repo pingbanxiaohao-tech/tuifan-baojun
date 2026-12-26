@@ -14,13 +14,13 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 // Stage modules load on demand (only current stage parsed, not all 7):
 // cuts ~450KB JS parse from first load; idle-preloaded after menu shows.
 const STAGE_MODS = {
-  1: () => Promise.all([import('./models/scene1.js?v=20261225-2109'), import('./models/boss.js?v=20261225-2109'), import('./models/minion.js?v=20261225-2109')]),
-  2: () => Promise.all([import('./models/scene2.js?v=20261225-2109'), import('./models/boss2.js?v=20261225-2109'), import('./models/minion2.js?v=20261225-2109')]),
-  3: () => Promise.all([import('./models/scene3.js?v=20261225-2109'), import('./models/boss3.js?v=20261225-2109'), import('./models/minion3.js?v=20261225-2109')]),
-  4: () => Promise.all([import('./models/scene4.js?v=20261225-2109'), import('./models/boss4.js?v=20261225-2109'), import('./models/minion4.js?v=20261225-2109')]),
-  5: () => Promise.all([import('./models/scene5.js?v=20261225-2109'), import('./models/boss5.js?v=20261225-2109'), import('./models/minion5.js?v=20261225-2109')]),
-  6: () => Promise.all([import('./models/scene6.js?v=20261225-2109'), import('./models/boss6.js?v=20261225-2109'), import('./models/minion6.js?v=20261225-2109')]),
-  7: () => Promise.all([import('./models/scene7.js?v=20261225-2109'), import('./models/boss7.js?v=20261225-2109'), import('./models/minion7.js?v=20261225-2109')]),
+  1: () => Promise.all([import('./models/scene1.js?v=20261226-1509'), import('./models/boss.js?v=20261226-1509'), import('./models/minion.js?v=20261226-1509')]),
+  2: () => Promise.all([import('./models/scene2.js?v=20261226-1509'), import('./models/boss2.js?v=20261226-1509'), import('./models/minion2.js?v=20261226-1509')]),
+  3: () => Promise.all([import('./models/scene3.js?v=20261226-1509'), import('./models/boss3.js?v=20261226-1509'), import('./models/minion3.js?v=20261226-1509')]),
+  4: () => Promise.all([import('./models/scene4.js?v=20261226-1509'), import('./models/boss4.js?v=20261226-1509'), import('./models/minion4.js?v=20261226-1509')]),
+  5: () => Promise.all([import('./models/scene5.js?v=20261226-1509'), import('./models/boss5.js?v=20261226-1509'), import('./models/minion5.js?v=20261226-1509')]),
+  6: () => Promise.all([import('./models/scene6.js?v=20261226-1509'), import('./models/boss6.js?v=20261226-1509'), import('./models/minion6.js?v=20261226-1509')]),
+  7: () => Promise.all([import('./models/scene7.js?v=20261226-1509'), import('./models/boss7.js?v=20261226-1509'), import('./models/minion7.js?v=20261226-1509')]),
 };
 const stageModCache = {};
 let curMinionBuilder = null, createBossCurveLayer = null, bossCurve = null;
@@ -31,8 +31,8 @@ async function loadStageMods(n) {
   for (let attempt = 0; ; attempt++) {
     try {
       const [[sc, bo, mi], mat, wep, pla, bc] = await Promise.all([STAGE_MODS[n](),
-        import('./materials.js?v=20261225-2109'), import('./models/weapons.js?v=20261225-2109'),
-        import('./models/player.js?v=20261225-2109'), import('./boss-curves.js?v=20261225-2109')]);
+        import('./materials.js?v=20261226-1509'), import('./models/weapons.js?v=20261226-1509'),
+        import('./models/player.js?v=20261226-1509'), import('./boss-curves.js?v=20261226-1509')]);
       tex = mat.tex; MAT = mat.MAT; matMod = mat;
       if (pendingAniso) mat.setMaxAnisotropy(pendingAniso);
       buildWeapon = wep.buildWeapon;
@@ -60,13 +60,13 @@ const loadPolyhavenTex = (v, s) => matMod.loadPolyhavenTex(v, s);
 const setTextureStage = n => matMod?.setTextureStage(n);
 const polyhavenTexReady = () => !!matMod?.polyhavenTexReady();
 let fxDetail=null, sceneDetail=null, sceneDetailMod=null; // 3A阶段4/5细节层(动态加载,不拖菜单) // lazy: textures 1.1MB parse deferred past menu
-import { grimify, mergeByMaterial } from './models/helpers.js?v=20261225-2109';
+import { grimify, mergeByMaterial } from './models/helpers.js?v=20261226-1509';
 import { WEAPONS, INIT_RESERVE, RESERVE_MAX, AMMO_PICKUP, AMMO_CRATE_PICKUP,
   UPG_LINES, normalizeUpg, effectiveStats, upgradePrice, falloffMul, shotDamage,
-  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261225-2109';
-import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261225-2109';
-import { CoopNet, createCoopPanel, buildDiagText } from './coop.js?v=20261225-2109';
-import { createBossAudio } from './boss-audio.js?v=20261225-2109';
+  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261226-1509';
+import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261226-1509';
+import { CoopNet, createCoopPanel, buildDiagText } from './coop.js?v=20261226-1509';
+import { createBossAudio } from './boss-audio.js?v=20261226-1509';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -483,19 +483,22 @@ let envReady = false; // PMREM deferred to first buildStage (menu first)
 scene.environmentIntensity = 0.5; // Poly Haven LDR天空环境光, 反射真实但不刺眼
 const _envCache = {}; let _envKey = '';
 async function applyPolyhavenEnv() {
-  const ty = weather.type;
+  const ty = weather.type, stageAtCall = G.stage;
   const key = (G.stage === 7 || G.stage === 4) && ty !== 'sunny' ? 'snow'
     : ty === 'sunny' ? 'clear' : ty === 'dust' ? 'partly'
     : (G.stage <= 2 && ty === 'overcast') ? 'industrial' : 'overcast';
   if (key === _envKey && scene.environment) return;
   try {
     if (!_envCache[key]) {
-      const { PH_HDRI_ONE } = await import(`./ph-env-${key}.js?v=20261225-2109`);
+      const { PH_HDRI_ONE } = await import(`./ph-env-${key}.js?v=20261226-1509`);
       const tex = await new THREE.TextureLoader().loadAsync(PH_HDRI_ONE);
       tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace;
       const pmrem = new THREE.PMREMGenerator(renderer);
       _envCache[key] = pmrem.fromEquirectangular(tex).texture; pmrem.dispose(); tex.dispose();
     }
+    // 上一关迟到的环境图不得覆盖本关(降级进关后切关, 旧 env 后到曾把
+    // 本关环境换回上一关并 dispose 本关 PMREM); 只缓存不应用。
+    if (G.stage !== stageAtCall || weather.type !== ty) return;
     scene.environment = _envCache[key]; _envKey = key; envReady = true;
     for (const k of Object.keys(_envCache)) // 只留当前环境图, 旧 PMREM 还显存
       if (k !== key) { _envCache[k].dispose(); delete _envCache[k]; }
@@ -1513,6 +1516,7 @@ function clearObjectPools() { // 切关: 池内对象 dispose, 不跨关保留
 let curScreen = 'menu'; // 当前 UI 屏(null=战斗); 商店/图鉴/选难度不是 G.state, context 恢复靠它回原屏
 function show(id) { curScreen = id;
   if (id !== 'pause') window.__clearKbWaiting?.(); // 改绑等待不泄漏到战斗/菜单
+  if (id) window.__endLayoutEdit?.(); // 切到任何屏都结束布局编辑, 不带编辑态进战斗(按钮只拖不触发)
   for (const s of ['menu','diff','intro','pause','result','loading','shop','codex','char'])
   $(s).classList.toggle('hidden', s !== id);
   if (id === 'menu') { updateBest(); // 回菜单即同步金币/新周目入口, 不等下次 applyLang
@@ -1558,6 +1562,9 @@ function renderPauseInfo() { // 暂停面板数字与 HUD 同源 (关卡/难度/
 
 // ---------------- stage build / loading ----------------
 let assetsLoaded = 0, assetsTotal = 0;
+// LoadingManager 计数是整个会话累计的: 每关开始记基线, 文件数只报本关
+// (此前第二关显示 169/187 这种累计数, 与本关进度对不上)。
+let assetsBaseLoaded = 0, assetsBaseTotal = 0;
 THREE.DefaultLoadingManager.onProgress = (u, l, tot) => { assetsLoaded = l; assetsTotal = tot; };
 let loadFailed = false;
 THREE.DefaultLoadingManager.onError = url => { loadFailed = true;
@@ -1602,6 +1609,8 @@ function stopLoadWatchdog() { clearTimeout(loadWatchTimer); loadWatchTimer = 0; 
 // 菜单/商店/暂停/结算等 UI 屏保持原屏只提示, 不跳加载失败屏; 战斗/加载中才切
 // 恢复屏(进度条清零不卡旧 100%), 恢复后回到中断前界面。重试按钮延迟 8s 才出现。
 let ctxLost = false, ctxPrevScreen = 'menu', ctxRetryTimer = 0;
+let loadFailScreen = false; // 加载失败屏已显示: ctx 恢复不得撤掉它的重试按钮
+let loadBuildDone = false; // 本关构建已完成(与上一关残留的 G.state=fight 区分)
 renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault();
   if (ctxLost) return;
   ctxLost = true; ctxPrevScreen = curScreen; window.__ctxLost = true;
@@ -1629,13 +1638,16 @@ renderer.domElement.addEventListener('webglcontextrestored', () => {
       for (const v of Object.values(m)) if (v && v.isTexture) v.needsUpdate = true; } }); } catch {}
   if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
   resize();
-  $('loadretry').classList.add('hidden');
-  // 回到中断前界面: 商店回商店(工作台预览重挂), 暂停/结算/菜单原样,
-  // 加载中若构建已完成(G.state=fight 且 curScreen 已被 buildStage 切走)进战斗,
-  // 构建未完成则留在加载屏等它走完。
-  if (curScreen === 'loading' && ctxPrevScreen === 'loading' && G.state !== 'fight') { /* 继续等构建 */ }
-  else if (G.state === 'fight' && (ctxPrevScreen === null || ctxPrevScreen === 'loading')) show(null);
-  else show(ctxPrevScreen || 'menu');
+  // 按恢复时刻的当前界面决定去向, 不按丢失时刻: 丢失期间用户可能已从菜单
+  // 进商店/从暂停恢复战斗, 此前无条件 show(丢失前屏) 把人拽回去。
+  // 当前在加载屏: 构建失败保留失败文案+重试; 构建已完成进战斗; 未完成继续等。
+  // 当前在其它屏/战斗: 原地不动(商店重挂预览)。
+  if (curScreen === 'loading') {
+    if (loadFailScreen) { $('loadstage').textContent = t('loadFail');
+      $('loadretry').classList.remove('hidden'); }
+    else if (loadBuildDone) {
+      $('loadretry').classList.add('hidden'); show(null); }
+  } else $('loadretry').classList.add('hidden');
   if (curScreen === 'shop') renderShop(); });
 // 切后台时 rAF 停摆: 只等 rAF 会让加载永久卡在当前百分比(回前台才继续)。
 // 与 150ms 定时器竞速, 前台 rAF 先到(~16ms)行为不变, 后台靠定时器推进。
@@ -1648,9 +1660,11 @@ async function setLoad(frac, label, quiet) { const pct = Math.round(frac*100);
       $('loadretry').classList.add('hidden'); // 进度推进: 撤下看门狗重试按钮
     armLoadWatchdog(pct); }
   $('loadbar').style.width = pct + '%'; $('loadpct').textContent = pct + '%';
-  // 文件数与总进度是两个口径: 全部下完(58/58)后不再显示, 免得和 82% 对不上
-  $('loadfile').textContent = (assetsTotal && assetsLoaded < assetsTotal)
-    ? `${assetsLoaded}/${assetsTotal}` : '';
+  // 文件数与总进度是两个口径: 本关全部下完后不再显示, 免得和 82% 对不上
+  const fileLoaded = assetsLoaded - assetsBaseLoaded;
+  const fileTotal = assetsTotal - assetsBaseTotal;
+  $('loadfile').textContent = (fileTotal > 0 && fileLoaded < fileTotal)
+    ? `${fileLoaded}/${fileTotal}` : '';
   if (label) $('loadstage').textContent = label; await nextFrame(); }
 
 function disposeObject(root) {
@@ -1679,7 +1693,7 @@ async function buildStage(stageNum) { if (buildingStage) return; buildingStage=t
   // 下一关/死亡重开/新周目都走这里, 一处覆盖全部进关路径。
   try { return await buildStageInner(stageNum); }
   catch (e) { console.warn('buildStage failed', e);
-    if (curScreen === 'loading') {
+    if (curScreen === 'loading') { loadFailScreen = true;
       $('loadstage').textContent = t('loadFail');
       $('loadretry').classList.remove('hidden'); } }
   finally { buildingStage=false; stopLoadWatchdog(); } }
@@ -1695,7 +1709,10 @@ async function buildStageInner(stageNum) {
     if (!params.has('weather')) weather.type = pickWeather(G.stage); }
   weatherSnap = true; // 每局真随机一种，全程不变（沼泽暴雨权重略高）
   lightningT = 3 + Math.random() * 6; flashT = 0; lightningLight.intensity = 0; // 上一关闪电计时/闪光不带进本关(进关即劈/菜单残闪)
-  loadFailed = false; $('loadretry').classList.add('hidden');
+  loadFailed = false; loadFailScreen = false; loadBuildDone = false;
+  $('loadretry').classList.add('hidden');
+  assetsBaseLoaded = assetsLoaded; assetsBaseTotal = assetsTotal;
+  matMod?.setTextureStage(G.stage); // 先声明本关: 上一关迟到的 PH 包不得覆盖本关
   show('loading'); await setLoad(0.06, t('building'));
   // clear previous: 必须 dispose 几何/材质/贴图, 只 remove 会泄漏 GPU 资源,
   // 死亡重开几次后手机 WebGL context lost 全白屏(左上角小图标, HUD 还在)。
@@ -1717,21 +1734,21 @@ async function buildStageInner(stageNum) {
   // Parallel: stage modules, fx/detail, HDRI, PH textures, prop packs and
   // the current realistic weapon all download at once instead of serially.
   const modsP = loadStageMods(G.stage);
-  const fxP = fxDetail ? null : import('./fx-detail.js?v=20261225-2109');
-  const detailP = sceneDetailMod ? null : import('./models/scene-detail.js?v=20261225-2109');
+  const fxP = fxDetail ? null : import('./fx-detail.js?v=20261226-1509');
+  const detailP = sceneDetailMod ? null : import('./models/scene-detail.js?v=20261226-1509');
   const envP = applyPolyhavenEnv();
   const phTexP = modsP.then(() => { setTextureStage(G.stage);
-    return loadPolyhavenTex('20261225-2109', G.stage); });
-  const phPropsP = import('./polyhaven.js?v=20261225-2109')
+    return loadPolyhavenTex('20261226-1509', G.stage); });
+  const phPropsP = import('./polyhaven.js?v=20261226-1509')
     .then(m => { m.releasePolyhavenProps?.(G.stage);
-      m.preloadPolyhavenProps(G.stage, '20261225-2109'); return m; }).catch(() => null);
-  const mintP = import('./mint.js?v=20261225-2109')
+      m.preloadPolyhavenProps(G.stage, '20261226-1509'); return m; }).catch(() => null);
+  const mintP = import('./mint.js?v=20261226-1509')
     .then(m => { m.releaseMintProps?.(G.stage);
-      m.preloadMintProps(G.stage, '20261225-2109'); return m; }).catch(() => null);
+      m.preloadMintProps(G.stage, '20261226-1509'); return m; }).catch(() => null);
   // Preload character limbs behind the loading screen (guns are
   // procedural, instant; no GLB gun download any more).
   if (!window.__rwInstall) for (const f of ['realistic','rw-soldier'])
-    import(`./${f}.js?v=20261225-2109`).catch(() => {});
+    import(`./${f}.js?v=20261226-1509`).catch(() => {});
   // 先挂 noop catch 防未 await 到的分支 rejection 噪音(不影响下面 await 结果)
   for (const p of [modsP, fxP, detailP, envP, phTexP]) p?.catch(() => {});
   // 18% 等待期(2026-12-24 真机卡18%): 可选层(fx/场景细节/HDRI/贴图包)
@@ -1785,14 +1802,14 @@ async function buildStageInner(stageNum) {
     try { const ph = await phPropsP;
       if (ph && G.stage === propStage && stage?.group === propGroup) {
         const sub = new THREE.Group(); propGroup.add(sub);
-        window.__phProps = await ph.addPolyhavenProps(propStage, sub, propColliders, '20261225-2109');
+        window.__phProps = await ph.addPolyhavenProps(propStage, sub, propColliders, '20261226-1509');
         grimify(sub, grimOpts); }
     } catch (e) { console.warn('polyhaven props fail', e); }
     await wait(1400);
     try { const mt = await mintP;
       if (mt && G.stage === propStage && stage?.group === propGroup) {
         const sub = new THREE.Group(); propGroup.add(sub);
-        window.__mintProps = await mt.addMintProps(propStage, sub, propColliders, '20261225-2109');
+        window.__mintProps = await mt.addMintProps(propStage, sub, propColliders, '20261226-1509');
         grimify(sub, grimOpts); }
     } catch (e) { console.warn('mint props fail', e); } })();
   await setLoad(0.5, t('building')); scene.add(stage.group);
@@ -1839,8 +1856,8 @@ async function buildStageInner(stageNum) {
   if (!player) { player = buildPlayer(); scene.add(player.group);
     fpBody = buildFirstPersonBody(); scene.add(fpBody.group); }
   if (!window.__rwInstall) { window.__rwInstall = true;
-    window.__rwReady = import('./realistic.js?v=20261225-2109').then(m => m.installRealistic(
-      { weaponModels, player, fpBody, version:'20261225-2109', currentWeapon:G.weapon }))
+    window.__rwReady = import('./realistic.js?v=20261226-1509').then(m => m.installRealistic(
+      { weaponModels, player, fpBody, version:'20261226-1509', currentWeapon:G.weapon }))
       .then(api => { window.__rwApi = api; return api.allReady; })
       .then(ok => { if (!ok) banner(lang==='zh' ? '人物模型加载失败，已用备用模型' : 'Character model failed to load; using fallback', 3200); return ok; })
       .catch(e => { console.warn('realistic fail', e); banner(lang==='zh' ? '人物模型加载失败，已用备用模型' : 'Character model failed to load; using fallback', 3200); return false; }); }
@@ -1974,7 +1991,8 @@ async function buildStageInner(stageNum) {
         new Promise(r => setTimeout(r, 12000))]); } catch {}
   await setLoad(0.95, t('ready'));
   const t0 = performance.now();
-  while (assetsTotal && assetsLoaded < assetsTotal && performance.now() - t0 < 3000 && !loadFailed) {
+  while (assetsLoaded - assetsBaseLoaded < assetsTotal - assetsBaseTotal &&
+         performance.now() - t0 < 3000 && !loadFailed) {
     await new Promise(r=>setTimeout(r,60)); }
   await setLoad(1, t('ready'));
   weatherSnap = true; // 加载中 snap 已被消耗, 进战斗首帧重新直接到位(雨天开局不再先晴后阴)
@@ -1989,10 +2007,15 @@ async function buildStageInner(stageNum) {
     window.__preReveal = true; } catch {}
   await nextFrame(); await nextFrame();
   skillWarmCleanup(); _skillWarmCleanup = null; // 预热对象回池, 不带进战斗
-  resetInputs(); G.state = 'fight'; show(null); updateHUD(); persist(); // 存档记录当前关; 加载期残留触摸不带进战斗
+  resetInputs(); G.state = 'fight'; loadBuildDone = true;
+  // 上下文丢失期间构建完成: 不揭屏露出死画布+HUD, 留恢复屏等 restored 进战斗
+  if (ctxLost) show('loading'); else show(null);
+  updateHUD(); persist(); // 存档记录当前关; 加载期残留触摸不带进战斗
   if (MP.net?.connected) { MP.lastPong = performance.now(); MP.nextPingAt = 0;
     MP.heartbeatHoldUntil = performance.now() + 60000; } // 加载耗时不算心跳超时
   ensureAudio(); syncAudioVolumes();
+  getAudio().setPaused(false); // 新关不继承暂停/客机冻结意图, 否则整关无声
+  getAudio().stopAllVoices(0.05); if (bossAudio) bossAudio.stopAll(); // 上一关残留声不串新关
   getAudio().startAmbience(G.stage, { weather: weather.type, restart:true }); // 每关独立环境音，切关停旧
   _weatherAudioOpts.type = weather.type; _weatherAudioOpts.stage = G.stage; getAudio().setWeatherAudio(_weatherAudioOpts);
   MP.guestSnd = { bossX:null, bossZ:null, stepAcc:0, atkAt:0 };
@@ -2139,6 +2162,7 @@ function hurtPlayer(dmg, fromX, fromZ, src) { if (!Number.isFinite(dmg) || dmg <
   if (G.hp <= 0) {
     if (coopOn() && !MP.remoteDowned) { MP.downed = true; G.hp = 1; MP.downT = 0;
       MP.reviveT = 0; resetInputs(); G.switchQueued = -1; G.reloadQueued = false; // 倒地冻结输入+清排队意图, 救援后不自动切枪换弹
+      _escT = 0; _stuckT = 0; _stuckAnchor = null; // 倒地不清脱困轻推: 倒地者被旧方向推着滑行
       G.ads = false; $('btn-aim').classList.remove('on'); $('scope').style.display = 'none';
       MP.net.send({ t:'downed', stage:G.stage, seq:++MP.downSeq }); // 带关卡: 跨关迟到不串关
       banner(coopT('你倒地了！等队友救援','You are down! Wait for revive'), 2600); updateHUD(); }
@@ -2201,7 +2225,8 @@ function damageBoss(dmg, pos, kind, weapon = G.weapon, byGuest = false) {
     addCombo(); dmgNum(pos, (kind==='weak' ? t('weak')+' ' : kind==='head' ? t('head')+' ' : '') + Math.round(dmg), kind==='weak' ? '#ff9933' : kind==='head' ? '#ff6655' : '#ffe9b0', kind==='weak' ? 23 : 17);
     $('hitmark').style.opacity = 1; setTimeout(() => $('hitmark').style.opacity = 0, 90);
     updateHUD(); return; }
-  if (coopHost()) { if (byGuest) MP.aggroGuest += dmg; else MP.aggroHost += dmg; } // 客机伤害只涨客机仇恨(此前双计, Boss 索敌偏房主)
+  if (coopHost()) { if (byGuest) MP.aggroGuest = finNum(MP.aggroGuest) + dmg;
+    else MP.aggroHost = finNum(MP.aggroHost) + dmg; } // 客机伤害只涨客机仇恨(此前双计, Boss 索敌偏房主)
   bossState.hp -= dmg; bossState.hitFlash = 0.12;
   if (weapon >= 0 && weapon <= 4) { bossState.hitSlowT = HIT_SLOW.bossDur; // 命中减速-15%/0.6s刷新不叠加
     if (weapon === 4) bossState.freezeT = HIT_SLOW.freezeDur; } // 冷冻枪冻结更强, 取强不叠乘
@@ -2230,6 +2255,8 @@ function damageMinion(m, dmg, pos, kind, byGuest = false, weapon = G.weapon) {
     dmgNum(pos, (kind==='head' ? t('head')+' ' : '') + Math.round(dmg), kind==='head' ? '#ff6655' : '#cfe8a8', kind==='head' ? 19 : 15);
     $('hitmark').style.opacity = 1; setTimeout(() => $('hitmark').style.opacity = 0, 90);
     updateHUD(); return; }
+  if (coopHost()) { if (byGuest) MP.aggroGuest = finNum(MP.aggroGuest) + dmg * 0.5;
+    else MP.aggroHost = finNum(MP.aggroHost) + dmg * 0.5; } // 打小弟仇恨归行动者 (此前只有客机申领记, 房主打小弟不涨仇恨不对称)
   m.hp -= dmg; if (!(m.hitReactT > 0)) m.hitReactT = m._hitReactDur = kind === 'head' ? 0.28 : 0.18; if (!byGuest && !bossState?.dead) addCombo(); // 同上: 客机杀小弟不涨房主连击 // 受击动作(冷却内不重置防抽搐)
   if (weapon >= 0 && weapon <= 4) { m.hitSlowT = HIT_SLOW.minionDur; // 命中减速-35%/0.8s刷新不叠加
     if (weapon === 4) m.freezeT = HIT_SLOW.freezeDur; } // 冷冻枪冻结更强, 取强不叠乘
@@ -2316,6 +2343,17 @@ function summonMinions(n) {
       const d = Math.hypot(dx, dz);
       if (d < 3.6) { const ux = d > 0.01 ? dx / d : Math.sin(a), uz = d > 0.01 ? dz / d : Math.cos(a);
         gp.x = pp.x + ux * 3.6; gp.z = pp.z + uz * 3.6; collide(gp, 0.9); } }
+    // 贴脸推开后被墙推回 (压墙/仍贴脸) 再螺旋找空位, 不卡墙内不压脸出生
+    if (pointBlocked(gp.x, gp.z, 0.9) ||
+        players.some(pp => Math.hypot(gp.x - pp.x, gp.z - pp.z) < 3)) {
+      const ox = gp.x, oz = gp.z; let placed = false;
+      for (const r of [1.5, 3, 4.5, 6, 9]) { for (let k = 0; k < 8 && !placed; k++) {
+        gp.set(ox + Math.cos(k * Math.PI / 4) * r, 0, oz + Math.sin(k * Math.PI / 4) * r);
+        collide(gp, 0.9);
+        if (!pointBlocked(gp.x, gp.z, 0.9) &&
+            players.every(pp => Math.hypot(gp.x - pp.x, gp.z - pp.z) >= 3)) placed = true; }
+        if (placed) break; }
+      if (!placed) { gp.set(ox, 0, oz); collide(gp, 0.9); } }
     mn._lastPos = { x:gp.x, z:gp.z };
     scene.add(mn.model.group);
     burst(_offY(gp, 1.2), 0xffa03a, 16, 5); // 出生爆点预警, 不凭空 pop-in
@@ -3319,6 +3357,8 @@ function spawnMeleeCrack(x, z, r, col) { // 裂地：放射裂纹贴地淡出，
 }
 function updateMeleeCracks(dt) {
   if (!Number.isFinite(G.fxSlowT)) G.fxSlowT = 0; // 毒状态计时自愈
+  if (!Number.isFinite(G.fxSlowMul) || G.fxSlowMul <= 0 || G.fxSlowMul > 1)
+    G.fxSlowMul = 1; // 毒减速倍率不永久粘住/反加速
   if (!Number.isFinite(G.fxDotT)) G.fxDotT = 0;
   if (G.fxSlowT > 0) G.fxSlowT -= dt; // 技能减速/持续伤害状态 tick
   if (G._clawMarkT > 0) G._clawMarkT -= dt;
@@ -3377,7 +3417,9 @@ function clearPounceTel() { if (bossState?._pounceTel) {
   bossState._pounceTel = null; } }
 function startMelee(dist, targetYaw) {
   const moves = MELEE_MOVES[G.stage-1];
-  let idx = bossState.meleeIdx || 0, mv = moves[idx];
+  let idx = Number.isInteger(bossState.meleeIdx) &&
+    bossState.meleeIdx >= 0 && bossState.meleeIdx < moves.length ? bossState.meleeIdx : 0;
+  let mv = moves[idx]; // 毒轮换下标自愈, 不读 undefined 招式崩溃
   if (dist > mv.range) { // 太远：换突进招拉近（七关无突进招, 无招可用就继续追近不崩）
     const li = moves.findIndex(m => m.shape === 'lunge');
     if (li >= 0 && dist <= moves[li].range) { idx = li; mv = moves[li]; } else return false; }
@@ -3840,6 +3882,20 @@ function updateBoss(dt) {
       ['pounceCD', 5], ['hopCD', 0.6], ['deathT', 0]])
     if (!Number.isFinite(bossState[k])) bossState[k] = d;
   const bp = bossState.pos;
+  // 毒坐标/朝向/速度自愈: NaN 此前让 Boss 永久消失/站桩 (dist NaN 所有分支不进)
+  if (!Number.isFinite(bp.x) || !Number.isFinite(bp.z)) { bp.x = 0; bp.z = -38; bossState._nav = null; }
+  if (!Number.isFinite(bp.y)) bp.y = 0;
+  bp.x = clamp(bp.x, -81.6, 81.6); bp.z = clamp(bp.z, -81.6, 81.6);
+  if (!Number.isFinite(bossState.yaw)) bossState.yaw = 0;
+  else bossState.yaw = Math.atan2(Math.sin(bossState.yaw), Math.cos(bossState.yaw));
+  if (!Number.isFinite(bossState.speed) || bossState.speed < 0)
+    bossState.speed = stageDef().speed * DIFF.sp[G.diff] * ngFactors().speed;
+  if (!Number.isFinite(bossState.crouch)) bossState.crouch = 0;
+  if (bossState.jumping && (!bossState.hopFrom || !bossState.hopTo ||
+      ![bossState.hopFrom.x, bossState.hopFrom.z, bossState.hopTo.x, bossState.hopTo.z,
+        bossState.hopT, bossState.hopDur].every(Number.isFinite) || bossState.hopDur <= 0)) {
+    bossState.jumping = false; bossState.jumpK = 0; bp.y = 0; clearPounceTel(); }
+  const _bp0x = bp.x, _bp0z = bp.z;
   if (bossState.dead) { bossState.deathT -= dt; // 专属结束动画（各关不同）
     bp.y += (0 - bp.y) * Math.min(1, dt * 3); if (Math.abs(bp.y) < 0.02) bp.y = 0; // 空中/地下击杀尸体落回地面不浮空不沉地
     boss.group.rotation.x = 0; // 受击后仰不残留到尸体
@@ -3866,7 +3922,7 @@ function updateBoss(dt) {
     updateBossSlowRing();
     if (bossState.deathT <= 0 && G.state === 'fight') endStage(true);
     return; }
-  const _tgt = coopBossTargetPos();
+  const _tgt = coopBossTargetPos(dt);
   const toPlayer = _toPlayerV.set(_tgt.x - bp.x, 0, _tgt.z - bp.z);
   const dist = toPlayer.length();
   const toPlayerN = _toPlayerNV.copy(toPlayer).normalize();
@@ -3970,7 +4026,7 @@ function updateBoss(dt) {
         bossState.jumping = false; bossState.jumpK = 0; bp.y = 0; clearPounceTel();
         bossState.pounceCD = bossState.phase2 ? 5.5 : 7;
         bossState.crouch = 0;
-        collide(bp, 2.6, true);
+        collide(bp, 2.6, true); resolveActorPos(bp, 2.6, true); // 落点不压建筑内
         bossStepSound(dist);
         skillImpactSound(bp.x, bp.z, G.stage === 7 ? 1.15 : 0.95, G.stage === 7 ? 'eagle' : 'sun');
         spawnZone(bp.x, bp.z, 9.5, 26, 0.55, G.stage === 7 ? 'eagle' : 'sun', G.stage === 7 ? 'freeze' : 'blind'); // 7关冻结/6关耀斑致盲
@@ -4032,7 +4088,7 @@ function updateBoss(dt) {
         bossState.jumping = false; bossState.jumpK = 0; bp.y = 0; clearPounceTel();
         bossState.pounceCD = bossState.phase2 ? 5.5 : 7;
         bossState.crouch = 0;
-        collide(bp, 2.6, true);
+        collide(bp, 2.6, true); resolveActorPos(bp, 2.6, true); // 落点不压建筑内
         bossStepSound(dist);
         skillImpactSound(bp.x, bp.z, 0.9, 'honey');
         spawnZone(bp.x, bp.z, 9, 26, 0.55, 'honey', 'slow'); // 蜜掌拍地黏滞减速
@@ -4093,7 +4149,7 @@ function updateBoss(dt) {
         bossState.jumping = false; bossState.jumpK = 0; bp.y = 0; clearPounceTel();
         bossState.pounceCD = bossState.phase2 ? 5.5 : 7;
         bossState.crouch = 0;
-        collide(bp, 2.6, true);
+        collide(bp, 2.6, true); resolveActorPos(bp, 2.6, true); // 落点不压建筑内
         bossStepSound(dist);
         skillImpactSound(bp.x, bp.z, 0.8, 'frost');
         burst(_offY(bp,0.5), 0xffffff, 34, 9);
@@ -4149,7 +4205,7 @@ function updateBoss(dt) {
       if (k >= 1) { // 砸落：水花/毒液溅射+沉重落地声+近距震屏
         bossState.jumping = false; bossState.jumpK = 0; bp.y = 0; clearPounceTel();
         bossState.hopCD = bossState.phase2 ? 0.62 : 0.92; // 蛤蟆跳太快:落点停顿加长
-        collide(bp, 2.6, true);
+        collide(bp, 2.6, true); resolveActorPos(bp, 2.6, true); // 落点不压建筑内
         bossStepSound(dist);
         skillImpactSound(bp.x, bp.z, 0.55, 'poison');
         burst(_offY(bp,0.5), 0x7ab83a, 26, 8);
@@ -4215,7 +4271,8 @@ function updateBoss(dt) {
   // 近战 AI：距离判定——16m 内优先近战轮换 4 招，远程技能让位不抢招
   bossState.meleeCD = Math.max(0, (bossState.meleeCD ?? 1.0) - dt);
   if (!bossState.melee && !bossState.cast && bossState.entranceT <= 0 && !bossState.jumping &&
-      bossState.meleeCD <= 0 && dist <= 16 && !bossState._navBlocked) // 施放姿态中不抢近战
+      bossState.meleeCD <= 0 && dist <= 16 &&
+      lineClear(bp.x, bp.z, _tgt.x, _tgt.z, 0.3, true, 1.8)) // LOS 门控同打击判定: 门洞口袋身体过不去但看得见须能打, 此前 _navBlocked 让 Boss 在口袋外永不施放; 近战结束同帧 _navBlocked 残留也不隔墙施放
     startMelee(dist, Math.atan2(toPlayer.x, toPlayer.z));
   bossState.skillCD -= dt * (bossState.phase2 ? 1.2 : 1);
   // 远程门控: 背身不放(扇形落点在身后)、超射程不放(最远落点约33m, 70m外纯浪费含召唤)
@@ -4223,12 +4280,17 @@ function updateBoss(dt) {
   while (skillDy > Math.PI) skillDy -= Math.PI*2; while (skillDy < -Math.PI) skillDy += Math.PI*2;
   if (bossState.skillCD <= 0 && bossState.entranceT <= 0 && !bossState.melee &&
       !bossState.jumping && // 跃空不放远程(投射物/红圈与跳跃姿态脱节)
-      dist > 15 && dist <= 40 && Math.abs(skillDy) < 0.95 && !bossState._navBlocked) {
+      dist > 15 && dist <= 40 && Math.abs(skillDy) < 0.95 &&
+      lineClear(bp.x, bp.z, _tgt.x, _tgt.z, 0.3, true, 1.8)) { // 同近战 LOS 口径
     bossSkill(); bossState.skillCD = (3.4 + Math.random()*1.6) * ngFactors().skill; } // 旧版词缀技能冷却-15%/周目
   bossState.attackT = Math.max(0, bossState.attackT - dt);
   if (((G.stage === 3 || G.stage === 4) && dist <= 6.6 || (G.stage === 5 || G.stage === 6 || G.stage === 7) && dist <= 4.4) && !bossState.jumping && !bossState.melee) bossState.crouch = 0;
   // 技能期间上半身由姿态层按招驱动，关掉模型通用挥砍/crouch 举臂避免串招；
   // 行走/呼吸/待机仍由模型层负责（分层混合，腿不停、手做招式动作）
+  // 步态按实际位移: 楔墙/贴墙时 moving 仍报全速会原地迈步滑行 (快照同步同口径)
+  if (moving > 0 && dt > 0 && !bossState.jumping && !bossState.melee &&
+      bossState.entranceT <= 0)
+    moving = Math.min(moving, Math.hypot(bp.x - _bp0x, bp.z - _bp0z) / dt);
   if (bossCurve) bossCurve.restore();
   bossState.moving = moving;
   boss.update(G.time, setBossOpts(moving,
@@ -4391,6 +4453,14 @@ function navDir(owner, pos, target, radius, largeOnly, dt) {
   const navR = radius + (radius >= 1.2 ? 0.45 : 0.35); // 路径留净空: 贴墙最短路会把 Boss 楔在墙角往返振荡(二关实证)
   if (stale) { let pts=findPath(pos.x,pos.z,target.x,target.z,navR,largeOnly);
     if (!pts.length) pts=findPath(pos.x,pos.z,target.x,target.z,radius,largeOnly);
+    else { // 净空半径把体型能过的窄口 (门洞) 判死时会绕墙端远路: 路径远长于直线时
+      // 用体型半径复核, 明显更短才换 (平时不双算 A*, 防楔墙净空仍优先)
+      const pathLen = q => { let L = 0, px = pos.x, pz = pos.z;
+        for (const pt of q) { L += Math.hypot(pt.x - px, pt.z - pz); px = pt.x; pz = pt.z; }
+        return L; };
+      const L = pathLen(pts);
+      if (L > dist * 1.6 + 8) { const exact = findPath(pos.x,pos.z,target.x,target.z,radius,largeOnly);
+        if (exact.length && pathLen(exact) < L * 0.75) pts = exact; } }
     // 口袋逃逸: 全半径无路(被近战冲刺/跳砸推进窄口袋)时降半径找出口, 不顶墙卡死
     if (!pts.length && radius > 1.2) pts=findPath(pos.x,pos.z,target.x,target.z,radius*0.62,largeOnly);
     if (!pts.length && radius > 1.2) pts=findPath(pos.x,pos.z,target.x,target.z,0.9,false);
@@ -4420,6 +4490,16 @@ function navDir(owner, pos, target, radius, largeOnly, dt) {
   return direct.set(wx/wd,0,wz/wd);
 }
 
+// 落点解碰撞: collide 推出后仍压进相邻建筑 (跃砸/召唤实证) 时螺旋找空位
+function resolveActorPos(pos, radius, largeOnly=false) {
+  if (!pointBlocked(pos.x, pos.z, radius, largeOnly)) return;
+  const ox = pos.x, oz = pos.z;
+  for (const r of [1.5, 3, 4.5, 6, 9]) for (let k = 0; k < 8; k++) {
+    pos.x = ox + Math.cos(k * Math.PI / 4) * r;
+    pos.z = oz + Math.sin(k * Math.PI / 4) * r;
+    collide(pos, radius, largeOnly);
+    if (!pointBlocked(pos.x, pos.z, radius, largeOnly)) return; }
+  pos.x = ox; pos.z = oz; collide(pos, radius, largeOnly); }
 function tangentStep(pos, dir, speed, dt, radius, largeOnly=false) {
   const free1 = !pointBlocked(pos.x - dir.z*speed*dt*2.2 + dir.x*1.2,
                               pos.z + dir.x*speed*dt*2.2 + dir.z*1.2, radius, largeOnly);
@@ -4436,6 +4516,8 @@ function collide(pos, radius, largeOnly=false, feetY=0, headH) {
       if (c.prop && !c.prop.visible) continue;
       if (c.y0 !== undefined && feetY + head < c.y0) continue; // 净空够高从下过(按身高, Boss 不穿屏/棚顶)
       if (c.h !== undefined && feetY > c.h - 0.05 && c.h <= 1.7) continue; // 站在低障碍/油桶/木箱顶上不被推开
+      if (c.y0 === undefined && c.h !== undefined && c.h <= 1.6 &&
+          feetY > 0.15 && feetY > c.h - 0.75) continue; // 跳跃攀爬低障碍顶(1.3箱/1.6桶): 此前脚高须>h-0.05, 顶点0.92永远够不着
       if (feetY > 0.02 && c.h !== undefined && feetY > c.h + 0.02) continue; // 跳过低障碍不被推开
       if (feetY <= 0.02 && c.h !== undefined && c.h <= 0.55) continue; // 膝盖高碎石/断板自动迈步, 不再顶住像空气墙
       if (c.r) { const dx = pos.x-c.x, dz = pos.z-c.z, d = Math.hypot(dx,dz), min = c.r+radius;
@@ -4489,13 +4571,18 @@ function silenceWeatherAudio() { // 菜单/结算天气循环立即归零, 不�
   if (!weatherAudio || !AC) return;
   for (const gn of [weatherAudio.rainGain.gain, weatherAudio.patterGain.gain, weatherAudio.windGain.gain]) {
     gn.cancelScheduledValues(AC.currentTime); gn.setValueAtTime(0, AC.currentTime); } }
+function silenceAllAudio() { // 回标题/离开联机: 循环+音乐+已排声部/采样全停, 不带进菜单
+  getAudio().setPaused(false); silenceWeatherAudio();
+  getAudio().stopAmbience(0.6); getAudio().stopMusic(0.8);
+  getAudio().stopAllVoices(0.08); if (bossAudio) bossAudio.stopAll(); }
 function clearPlayerStatus() { // 结算/进关: 玩家状态不残留到结果屏/下一关/重开
   // 此前减速/持续伤害/爪痕/翻滚/竖直速度/连击窗口全不清: 通关进下一关、
   // 死亡重开、暂停重开都带减速+DoT 掉血进关 (combo 本体保留给结算显示,
   // 进关时 buildStage 另清 combo=0)。
   G.comboT = 0; G.fxSlowT = 0; G.fxSlowMul = 1; G.fxDotT = 0; G.fxDotDps = 0;
   G._clawMarkT = 0; G.rollT = 0; G.rollCD = 0; G.vy = 0; G.hurtT = 0;
-  G.fireCD = 0; G.sprintAmt = 0; G.strafeAmt = 0; }
+  G.fireCD = 0; G.sprintAmt = 0; G.strafeAmt = 0;
+  _escT = 0; _stuckT = 0; _stuckAnchor = null; } // 脱困轻推不残留到结算/标题/下一关出生点(此前出生被旧方向推走并吞输入)
 function clearSkillFx() { // 结算/切关: 技能预警/红圈/投射物/裂地不残留到结果屏或下一关
   if (bossState?.melee) { scene.remove(bossState.melee.mesh, bossState.melee.edge);
     bossState.melee = null; }
@@ -4602,6 +4689,7 @@ addEventListener('keydown', e => {
   if (typeof kbWaiting !== 'undefined' && kbWaiting) return; // 改绑捕获中: 只绑键, Escape/KeyP 不误恢复/暂停
   if (e.repeat) return; // 按住不重复触发瞄准切换/翻滚/换枪
   if (e.code === 'Escape' || e.code === 'KeyP') { // 按当前屏返回来源页, 不跳战斗
+    if (window.__layoutEdit) { window.__endLayoutEdit?.(); show('pause'); return; } // 布局编辑中 Esc 先退编辑, 不带编辑态恢复战斗
     if (curScreen === 'shop') { stopPreview(); show(shopReturn); return; }
     if (curScreen === 'codex') { show(codexReturn); return; }
     if (curScreen === 'char') { charPreview?.stop?.(); show('menu'); return; }
@@ -4646,7 +4734,9 @@ renderer.domElement.addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse' && e.button === 2) toggleAds();
   lookAdd(e.pointerId, e.clientX, e.clientY, 'canvas'); });
 addEventListener('pointerup', e => { if (e.pointerType === 'mouse' && e.button === 0) setFire('mouse', false);
-  lookEnd(e.pointerId); });
+  // 鼠标同 pointerId 多键: 松右键(ADS)/中键不得杀掉左键仍按着的视角拖拽,
+  // 全部按键松开(buttons=0)才结束; 触摸/笔抬起即结束
+  if (e.pointerType !== 'mouse' || !e.buttons) lookEnd(e.pointerId); });
 // pointercancel(系统手势/通知/边缘滑动打断)必须清拖拽登记: 否则旧 id 占位,
 // 下一指建不了新拖拽, 视角滑动永久失效(真机: 一瞄准就滑不动)
 addEventListener('pointercancel', e => { if (e.pointerType === 'mouse') setFire('mouse', false);
@@ -4660,9 +4750,13 @@ addEventListener('pointermove', e => {
   if (!p || !Number.isFinite(e.clientX) || !Number.isFinite(e.clientY)) return;
   const active = dragLook?.id === e.pointerId;
   p.x = e.clientX; p.y = e.clientY; // 非主导指也更新坐标, 交接时不跳变
-  if (!active || G.state !== 'fight' || inputBlocked()) return;
-  // touch look only on right half; mouse drag anywhere
-  if (e.pointerType !== 'mouse' && e.clientX < innerWidth*0.4) {
+  if (!active) return;
+  if (G.state !== 'fight' || inputBlocked()) {
+    dragLook.x = e.clientX; dragLook.y = e.clientY; return; } // 面板/暂停期滑动不积攒, 关闭不跳变
+  // 画布触摸拖视角只认右半屏(避摇杆区); 开火/瞄准按钮起拖不限区:
+  // 自定义布局把按钮挪到左侧后此前按住起滑永远转不了视角
+  if (e.pointerType !== 'mouse' && dragLook.src === 'canvas' &&
+      e.clientX < innerWidth*0.4) {
     dragLook.x = e.clientX; dragLook.y = e.clientY; return; } // 跨区更新坐标防视角跳变
   const rawSens = (typeof SET !== 'undefined' ? SET.sens : sens);
   const ts = Number.isFinite(rawSens) ? clamp(rawSens, .3, 3) : 1; // 灵敏度实时生效+毒值钳制
@@ -4676,7 +4770,7 @@ function toggleAds() { if (MP.downed) return;
   G.ads = !G.ads; $('btn-aim').classList.toggle('on', G.ads);
   $('scope').style.display = (G.ads && G.weapon === 2) ? 'block' : 'none'; }
 function grounded() { const sup = supportHeight(G.pos.x, G.pos.z);
-  const floorY = 1.72 + (sup > 0 && (sup <= 0.55 || G.pos.y - 1.72 > sup - 0.45) ? sup : 0);
+  const floorY = 1.72 + (sup > 0 && (sup <= 0.55 || G.pos.y - 1.72 > sup - 0.75) ? sup : 0);
   return G.pos.y <= floorY + 0.02; } // 与帧内落地判定同口径(含站低障碍)
 function jump() { if (MP.downed || G.state !== 'fight' || inputBlocked()) return;
   // 此前只看 |vy|<0.01: 跳跃顶点 vy 过零时按跳可二段跳; 改真接地判定
@@ -4833,9 +4927,12 @@ $('btn-to-intro').addEventListener('click', () => { // 选难度页确认：继�
   persist(); applyLang(); show('intro'); });
 $('btn-intro-back').addEventListener('click', () => { refreshDiffMode(); show('diff'); });
 $('btn-fight').addEventListener('click', () => buildStage());
-$('btn-resume').addEventListener('click', () => { settingsFromMenu = false; $('btn-resume').textContent = t('resume');
-  if (MP.uiPause) resumeGame();
-  else if (bossState && G.state === 'pause') resumeGame(); else { G.state='menu'; show('menu'); } });
+$('btn-resume').addEventListener('click', () => {
+  // 菜单设置「返回」: 不得先清 settingsFromMenu 再 resumeGame, 否则
+  // bossState 残留时从菜单设置直接跳进战斗; resumeGame 内部分支处理返回菜单
+  if (settingsFromMenu || MP.uiPause) { resumeGame(); return; }
+  $('btn-resume').textContent = t('resume');
+  if (bossState && G.state === 'pause') resumeGame(); else { G.state='menu'; show('menu'); } });
 $('btn-restart').addEventListener('click', () => { if (settingsFromMenu) return; MP.uiPause = false;
   getAudio().setPaused(false); // 暂停重开出口清暂停意图, 否则新局全程无声
   if (coopGuest() || MP.guestSession) { coopHint(coopT('等房主重开','Wait for the host to restart')); show(null); return; }
@@ -4844,7 +4941,7 @@ $('btn-restart').addEventListener('click', () => { if (settingsFromMenu) return;
     G.mag = [...G.snapshot.mag]; G.reserve = [...G.snapshot.reserve];
     G.restoreSnapshot = true; }
   if (coopHost()) coopStartHost(G.stage, G.diff); else buildStage(); });
-$('btn-quit').addEventListener('click', () => { if (coopOn()) { coopLeave(); return; } settingsFromMenu = false; $('btn-resume').textContent = t('resume'); clearSkillFx(); clearPlayerStatus(); clearHurtFx(); clearWeaponTransients(); G.state='menu'; show('menu'); persist(); getAudio().setPaused(false); silenceWeatherAudio(); getAudio().stopAmbience(0.6); getAudio().stopMusic(0.8); });
+$('btn-quit').addEventListener('click', () => { if (coopOn()) { coopLeave(); return; } settingsFromMenu = false; $('btn-resume').textContent = t('resume'); clearSkillFx(); clearPlayerStatus(); clearHurtFx(); clearWeaponTransients(); G.state='menu'; show('menu'); persist(); silenceAllAudio(); });
 function startNewGamePlus() { // 开启新周目: 保留金币/强化/武器/弹药/难度, 回第一关顺序打
   if (coopGuest() || MP.guestSession) { coopHint(coopT('联机周目以房主为准','Co-op cycle follows the host')); return; }
   loadSaveData();
@@ -4875,7 +4972,7 @@ $('btn-next').addEventListener('click', () => {
   G.freshRun = false; buildStage(Math.min(7, G.stage + 1)); });
 $('btn-result-menu').addEventListener('click', () => { if (coopOn()) { coopLeave(); return; }
   if (MP.guestSession) coopRestoreOwnProgress(); // 房主已离开: 回自己关卡难度再回菜单
-  clearSkillFx(); clearPlayerStatus(); clearHurtFx(); clearWeaponTransients(); G.state='menu'; show('menu'); getAudio().setPaused(false); silenceWeatherAudio(); getAudio().stopAmbience(0.6); getAudio().stopMusic(0.8); });
+  clearSkillFx(); clearPlayerStatus(); clearHurtFx(); clearWeaponTransients(); G.state='menu'; show('menu'); silenceAllAudio(); });
 document.querySelectorAll('[data-q]').forEach(b =>
   b.addEventListener('click', () => applyQuality(b.dataset.q)));
 document.querySelectorAll('[data-res]').forEach(b =>
@@ -5170,8 +5267,23 @@ function frame() {
   const fdt = G.state === 'pause' ? 0 : dt; // 暂停粒子/天气/曳光冻结, 与红圈/投射物同口径
   fxDetail?.update(fdt, G.pos); sceneDetail?.userData.update(dt, G.time);
   if (G.state === 'fight') {
+    // 毒移动值自愈: NaN vy/roll/stamina/pos/yaw 此前永久毒化(眼睛 NaN、
+    // 体力 NaN 翻滚免体力、位置 NaN 出不了关), 与毒计时器自愈同口径
+    if (!Number.isFinite(G.vy)) G.vy = 0;
+    if (!Number.isFinite(G.rollT)) G.rollT = 0;
+    if (!Number.isFinite(G.rollCD)) G.rollCD = 0;
+    if (!Number.isFinite(G.sprintAmt)) G.sprintAmt = 0;
+    if (!Number.isFinite(G.strafeAmt)) G.strafeAmt = 0;
+    if (!Number.isFinite(G.gaitPhase)) G.gaitPhase = 0;
+    if (!Number.isFinite(G.landT)) G.landT = 0;
+    if (!Number.isFinite(G.hurtT)) G.hurtT = 0;
+    if (!Number.isFinite(G.pos.x) || !Number.isFinite(G.pos.y) ||
+        !Number.isFinite(G.pos.z) || !Number.isFinite(G.yaw)) {
+      G.pos.set(coopOn() ? (MP.net.role === 'host' ? -2.5 : 2.5) : 0, 1.72, 50);
+      G.yaw = 0; G.pitch = 0; G.vy = 0; }
+    if (!Number.isFinite(G.pitch)) G.pitch = 0;
     G.runT += dt; G.fireCD -= dt; G.rollCD -= dt; G.hurtT = Math.max(0, G.hurtT - dt);
-    G.stamina = clamp(G.stamina + dt*16, 0, 100);
+    G.stamina = clamp(finNum(G.stamina) + dt*16, 0, 100);
     // Boss 死亡演出 2.8s > 连击窗口上限 2.5s: 演出期冻结衰减, 否则结算连击恒 0
     if (G.comboT > 0 && !bossState?.dead) { G.comboT -= dt; if (G.comboT <= 0) { G.combo = 0; updateHUD(); } }
     advanceWeaponTimers(dt);
@@ -5195,9 +5307,9 @@ function frame() {
     const inpOff = MP.downed || inputBlocked(); // 倒地/联机暂停/面板打开不移动
     const sprint = !inpOff && (keys.ShiftLeft || keys.ShiftRight || Math.hypot(joyVec.x, joyVec.y) > 0.92); // 摇杆推满=冲刺
     let f = inpOff ? 0 : (keys[KEYBINDS.forward] || keys.ArrowUp ?1:0) -
-      (keys[KEYBINDS.back] || keys.ArrowDown ?1:0) - joyVec.y; // 方向键同 WASD
+      (keys[KEYBINDS.back] || keys.ArrowDown ?1:0) - finNum(joyVec.y); // 方向键同 WASD
     let s = inpOff ? 0 : (keys[KEYBINDS.right] || keys.ArrowRight ?1:0) -
-      (keys[KEYBINDS.left] || keys.ArrowLeft ?1:0) + joyVec.x;
+      (keys[KEYBINDS.left] || keys.ArrowLeft ?1:0) + finNum(joyVec.x);
     const m = Math.hypot(f, s); if (m > 1) { f/=m; s/=m; }
     const speed = (sprint ? 7.4 : 5.5) * (G.combo >= 10 ? 1.1 : 1) * (G.ads ? 0.6 : 1) * (G.rollT > 0 ? 2.1 : (G.fxSlowT > 0 ? (G.fxSlowMul || 1) : 1)); // 技能减速(翻滚不受)
     moveSpeed = Math.hypot(f, s) * speed;
@@ -5211,7 +5323,7 @@ function frame() {
       moveCollide(G.pos, (-Math.sin(G.yaw)*f + Math.cos(G.yaw)*s) * speed * dt,
         (-Math.cos(G.yaw)*f - Math.sin(G.yaw)*s) * speed * dt, 0.7, false, G.pos.y-1.72);
     else collide(G.pos, 0.7, false, G.pos.y-1.72);
-    antiStuckStep(dt, f, s);
+    if (!inpOff) antiStuckStep(dt, f, s); // 倒地/联机暂停不脱困推人
     if (G.pos.y <= 1.73 && moveSpeed > 0.4) { stepAcc += moveSpeed * dt;
       const stride = sprint ? 3.1 : 2.3;
       if (stepAcc > stride) { stepAcc = 0;
@@ -5221,7 +5333,7 @@ function frame() {
     if (G.rollT > 0) G.rollT -= dt;
     G.vy -= 14*dt; G.pos.y += G.vy*dt;
     { const sup = (G.vy <= 0.01) ? supportHeight(G.pos.x, G.pos.z) : 0;
-      const floorY = 1.72 + (sup > 0 && (sup <= 0.55 || G.pos.y - 1.72 > sup - 0.45) ? sup : 0); // 迈步上低障碍时抬脚跟随
+      const floorY = 1.72 + (sup > 0 && (sup <= 0.55 || G.pos.y - 1.72 > sup - 0.75) ? sup : 0); // 迈步上低障碍时抬脚跟随
       if (G.pos.y < floorY) { G.pos.y = floorY; G.vy = 0; } }
     // ammo crates pickup
     if (stage) for (const c of stage.ammoCrates) {
@@ -5309,6 +5421,12 @@ function frame() {
         mn._atkPose = false; if (mn._slowRing) mn._slowRing.visible = false;
         _minionOpts.speed = 0; _minionOpts.attacking = false;
         mn.model.update(G.time, _minionOpts); continue; }
+      // 毒坐标/速度/朝向自愈: NaN 此前小弟永久消失站桩 (d NaN 不追不打)
+      if (!Number.isFinite(gp.x) || !Number.isFinite(gp.z)) {
+        gp.set(bossState?.pos.x ?? 0, 0, bossState?.pos.z ?? -38); collide(gp, 0.9); mn._nav = null; }
+      if (!Number.isFinite(gp.y)) gp.y = 0;
+      if (!Number.isFinite(mn.speed) || mn.speed < 0) mn.speed = 3.46;
+      if (!Number.isFinite(mn.model.group.rotation.y)) mn.model.group.rotation.y = 0;
       const _mt = (coopHost() && coopRemoteFresh() && !MP.remoteDowned &&
         (MP.downed || Math.hypot(MP.remote.x-gp.x, MP.remote.z-gp.z) < Math.hypot(G.pos.x-gp.x, G.pos.z-gp.z)))
         ? _mtGuest : G.pos; // 倒地者不被小弟索敌, 改追存活者
@@ -5325,6 +5443,7 @@ function frame() {
       { let mdy = Math.atan2(mdir.x, mdir.z) - mn.model.group.rotation.y; // 转向平滑不瞬移
         while (mdy > Math.PI) mdy -= Math.PI*2; while (mdy < -Math.PI) mdy += Math.PI*2;
         mn.model.group.rotation.y += clamp(mdy, -dt*4, dt*4); }
+      const _mgx = gp.x, _mgz = gp.z;
       const losOk = lineClear(gp.x, gp.z, _mt.x, _mt.z, 0.3, true);
       const canAtk = d <= 2.6 && (_mt.y ?? 1.72) <= 3.2 && losOk;
       mn._atkPose = canAtk;
@@ -5350,7 +5469,9 @@ function frame() {
         if (bd > 0.01 && bd < 3.0)
           moveCollide(gp, bossState.pos.x + dx / bd * 3.0 - gp.x,
             bossState.pos.z + dz / bd * 3.0 - gp.z, 0.9); }
-      _minionOpts.speed = (d > 2.6 || !losOk) ? mSpd : 0; // 步态随减速放慢
+      // 步态随减速放慢且按实际位移: 楔墙时不原地迈步滑行
+      _minionOpts.speed = (d > 2.6 || !losOk)
+        ? Math.min(mSpd, Math.hypot(gp.x - _mgx, gp.z - _mgz) / Math.max(dt, 0.001)) : 0;
       _minionOpts.attacking = canAtk; mn.model.update(G.time, _minionOpts);
       if (mn.hitReactT > 0) { mn.hitReactT -= dt;
         mn.model.group.rotation.x = -0.16 *
@@ -5663,7 +5784,7 @@ function stopPreview() { if (preview) { cancelAnimationFrame(preview.raf); previ
 async function mountPreview(wi) {
   stopPreview();
   try {
-    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261225-2109');
+    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261226-1509');
       buildWeapon = wep.buildWeapon; }
     if (curScreen !== 'shop' || shopTab !== 1) return;
     // renderShop 先建 previewCanvas 占位, 这里不能以 canvas 是否存在判初始化:
@@ -5897,9 +6018,9 @@ async function openCharacter() {
   if (!charPreview?.ready)
     $('char-status').textContent = lang==='zh' ? '人物模型加载中…' : 'Loading character model…';
   try {
-    const m = await import('./realistic.js?v=20261225-2109');
+    const m = await import('./realistic.js?v=20261226-1509');
     if (curScreen !== 'char') return;
-    charPreview = await m.mountCharacterPreview($('char-canvas'), '20261225-2109');
+    charPreview = await m.mountCharacterPreview($('char-canvas'), '20261226-1509');
     charPreviewState = { ready:true, info:charPreview.info, error:null };
     if (curScreen === 'char') $('char-status').textContent = lang==='zh' ? '拖动旋转' : 'Drag to rotate';
   } catch (e) { // 加载失败明示, 不拿旧模型静默充数
@@ -6006,8 +6127,11 @@ function applyLayout() { try { const lay = JSON.parse(lsGet('tyrant_mf_layout')|
 $('set-layout').addEventListener('click', () => { layoutEdit = true; window.__layoutEdit = true;
   show(null); $('layout-done').classList.remove('hidden');
   banner(lang==='zh'?'拖动按钮调整位置，点完成布局保存':'Drag buttons, tap Done to save', 2200); });
-$('layout-done').addEventListener('click', () => { layoutEdit = false; window.__layoutEdit = false;
-  $('layout-done').classList.add('hidden'); show('pause'); });
+window.__endLayoutEdit = () => { if (!layoutEdit) return;
+  layoutEdit = false; window.__layoutEdit = false;
+  $('layout-done').classList.add('hidden'); };
+$('layout-done').addEventListener('click', () => { window.__endLayoutEdit();
+  show('pause'); });
 $('set-layout-reset').addEventListener('click', () => {
   // 原地恢复默认不整页重载: 战斗暂停/联机中点它此前 reload 断局断联机
   lsDel('tyrant_mf_layout'); lsDel('tyrant_mf_btnscale');
@@ -6072,11 +6196,11 @@ if (!_conn.saveData && !/2g/.test(_conn.effectiveType || '')) {
   const warm = async () => { try {
     await loadStageMods(G.stage);
     setTextureStage(G.stage);
-    loadPolyhavenTex('20261225-2109', G.stage).catch(() => {});
-    import('./polyhaven.js?v=20261225-2109').then(m => m.preloadPolyhavenProps(G.stage, '20261225-2109')).catch(() => {});
-    import('./mint.js?v=20261225-2109').then(m => m.preloadMintProps(G.stage, '20261225-2109')).catch(() => {});
+    loadPolyhavenTex('20261226-1509', G.stage).catch(() => {});
+    import('./polyhaven.js?v=20261226-1509').then(m => m.preloadPolyhavenProps(G.stage, '20261226-1509')).catch(() => {});
+    import('./mint.js?v=20261226-1509').then(m => m.preloadMintProps(G.stage, '20261226-1509')).catch(() => {});
     for (const f of ['realistic','rw-soldier'])
-      import(`./${f}.js?v=20261225-2109`).catch(() => {}); // 人物肢体菜单期预载(枪为程序化)
+      import(`./${f}.js?v=20261226-1509`).catch(() => {}); // 人物肢体菜单期预载(枪为程序化)
   } catch {} };
   if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 2500 });
   else setTimeout(warm, 1200);
@@ -6161,7 +6285,7 @@ function coopArmGraceExpiry() {
     } else if (G.state === 'pause') { // 客机等不到房主: 明确回标题, 不卡战斗画面
       coopRestoreOwnProgress(); clearSkillFx(); clearPlayerStatus();
       clearWeaponTransients();
-      G.state = 'menu'; show('menu');
+      G.state = 'menu'; show('menu'); silenceAllAudio(); // 宽限到期回标题停环境/音乐
       if (MP.panel) MP.panel.setStatus(coopT('重连宽限已过，已回标题（可重新联机）',
         'Reconnect window expired, back to title'), false);
       coopHint(coopT('重连宽限已过，已回标题', 'Reconnect window expired')); }
@@ -6262,6 +6386,7 @@ function coopTeardown(reason) {
       MP.snapBoss = null;
       for (const d of MP.guestDrops) d.visible = false;
       G.state = 'pause'; show(null);
+      getAudio().setPaused(true); // 客机冻结同单机暂停挂起音频, 不在等待面板播战斗声
       if (MP.panel) { MP.panel.open();
         MP.panel.setStatus(coopT('房主已断线：等房主发新邀请码，5 分钟内粘贴「加入房间」可中途恢复；点「断开联机」回标题',
           'Host disconnected: paste a new invite within 5 min to resume, or Disconnect to title'), false);
@@ -6321,6 +6446,7 @@ function coopResumeHost() { // 宽限内客机重进: 发恢复包, 本关不重
       { clearInterval(MP.resumeRetryT); return; }
     MP.net.send(resumeMsg); }, 2000);
   MP.uiPause = false; if (G.state === 'pause') G.state = 'fight';
+  getAudio().setPaused(false);
   if (curScreen === 'pause') show(null);
   if (MP.panel) MP.panel.close();
   coopHint(coopT('队友已重连，继续战斗！', 'Teammate reconnected!'));
@@ -6365,7 +6491,11 @@ async function coopGuestResume(m) {
   if (MP.panel) MP.panel.close();
   await buildStage(m.stage);
   // 恢复断线瞬间状态: 本机快照优先(位置/血/护甲/弹药/金币/武器/倒地), 其次房主记的客机位置血量
-  if (g) { G.pos.set(g.pos.x, g.pos.y, g.pos.z); G.yaw = g.pos.yaw; G.pitch = g.pos.pitch;
+  if (g) { const fin = (v, d) => Number.isFinite(v) ? v : d;
+    G.pos.set(clamp(fin(g.pos.x, 0), -83.5, 83.5), clamp(fin(g.pos.y, 1.72), 1.72, 4.6),
+      clamp(fin(g.pos.z, 50), -83.5, 83.5)); // 宽限快照毒坐标不带回战斗
+    G.yaw = Math.atan2(Math.sin(fin(g.pos.yaw, 0)), Math.cos(fin(g.pos.yaw, 0)));
+    G.pitch = clamp(fin(g.pos.pitch, 0), -1.02, 1.15);
     G.hp = clamp(finNum(g.hp, 300), 1, 300); G.armor = clamp(finNum(g.armor), 0, 100); G.mag = [...g.mag]; // 宽限快照毒血甲不带回战斗
     G.reserve = [...g.reserve]; G.gold = g.gold; G.weapon = g.weapon;
     G.combo = clamp(Math.floor(Number(g.combo)) || 0, 0, 9999);
@@ -6373,8 +6503,8 @@ async function coopGuestResume(m) {
     MP.downed = !!g.downed; if (MP.downed) { G.hp = 1; resetInputs(); }
     switchWeapon(G.weapon, true); }
   else if (m.guest) { const fin = (v, d) => Number.isFinite(v) ? v : d;
-    G.pos.set(clamp(fin(m.guest.x, G.pos.x), -84, 84), clamp(fin(m.guest.y, 1.72), 0, 8),
-      clamp(fin(m.guest.z, G.pos.z), -84, 84)); // 毒坐标不进位置
+    G.pos.set(clamp(fin(m.guest.x, G.pos.x), -83.5, 83.5), clamp(fin(m.guest.y, 1.72), 1.72, 4.6),
+      clamp(fin(m.guest.z, G.pos.z), -83.5, 83.5)); // 毒坐标不进位置(此前±84/y0: 眼睛埋地里贴墙外)
     G.yaw = Math.atan2(Math.sin(fin(m.guest.yaw, 0)), Math.cos(fin(m.guest.yaw, 0)));
     G.hp = clamp(fin(m.guest.hp, G.hp), 1, 300);
     G.combo = clamp(Math.floor(Number(m.guest.combo)) || 0, 0, 9999); // 房主记的客机连击(换页恢复不归零)
@@ -6398,8 +6528,7 @@ function coopLeave() {
   if (MP.panel) MP.panel.close();
   if (G.state === 'fight' || G.state === 'pause') { clearSkillFx(); clearPlayerStatus(); clearHurtFx();
     G.state = 'menu'; show('menu');
-    getAudio().setPaused(false); silenceWeatherAudio();
-    getAudio().stopAmbience(0.6); getAudio().stopMusic(0.8); }
+    silenceAllAudio(); }
 }
 async function coopStartHost(stageNum, diff) {
   if (!MP.net?.connected || MP.net.role !== 'host' || buildingStage) return; // 双击下一关/重开不重复发 start
@@ -6482,17 +6611,18 @@ function coopHurtGuestNear(x, z, dmg, r, extra) {
   if (Math.hypot(MP.remote.x - x, MP.remote.z - z) < r && MP.remote.y < 3.2)
     coopHurtGuest(dmg, x, z, extra || {});
 }
-function coopBossTargetPos() { // 距离+仇恨衰减，1.5s 重评，倒地不选
+function coopBossTargetPos(dt = 1/60) { // 距离+仇恨衰减，1.5s 重评，倒地不选
   if (!coopHost() || !coopRemoteFresh()) { MP.bossTarget = coopOn() ? 'host' : MP.bossTarget; return G.pos; }
   if (MP.downed && !MP.remoteDowned) { MP.bossTarget = 'guest'; // 房主倒地立即改索客机,不等重评
     return { x:MP.remote.x, y:MP.remote.y, z:MP.remote.z }; }
   if (MP.remoteDowned && !MP.downed) { MP.bossTarget = 'host'; return G.pos; }
-  MP.targetT -= 1/60;
+  MP.targetT -= Number.isFinite(dt) && dt > 0 ? dt : 1/60; // 按真实 dt: 低帧时固定 1/60 让重评拉长数倍
   if (MP.targetT <= 0) {
     MP.targetT = 1.5;
     const bp = bossState.pos;
     const dH = Math.hypot(G.pos.x - bp.x, G.pos.z - bp.z);
     const dG = Math.hypot(MP.remote.x - bp.x, MP.remote.z - bp.z);
+    MP.aggroHost = finNum(MP.aggroHost); MP.aggroGuest = finNum(MP.aggroGuest); // 毒仇恨自愈, NaN 此前让客机永不被索敌
     const sH = (MP.downed ? -1e9 : 60 / (10 + dH) + MP.aggroHost * 0.02);
     const sG = (MP.remoteDowned ? -1e9 : 60 / (10 + dG) + MP.aggroGuest * 0.02);
     MP.bossTarget = sG > sH ? 'guest' : 'host';
@@ -6531,9 +6661,9 @@ function coopOnMsg(m) {
     case 'resume': if (MP.net.role === 'guest') coopGuestResume(m); break;
     case 'pos': if (![m.x, m.y, m.z].every(Number.isFinite)) break; // 毒坐标不进队友/Boss索敌
       if (Number.isFinite(m.stage) && m.stage !== G.stage) break; // 上一关迟到 pos 不串关
-      if (Number.isFinite(m.seq)) { if (m.seq <= MP.lastPosSeq) break; // 不可靠通道旧包不回滚位置/血量/倒地
-        MP.lastPosSeq = m.seq; }
-      m.x = clamp(m.x, -84, 84); m.y = clamp(m.y, 0, 8); m.z = clamp(m.z, -84, 84);
+      if (!Number.isFinite(m.seq) || m.seq <= MP.lastPosSeq) break; // 缺/毒 seq 与旧包同拒: 此前无 seq 包绕过序号水位回滚队友位置
+      MP.lastPosSeq = m.seq;
+      m.x = clamp(m.x, -83.5, 83.5); m.y = clamp(m.y, 1.72, 4.6); m.z = clamp(m.z, -83.5, 83.5); // 玩家真实边界±83.5/眼高[1.72,桶顶跳跃~4.4]
       // 姿态字段同钳: NaN yaw 曾永久毒化队友朝向 (dy=NaN 后好 pos 也救不回),
       // 极大 yaw 让朝向归一 while 挂死, NaN speed/hurt/reloading 毒化步态平滑量
       { const fin = (v, d) => Number.isFinite(v) ? v : d;
@@ -6543,7 +6673,7 @@ function coopOnMsg(m) {
         m.hp = clamp(fin(m.hp, 300), 0, 300);
         m.combo = clamp(Math.floor(fin(m.combo, 0)), 0, 9999); // 客机连击同步(100连革命之怒弱点冷却房主判定)
         m.rev = clamp(fin(m.rev, 0), 0, 3);
-        m.speed = clamp(fin(m.speed, 0), 0, 12);
+        m.speed = clamp(fin(m.speed, 0), 0, 18); // 合法上限=冲刺7.4*连击1.1*翻滚2.1=17.1, 此前钳12低报队友翻滚步态
         m.dirF = clamp(fin(m.dirF, 1), -1, 1); m.dirS = clamp(fin(m.dirS, 0), -1, 1);
         m.hurt = clamp(fin(m.hurt, 0), 0, 1);
         m.reloading = clamp(fin(m.reloading, 0), 0, 1);
@@ -6560,7 +6690,7 @@ function coopOnMsg(m) {
       break;
     case 'fx': { // 队友枪声空间化 + 枪口火光 + 持枪后坐
       if (![m.x, m.y, m.z, m.yaw].every(Number.isFinite)) break; // 毒坐标不进粒子/音频
-      m.x = clamp(m.x, -84, 84); m.y = clamp(m.y, 0, 8); m.z = clamp(m.z, -84, 84);
+      m.x = clamp(m.x, -83.5, 83.5); m.y = clamp(m.y, 0, 8); m.z = clamp(m.z, -83.5, 83.5);
       m.yaw = Math.atan2(Math.sin(m.yaw), Math.cos(m.yaw));
       MP.mateRecoil = 1;
       _mateFxPos.x = m.x; _mateFxPos.y = m.y; _mateFxPos.z = m.z;
@@ -6592,8 +6722,7 @@ function coopOnMsg(m) {
       if (best) { const cap = coopClaimCap(m.w, m.lv,
           m.part === 'weak' ? 'chest' : m.part, m.dist, m.combo); // 小弟无弱点部位, 不吃 Boss 弱点倍率上限
         const dmg = coopClaimDmg(m, cap);
-        if (dmg > 0) { MP.aggroGuest += dmg * 0.5;
-          const fin = (v, d) => Number.isFinite(v) ? clamp(v, -90, 90) : d;
+        if (dmg > 0) { const fin = (v, d) => Number.isFinite(v) ? clamp(v, -90, 90) : d; // 小弟仇恨在 damageMinion 按归属单源记
           damageMinion(best, dmg, _vAt(fin(m.x, best.model.group.position.x),
             fin(m.y, 2), fin(m.z, best.model.group.position.z)), m.part, true, m.w); } }
       coopTopCounter(); break; }
@@ -6746,8 +6875,8 @@ function coopApplySnap(m) {
   const arr = v => Array.isArray(v) ? v : [];
   m = { ...m, minions:arr(m.minions), zones:arr(m.zones), projs:arr(m.projs),
     crates:arr(m.crates), exps:arr(m.exps), drops:arr(m.drops) };
-  b.x = clamp(fin(b.x, bs.pos.x), -84, 84); // 毒坐标钳界内, Boss 模型不飞出地图
-  b.y = clamp(fin(b.y, bs.pos.y), -10, 15); b.z = clamp(fin(b.z, bs.pos.z), -84, 84);
+  b.x = clamp(fin(b.x, bs.pos.x), -83.5, 83.5); // 毒坐标钳界内, Boss 模型不飞出地图
+  b.y = clamp(fin(b.y, bs.pos.y), -10, 15); b.z = clamp(fin(b.z, bs.pos.z), -83.5, 83.5);
   const normYaw = v => Math.atan2(Math.sin(v), Math.cos(v)); // 毒 yaw 归一化, 防 while 归一挂死
   b.yaw = normYaw(fin(b.yaw, bs.yaw));
   b.max = clamp(fin(b.max, bs.max), 1, 1e6);
@@ -6769,7 +6898,11 @@ function coopApplySnap(m) {
   if (b.dead && !bs.dead) { bs.dead = true; bs.deathT = Math.max(b.deathT, 0.1);
     banner(stageDef().lines[lang].death, 2400); bossRoar('death'); }
   if (b.dead) bs.deathT = Math.min(bs.deathT || b.deathT, b.deathT + 0.3);
-  MP.snapBoss = b; // 位置/朝向在 guestBossVisual 里插值
+  MP.snapBoss = b; MP.snapBossAt = performance.now();
+  // 大跳变 (重连/切关首快照) 吸附不横穿地图滑行, 同队友/小弟 >12m 口径; 毒坐标同吸附
+  if (!Number.isFinite(bs.pos.x) || !Number.isFinite(bs.pos.z) ||
+      Math.hypot(b.x - bs.pos.x, b.z - bs.pos.z) > 12) {
+    bs.pos.set(b.x, b.y, b.z); bs.yaw = b.yaw; }
   if (boss?.parts?.weakCore) boss.parts.weakCore.visible = b.weakT > 0 && !b.dead; // 死亡快照弱点不复亮
   // 近战预警+姿态：同招同时间线
   if (b.melee && !(Number.isInteger(b.melee.idx) && b.melee.idx >= 0 && b.melee.idx < 4 &&
@@ -6779,7 +6912,7 @@ function coopApplySnap(m) {
     const mv = MELEE_MOVES[G.stage-1][b.melee.idx];
     if (!bs.melee || bs.melee.idx !== b.melee.idx || b.melee.t < bs.melee.t - 0.3) {
       if (bs.melee) scene.remove(bs.melee.mesh, bs.melee.edge);
-      b.melee.x = clamp(b.melee.x, -84, 84); b.melee.z = clamp(b.melee.z, -84, 84);
+      b.melee.x = clamp(b.melee.x, -83.5, 83.5); b.melee.z = clamp(b.melee.z, -83.5, 83.5);
       if (Number.isFinite(b.melee.cx)) b.melee.cx = clamp(b.melee.cx, -90, 90);
       if (Number.isFinite(b.melee.cz)) b.melee.cz = clamp(b.melee.cz, -90, 90);
       const tel = meleeTelegraph(mv, b.melee.yaw, { x:b.melee.x, z:b.melee.z });
@@ -6798,7 +6931,7 @@ function coopApplySnap(m) {
     ? { kind:b.cast.kind, t:clamp(Math.max(bs.cast?.t || 0, b.cast.t), 0, 1.2) } : bs.cast;
   // 跃砸落点预警圈快照派生: 房主起跳即有圈, 落地消失
   if (b.pounce && [b.pounce.x, b.pounce.z, b.pounce.r].every(Number.isFinite)) {
-    b.pounce.x = clamp(b.pounce.x, -84, 84); b.pounce.z = clamp(b.pounce.z, -84, 84);
+    b.pounce.x = clamp(b.pounce.x, -83.5, 83.5); b.pounce.z = clamp(b.pounce.z, -83.5, 83.5);
     const pr = clamp(b.pounce.r, 1, 15);
     if (!bs._pounceTel || Math.abs(bs._pounceTel.cx - b.pounce.x) > 0.2 ||
         Math.abs(bs._pounceTel.cz - b.pounce.z) > 0.2 || bs._pounceTel.r !== pr)
@@ -6830,7 +6963,7 @@ function coopApplySnap(m) {
     const sp = { x:sm.x, y:1.4, z:sm.z }, gp = mn.model.group.position;
     const distP = Math.hypot(G.pos.x - sm.x, G.pos.z - sm.z);
     // 索引复用(尸体顶位新召唤/数组移位): 瞬移到新落点+召唤嘶吼, 不滑行横穿/静默复活
-    const reused = !sm.dead && (mn.dead ||
+    const reused = !sm.dead && (mn.dead || !Number.isFinite(gp.x) || !Number.isFinite(gp.z) ||
       Math.hypot(sm.x - gp.x, sm.z - gp.z) > 12);
     if (mn._sndNew || reused) { mn._sndNew = false; mn._sndX = sm.x; mn._sndZ = sm.z;
       mn._sndAcc = 0; mn._sndSeq = sm.atkSeq; mn.dead = false; mn.deathT = 0;
@@ -6958,10 +7091,12 @@ function coopGuestBossVisual(dt) {
     gs.bossX = bp.x; gs.bossZ = bp.z;
     if (gs.stepAcc > 3.8 && !bs.dead && bs.entranceT <= 0) { gs.stepAcc = 0;
       bossStepSound(Math.hypot(G.pos.x - bp.x, G.pos.z - bp.z)); } }
-  boss.update(G.time, setBossOpts(bs.moving || 0,
+  const _gMoving = (MP.snapBossAt && performance.now() - MP.snapBossAt > 600)
+    ? 0 : (bs.moving || 0); // 快照停更 (房主卡顿/断线宽限) 不原地迈步
+  boss.update(G.time, setBossOpts(_gMoving,
     (!bs.melee && !bs.cast && bs.attackT > 0), bs.phase2, bs.weakT > 0,
     !!bs.jumping, bs.jumpK || 0, bs.melee ? 0 : (bs.crouch || 0), false));
-  if (bossCurve) bossCurve.apply(boss.parts, setCurveCtx(dt, bs.moving || 0,
+  if (bossCurve) bossCurve.apply(boss.parts, setCurveCtx(dt, _gMoving,
     (!bs.melee && !bs.cast && bs.attackT > 0), !!bs.melee, !!bs.cast,
     !!bs.jumping, false, 0, false, false)); // 与房主同参数, 双屏姿态一致
   applyBossSkillPose(dt);
@@ -6975,7 +7110,7 @@ function coopTick(dt) {
   if (MP.started && MP.lastPong && performance.now() > (MP.heartbeatHoldUntil || 0) &&
       performance.now() - MP.lastPong > 20000) { // 开始/恢复后加载保护期内不判心跳超时
     MP.net.close(false); coopTeardown('lost'); return; } // 心跳超时: 通道假活也判定线走重连
-  MP.aggroHost *= Math.exp(-dt * 0.05); MP.aggroGuest *= Math.exp(-dt * 0.05);
+  MP.aggroHost = finNum(MP.aggroHost) * Math.exp(-dt * 0.05); MP.aggroGuest = finNum(MP.aggroGuest) * Math.exp(-dt * 0.05);
   // 心跳按真实时间调度: dt 有 0.05 钳制, 低帧时按 dt 计时 ping 间隔被拉长数倍会误判线
   if (performance.now() >= (MP.nextPingAt || 0)) { MP.nextPingAt = performance.now() + 2000;
     MP.net.send({ t:'ping', ts:performance.now() }); }

@@ -9,7 +9,7 @@
 // (same call pattern as addPolyhavenProps; failures are non-fatal dressing.)
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { mergeByMaterial } from './models/helpers.js?v=20261225-2109';
+import { mergeByMaterial } from './models/helpers.js?v=20261226-1509';
 
 // collider half-extents at scale 1 (processed bbox/2), origin centre-XZ ground-Y0
 const META = {
@@ -24,8 +24,8 @@ const META = {
 };
 // [slug, x, z, rotY, scale, y]  y>0 = hanging/raised, no collider
 const PLACE = {
-  1:[['glazed-ham',-20,10,.4,1.6,2.2],['grilled-sausage',20,-2,-.3,1.8,2.4],
-     ['bacon-strips',-19,-18,.8,1.6,2.0],['glazed-ham',21,-26,1.2,1.3,2.6],
+  1:[['glazed-ham',-20,10,.4,1.6,3.3],['grilled-sausage',20,-2,-.3,1.8,3.45],
+     ['bacon-strips',-19,-18,.8,1.6,3.15],['glazed-ham',21,-26,1.2,1.3,3.55],
      ['40-foot-shipping-container',-24,26,.3,3.2],['portable-generator',19,30,.5,1.1]],
   2:[['paper-takeaway-coffee-cup',-20,6,.3,2.6],['drip-coffee-maker',18,24,-.4,1.2],
      ['blank-coffee-bag',19.5,22.2,.6,1.1],['electric-coffee-grinder',-18,-24,.2,1.2],
@@ -86,7 +86,11 @@ export async function addMintProps(stage, group, colliders, version) {
     const m = META[slug];
     if (m && m.hw > 0 && y === 0) {
       if (!tpl.userData._bh) tpl.userData._bh = new THREE.Box3().setFromObject(tpl).max.y;
-      colliders.push({ x, z, hw: m.hw * sc, hd: m.hd * sc, h: tpl.userData._bh * sc, ry }); // 实测高度:低道具可跳上
+      const hh = tpl.userData._bh * sc;
+      // 近方形道具(柱/像/杯)用圆碰撞贴轮廓, 方盒四角是空气墙
+      if (Math.max(m.hw, m.hd) / Math.min(m.hw, m.hd) < 1.4)
+        colliders.push({ x, z, r: Math.max(m.hw, m.hd) * sc * 0.92, h: hh });
+      else colliders.push({ x, z, hw: m.hw * sc, hd: m.hd * sc, h: hh, ry }); // 实测高度:低道具可跳上
     }
   }
   return placed;

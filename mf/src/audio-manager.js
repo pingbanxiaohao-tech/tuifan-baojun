@@ -119,7 +119,7 @@ const WEATHER_GAIN_TABLE = {
   fog: { rain: 0.015, wind: 0.01, ambienceScale: 0.8, eventIntervalScale: 1.3 },
   wind: { rain: 0, wind: 0.14, ambienceScale: 0.88, eventIntervalScale: 1.2 } };
 export function weatherGainTarget(input = {}) {
-  const type = normalizeWeather(input.type ?? input.weather ?? 'clear'); const ambVol = clamp01(input.ambVol ?? 0.7);
+  const type = normalizeWeather(input.type ?? input.weather ?? 'clear'); const ambVol = parseVol(input.ambVol, 0.7);
   const inFight = input.inFight !== false;
   const t = WEATHER_GAIN_TABLE[type] || WEATHER_GAIN_TABLE.clear;
   const scale = inFight ? ambVol : 0; // 菜单不播环境/天气声，由集成层控制 start
@@ -137,6 +137,15 @@ function finClamp(v, lo, hi, d) { const n = Number(v);
 function finCoord(v) { const n = Number(v);
   return Number.isFinite(n) ? Math.min(400, Math.max(-400, n)) : 0; }
 function clamp01(v) { return clamp(v, 0, 1); }
+// 毒值口径与 SET 一致: 音量只认数字/数字字符串, 布尔只认 true/false/1/0
+// 及其字符串; 其余 (NaN/null/true/'x') 保持原值/回默认, 不永久静音或爆音。
+function parseVol(v, fallback) {
+  const n = (typeof v === 'number' || (typeof v === 'string' && v.trim() !== ''))
+    ? Number(v) : NaN;
+  return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : fallback; }
+function parseBool(v, fallback) {
+  return (v === true || v === 1 || v === 'true' || v === '1') ? true
+    : (v === false || v === 0 || v === 'false' || v === '0') ? false : fallback; }
 function clampStage(s) { return clamp(Math.round(Number(s) || 1), 1, 7); }
 function normalizeWeather(w) {
   const s = String(w ?? 'clear').toLowerCase(); if (/storm|暴雨|雷/.test(s)) return 'storm'; if (/rain|雨/.test(s)) return 'rain';
@@ -180,6 +189,12 @@ export function createAudioManager(opts = {}) {
   const isOfflineCtx = (c) => !!c && typeof c.startRendering === 'function'; const offline = isOfflineCtx(injectedCtx);
   const volumes = { master: 0.9, music: 0.5, sfx: 0.9, ambience: 0.7, boss: 0.9, muted: false, musicOn: true, sfxOn: true };
   if (opts.defaults) Object.assign(volumes, opts.defaults); // defaults 只是首启迁移值
+  // 存储毒值回 defaults (SET 迁移值), 不是写死值
+  const volDefaults = { master:parseVol(volumes.master, 0.9),
+    music:parseVol(volumes.music, 0.5), sfx:parseVol(volumes.sfx, 0.9),
+    ambience:parseVol(volumes.ambience, 0.7), boss:parseVol(volumes.boss, 0.9) };
+  const boolDefaults = { muted:parseBool(volumes.muted, false),
+    musicOn:parseBool(volumes.musicOn, true), sfxOn:parseBool(volumes.sfxOn, true) };
   // 持久化读取（离线探针不读写，避免污染玩家设置）；存档优先于 defaults
   if (!offline && storageKey) {
     try {
@@ -187,10 +202,14 @@ export function createAudioManager(opts = {}) {
       if (raw) Object.assign(volumes, JSON.parse(raw));
     } catch (e) { /* 存储不可用时静默 */ }
   }
-  for (const k of ['master', 'music', 'sfx', 'ambience', 'boss']) volumes[k] = clamp01(volumes[k]);
-  volumes.muted = !!volumes.muted; volumes.musicOn = volumes.musicOn !== false; volumes.sfxOn = volumes.sfxOn !== false;
+  for (const k of Object.keys(volDefaults))
+    volumes[k] = parseVol(volumes[k], volDefaults[k]);
+  volumes.muted = parseBool(volumes.muted, boolDefaults.muted);
+  volumes.musicOn = parseBool(volumes.musicOn, boolDefaults.musicOn);
+  volumes.sfxOn = parseBool(volumes.sfxOn, boolDefaults.sfxOn);
   let ctx = null, ownCtx = false, disposed = false, graphReady = false;
-  let masterGain = null, compressor = null, musicStateGain = null; let convolver = null, wetGain = null;
+  let masterGain = null, compressor = null, musicStateGain = null, musicWetGain = null;
+  let convolver = null, wetGain = null;
   const busGains = {}, reverbSends = {}, noiseBuffers = {}, irCache = {};
   let reverbMode = opts.reverbMode === 'indoor' ? 'indoor' : 'outdoor'; const voices = new Set();
   let droppedVoices = 0, stolenVoices = 0; const droppedByPriority = {}; const emitters = new Map(); let listenerPos = { x: 0, y: 0, z: 0 };
@@ -239,10 +258,14 @@ export function createAudioManager(opts = {}) {
       subGains[sub] = ctx.createGain(); subGains[sub].gain.value = bossSub[sub === 'bossVoice' ? 'voice' : 'attack'];
       subGains[sub].connect(busGains.boss); }
     musicStateGain = ctx.createGain(); // 音乐状态淡入淡出层
-    musicStateGain.gain.value = 0; musicStateGain.connect(busGains.music); convolver = ctx.createConvolver();
+    musicStateGain.gain.value = 0; musicStateGain.connect(busGains.music);
+    musicWetGain = ctx.createGain(); musicWetGain.gain.value = 0; // 音乐湿声同受状态层管, 停止不留湿尾
+    convolver = ctx.createConvolver();
     convolver.buffer = makeIR(reverbMode); wetGain = ctx.createGain(); wetGain.gain.value = reverbMode === 'indoor' ? 0.38 : 0.24;
     convolver.connect(wetGain); wetGain.connect(masterGain);
+    for (const sub of ['bossVoice', 'bossAttack']) reverbSends[sub] = ctx.createGain();
     for (const bus of Object.keys(reverbSends)) reverbSends[bus].connect(convolver);
+    musicWetGain.connect(reverbSends.music);
     for (const k of ['white', 'pink', 'brown']) noiseBuffers[k] = makeNoiseBuffer(k); graphReady = true; applyVolumes(0);
     setListener({ pos: listenerPos, forward: { x: 0, y: 0, z: -1 } });
   }
@@ -281,14 +304,23 @@ export function createAudioManager(opts = {}) {
   function setPaused(v) { pauseIntent = !!v; syncSuspend(); return pauseIntent; }
   function setSpatial(v) { spatial = !!v; return spatial; }
   function setBossSubVolumes({ voice, attack } = {}) {
-    if (voice !== undefined) bossSub.voice = clamp01(voice);
-    if (attack !== undefined) bossSub.attack = clamp01(attack);
+    const prevVoice = bossSub.voice, prevAttack = bossSub.attack;
+    if (voice !== undefined) bossSub.voice = parseVol(voice, bossSub.voice);
+    if (attack !== undefined) bossSub.attack = parseVol(attack, bossSub.attack);
     if (graphReady) { const t = now();
-      for (const [node, v] of [[subGains.bossVoice, bossSub.voice], [subGains.bossAttack, bossSub.attack]]) {
+      for (const [node, v] of [[subGains.bossVoice, bossSub.voice], [subGains.bossAttack, bossSub.attack],
+          [reverbSends.bossVoice, effBus('boss') * bossSub.voice],
+          [reverbSends.bossAttack, effBus('boss') * bossSub.attack]]) {
         if (offline) node.gain.setValueAtTime(v, t);
-        else { node.gain.cancelScheduledValues(t); node.gain.setTargetAtTime(v, t, 0.03); } } }
+        else { node.gain.cancelScheduledValues(t); node.gain.setTargetAtTime(v, t, 0.03); } }
+      // 子滑杆拉到 0: 卷积器里已输入的湿尾巴一并冲掉, 不留数秒残响
+      if ((prevVoice > 0 && bossSub.voice === 0)
+          || (prevAttack > 0 && bossSub.attack === 0)) flushReverb(); }
     return { ...bossSub };
   }
+  function flushReverb() {
+    if (!convolver) return;
+    try { convolver.buffer = makeIR(reverbMode); } catch (e) { /* 已释放 */ } }
   function applyVolumes(ramp = 0.05) {
     if (!graphReady) return; const t = now();
     const set = (param, v) => {
@@ -299,17 +331,27 @@ export function createAudioManager(opts = {}) {
     for (const bus of Object.keys(busGains)) {
       set(busGains[bus].gain, effBus(bus)); set(reverbSends[bus].gain, effBus(bus));
     }
+    // Boss 子总线湿声 send 独立增益: 播放中拉子滑杆湿声实时跟随
+    set(reverbSends.bossVoice.gain, effBus('boss') * bossSub.voice);
+    set(reverbSends.bossAttack.gain, effBus('boss') * bossSub.attack);
   }
   function setVolumes(partial = {}) {
+    const prevEff = [effMaster(), effBus('music'), effBus('sfx'),
+      effBus('ambience'), effBus('boss')];
     for (const k of ['master', 'music', 'sfx', 'ambience', 'boss']) {
-      if (partial[k] !== undefined) volumes[k] = clamp01(partial[k]);
+      if (partial[k] !== undefined) volumes[k] = parseVol(partial[k], volumes[k]);
     }
     // 兼容旧设置字段 vol / ambVol
-    if (partial.vol !== undefined) volumes.master = clamp01(partial.vol);
-    if (partial.ambVol !== undefined) volumes.ambience = clamp01(partial.ambVol);
-    if (partial.muted !== undefined) volumes.muted = !!partial.muted;
-    if (partial.musicOn !== undefined) volumes.musicOn = !!partial.musicOn;
-    if (partial.sfxOn !== undefined) volumes.sfxOn = !!partial.sfxOn; applyVolumes(0.06);
+    if (partial.vol !== undefined) volumes.master = parseVol(partial.vol, volumes.master);
+    if (partial.ambVol !== undefined) volumes.ambience = parseVol(partial.ambVol, volumes.ambience);
+    if (partial.muted !== undefined) volumes.muted = parseBool(partial.muted, volumes.muted);
+    if (partial.musicOn !== undefined) volumes.musicOn = parseBool(partial.musicOn, volumes.musicOn);
+    if (partial.sfxOn !== undefined) volumes.sfxOn = parseBool(partial.sfxOn, volumes.sfxOn);
+    applyVolumes(0.06);
+    // 任一总线有效音量落到 0: 冲掉卷积湿尾, 0 真静音不留残响
+    const nextEff = [effMaster(), effBus('music'), effBus('sfx'),
+      effBus('ambience'), effBus('boss')];
+    if (graphReady && prevEff.some((v, i) => v > 0 && nextEff[i] === 0)) flushReverb();
     if (!offline && storageKey) {
       try {
         if (typeof localStorage !== 'undefined') {
@@ -330,8 +372,10 @@ export function createAudioManager(opts = {}) {
     else {
       // 湿声先淡出、换 IR、再淡入，避免爆音
       const t = now(); wetGain.gain.cancelScheduledValues(t); wetGain.gain.setTargetAtTime(0.001, t, 0.04);
+      const targetMode = reverbMode;
       setTimeout(() => {
-        if (disposed || !convolver) return; convolver.buffer = makeIR(reverbMode); wetGain.gain.setTargetAtTime(wet, now(), 0.08);
+        if (disposed || !convolver || reverbMode !== targetMode) return; // 快速翻转陈旧回调不串模式
+        convolver.buffer = makeIR(targetMode); wetGain.gain.setTargetAtTime(wet, now(), 0.08);
       }, 140);
     }
     return reverbMode;
@@ -359,8 +403,8 @@ export function createAudioManager(opts = {}) {
     droppedVoices++; droppedByPriority[priority] = (droppedByPriority[priority] || 0) + 1;
     return false;
   }
-  function registerVoice(priority, gain, sources, nodes = []) {
-    const v = { priority, gain, sources, nodes, ended: false, born: now() };
+  function registerVoice(priority, gain, sources, nodes = [], bus = 'sfx') {
+    const v = { priority, gain, sources, nodes, bus, ended: false, born: now() };
     voices.add(v); const main = sources[0];
     if (main) main.onended = () => {
       if (v.ended) return; v.ended = true; voices.delete(v);
@@ -368,6 +412,12 @@ export function createAudioManager(opts = {}) {
       for (const n of [gain, ...nodes]) { try { n.disconnect(); } catch (e) { /* 已断开 */ } } };
     return { stop: () => stopVoice(v), priority };
   }
+  function stopVoicesByBus(bus, fade = 0.15) {
+    for (const v of [...voices]) if (v.bus === bus) stopVoice(v, fade); }
+  // 退标题/切关: 已排声部(含延迟层)全停并冲湿尾, 不带进菜单/下一关
+  function stopAllVoices(fade = 0.08) {
+    for (const v of [...voices]) stopVoice(v, fade);
+    flushReverb(); }
   // ---- 空间化路由：env -> [occlusion lowpass] -> [panner|pan] -> bus ----
   function makePanner(pos, o = {}) {
     const p = ctx.createPanner();
@@ -411,10 +461,13 @@ export function createAudioManager(opts = {}) {
     } else node.connect(dest);
     if (echo > 0) {
       const send = ctx.createGain();
-      // 混响 send 在子总线之前分叉: 必须同乘子音量, 否则 voice=0 时湿尾巴仍响
-      send.gain.value = clamp(echo, 0, 1) * 0.6
-        * (sub ? bossSub[sub === 'bossVoice' ? 'voice' : 'attack'] : 1);
-      node.connect(send); send.connect(reverbSends[bus]); nodes.push(send);
+      // 湿声 send 接子总线/音乐状态湿层: 播放中拉滑杆/停音乐湿声实时跟随,
+      // 不再起始瞬间乘子音量 (原播放中拉到底湿尾巴仍响数秒)
+      send.gain.value = clamp(echo, 0, 1) * 0.6;
+      node.connect(send);
+      send.connect(sub ? reverbSends[sub]
+        : bus === 'music' ? musicWetGain : reverbSends[bus]);
+      nodes.push(send);
     }
     return nodes;
   }
@@ -432,7 +485,8 @@ export function createAudioManager(opts = {}) {
   // 底层噪声合成，兼容旧 noiseLayer 语义：
   // type 可为滤波类型（lowpass/bandpass/highpass/peaking）或噪声颜色（white/pink/brown）。
   function voiceNoise(o = {}) {
-    if (disposed || !ensureGraph()) return null; const priority = priorityValue(o.priority); if (!allocate(priority)) return null;
+    if (disposed || pauseIntent || hiddenIntent || !ensureGraph()) return null; // 暂停/后台期不排声, 防恢复瞬间堆积爆发
+    const priority = priorityValue(o.priority); if (!allocate(priority)) return null;
     const dur = finClamp(o.dur ?? 0.3, 0.02, 15, 0.3);
     const t = now() + finClamp(o.delay ?? 0, 0, 15, 0);
     const colors = ['white', 'pink', 'brown'];
@@ -451,7 +505,7 @@ export function createAudioManager(opts = {}) {
     src.connect(filter); filter.connect(env);
     const nodes = route(env, o.bus || 'sfx', o.pan, o.pos, o.occlusion ?? 0, o.echo ?? 0.15, o);
     src.start(t, rng() * 1.6); src.stop(t + dur + 0.05);
-    return registerVoice(priority, env, [src], [filter, ...nodes]);
+    return registerVoice(priority, env, [src], [filter, ...nodes], o.bus || 'sfx');
   }
   // 底层音调合成，兼容旧 toneLayer 语义；也支持对象参数形式。
   // harmonic: 叠加二倍频谐波增益（低频声靠它在手机扬声器上可听）。
@@ -461,7 +515,7 @@ export function createAudioManager(opts = {}) {
       return voiceTone(o.f0 ?? o.freq ?? 220, o.f1 ?? o.freqEnd ?? o.f0 ?? 220,
         o.dur ?? 0.3, o.type || 'sine', o.vol ?? 0.3, o.delay ?? 0, o.echo ?? 0.15, o.bus || 'sfx', o.pos || null, o.priority, o);
     }
-    if (disposed || !ensureGraph()) return null; const pri = priorityValue(priority); if (!allocate(pri)) return null;
+    if (disposed || pauseIntent || hiddenIntent || !ensureGraph()) return null; const pri = priorityValue(priority); if (!allocate(pri)) return null;
     const d = finClamp(dur ?? 0.3, 0.02, 15, 0.3);
     const t = now() + finClamp(delay ?? 0, 0, 15, 0); const osc = ctx.createOscillator();
     osc.type = ['sine', 'triangle', 'sawtooth', 'square'].includes(type) ? type : 'sine';
@@ -486,7 +540,7 @@ export function createAudioManager(opts = {}) {
     }
     const nodes = route(env, bus || 'sfx', extra.pan, pos, extra.occlusion ?? 0, echo ?? 0.15, extra);
     for (const s of sources) { s.start(t); s.stop(t + d + 0.05); }
-    return registerVoice(pri, env, sources, nodes);
+    return registerVoice(pri, env, sources, nodes, bus || 'sfx');
   }
   // 内部快捷方式
   const _nzScratch = {};
@@ -521,8 +575,11 @@ export function createAudioManager(opts = {}) {
     const occFilter = ctx.createBiquadFilter(); occFilter.type = 'lowpass'; occFilter.frequency.value = 18000;
     const panner = makePanner(listenerPos); const occGain = ctx.createGain();
     input.connect(occFilter); occFilter.connect(occGain); occGain.connect(panner);
-    panner.connect(busGains[bus] ? busGains[bus] : busGains.sfx); const send = ctx.createGain(); send.gain.value = 0.18;
-    occFilter.connect(send); send.connect(reverbSends[bus] || reverbSends.sfx);
+    const sub = (bus === 'bossVoice' || bus === 'bossAttack') ? bus : null;
+    panner.connect(sub ? subGains[sub] : (busGains[bus] || busGains.sfx));
+    const send = ctx.createGain(); send.gain.value = 0.18;
+    occFilter.connect(send);
+    send.connect(sub ? reverbSends[sub] : (reverbSends[bus] || reverbSends.sfx));
     const emitter = {
       id, input, setPosition(pos) { const p = readPos(pos); if (p) setPannerPos(panner, p); }, setOcclusion(v) {
         const occ = clamp01(v); occFilter.frequency.setTargetAtTime(occlusionFreq(occ), now(), 0.05);
@@ -738,6 +795,7 @@ export function createAudioManager(opts = {}) {
     return st;
   }
   function stopAmbience(fade = 0.5) {
+    stopVoicesByBus('ambience', finClamp(fade, 0.02, 5, 0.5)); // 已排环境事件声一并停, 不串结算/菜单
     if (amb.timer) { clearTimeout(amb.timer); amb.timer = null; }
     if (!amb.gain) { amb.stage = 0; return; }
     const gain = amb.gain, sources = amb.sources; amb.gain = null; amb.sources = []; amb.rainGain = null; amb.stage = 0;
@@ -1263,9 +1321,11 @@ export function createAudioManager(opts = {}) {
     }
   }
   function rampMusicGain(v, time = 0.6) {
-    if (!musicStateGain) return; const t = now(); musicStateGain.gain.cancelScheduledValues(t);
-    if (offline) musicStateGain.gain.setTargetAtTime(v, t, 0.02);
-    else musicStateGain.gain.setTargetAtTime(v, t, time / 3);
+    if (!musicStateGain) return; const t = now();
+    for (const node of [musicStateGain, musicWetGain]) {
+      if (!node) continue; node.gain.cancelScheduledValues(t);
+      if (offline) node.gain.setTargetAtTime(v, t, 0.02);
+      else node.gain.setTargetAtTime(v, t, time / 3); }
   }
   function startMusic(stage, state = 'battle') {
     if (disposed || !ensureGraph()) return null; const st = clampStage(stage);
@@ -1274,6 +1334,7 @@ export function createAudioManager(opts = {}) {
       setMusicState(target); return st;
     }
     if (mus.timer) { clearInterval(mus.timer); mus.timer = null; }
+    if (mus.stage && mus.stage !== st) stopVoicesByBus('music', 0.25); // 切关旧 pad 不串新关
     mus.stage = st; mus.state = target; mus.targetIntensity = MUSIC_INTENSITY[target];
     mus.intensity = Math.min(mus.intensity, 0.2); // 从低强度渐入
     mus.step = 0; rampMusicGain(1, 0.8);
@@ -1300,6 +1361,7 @@ export function createAudioManager(opts = {}) {
     rampMusicGain(1, 0.5); return state;
   }
   function stopMusic(fade = 0.8) {
+    stopVoicesByBus('music', finClamp(fade, 0.05, 5, 0.8)); // 已排 pad/bass 一并停
     if (mus.timer) { clearInterval(mus.timer); mus.timer = null; }
     mus.state = 'off'; mus.targetIntensity = 0;
     rampMusicGain(0, finClamp(fade, 0.05, 5, 0.8)); fade = finClamp(fade, 0.05, 5, 0.8);
@@ -1322,7 +1384,7 @@ export function createAudioManager(opts = {}) {
     }
     three = null;
     if (graphReady) {
-      for (const n of [musicStateGain, convolver, wetGain, masterGain, compressor,
+      for (const n of [musicStateGain, musicWetGain, convolver, wetGain, masterGain, compressor,
         ...Object.values(busGains), ...Object.values(reverbSends), ...Object.values(subGains)]) {
         try { n.disconnect(); } catch (e) { /* 已断开 */ }
       }
@@ -1334,7 +1396,7 @@ export function createAudioManager(opts = {}) {
     }
   }
   const manager = {
-    ensure, handleVisibility, setPaused, setSpatial, setBossSubVolumes, dispose, setVolumes, getVolumes, applyVolumes, voiceNoise, voiceTone, setReverbMode, stats,
+    ensure, handleVisibility, setPaused, setSpatial, setBossSubVolumes, dispose, stopAllVoices, setVolumes, getVolumes, applyVolumes, voiceNoise, voiceTone, setReverbMode, stats,
     setListener, createEmitter, updateEmitter, attachThreeListener, updateThreeListener,
     startAmbience, stopAmbience, setAmbienceWeather, bossBreath, bossStep, bossWindup, bossMelee, bossHit, bossHurt,
     bossEnrage, bossDeath, bossRoar, bossCharge, gun, gunReload, gunEmpty, shellLand, weaponSwitch,
@@ -1343,7 +1405,8 @@ export function createAudioManager(opts = {}) {
     get activeVoices() { return voices.size; }, get droppedVoices() { return droppedVoices; },
     get stolenVoices() { return stolenVoices; }, get maxVoices() { return maxVoices; }, get volumes() { return getVolumes(); },
     get buses() { return busGains; }, get subBuses() { return subGains; },
-    get spatial() { return spatial; }, get masterGain() { return masterGain; }, };
+    get spatial() { return spatial; }, get masterGain() { return masterGain; },
+    get suspendedIntent() { return pauseIntent || hiddenIntent; }, };
   if (injectedCtx) ensure(); // 注入 context 时立即建图，探针可直接排声
   return manager;
 }

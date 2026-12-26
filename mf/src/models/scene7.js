@@ -20,9 +20,9 @@
 // material; ammo crates + frozen ammo piles stay separate for gameplay.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr, snowMat, wetIce } from '../materials.js?v=20261225-2109';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261225-2109';
-import { buildAmmoCrate } from './scene1.js?v=20261225-2109';
+import { MAT, pbr, snowMat, wetIce } from '../materials.js?v=20261226-1509';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261226-1509';
+import { buildAmmoCrate } from './scene1.js?v=20261226-1509';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.5 || Math.max(w, h, d) > 5) ? 1 : 2, r), mat, x, y, z);
@@ -294,8 +294,8 @@ export function buildScene7() {
       for (let x = -86; x <= 86; x += 6.5) {
         if (Math.abs(x) < 10 || Math.abs(Math.abs(x) - 34) < 9) continue;
         const nx = Math.sin(RIVER_RY) * 8.6 * sideSign, nz = Math.cos(RIVER_RY) * 8.6 * sideSign;
-        const drift = ell(sphere(2.5, M.snow, x + nx + (rnd() - 0.5) * 2, 0.1,
-          riverZ(x) + nz + (rnd() - 0.5), 10, 7), 1.5, 0.34, 0.62);
+        const drift = ell(sphere(2.5, M.snow, x + nx + (rnd() - 0.5) * 2, 0.05,
+          riverZ(x) + nz + (rnd() - 0.5), 10, 7), 1.5, 0.23, 0.62); // 河岸雪堤压到膝高: 无碰撞不穿腰(不加挡免Boss绕行)
         drift.rotation.y = RIVER_RY + (rnd() - 0.5) * 0.5; st.add(drift);
       }
     // arched stone bridges: centre + both flank corridors
@@ -580,7 +580,7 @@ colliders.push({ x: bx + Math.cos(RIVER_RY) * 5.9 * sd + Math.sin(RIVER_RY) * 10
     banner.castShadow = false;
     eagle(b, -w * 0.36, h * 0.8, d / 2 + 0.3, 0.46);
     icicles(b, -w / 2 + 1, w / 2 - 1, h - 0.35, d / 2 + 0.3, Math.floor(w / 2.2));
-    b.add(ell(sphere(w * 0.34, M.snow, 0, 0.05, d / 2 + 1.1, 11, 7), 1.5, 0.3, 0.55));
+    b.add(ell(sphere(w * 0.34, M.snow, 0, 0.03, d / 2 + 1.1, 11, 7), 1.2, 0.1, 0.55)); // 楼前雪堤原高2m无碰撞穿身, 压到膝高
     colliders.push({ x, z, hw: w / 2 + 0.15, hd: d / 2 + 0.15, h: h + 3, ry }); // OBB
     return b;
   }
@@ -608,7 +608,7 @@ colliders.push({ x: bx + Math.cos(RIVER_RY) * 5.9 * sd + Math.sin(RIVER_RY) * 10
     box(b, 1.5, 2.5, 0.18, M.steelDark, -2.4, 1.25, 3.05);
     for (const s of [-1, 1]) {
       b.add(cyl(0.09, 0.09, 3.2, M.steelDark, 2.9 * s, 5.2, -1.6, 8));
-      b.add(ell(sphere(2.2, M.snow, 3.4 * s, 0.05, 2.6, 13, 9), 1.2, 0.36, 0.8));
+      b.add(ell(sphere(2.2, M.snow, 3.4 * s, 0.03, 2.6, 13, 9), 1.2, 0.22, 0.8)); // 碉堡角雪包压到膝高
     }
     const lampMesh = cyl(0.55, 0.68, 0.8, M.steelDark, 2.2, 4.6, 1.8, 14);
     lampMesh.rotation.x = Math.PI / 2 - 0.5; b.add(lampMesh);
@@ -970,7 +970,7 @@ colliders.push({ x, z, hw: 1.47, hd: 0.42, h: 1.2, ry });
     if (!clearSpot(x, z, 0.4)) continue;
     const r = rnd();
     if (r < 0.34) { // snowdrift
-      const drift = ell(sphere(0.8 + rnd() * 1.3, M.snow, x, 0.06, z, 11, 8), 1.45, 0.34, 0.95);
+      const drift = ell(sphere(0.8 + rnd() * 1.3, M.snow, x, 0.04, z, 11, 8), 1.45, 0.24, 0.95); // 雪堆压到膝高下
       drift.rotation.y = rnd() * 3; st.add(drift);
     } else if (r < 0.56) { // grey rock with snow cap
       const s = 0.2 + rnd() * 0.42;
@@ -1017,6 +1017,6 @@ colliders.push({ x, z, hw: 1.47, hd: 0.42, h: 1.2, ry });
   }
 
   st.traverse(o => { if (o.isMesh) o.receiveShadow = true; });
-  mergeByMaterial(st);
+  mergeByMaterial(st, { sector: 56 }); // 分区合并恢复视锥/阴影裁剪
   return { group: root, explosives, ammoCrates, lampLights, colliders, bounds: 83.5 };
 }

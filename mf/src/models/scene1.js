@@ -5,9 +5,9 @@
 // respawn them. Layout is fully deterministic (seeded scatter).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, tex, pbr } from '../materials.js?v=20261225-2109';
-import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261225-2109';
-import { distinctLayout } from './layouts.js?v=20261225-2109';
+import { MAT, tex, pbr } from '../materials.js?v=20261226-1509';
+import { sphere, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261226-1509';
+import { distinctLayout } from './layouts.js?v=20261226-1509';
 
 // Low-segment rounded box / torus: helpers' versions (seg 4 / 10x28) cost
 // ~970 / ~560 tris each, too much for a whole 176 m map on a phone.
@@ -288,6 +288,7 @@ export function buildScene1() {
     h.position.set(-18 + i * 3, 3.55, 7.0); h.rotation.y = i * 0.8; hall.add(h);
   }
   colliders.push({ x: 0, z: -64, hw: 26.4, hd: 6.4, h: 13.9 });
+  for (const s of [-1, 1]) colliders.push({ x: 25.5 * s, z: -58.8, r: 3.25, h: 14 }); // 角塔探出大厅盒外补圆碰撞(原可穿塔侧)
 
   // ---------- side / corner buildings framing the yard
   building(-50, -54, 26, 16, 8.5, 0, M.brickBig, 'gable');              // NW
@@ -564,6 +565,6 @@ export function buildScene1() {
 
   st.traverse(o => { if (o.isMesh) o.receiveShadow = true; });
   distinctLayout(1, st, colliders); // distinct layout layer
-  mergeByMaterial(st);
+  mergeByMaterial(st, { sector: 56 }); // 分区合并恢复视锥/阴影裁剪
   return { group: root, explosives, ammoCrates, lampLights, colliders, bounds: 83.5 };
 }

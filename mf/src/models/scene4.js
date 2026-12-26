@@ -13,9 +13,9 @@
 // and ammo crates stay separate. Deterministic (seeded scatter).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr, snowMat, wetIce } from '../materials.js?v=20261225-2109';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261225-2109';
-import { buildAmmoCrate } from './scene1.js?v=20261225-2109';
+import { MAT, pbr, snowMat, wetIce } from '../materials.js?v=20261226-1509';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261226-1509';
+import { buildAmmoCrate } from './scene1.js?v=20261226-1509';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.85 || Math.max(w, h, d) > 7) ? 1 : 2, r), mat, x, y, z);
@@ -294,8 +294,8 @@ export function buildScene4() {
       t.add(top);
     } else {
       const layers = kind === 2
-        ? [[2.3, 3.0, 2.6], [1.8, 2.6, 4.3], [1.25, 2.2, 5.9], [0.75, 1.7, 7.3]]
-        : [[2.6, 3.6, 2.5], [2.05, 3.1, 4.3], [1.45, 2.6, 6.0], [0.85, 2.0, 7.5]];
+        ? [[2.1, 2.5, 3.1], [1.8, 2.6, 4.3], [1.25, 2.2, 5.9], [0.75, 1.7, 7.3]]
+        : [[2.35, 2.9, 3.05], [2.05, 3.1, 4.3], [1.45, 2.6, 6.0], [0.85, 2.0, 7.5]]; // 最低层裙边抬高收窄: 原垂到腰高2-4m外穿身
       layers.forEach(([r, h, y], i) => {
         t.add(mesh(new THREE.ConeGeometry(r * s, h * s, 10),
           i % 2 ? M.pineDark : M.pine, 0, y * s, 0));
@@ -312,7 +312,7 @@ export function buildScene4() {
       g.add(ell(sphere((0.55 - i * 0.1) * s, i % 2 ? M.shrub : M.pine,
         (i - 1) * 0.45 * s, 0.42 * s, (i % 2) * 0.3 * s, 10, 7), 1.15, 0.75, 1.05));
     g.add(ell(sphere(0.55 * s, M.snow, 0, 0.78 * s, 0.1, 10, 7), 1.25, 0.4, 1.1));
-    circ(x, z, 0.75 * s, 1.1);
+    circ(x, z, 0.82 * s, 1.1); // 灌木可见宽~1.08s, 原r0.75s两侧穿枝
   }
   function fallenLog(x, z, ry, len = 5) {
     const g = group(x, 0, z); g.rotation.y = ry; st.add(g);
@@ -501,7 +501,7 @@ export function buildScene4() {
       const coil2 = torus(0.4, 0.04, M.rust, -len / 2 + (i + 0.5) * (len / n), 1.0, 0.15);
       coil2.rotation.y = Math.PI / 2; coil2.castShadow = false; g.add(coil2);
     }
-    box(x, z, len / 2, 0.6, 1.3, ry);
+    box(x, z, len / 2, 0.52, 1.3, ry); // 铁丝圈直径~1.04贴合
   }
   function checkpoint(x, z, ry) { // 检查站 booth + striped barrier arm
     const g = group(x, 0, z); g.rotation.y = ry; st.add(g);
@@ -766,7 +766,7 @@ export function buildScene4() {
     const r = rnd();
     if (r < 0.3) shrub(x, z, 0.8 + rnd() * 0.7);
     else if (r < 0.55) st.add(ell(sphere(0.55 + rnd() * 0.9, rnd() < 0.5 ? M.snow : M.snowBlue,
-      x, 0.15, z, 10, 7), 1.4, 0.45, 1.05));
+      x, 0.1, z, 10, 7), 1.4, 0.3, 1.05)); // 雪包压到膝高下免穿身
     else if (r < 0.72) {
       const s = 0.16 + rnd() * 0.4;
       const rock = ell(sphere(s, M.rock, x, s * 0.45, z, 9, 7), 1.1, 0.65, 0.85);
@@ -810,6 +810,6 @@ export function buildScene4() {
     pts.frustumCulled = false; pts.userData.noMerge = true; st.add(pts);
   }
   st.traverse(o => { if (o.isMesh) o.receiveShadow = true; });
-  mergeByMaterial(st);
+  mergeByMaterial(st, { sector: 56 }); // 分区合并恢复视锥/阴影裁剪
   return { group: root, explosives, ammoCrates, lampLights, colliders, bounds: 83.5 };
 }

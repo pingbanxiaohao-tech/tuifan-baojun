@@ -7,9 +7,11 @@
 //   previous generation's cache means a still-open old page lazy-loading
 //   a stage module (?v=<old>) gets the old file, not new content served
 //   under the old URL (mixed-version). Older generations are deleted.
-//   Only current-version assets are stored into the current cache; an
-//   old-version asset fetched from the network (server now serves new
-//   content under the old URL) is not pinned into the new cache.
+//   An old-version asset that is NOT cached must never be fetched from
+//   the network: the server now serves new-build content under the old
+//   URL, and executing it in the old page is exactly the mixed-version
+//   crash. Answer 503 instead: required layers surface the load-fail
+//   retry (reload lands on the new build), optional layers degrade.
 // - Unversioned JS (vendor/three.core.js, vendor/addons/**, which cannot
 //   carry ?v= through the import map / relative imports): network-first
 //   with revalidation, cache fallback offline / on non-OK. Cache-first
@@ -26,7 +28,7 @@
 //   cached when first played (offline replay of a cached stage works).
 // Cache name carries the build version. Only our own tyrant-mf-* caches
 // are cleaned (CacheStorage is origin-wide; other projects share it).
-const CACHE = 'tyrant-mf-20261225-2109';
+const CACHE = 'tyrant-mf-20261226-1509';
 const PREFIX = 'tyrant-mf-';
 const VER = (CACHE.match(/\d{8}-\d{4}/) || [''])[0];
 const SHELL = [
@@ -95,10 +97,15 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (url.searchParams.has('v')) { // immutable versioned asset
-    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
-      if (res.ok && url.searchParams.get('v') === VER) putCopy(CACHE, req, res);
-      return res;
-    })));
+    e.respondWith(caches.match(req).then(hit => {
+      if (hit) return hit;
+      if (url.searchParams.get('v') !== VER)
+        return new Response('stale version asset', { status:503 });
+      return fetch(req).then(res => {
+        if (res.ok) putCopy(CACHE, req, res);
+        return res;
+      });
+    }));
     return;
   }
   if (url.pathname.endsWith('.js')) { // unversioned JS: never pin stale code

@@ -4,7 +4,7 @@
 // roughness maps + metalness maps for metals. Normal replaces the old
 // bump-from-roughness trick (one less texture fetch, correct lighting).
 import * as THREE from 'three';
-import { TEX_DATA as TEX_CORE } from './textures-core.js?v=20261225-2109'; // 核心贴图(肉/布/枪钢/天空); 砖木锈铁等由 Poly Haven 按关包提供
+import { TEX_DATA as TEX_CORE } from './textures-core.js?v=20261226-1509'; // 核心贴图(肉/布/枪钢/天空); 砖木锈铁等由 Poly Haven 按关包提供
 const TEX_DATA = { ...TEX_CORE }; // PH 包失败时并入 textures-fallback
 
 const loader = new THREE.TextureLoader();
@@ -26,6 +26,9 @@ export function setTextureStage(n) { _phStage = Math.min(7, Math.max(1, n || 1))
 export async function loadPolyhavenTex(version, stage = _phStage) {
   if (_phLoaded.has(stage)) return true;
   try { const pack = (await import(`./ph-tex-s${stage}.js?v=${version}`)).PH_TEX;
+    // 上一关迟到的贴图包不得覆盖本关(降级进关后切关, 旧包后到曾把
+    // PH_TEX/_phLoaded 换回上一关, 本关地面/混凝土 slug 随之错位)。
+    if (_phStage !== stage) return false;
     _phKeys[stage] = Object.keys(pack);
     // 只保留当前关贴图包: 旧关 dataURL/解码图不再驻留, 切关显存峰值不叠加
     PH_TEX = { ...pack }; _phLoaded.clear(); _phLoaded.add(stage);
@@ -48,7 +51,7 @@ function phSlug(name) {
 export function tex(name, rx = 1, ry = 1, srgb = true, aniso = 8) {
   const key = `${name}|${rx}|${ry}|${srgb}|${aniso}`;
   if (cache.has(key)) return cache.get(key);
-  const t = loader.load((PH_TEX && PH_TEX[name]) || TEX_DATA[name] || `./assets/textures/${name}.jpg?v=20261225-2109`);
+  const t = loader.load((PH_TEX && PH_TEX[name]) || TEX_DATA[name] || `./assets/textures/${name}.jpg?v=20261226-1509`);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(rx, ry);
   t.anisotropy = Math.min(aniso >= 8 ? 16 : 8, MAX_ANISO); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
@@ -75,7 +78,19 @@ const SURFACE = {
 // name = texture base name; expects <name> + <name>_rough + <name>_normal
 // (+ <name>_metal for metals) in TEX_DATA. `bump` is kept as the call-site
 // relief dial (existing scenes pass 0.25-1.4) and scales normalScale.
+const _pbrCache = new Map();
 export function pbr(name, { rx = 1, ry = 1, color = 0xffffff, roughness = 1,
+  metalness, bump = 0.6, env } = {}) {
+  // 缓存键含实际命中的 PH slug: PH 包迟到/切关换 slug(混凝土五关不同)时
+  // 此前同参命中旧材质, 程序贴图/上一关贴图被永久毒化进缓存。
+  const _slug = phSlug(name);
+  const _effSlug = (_slug && PH_TEX[_slug + '_diff']) ? _slug : 'proc';
+  const _key = [name, rx, ry, color, roughness, metalness, bump, env, _effSlug].join('|');
+  if (_pbrCache.has(_key)) return _pbrCache.get(_key); // 同参材质共享: 降材质数/合并组数
+  const _mat = _pbrMake(name, { rx, ry, color, roughness, metalness, bump, env });
+  _pbrCache.set(_key, _mat); return _mat;
+}
+function _pbrMake(name, { rx = 1, ry = 1, color = 0xffffff, roughness = 1,
   metalness, bump = 0.6, env } = {}) {
   const s = SURFACE[name] || { normal: 0.5, metalness: 0, env: 0.4 };
   const ns = Math.min(1.15, Math.max(0.08, s.normal * (0.45 + bump * 0.62)));

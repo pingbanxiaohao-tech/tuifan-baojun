@@ -18,9 +18,9 @@
 // Static geometry merged by material; ammo crates + sun oil tanks separate.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MAT, pbr } from '../materials.js?v=20261225-2109';
-import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261225-2109';
-import { buildAmmoCrate } from './scene1.js?v=20261225-2109';
+import { MAT, pbr } from '../materials.js?v=20261226-1509';
+import { sphere, capsule, cyl, lathe, ell, group, mesh, mergeByMaterial } from './helpers.js?v=20261226-1509';
+import { buildAmmoCrate } from './scene1.js?v=20261226-1509';
 
 const rbox = (w, h, d, r, mat, x, y, z) => mesh(new RoundedBoxGeometry(w, h, d,
   (Math.min(w, h, d) < 0.4 || Math.max(w, h, d) > 20) ? 1 : 2, r), mat, x, y, z);
@@ -316,7 +316,7 @@ export function buildScene6() {
       banner.castShadow = false;
       sunEmblem(col, 0, h * 0.74, 1.14, 0.4);
       tops.push([x, h + 1.75, z, th]);
-      colliders.push({ x, z, r: 1.35, h: h + 2, boss: true }); // 柱廊柱进 Boss 碰撞/寻路(此前 r1.35 被过滤穿柱)
+      colliders.push({ x, z, r: 1.2, h: h + 2, boss: true }); // 柱廊柱进 Boss 碰撞/寻路; r贴基座半宽1.15(此前1.35柱周一圈空气)
     }
     for (let i = 0; i < n - 1; i++) { // entablature segments along the arc
       const [x1, y1, z1] = tops[i], [x2, y2, z2] = tops[i + 1];
@@ -362,7 +362,7 @@ export function buildScene6() {
       ob.add(cyl(0.55, 1.15, 13, M.stone, 0, 7.9, 0, 4));
       ob.children[ob.children.length - 1].rotation.y = Math.PI / 4;
       sunEmblem(ob, 0, 15.2, 0, 1.05);
-      colliders.push({ x: 25.5 * s, z: -70, r: 2.0, h: 16 });
+      colliders.push({ x: 25.5 * s, z: -70, r: 1.7, h: 16 }); // 贴方尖碑基座半宽1.6
     }
     colliders.push({ x: 0, z: -72, hw: 23.2, hd: 8.6, h: 20 }); // 神庙正面贴底层台面(此前探出0.7m)
     colliders.push({ x: 0, z: -62.6, hw: 3.8, hd: 1.0, h: 6 }); // 中央楼梯单独挡
@@ -448,7 +448,7 @@ export function buildScene6() {
         Math.sin(a) * 0.58, 5.95, 0.02 + Math.cos(a) * 0.54);
       spike.rotation.set(Math.cos(a) * 0.22, 0, -Math.sin(a) * 0.22); f.add(spike);
     }
-    colliders.push({ x, z, hw: 2.9, hd: 2.9, h: 2.5, ry }); // 基座方盒(此前圆:角穿模/边空气)
+    colliders.push({ x, z, hw: 2.8, hd: 2.8, h: 2.5, ry }); // 基座方盒贴可见5.6宽
     colliders.push({ x, z, r: 1.95, h: 9.5 });
   }
   leaderStatue(-19, -23, 0.18);
@@ -471,7 +471,7 @@ export function buildScene6() {
     sunEmblem(g, 0, scrY + 3.9, 0.2, 0.72);
     const banner = box(g, 1.5, 4.4, 0.1, M.redCloth, -2.6, scrY - 4.6, 0.35);
     banner.castShadow = false;
-    colliders.push({ x, z, hw: 1.8, hd: 1.8, h: 1.2, ry }); // 底座
+    colliders.push({ x, z, hw: 1.7, hd: 1.7, h: 1.2, ry }); // 底座贴可见3.4宽
     colliders.push({ x, z, r: 0.55, h: scrY, boss: true }); // 立柱
     colliders.push({ x, z, hw: 3.85, hd: 0.45, h: scrY + 3.2, ry, bossOnly: true, y0: scrY - 2.8 }); // 屏面防Boss穿屏,玩家从下过
   }
@@ -535,7 +535,11 @@ export function buildScene6() {
     // rubble heap against the facade
     const heap = ell(sphere(w * 0.22, M.rock, -w * 0.25, 0.15, d / 2 + 1.0, 11, 8), 1.5, 0.42, 0.8);
     b.add(heap);
-    colliders.push({ x, z, hw: w / 2 + 0.15, hd: d / 2 + 0.15, h: h + 2.5, ry }); // OBB(此前 AABB 膨胀空气墙)
+    colliders.push({ x, z, hw: w / 2 + 0.05, hd: d / 2 + 0.05, h: h + 2.5, ry }); // OBB贴墙面
+    // 门前瓦砾堆独立低碰撞(此前无碰撞可穿堆, 堆体探出墙面约1m)
+    colliders.push({ x: x + Math.cos(ry) * (-w * 0.25) + Math.sin(ry) * (d / 2 + 1.0),
+      z: z - Math.sin(ry) * (-w * 0.25) + Math.cos(ry) * (d / 2 + 1.0),
+      hw: w * 0.3, hd: 0.75, h: 0.95, ry });
     return b;
   }
   // west district (facades east toward plaza), alleys at z~28, 2, -26
@@ -590,8 +594,8 @@ export function buildScene6() {
     sunEmblem(st, 8.5 * s, 14.6, 85, 0.95);
     const door = box(st, 5.6, 6.4, 0.4, M.woodDark, 2.9 * s, 3.2, 85.5);
     box(st, 5.6, 0.55, 0.48, M.redDark, 2.9 * s, 5.2, 85.5);
-    colliders.push({ x: 8.5 * s, z: 85, r: 3.0, h: 15 });
-    colliders.push({ x: 2.9 * s, z: 85.5, hw: 3.0, hd: 0.6, h: 6.6 });
+    colliders.push({ x: 8.5 * s, z: 85, r: 2.8, h: 15 });
+    colliders.push({ x: 2.9 * s, z: 85.5, hw: 2.85, hd: 0.6, h: 6.6 });
   }
   st.add(torus(8.5, 0.5, M.stoneDark, 0, 8.6, 85, Math.PI));
   sunEmblem(st, 0, 13.2, 84.6, 1.7).rotation.y = Math.PI;
@@ -599,8 +603,10 @@ export function buildScene6() {
   // distant backdrop: scorched hills + ruined sun towers
   function hill(x, z, r, h) {
     const m = mesh(new THREE.ConeGeometry(r, h, 9), M.far, x, h / 2 - 1, z);
+    m.castShadow = false; m.receiveShadow = false; // 远景不进阴影图
     m.rotation.y = rnd() * 3; st.add(m);
     const top = mesh(new THREE.ConeGeometry(r * 0.42, h * 0.4, 9), M.scorched, x, h * 0.8 - 1, z);
+    top.castShadow = false; top.receiveShadow = false;
     top.rotation.y = m.rotation.y; st.add(top);
   }
   hill(-78, -132, 50, 44); hill(24, -148, 60, 52); hill(96, -124, 44, 38);
@@ -611,6 +617,7 @@ export function buildScene6() {
     const b = group(x, 0, z); b.rotation.y = ry; st.add(b);
     b.add(cyl(5.5, 7, h, M.far, 0, h / 2, 0, 12));
     b.add(mesh(new THREE.ConeGeometry(6.4, h * 0.34, 12), M.roofTile, 0, h + h * 0.16, 0));
+    b.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } }); // 远景塔不进阴影图
     sunEmblem(b, 0, h * 0.72, 6.2, 2.0);
   }
   farTower(-112, -80, 24, 0.5); farTower(110, -86, 27, -0.4);
@@ -631,7 +638,7 @@ export function buildScene6() {
         Math.cos(a) * 1.8 * s, 5.0 * s, Math.sin(a) * 1.8 * s, 6);
       tw.rotation.set(Math.sin(a) * 1.1, 0, -Math.cos(a) * 1.1); t.add(tw);
     }
-    if (collide) colliders.push({ x, z, r: 0.8 * s, h: 6.2 * s });
+    if (collide) colliders.push({ x, z, r: 0.55 * s, h: 6.2 * s }); // 贴树干/根盘(此前0.8s树周空气圈)
   }
   [[-15, 30, 1.1], [16, 26, 1.0], [-20, 12, 1.2], [21, 14, 1.05],
    [-16, -12, 1.0], [17, -14, 1.15], [-40, 34, 1.25], [41, 30, 1.2],
@@ -639,10 +646,14 @@ export function buildScene6() {
    [-24, 56, 1.1], [26, -36, 1.1], [-72, 22, 1.35], [72, 8, 1.3],
    [-72, -36, 1.3], [72, -44, 1.35], [-14, 62, 0.95], [15, 60, 1.0],
   ].forEach(([x, z, s]) => deadTree(x, z, s, rnd() * 3));
-  for (let i = 0; i < 26; i++) { // dead forest beyond the ridge
-    const a = i / 26 * Math.PI * 2 + rnd() * 0.18, d = 102 + rnd() * 26;
-    deadTree(Math.cos(a) * d, Math.sin(a) * d, 1.5 + rnd() * 0.7, rnd() * 3, false);
-  }
+  { const before = st.children.length;
+    for (let i = 0; i < 26; i++) { // dead forest beyond the ridge
+      const a = i / 26 * Math.PI * 2 + rnd() * 0.18, d = 102 + rnd() * 26;
+      deadTree(Math.cos(a) * d, Math.sin(a) * d, 1.5 + rnd() * 0.7, rnd() * 3, false);
+    }
+    for (let i = before; i < st.children.length; i++)
+      st.children[i].traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+  } // 围墙外枯林不进阴影图
 
   function altar(x, z, s, ry) { // sun altar cover
     const g = group(x, 0, z); g.rotation.y = ry; st.add(g);
@@ -656,7 +667,7 @@ export function buildScene6() {
       const flame = ell(sphere(0.34, M.lavaHot, 1.9 * sd * s, 1.25, 1.6 * s, 12, 9), 1, 1.35, 1);
       flame.castShadow = false; g.add(flame);
     }
-    colliders.push({ x, z, hw: 2.4 * s, hd: 2.4 * s, h: 2.2, ry });
+    colliders.push({ x, z, hw: 2.3 * s, hd: 2.3 * s, h: 2.2, ry }); // 贴祭坛底座4.6s宽
     colliders.push({ x, z, r: 0.95 * s, h: 4.4 * s });
   }
   altar(-23, 22, 1.05, 0.6); altar(23, 24, 1.0, -0.6);
@@ -700,7 +711,7 @@ colliders.push({ x, z, hw: 2.3, hd: 0.65, h: 1.5, ry }); // 瓦砾路障薄盒
       const bone = capsule(0.06, 0.85, M.bone, (rnd() - 0.5) * 2.2, 0.16, (rnd() - 0.5) * 1.8);
       bone.rotation.set(Math.PI / 2, 0, rnd() * 3); g.add(bone);
     }
-    colliders.push({ x, z, r: 1.6, h: 1.1 });
+    colliders.push({ x, z, r: 1.35, h: 1.1 }); // 贴骨堆土丘半径1.44的实高部分
   }
   bonePile(-13, 22, 0.4); bonePile(14, 34, -0.5); bonePile(-15, -18, 0.9);
   bonePile(16, 2, -0.7); bonePile(-41, 20, 1.1); bonePile(42, 12, -0.9);
@@ -720,10 +731,11 @@ colliders.push({ x, z, hw: 2.3, hd: 0.65, h: 1.5, ry }); // 瓦砾路障薄盒
         slab.rotation.y = rnd() * 3; g.add(slab);
       }
     }
-// 只挡两侧石板, 熔岩沟可跳过/跨过(此前三圆封死整条沟)
-    for (const sd of [-1, 1]) colliders.push({
-      x: x + Math.sin(ry) * 1.25 * sd, z: z + Math.cos(ry) * 1.25 * sd,
-      hw: len / 2, hd: 0.55, h: 0.65, ry });
+// 只挡两侧石板, 熔岩沟可跳过/跨过; 逐块圆碰撞(此前整条连续墙: 石板间隙空气墙)
+    for (const sd of [-1, 1]) for (let i = 0; i < 6; i++) {
+      const bx = -len / 2 + (i + 0.5) * len / 6;
+      colliders.push({ x: x + Math.cos(ry) * bx + Math.sin(ry) * 1.25 * sd,
+        z: z - Math.sin(ry) * bx + Math.cos(ry) * 1.25 * sd, r: 0.62, h: 0.65 }); }
   }
   lavaTrench(-19, 42, 0.4); lavaTrench(20, 8, -0.55); lavaTrench(-21, -24, 0.85);
   lavaTrench(-42, -4, 1.25); lavaTrench(43, 26, -1.0); lavaTrench(24, -38, -0.4);
@@ -744,7 +756,7 @@ colliders.push({ x, z, hw: 2.3, hd: 0.65, h: 1.5, ry }); // 瓦砾路障薄盒
     const cloth = box(g, 2.2, 0.12, 1.5, M.redDark, -0.4, 1.25, -0.2);
     cloth.rotation.z = -0.18; cloth.castShadow = false;
     colliders.push({ x: x + Math.cos(ry) * 0.6, z: z - Math.sin(ry) * 0.6,
-      hw: 2.4, hd: 1.15, h: 2.1, ry }); // 板车OBB含车把
+      hw: 2.1, hd: 1.0, h: 2.1, ry }); // 板车OBB贴车身/车把
   }
   brokenCart(-12, 44, 0.7); brokenCart(13, -24, -0.9);
   brokenCart(-40, -40, 1.3); brokenCart(41, -12, -1.2);
@@ -874,7 +886,7 @@ colliders.push({ x, z, hw: 2.3, hd: 0.65, h: 1.5, ry }); // 瓦砾路障薄盒
     pts.frustumCulled = false; pts.userData.noMerge = true; st.add(pts);
   }
 
-  st.traverse(o => { if (o.isMesh) o.receiveShadow = true; });
-  mergeByMaterial(st);
+  st.traverse(o => { if (o.isMesh && o.castShadow) o.receiveShadow = true; }); // 远景不接收也不投射阴影
+  mergeByMaterial(st, { sector: 56 }); // 分区合并: 整图合并的65k面网格永不被视锥/阴影裁剪
   return { group: root, explosives, ammoCrates, lampLights, colliders, bounds: 83.5 };
 }

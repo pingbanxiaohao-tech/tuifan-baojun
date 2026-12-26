@@ -5,16 +5,17 @@
 // footprint so player/Boss/minions path around them (no clipping).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { pbr } from './materials.js?v=20261225-2109';
-import { mergeByMaterial } from './models/helpers.js?v=20261225-2109';
+import { pbr } from './materials.js?v=20261226-1509';
+import { mergeByMaterial } from './models/helpers.js?v=20261226-1509';
 
 // collider half-extents at scale 1 (from processed bbox), y = ground offset
 const META = {
   Barrel_01:{hw:.34,hd:.34}, barrel_03:{hw:.38,hd:.38}, wooden_crate_01:{hw:.45,hd:.25},
   old_military_crate:{hw:.95,hd:.3}, cardboard_box_01:{hw:.28,hd:.34}, industrial_storage_cart:{hw:.85,hd:.6},
   metal_tool_chest:{hw:.38,hd:.25}, cement_bag:{hw:.3,hd:.4}, hanging_industrial_lamp:{hw:0,hd:0},
-  covered_car:{hw:.95,hd:2.25}, concrete_road_barrier:{hw:.85,hd:.36},
-  modular_chainlink_fence:{hw:4.1,hd:.35}, dead_tree_trunk:{hw:1.55,hd:.22},
+  covered_car:{hw:.88,hd:2.12}, concrete_road_barrier:{hw:.85,hd:.36}, // 车头尾收窄: 原bbox四角空气墙
+  modular_chainlink_fence:{hw:4.1,hd:.18}, // 网面薄: 此前0.35半厚两侧空气墙
+  dead_tree_trunk:{hw:1.55,hd:.22}, // 原被行注释吞掉: 三/四关倒木无碰撞可穿
   boulder_01:{hw:.7,hd:.95}, marble_bust_01:{hw:.45,hd:.45},
 };
 // [slug, x, z, rotY, scale, y]
