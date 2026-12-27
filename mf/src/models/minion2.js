@@ -3,8 +3,8 @@
 // fangs, claw hands/feet, little steam pipe + cup cap. Faces +Z, feet y=0,
 // height ≈ 2.6 (game scales 1.45x like stage 1). update mirrors minion.js.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261226-1509';
-import { sphere, capsule, cyl, torus, lathe, ell, group, mesh, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261226-1509';
+import { MAT } from '../materials.js?v=20261227-1509';
+import { sphere, capsule, cyl, torus, lathe, ell, group, mesh, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261227-1509';
 
 export function buildMinion2() {
   const bean = new THREE.MeshStandardMaterial({ color: 0x4a2c17, roughness: 0.42, envMapIntensity: 0.5 });
@@ -116,9 +116,10 @@ export function buildMinion2() {
   let lastT = null, phase = 0, deadAmt = 0;
   const clamp01 = v => Math.max(0, Math.min(1, v));
   function update(t, state = {}) {
-    const dt = lastT === null ? 0 : Math.min(0.1, Math.max(0, t - lastT));
-    lastT = t;
-    const speed = Math.max(0, state.speed ?? 0);
+    const tt = Number.isFinite(t) ? t : (lastT ?? 0); t = tt;
+    const dt = lastT === null ? 0 : Math.min(0.1, Math.max(0, tt - lastT));
+    lastT = tt;
+    const speed = Number.isFinite(state.speed) ? Math.min(12, Math.max(0, state.speed)) : 0; // 毒 speed 此前 NaN 永久毒化步态相位
     const walk = clamp01(speed / 3);
     phase += dt * (2.4 + speed * 1.9);
     deadAmt = clamp01(deadAmt + (state.dead ? dt * 2.2 : -dt * 4));

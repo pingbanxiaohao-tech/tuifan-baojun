@@ -2,7 +2,7 @@
 // rounded boxes / tubes — no raw sharp-edged BoxGeometry in hero models.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export function mesh(geo, mat, x = 0, y = 0, z = 0) {
   const m = new THREE.Mesh(geo, mat);
@@ -244,10 +244,10 @@ export function scarSlash(parent, x, y, z, len = 0.7, rz = 0.6, mat = null) {
 // Merge all descendant meshes by material (baking transforms relative to root).
 // Skips subtrees flagged userData.noMerge (animated markers etc.).
 // This is the main draw-call control: static stage geometry -> ~1 call/material.
-export function mergeByMaterial(root) {
+export function mergeByMaterial(root, opts = {}) { // opts.sector: 按世界坐标分区合并, 恢复视锥/阴影裁剪(整图合并永不裁剪)
   root.updateWorldMatrix(true, true);
   const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
-  const byMat = new Map(); const remove = [];
+  const byMat = new Map(); const remove = []; const pending = [];
   root.traverse(o => {
     if (o !== root && o.userData.noMerge) { o.traverse(c => c.userData._skip = true); }
   });
@@ -255,32 +255,75 @@ export function mergeByMaterial(root) {
     if (!o.isMesh || o.isSkinnedMesh || o.userData._skip || o.userData.noMerge) return;
     if (Array.isArray(o.material)) return; // multi-material GLTF parts keep groups
     let geo = o.geometry.clone();
-    if (geo.index) geo = geo.toNonIndexed(); // uniform non-indexed for merging
+    // 内存(20261227-1509): 不再 toNonIndexed 展开——非索引把共享顶点复制
+    // 约3份, 七关几何属性 155-187MB。保索引合并(mergeGeometries 支持全
+    // 索引), 渲染结果逐顶点一致; 组内混有非索引几何时只把那几个
+    // mergeVertices 焊回索引(容差1e-6m, 同源顶点浮点一致)。
     geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
     // keep only common attributes so geometries can merge
     for (const k of Object.keys(geo.attributes))
       if (!['position', 'normal', 'uv', 'color'].includes(k)) geo.deleteAttribute(k);
-    if (!geo.attributes.uv) {
+    // 材质无任何贴图槽时 uv 永不进着色器(无 onBeforeCompile 自定义),
+    // 删掉省 8B/顶点; 有贴图槽才补齐缺失 uv 保证可合并。
+    const MAP_SLOTS = ['map','normalMap','roughnessMap','metalnessMap','aoMap',
+      'emissiveMap','bumpMap','alphaMap','lightMap','displacementMap',
+      'specularMap','clearcoatMap','clearcoatNormalMap','clearcoatRoughnessMap',
+      'sheenColorMap','sheenRoughnessMap','transmissionMap','thicknessMap',
+      'iridescenceMap','specularIntensityMap','specularColorMap',
+      'anisotropyMap','gradientMap','matcap'];
+    const usesUv = o.material.isShaderMaterial || o.material.isRawShaderMaterial ||
+      MAP_SLOTS.some(s => o.material[s]);
+    if (!usesUv) geo.deleteAttribute('uv');
+    else if (!geo.attributes.uv) {
       const n = geo.attributes.position.count;
       geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
     }
-    const key = o.material.uuid + '|' + (o.castShadow?1:0) + (o.receiveShadow?1:0); // 阴影标志不同不合并, 免镂空围栏被 OR 成实心影
-    if (!byMat.has(key)) byMat.set(key, { mat: o.material, geos: [], cast: false, recv: false, grim: false });
-    const e = byMat.get(key); e.geos.push(geo);
-    e.cast = e.cast || o.castShadow; e.recv = e.recv || o.receiveShadow; e.grim = e.grim || !!o.userData.grimDone;
+    if (!geo.attributes.normal) { // 法线缺失的自定义几何补齐, 否则组内属性不一致合并失败
+      const n = geo.attributes.position.count;
+      const up = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) up[i * 3 + 1] = 1;
+      geo.setAttribute('normal', new THREE.BufferAttribute(up, 3));
+    }
+    const baseKey = o.material.uuid + '|' + (o.castShadow?1:0) + (o.receiveShadow?1:0); // 阴影标志不同不合并, 免镂空围栏被 OR 成实心影
+    let center = null;
+    if (opts.sector) { geo.computeBoundingBox(); center = geo.boundingBox.getCenter(new THREE.Vector3()); }
+    pending.push({ baseKey, geo, center, mat: o.material, cast: o.castShadow,
+      recv: o.receiveShadow, grim: !!o.userData.grimDone });
     remove.push(o);
   });
+  // 只对大材质组分区(小组合并整图 draw call 更省; 大组整图永不裁剪才是热点)
+  const totals = new Map();
+  for (const p of pending) totals.set(p.baseKey,
+    (totals.get(p.baseKey) || 0) +
+    (p.geo.index ? p.geo.index.count : p.geo.attributes.position.count) / 3);
+  for (const p of pending) {
+    const sector = (opts.sector && totals.get(p.baseKey) > 8000 && p.center)
+      ? '|' + Math.floor(p.center.x / opts.sector) + ',' + Math.floor(p.center.z / opts.sector) : '';
+    const key = p.baseKey + sector;
+    if (!byMat.has(key)) byMat.set(key, { mat: p.mat, geos: [], cast: false, recv: false, grim: false });
+    const e = byMat.get(key); e.geos.push(p.geo);
+    e.cast = e.cast || p.cast; e.recv = e.recv || p.recv; e.grim = e.grim || p.grim;
+  }
   remove.forEach(o => o.parent && o.parent.remove(o));
   for (const e of byMat.values()) {
     // vertex-colour AO: geometries without colour get white so one merged
-    // material can carry vertexColors for the whole group
-    if (e.geos.some(g => g.attributes.color))
+    // material can carry vertexColors for the whole group (材质已开
+    // vertexColors 而全组无 color 时同样补白, 否则缺失属性读黑)
+    if (e.mat.vertexColors || e.geos.some(g => g.attributes.color))
       for (const g of e.geos) if (!g.attributes.color) {
         const n = g.attributes.position.count;
         const white = new Float32Array(n * 3).fill(1);
         g.setAttribute('color', new THREE.BufferAttribute(white, 3));
       }
-    const merged = mergeGeometries(e.geos, false);
+    // 组内索引一致性: 全索引直接合并; 混有非索引的先焊回索引;
+    // 带 morph 的几何维持旧展开路径(合并语义不变)。
+    let geos = e.geos;
+    if (geos.some(g => !g.index)) {
+      if (geos.some(g => g.morphAttributes && Object.keys(g.morphAttributes).length))
+        geos = geos.map(g => g.index ? g.toNonIndexed() : g);
+      else geos = geos.map(g => g.index ? g : mergeVertices(g, 1e-6));
+    }
+    const merged = mergeGeometries(geos, false);
     if (!merged) continue;
     let mat = e.mat;
     if (merged.attributes.color && !mat.vertexColors) {

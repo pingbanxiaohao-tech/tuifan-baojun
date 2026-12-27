@@ -8,8 +8,8 @@
 // static meshes merge by material inside each joint. weakCore + belly are
 // noMerge (they pulse / breathe).
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261226-1509';
-import { mesh, sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261226-1509';
+import { MAT } from '../materials.js?v=20261227-1509';
+import { mesh, sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261227-1509';
 
 export function buildBoss() {
   // cache getter materials once (each MAT getter access mints a new material,
@@ -582,9 +582,10 @@ export function buildBoss() {
   //   phase2 / dead: boolean (smoothed internally); weakExposed: boolean
   // No state = original idle (breathing, arm sway, head look, weak pulse).
   function update(t, state = {}) {
-    const dt = lastT === null || t < lastT ? 0.016 : clamp(t - lastT, 0, 0.05);
-    lastT = t;
-    const speed = typeof state.speed === 'number' ? Math.max(0, state.speed) : 0;
+    const tt = Number.isFinite(t) ? t : (lastT ?? 0); t = tt;
+    const dt = lastT === null || tt < lastT ? 0.016 : clamp(tt - lastT, 0, 0.05);
+    lastT = tt;
+    const speed = Number.isFinite(state.speed) ? Math.min(12, Math.max(0, state.speed)) : 0; // 毒 speed 此前 NaN 永久毒化步态相位
     const attacking = state.attacking === true ||
       (typeof state.attacking === 'number' && state.attacking > 0);
     if (attacking && !wasAttacking) swingPhase = 0;

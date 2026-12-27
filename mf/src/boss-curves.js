@@ -68,13 +68,13 @@ export function createBossCurveLayer(stage) {
     // ctx: {dt, moving, attacking, melee, cast, jumping, dead, deathK}
     apply(parts, ctx) {
       lastParts = parts;
-      const dt = Math.min(Math.max(ctx.dt || 0.016, 0), 0.05);
+      const dt = Math.min(Math.max(Number.isFinite(ctx.dt) ? ctx.dt : 0.016, 0), 0.05);
       idleT += dt; atkT += dt; roarT += dt; hitT += dt;
       layers.length = 0; // [clip, time, loop, weight] 池复用
       if (ctx.dead) {
-        if (clips.death) pushLayer(clips.death, (ctx.deathK || 0) * clips.death.dur, false, 0.85);
+        if (clips.death) pushLayer(clips.death, (Number.isFinite(ctx.deathK) ? Math.min(1, Math.max(0, ctx.deathK)) : 0) * clips.death.dur, false, 0.85);
       } else {
-        const moving = ctx.jumping ? 0 : (ctx.moving || 0);
+        const moving = ctx.jumping ? 0 : (Number.isFinite(ctx.moving) ? Math.min(12, Math.max(0, ctx.moving)) : 0); if (!Number.isFinite(phase)) phase = 0;
         const walkW = smooth(0.4, 1.6, moving);
         if (clips.walk && walkW > 0.01) {
           phase += dt * moving / conf.stride; // 周期数，步长匹配防滑步

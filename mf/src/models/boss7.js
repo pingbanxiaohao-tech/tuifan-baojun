@@ -12,8 +12,8 @@
 // sword raised overhead, shield up, roaring); jumping/jumpK = overhead
 // heavy cleave: raise (k<0.35) -> smash down (0.35-0.58) -> recover.
 import * as THREE from 'three';
-import { MAT, normalFromTex } from '../materials.js?v=20261226-1509';
-import { mesh, sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261226-1509';
+import { MAT, normalFromTex } from '../materials.js?v=20261227-1509';
+import { mesh, sphere, capsule, cyl, torus, rbox, lathe, ell, group, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261227-1509';
 
 function canvasTex(draw) {
   const c = document.createElement('canvas'); c.width = c.height = 512;
@@ -530,9 +530,10 @@ export function buildBoss7() {
   const ease = x => x * x * (3 - 2 * x);
   const sstep = (a, b, x) => ease(clamp((x - a) / (b - a), 0, 1));
   function update(t, state = {}) {
-    const dt = lastT === null || t < lastT ? 0.016 : clamp(t - lastT, 0, 0.05);
-    lastT = t;
-    const speed = typeof state.speed === 'number' ? Math.max(0, state.speed) : 0;
+    const tt = Number.isFinite(t) ? t : (lastT ?? 0); t = tt;
+    const dt = lastT === null || tt < lastT ? 0.016 : clamp(tt - lastT, 0, 0.05);
+    lastT = tt;
+    const speed = Number.isFinite(state.speed) ? Math.min(12, Math.max(0, state.speed)) : 0; // 毒 speed 此前 NaN 永久毒化步态相位
     const attacking = state.attacking === true;
     const jumping = state.jumping === true;              // overhead heavy cleave
     const jumpK = clamp(state.jumpK ?? 0, 0, 1);

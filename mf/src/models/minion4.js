@@ -4,8 +4,8 @@
 // Faces +Z, feet y=0, length ≈ 2.8 (game scales 1.45x).
 // Diagonal-pair scurry gait matched to speed, no glide.
 import * as THREE from 'three';
-import { MAT, wetIce } from '../materials.js?v=20261226-1509';
-import { sphere, capsule, cyl, torus, ell, group, mesh, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261226-1509';
+import { MAT, wetIce } from '../materials.js?v=20261227-1509';
+import { sphere, capsule, cyl, torus, ell, group, mesh, mergeByMaterial, grimify, scarSlash, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261227-1509';
 
 export function buildMinion4() {
   const fur = new THREE.MeshStandardMaterial({ color: 0xd97e36, roughness: 0.75, envMapIntensity: 0.3 });
@@ -165,9 +165,10 @@ export function buildMinion4() {
   let lastT = null, phase = 0, deadAmt = 0;
   const clamp01 = v => Math.max(0, Math.min(1, v));
   function update(t, state = {}) {
-    const dt = lastT === null ? 0 : Math.min(0.1, Math.max(0, t - lastT));
-    lastT = t;
-    const speed = Math.max(0, state.speed ?? 0);
+    const tt = Number.isFinite(t) ? t : (lastT ?? 0); t = tt;
+    const dt = lastT === null ? 0 : Math.min(0.1, Math.max(0, tt - lastT));
+    lastT = tt;
+    const speed = Number.isFinite(state.speed) ? Math.min(12, Math.max(0, state.speed)) : 0; // 毒 speed 此前 NaN 永久毒化步态相位
     const run = clamp01(speed / 3);
     phase += dt * (4.4 + speed * 2.7);
     deadAmt = clamp01(deadAmt + (state.dead ? dt * 2.2 : -dt * 4));

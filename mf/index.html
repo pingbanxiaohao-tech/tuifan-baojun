@@ -82,7 +82,7 @@ input,select,textarea{font-size:16px}
 #vitals span{font-size:12px;text-shadow:0 1px 3px #000}
 #ammo{position:absolute;right:calc(16px + var(--sar));bottom:calc(16px + var(--sab));text-align:right;text-shadow:0 2px 6px #000}
 #ammo b{font-size:34px;color:#ffe9b0}#ammo span{display:block;font-size:13px;opacity:.92}
-#banner{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-size:clamp(20px,4.5vw,34px);font-weight:900;letter-spacing:.2em;color:#ffd978;text-shadow:0 3px 0 var(--red2),0 5px 16px #000;opacity:0;transition:opacity .3s;text-align:center;white-space:nowrap}
+#banner{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:60;pointer-events:none;width:max-content;max-width:94vw;font-size:clamp(20px,4.5vw,34px);font-weight:900;letter-spacing:.2em;color:#ffd978;text-shadow:0 3px 0 var(--red2),0 5px 16px #000;opacity:0;transition:opacity .3s;text-align:center;line-height:1.3}
 #dmgnums{position:absolute;inset:0;overflow:hidden}
 .dmgnum{position:absolute;font-weight:900;color:#ffe9b0;text-shadow:0 2px 4px #000;transform:translate(-50%,-50%)}
 #hurtflash{position:fixed;left:0;top:var(--vvtop);width:var(--vvw);height:var(--vvh);z-index:11;pointer-events:none;background:radial-gradient(ellipse,transparent 42%,rgba(200,30,15,.62));opacity:0;transition:opacity .12s}
@@ -121,16 +121,16 @@ input,select,textarea{font-size:16px}
 </style>
 <!-- importmap 必须在任何 modulepreload 之前: SW 缓存秒回预加载时,
      若 importmap 未解析, game.js 的裸 specifier three 解析失败(离线/重复访问挂) -->
-<script type="importmap">{"imports":{"three":"./vendor/three.module.js?v=20261226-1509","three/addons/":"./vendor/addons/"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js?v=20261227-1509","three/addons/":"./vendor/addons/"}}</script>
 <link rel="modulepreload" href="./vendor/three.core.js">
-<link rel="modulepreload" href="./vendor/three.module.js?v=20261226-1509">
-<link rel="modulepreload" href="./src/main.js?v=20261226-1509">
-<link rel="modulepreload" href="./src/game.js?v=20261226-1509">
-<link rel="modulepreload" href="./src/models/helpers.js?v=20261226-1509">
-<link rel="modulepreload" href="./src/weapon-system.js?v=20261226-1509">
-<link rel="modulepreload" href="./src/audio-manager.js?v=20261226-1509">
-<link rel="modulepreload" href="./src/coop.js?v=20261226-1509">
-<link rel="modulepreload" href="./src/boss-audio.js?v=20261226-1509">
+<link rel="modulepreload" href="./vendor/three.module.js?v=20261227-1509">
+<link rel="modulepreload" href="./src/main.js?v=20261227-1509">
+<link rel="modulepreload" href="./src/game.js?v=20261227-1509">
+<link rel="modulepreload" href="./src/models/helpers.js?v=20261227-1509">
+<link rel="modulepreload" href="./src/weapon-system.js?v=20261227-1509">
+<link rel="modulepreload" href="./src/audio-manager.js?v=20261227-1509">
+<link rel="modulepreload" href="./src/coop.js?v=20261227-1509">
+<link rel="modulepreload" href="./src/boss-audio.js?v=20261227-1509">
 <link rel="modulepreload" href="./vendor/addons/postprocessing/EffectComposer.js">
 <link rel="modulepreload" href="./vendor/addons/postprocessing/RenderPass.js">
 <link rel="modulepreload" href="./vendor/addons/postprocessing/UnrealBloomPass.js">
@@ -171,8 +171,9 @@ setTimeout(function(){__bootRetry('加载较慢，网络不佳时请稍候，或
   <div id="vitals"><span id="hp-text">生命 300</span><div class="vbar cut"><i id="hpfill"></i></div>
     <div class="vbar cut"><i id="armfill"></i></div><div class="vbar cut"><i id="stamfill"></i></div></div>
   <div id="ammo"><b id="ammo-num">30 / 180</b><span id="weapon-name">步枪</span></div>
-  <div id="banner"></div><div id="stats"></div>
+  <div id="stats"></div>
 </div>
+<div id="banner"></div>
 
 <div id="scope"><div class="ring"></div><div class="dot"></div></div>
 <button id="layout-done" class="btn primary cut hidden" style="position:fixed;top:calc(12px + var(--sat));left:50%;transform:translateX(-50%);z-index:30">完成布局</button>
@@ -350,7 +351,7 @@ setTimeout(function(){__bootRetry('加载较慢，网络不佳时请稍候，或
   <button class="btn small cut hidden" id="loadretry">加载失败，点击重试 · Retry</button>
 </div>
 
-<script type="module" src="./src/main.js?v=20261226-1509"></script>
+<script type="module" src="./src/main.js?v=20261227-1509"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',function(){
 /* updateViaCache:'none': sw.js 更新检查绕过 HTTP 缓存(GitHub Pages max-age=600),
    否则新版 SW 最长迟到约10分钟才装; 注册后主动 update(), 长开页面切回前台再查一次(节流60s)。

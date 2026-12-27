@@ -4,11 +4,14 @@
 // roughness maps + metalness maps for metals. Normal replaces the old
 // bump-from-roughness trick (one less texture fetch, correct lighting).
 import * as THREE from 'three';
-import { TEX_DATA as TEX_CORE } from './textures-core.js?v=20261226-1509'; // 核心贴图(肉/布/枪钢/天空); 砖木锈铁等由 Poly Haven 按关包提供
-const TEX_DATA = { ...TEX_CORE }; // PH 包失败时并入 textures-fallback
+import { TEX_DATA as TEX_CORE } from './textures-core.js?v=20261227-1509'; // 核心贴图(肉/布/枪钢/天空); 砖木锈铁等由 Poly Haven 按关包提供
+const TEX_DATA = TEX_CORE; // 直接用模块对象: 贴图建好后删字符串真释放(见 tex()); PH 包失败时并入 textures-fallback
+const _knownTex = new Set(Object.keys(TEX_DATA)); // 字符串释放后 _normal/_metal 存在性靠此集
+let _fallbackObj = null;
 
 const loader = new THREE.TextureLoader();
-const cache = new Map();
+const cache = new Map(); // variant key -> Texture (克隆, 共享 source)
+const baseCache = new Map(); // name|srgb -> Texture (唯一解码/GPU 上传)
 
 let MAX_ANISO = 16; // 平板大屏斜面发糊: 颜色图各向异性拉到设备上限(≤16), 粗糙/法线≤8省带宽
 export function setMaxAnisotropy(n) { MAX_ANISO = Math.max(1, Math.min(16, n || 1));
@@ -34,8 +37,11 @@ export async function loadPolyhavenTex(version, stage = _phStage) {
     PH_TEX = { ...pack }; _phLoaded.clear(); _phLoaded.add(stage);
     releaseStageTextures(stage); return true; }
   catch (e) { console.warn('ph-tex load fail, procedural fallback', e);
-    try { Object.assign(TEX_DATA,
-      (await import(`./textures-fallback.js?v=${version}`)).TEX_FALLBACK); } catch {}
+    try { _fallbackObj =
+        (await import(`./textures-fallback.js?v=${version}`)).TEX_FALLBACK;
+      for (const k of Object.keys(_fallbackObj)) {
+        if (!TEX_DATA[k]) TEX_DATA[k] = _fallbackObj[k]; _knownTex.add(k); } }
+    catch {}
     return false; }
 }
 export function polyhavenTexReady() { return !!PH_TEX; }
@@ -51,14 +57,38 @@ function phSlug(name) {
 export function tex(name, rx = 1, ry = 1, srgb = true, aniso = 8) {
   const key = `${name}|${rx}|${ry}|${srgb}|${aniso}`;
   if (cache.has(key)) return cache.get(key);
-  const t = loader.load((PH_TEX && PH_TEX[name]) || TEX_DATA[name] || `./assets/textures/${name}.jpg?v=20261226-1509`);
+  // 内存(20261227-1509): 此前每个 repeat 变体都 loader.load 同一 dataURL,
+  // 新解码图+新 source 各上传一份 GPU 贴图(七关重复浪费 73-115MB)。
+  // 改为每 name|srgb 只建一张 base, 变体 clone 共享 source(three r187
+  // 按 source 上传, repeat/aniso 是采样器状态), 渲染逐像素一致。
+  const baseKey = `${name}|${srgb}`;
+  let base = baseCache.get(baseKey);
+  if (!base) {
+    const fromData = !(PH_TEX && PH_TEX[name]) && !!TEX_DATA[name];
+    base = loader.load((PH_TEX && PH_TEX[name]) || TEX_DATA[name] ||
+      `./assets/textures/${name}.jpg?v=20261227-1509`);
+    base.wrapS = base.wrapT = THREE.RepeatWrapping;
+    base.generateMipmaps = true; base.minFilter = THREE.LinearMipmapLinearFilter;
+    base.magFilter = THREE.LinearFilter;
+    if (srgb) base.colorSpace = THREE.SRGBColorSpace;
+    baseCache.set(baseKey, base);
+    // 核心/回退包字符串: base 已持有解码图(重传走 image), 且 base 永不
+    // 出缓存, 字符串可真释放。PH 按关包字符串保留: 切关回来靠模块缓存
+    // 复用, 删了只能 cache-bust 重取(离线回访会失败), 约1.2MB 不值得。
+    if (fromData) { delete TEX_DATA[name];
+      if (_fallbackObj) delete _fallbackObj[name]; }
+  }
+  const t = base.clone();
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(rx, ry);
-  t.anisotropy = Math.min(aniso >= 8 ? 16 : 8, MAX_ANISO); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+  t.anisotropy = Math.min(aniso >= 8 ? 16 : 8, MAX_ANISO);
+  t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.magFilter = THREE.LinearFilter;
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   cache.set(key, t);
   return t;
 }
+function hasTex(name) { return _knownTex.has(name) || !!TEX_DATA[name]; }
 
 // Per-surface PBR defaults: normal strength (restrained, no plastic look),
 // metalness, env reflection. Stone/wood/cloth/skin stay dielectric; only
@@ -115,13 +145,13 @@ function _pbrMake(name, { rx = 1, ry = 1, color = 0xffffff, roughness = 1,
   const mat = new THREE.MeshStandardMaterial({
     map: tex(name, rx, ry),
     roughnessMap: tex(name + '_rough', rx, ry, false, 4),
-    normalMap: TEX_DATA[name + '_normal'] ? tex(name + '_normal', rx, ry, false, 4) : null,
+    normalMap: hasTex(name + '_normal') ? tex(name + '_normal', rx, ry, false, 4) : null,
     normalScale: new THREE.Vector2(ns, ns),
     color, roughness,
     metalness: metalness !== undefined ? metalness : s.metalness,
     envMapIntensity: (env !== undefined ? env : s.env) * 0.8,
   });
-  if (TEX_DATA[name + '_metal'])
+  if (hasTex(name + '_metal'))
     mat.metalnessMap = tex(name + '_metal', rx, ry, false, 4);
   return mat;
 }
@@ -382,6 +412,15 @@ export function releaseStageTextures(stage) {
   for (const [key, t] of [...cache]) {
     const base = key.split('|')[0].replace(/_(diff|nor|arm)$/, '');
     if (PH_SLUGS.includes(base) && !keep.has(base)) { t.dispose(); cache.delete(key); freed++; } }
+  for (const [key, t] of [...baseCache]) { // base 同步出缓存, 回访该关从 PH 字符串重建
+    const base = key.split('|')[0].replace(/_(diff|nor|arm)$/, '');
+    if (PH_SLUGS.includes(base) && !keep.has(base)) { t.dispose(); baseCache.delete(key); } }
   return freed;
 }
-export function texCacheInfo() { return { cached: cache.size, phStages: [..._phLoaded] }; }
+export function texCacheInfo() {
+  let retainedStringBytes = 0;
+  for (const v of Object.values(TEX_DATA)) retainedStringBytes += v?.length || 0;
+  if (PH_TEX) for (const v of Object.values(PH_TEX)) retainedStringBytes += v?.length || 0;
+  return { cached: cache.size, bases: baseCache.size, pbrCached: _pbrCache.size,
+    phStages: [..._phLoaded], retainedStringBytes };
+}

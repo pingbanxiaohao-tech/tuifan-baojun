@@ -9,8 +9,8 @@
 // NOTE: game.js owns root position/rotation and rotates group.rotation.x
 // itself on death, so ALL walk/death motion lives on inner joints/body.
 import * as THREE from 'three';
-import { MAT } from '../materials.js?v=20261226-1509';
-import { sphere, capsule, cyl, torus, rbox, lathe, ell, group, mesh, mergeByMaterial, grimify, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261226-1509';
+import { MAT } from '../materials.js?v=20261227-1509';
+import { sphere, capsule, cyl, torus, rbox, lathe, ell, group, mesh, mergeByMaterial, grimify, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261227-1509';
 
 export function buildMinion7() {
   const steel = new THREE.MeshStandardMaterial({ color: 0x33373f, metalness: 0.82,
@@ -323,9 +323,10 @@ export function buildMinion7() {
   let lastT = null, phase = 0, deadAmt = 0, attackAmt = 0, swingPhase = 0, wasAttacking = false;
   const clamp01 = v => Math.max(0, Math.min(1, v));
   function update(t, state = {}) {
-    const dt = lastT === null || t < lastT ? 0.016 : clamp01((t - lastT) / 0.05) * 0.05;
-    lastT = t;
-    const speed = Math.max(0, state.speed ?? 0);
+    const tt = Number.isFinite(t) ? t : (lastT ?? 0); t = tt;
+    const dt = lastT === null || tt < lastT ? 0.016 : clamp01((tt - lastT) / 0.05) * 0.05;
+    lastT = tt;
+    const speed = Number.isFinite(state.speed) ? Math.min(12, Math.max(0, state.speed)) : 0; // 毒 speed 此前 NaN 永久毒化步态相位
     const attacking = state.attacking === true;
     if (attacking && !wasAttacking) swingPhase = 0;
     wasAttacking = attacking;

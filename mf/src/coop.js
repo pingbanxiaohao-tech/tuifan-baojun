@@ -25,10 +25,19 @@ export async function encodeSDP(desc) {
   // 老 iOS 解不开；明文码约 1000 字，复制粘贴不受影响。
   return 'TY1.' + b64u(new TextEncoder().encode(JSON.stringify({ t: desc.type, s: desc.sdp })));
 }
+function validDesc(o, T) { // 码内描述毒值: 类型只认 offer/answer, sdp 须为有界字符串
+  if (!o || (o.t !== 'offer' && o.t !== 'answer') ||
+      typeof o.s !== 'string' || !o.s || o.s.length > 16384)
+    throw new Error(T('邀请码不完整，重新复制', 'Code incomplete, copy it again'));
+  return { type: o.t, sdp: o.s };
+}
 export async function decodeSDP(code, T = (zh) => zh) {
   // 容忍微信等 App 在码前后加的文字/换行：从整段文本里提取码本体
   const found = String(code || '').match(/TY1Z?\.[A-Za-z0-9_\-]+/);
   if (!found) throw new Error(T('没找到邀请码，请确认复制完整', 'No invite code found, copy the full code'));
+  // 合法码约 1~3KB: 超长粘贴/毒码直接拒, 不进解码/解压耗内存
+  if (found[0].length > 16384)
+    throw new Error(T('邀请码不完整，重新复制', 'Code incomplete, copy it again'));
   const m = found[0].match(/^TY1(Z)?\.(.+)$/);
   let bytes;
   try { bytes = unb64u(m[2]); }
@@ -39,11 +48,19 @@ export async function decodeSDP(code, T = (zh) => zh) {
         'Old compressed code: ask your teammate to update the game and create a new code'));
     try {
       const ds = new DecompressionStream('deflate-raw');
-      const txt = await new Response(new Blob([bytes]).stream().pipeThrough(ds)).text();
-      const o = JSON.parse(txt); return { type: o.t, sdp: o.s };
+      // 解压上限: 小压缩包可膨胀成巨型文本(解压炸弹), 超 64KB 截断拒绝
+      const reader = new Blob([bytes]).stream().pipeThrough(ds).getReader();
+      const dec = new TextDecoder(); let txt = '', total = 0;
+      for (;;) { const { done, value } = await reader.read(); if (done) break;
+        total += value.length;
+        if (total > 65536) { try { await reader.cancel(); } catch {}
+          throw new Error('too big'); }
+        txt += dec.decode(value, { stream:true }); }
+      txt += dec.decode();
+      return validDesc(JSON.parse(txt), T);
     } catch { throw new Error(T('邀请码解不开，请队友重新生成', 'Cannot read this code, ask your teammate to create a new one')); }
   }
-  try { const o = JSON.parse(new TextDecoder().decode(bytes)); return { type: o.t, sdp: o.s }; }
+  try { return validDesc(JSON.parse(new TextDecoder().decode(bytes)), T); }
   catch { throw new Error(T('邀请码不完整，重新复制', 'Code incomplete, copy it again')); }
 }
 function waitIce(pc) {
@@ -114,9 +131,13 @@ export class CoopNet {
     this.role = null; this.pc = null; this.dc = null; this.dcState = null;
     this.connected = false; this.ping = null; this.noSrflx = false;
     this._discT = null; this._connT = null;
+    this._gen = 0; this._discFired = false; // 会话代际: 旧 pc/dc 事件不杀新会话
   }
+  _fireDisconnect(reason) { // 同一会话只通知一次(connection+ice failed 常双发)
+    if (this._discFired) return; this._discFired = true;
+    this.hooks.onDisconnect?.(reason); }
   _newPC(T) {
-    this.close(false);
+    this.close(false); this._discFired = false;
     if (!window.RTCPeerConnection)
       throw new Error(T('当前浏览器不支持联机：请用 Safari 打开本页再试（不要在微信里打开）',
         'This browser cannot do co-op: open this page in Safari'));
@@ -125,16 +146,17 @@ export class CoopNet {
     });
     this.pc = pc;
     pc.onconnectionstatechange = () => {
+      if (this.pc !== pc) return; // 旧会话事件不处理
       if (pc.connectionState === 'failed') {
         const was = this.connected;
         this.close(false);
-        this.hooks.onDisconnect?.(was ? 'lost' : 'failed');
+        this._fireDisconnect(was ? 'lost' : 'failed');
       } else if (pc.connectionState === 'disconnected' && this.connected) {
         this.hooks.onState?.('unstable', true);
         clearTimeout(this._discT);
         this._discT = setTimeout(() => { // 10s 瞬断宽限(切 WiFi/流量), 超时才判定线
           if (this.pc === pc && pc.connectionState !== 'connected') {
-            this.close(false); this.hooks.onDisconnect?.('lost');
+            this.close(false); this._fireDisconnect('lost');
           }
         }, 10000);
       } else if (pc.connectionState === 'connected') {
@@ -143,21 +165,23 @@ export class CoopNet {
       }
     };
     pc.oniceconnectionstatechange = () => {
+      if (this.pc !== pc) return;
       if (pc.iceConnectionState === 'failed' && !this.connected) {
-        this.close(false); this.hooks.onDisconnect?.('failed');
+        this.close(false); this._fireDisconnect('failed');
       } else if (pc.iceConnectionState === 'disconnected' && this.connected) {
         this.hooks.onState?.('unstable', true);
         clearTimeout(this._discT);
         this._discT = setTimeout(() => {
           if (this.pc === pc && pc.iceConnectionState !== 'connected' &&
               pc.iceConnectionState !== 'completed') {
-            this.close(false); this.hooks.onDisconnect?.('lost');
+            this.close(false); this._fireDisconnect('lost');
           }
         }, 10000);
       } else if (pc.iceConnectionState === 'connected' ||
                  pc.iceConnectionState === 'completed') clearTimeout(this._discT);
     };
     pc.ondatachannel = ev => {
+      if (this.pc !== pc) return;
       if (ev.channel.label === 'state') this._wire(ev.channel, true);
       else this._wire(ev.channel, false);
     };
@@ -166,43 +190,73 @@ export class CoopNet {
   _wire(dc, isState) {
     if (isState) {
       this.dcState = dc;
-      dc.onmessage = ev => { try { this.hooks.onMessage?.(JSON.parse(ev.data)); } catch {} };
+      dc.onmessage = ev => { if (this.dcState !== dc) return;
+        try { this.hooks.onMessage?.(JSON.parse(ev.data)); } catch {} };
       return;
     }
     this.dc = dc;
     dc.onopen = () => {
+      if (this.dc !== dc) return; // 旧通道迟到 open 不冒充新会话已连接
       this.connected = true; clearTimeout(this._connT);
       this.hooks.onState?.('connected', true);
     };
     dc.onclose = () => {
-      if (this.connected) { this.close(false); this.hooks.onDisconnect?.('lost'); } // 通道关闭=断线(主动离开先发 leave 消息)
+      if (this.dc !== dc) return; // 旧通道迟到 close 不杀新会话
+      if (this.connected) { this.close(false); this._fireDisconnect('lost'); } // 通道关闭=断线(主动离开先发 leave 消息)
     };
-    dc.onmessage = ev => { try { this.hooks.onMessage?.(JSON.parse(ev.data)); } catch {} };
+    dc.onmessage = ev => { if (this.dc !== dc) return;
+      try { this.hooks.onMessage?.(JSON.parse(ev.data)); } catch {} };
   }
   async createInvite(T = (zh) => zh) {
-    this.role = 'host';
-    const pc = this._newPC(T); this.role = 'host';
-    this._wire(pc.createDataChannel('game'), false); // 可靠有序：开火/救援等关键事件不丢包
-    try { this._wire(pc.createDataChannel('state', { ordered: false, maxRetransmits: 0 }), true); }
-    catch { try { this._wire(pc.createDataChannel('state'), true); } catch {} } // iOS 老版本兜底
-    await pc.setLocalDescription(await pc.createOffer());
-    this.noSrflx = await waitIce(pc);
+    let pc, gen;
+    try {
+      pc = this._newPC(T); this.role = 'host'; gen = this._gen;
+      this.hooks.onState?.('role', false); // 游戏层同步角色, 旧角色不残留判 teardown
+      this._wire(pc.createDataChannel('game'), false); // 可靠有序：开火/救援等关键事件不丢包
+      try { this._wire(pc.createDataChannel('state', { ordered: false, maxRetransmits: 0 }), true); }
+      catch { try { this._wire(pc.createDataChannel('state'), true); } catch {} } // iOS 老版本兜底
+      await pc.setLocalDescription(await pc.createOffer());
+      this.noSrflx = await waitIce(pc);
+    } catch (e) {
+      if (gen !== undefined && gen !== this._gen) return null; // 已被新会话/离开取代
+      this.role = null; throw e;
+    }
+    if (gen !== this._gen || this.pc !== pc) return null; // 过期生成不返回死码
     return encodeSDP(pc.localDescription);
   }
   async joinInvite(code, T = (zh) => zh) {
-    this.role = 'guest';
-    const pc = this._newPC(T); this.role = 'guest';
-    await pc.setRemoteDescription(await decodeSDP(code, T));
-    await pc.setLocalDescription(await pc.createAnswer());
-    this.noSrflx = await waitIce(pc);
+    // 先解码验类型再建 pc: 粘错码不杀已有会话, 应答码不能当邀请码用
+    const desc = await decodeSDP(code, T);
+    if (desc.type !== 'offer')
+      throw new Error(T('这是应答码不是邀请码：队员粘贴房主的邀请码点「加入房间」',
+        'That is an answer code, not an invite code'));
+    let pc, gen;
+    try {
+      pc = this._newPC(T); this.role = 'guest'; gen = this._gen;
+      this.hooks.onState?.('role', false);
+      await pc.setRemoteDescription(desc);
+      await pc.setLocalDescription(await pc.createAnswer());
+      this.noSrflx = await waitIce(pc);
+    } catch (e) {
+      if (gen !== undefined && gen !== this._gen) return null;
+      this.role = null; throw e;
+    }
+    if (gen !== this._gen || this.pc !== pc) return null;
     return encodeSDP(pc.localDescription);
   }
   async acceptAnswer(code, T = (zh) => zh) {
     if (!this.pc) throw new Error(T('先创建房间生成邀请码', 'Create a room first'));
-    await this.pc.setRemoteDescription(await decodeSDP(code, T));
+    const desc = await decodeSDP(code, T);
+    if (desc.type !== 'answer')
+      throw new Error(T('这是邀请码不是应答码：房主粘贴队员发回的应答码点「确认连接」',
+        'That is an invite code, not an answer code'));
+    const pc = this.pc, gen = this._gen;
+    try { await pc.setRemoteDescription(desc); }
+    catch (e) { if (gen !== this._gen || this.pc !== pc) return null; throw e; }
+    if (gen !== this._gen || this.pc !== pc) return null;
     clearTimeout(this._connT);
     this._connT = setTimeout(() => {
-      if (!this.connected) this.hooks.onState?.('slow', false);
+      if (this.pc === pc && !this.connected) this.hooks.onState?.('slow', false);
     }, 15000);
   }
   send(o) {
@@ -212,6 +266,7 @@ export class CoopNet {
     if (ch?.readyState === 'open') { try { ch.send(JSON.stringify(o)); } catch {} }
   }
   close(notify = true) {
+    this._gen++; // 在途生成/旧事件全部过期
     clearTimeout(this._discT); clearTimeout(this._connT);
     const was = this.connected;
     this.connected = false;
@@ -219,7 +274,7 @@ export class CoopNet {
     try { this.dc?.close(); } catch {} this.dc = null;
     try { this.pc?.close(); } catch {} this.pc = null;
     this.role = null; this.ping = null;
-    if (notify && was) this.hooks.onDisconnect?.('closed');
+    if (notify && was) this._fireDisconnect('closed');
   }
   diagFields() {
     return {
@@ -303,6 +358,7 @@ export function createCoopPanel(hooks) {
   document.body.appendChild(diagFloat);
   const $ = id => document.getElementById(id);
   // 面板只建一次: 静态文案抽出来, 切语言时 refreshLang 重刷(T 读当前语言)
+  let api = null;
   const renderStatic = () => {
     $('mp-title').textContent = T('邀请码联机', 'Invite-Code Co-op');
     $('mp-sub').textContent = T('双 人 合 作 · 共 讨 暴 君', 'TWO-PLAYER CO-OP');
@@ -324,15 +380,18 @@ export function createCoopPanel(hooks) {
     $('mp-close').textContent = T('关闭', 'Close');
     $('mp-diag-copy').textContent = T('复制诊断文本', 'Copy Diagnostic');
     diagFloat.textContent = T('诊断', 'Diag');
+    if (api?._lastStatus) api.setStatus(api._lastStatus[0], api._lastStatus[1]);
   };
   renderStatic();
-  const api = {
+  api = {
     panel, statusEl, diagFloat, refreshLang: renderStatic,
     open() { panel.style.display = 'flex'; },
     close() { panel.style.display = 'none'; },
     setStatus(text, connected) {
+      api._lastStatus = [text, connected]; // 双语对/原文存下, 切语言 refreshLang 重渲染
+      const shown = Array.isArray(text) ? T(text[0], text[1]) : text;
       const el = $('mp-st');
-      el.innerHTML = '<span class="dot' + (connected ? ' on' : '') + '"></span>' + text;
+      el.innerHTML = '<span class="dot' + (connected ? ' on' : '') + '"></span>' + shown;
       el.className = 'st' + (connected ? ' on' : '');
       const mate = $('mp-mate');
       mate.style.display = connected ? 'block' : 'none';
@@ -357,7 +416,7 @@ export function createCoopPanel(hooks) {
     },
   };
   const copyText = (el, okMsg) => {
-    if (!el.value) { api.setStatus(T('还没有生成码', 'No code yet'), net.connected); return; }
+    if (!el.value) { api.setStatus(['还没有生成码', 'No code yet'], net.connected); return; }
     el.focus(); el.select();
     try { el.setSelectionRange(0, el.value.length); } catch {}
     let ok = false; try { ok = document.execCommand('copy'); } catch {}
@@ -368,35 +427,46 @@ export function createCoopPanel(hooks) {
         .catch(() => {
           el.focus(); el.select();
           try { el.setSelectionRange(0, el.value.length); } catch {}
-          api.setStatus(T('已选中上面的码，长按选「复制」', 'Code selected, long-press and tap Copy'), net.connected);
+          api.setStatus(['已选中上面的码，长按选「复制」', 'Code selected, long-press and tap Copy'], net.connected);
         });
-    } else api.setStatus(T('已选中上面的码，长按选「复制」', 'Code selected, long-press and tap Copy'), net.connected);
+    } else api.setStatus(['已选中上面的码，长按选「复制」', 'Code selected, long-press and tap Copy'], net.connected);
   };
+  let busy = false; // 生成/确认进行中防双击与并发点其它按钮串会话
   $('mp-host').onclick = async () => {
+    if (busy) return; busy = true;
     try {
-      api.setStatus(T('正在生成邀请码…', 'Creating invite code...'), false);
-      $('mp-out').value = await net.createInvite(T);
+      api.setStatus(['正在生成邀请码…', 'Creating invite code...'], false);
+      const code = await net.createInvite(T);
+      if (code == null) return; // 已离开/被取代, 不覆写状态与死码
+      $('mp-out').value = code;
       api.setStatus(net.noSrflx
-        ? T('邀请码已生成（未测到公网地址，异地可能连不上，同一 WiFi 可试）',
-            'Invite ready (no public address found; same Wi-Fi may work)')
-        : T('邀请码已生成，复制发给队友', 'Invite ready, copy and send it'), false);
+        ? ['邀请码已生成（未测到公网地址，异地可能连不上，同一 WiFi 可试）',
+            'Invite ready (no public address found; same Wi-Fi may work)']
+        : ['邀请码已生成，复制发给队友', 'Invite ready, copy and send it'], false);
     } catch (e) { api.setStatus(e.message, false); }
+    finally { busy = false; }
   };
   $('mp-join').onclick = async () => {
+    if (busy) return; busy = true;
     try {
-      api.setStatus(T('正在生成应答码…', 'Creating answer code...'), false);
-      $('mp-out').value = await net.joinInvite($('mp-in').value, T);
-      api.setStatus(T('应答码已生成，复制发回房主，等房主确认', 'Answer ready, send it back to the host'), false);
+      api.setStatus(['正在生成应答码…', 'Creating answer code...'], false);
+      const code = await net.joinInvite($('mp-in').value, T);
+      if (code == null) return;
+      $('mp-out').value = code;
+      api.setStatus(['应答码已生成，复制发回房主，等房主确认', 'Answer ready, send it back to the host'], false);
     } catch (e) { api.setStatus(e.message, false); }
+    finally { busy = false; }
   };
   $('mp-accept').onclick = async () => {
+    if (busy) return; busy = true;
     try {
-      api.setStatus(T('正在连接…', 'Connecting...'), false);
+      api.setStatus(['正在连接…', 'Connecting...'], false);
       await net.acceptAnswer($('mp-in').value, T);
     } catch (e) { api.setStatus(e.message, false); }
+    finally { busy = false; }
   };
   $('mp-copy').onclick = () => copyText($('mp-out'),
-    T('已复制，发给队友吧', 'Copied, send it to your teammate'));
+    ['已复制，发给队友吧', 'Copied, send it to your teammate']);
   $('mp-start').onclick = () => hooks.onHostStart();
   $('mp-leave').onclick = () => hooks.onLeave();
   $('mp-close').onclick = () => { api.close(); if (!net.connected) (hooks.onClose || hooks.onLeave)(); };
@@ -405,7 +475,7 @@ export function createCoopPanel(hooks) {
   $('mp-diag-copy').onclick = () => {
     const out = $('mp-diag-out');
     if (!out.value) out.value = hooks.getDiagText();
-    copyText(out, T('已复制诊断文本，发给 Muse 即可。', 'Diagnostic copied. Send it to Muse.'));
+    copyText(out, ['已复制诊断文本，发给 Muse 即可。', 'Diagnostic copied. Send it to Muse.']);
   };
   return api;
 }
