@@ -14,13 +14,13 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 // Stage modules load on demand (only current stage parsed, not all 7):
 // cuts ~450KB JS parse from first load; idle-preloaded after menu shows.
 const STAGE_MODS = {
-  1: () => Promise.all([import('./models/scene1.js?v=20261227-1509'), import('./models/boss.js?v=20261227-1509'), import('./models/minion.js?v=20261227-1509')]),
-  2: () => Promise.all([import('./models/scene2.js?v=20261227-1509'), import('./models/boss2.js?v=20261227-1509'), import('./models/minion2.js?v=20261227-1509')]),
-  3: () => Promise.all([import('./models/scene3.js?v=20261227-1509'), import('./models/boss3.js?v=20261227-1509'), import('./models/minion3.js?v=20261227-1509')]),
-  4: () => Promise.all([import('./models/scene4.js?v=20261227-1509'), import('./models/boss4.js?v=20261227-1509'), import('./models/minion4.js?v=20261227-1509')]),
-  5: () => Promise.all([import('./models/scene5.js?v=20261227-1509'), import('./models/boss5.js?v=20261227-1509'), import('./models/minion5.js?v=20261227-1509')]),
-  6: () => Promise.all([import('./models/scene6.js?v=20261227-1509'), import('./models/boss6.js?v=20261227-1509'), import('./models/minion6.js?v=20261227-1509')]),
-  7: () => Promise.all([import('./models/scene7.js?v=20261227-1509'), import('./models/boss7.js?v=20261227-1509'), import('./models/minion7.js?v=20261227-1509')]),
+  1: () => Promise.all([import('./models/scene1.js?v=20270101-1209'), import('./models/boss.js?v=20270101-1209'), import('./models/minion.js?v=20270101-1209')]),
+  2: () => Promise.all([import('./models/scene2.js?v=20270101-1209'), import('./models/boss2.js?v=20270101-1209'), import('./models/minion2.js?v=20270101-1209')]),
+  3: () => Promise.all([import('./models/scene3.js?v=20270101-1209'), import('./models/boss3.js?v=20270101-1209'), import('./models/minion3.js?v=20270101-1209')]),
+  4: () => Promise.all([import('./models/scene4.js?v=20270101-1209'), import('./models/boss4.js?v=20270101-1209'), import('./models/minion4.js?v=20270101-1209')]),
+  5: () => Promise.all([import('./models/scene5.js?v=20270101-1209'), import('./models/boss5.js?v=20270101-1209'), import('./models/minion5.js?v=20270101-1209')]),
+  6: () => Promise.all([import('./models/scene6.js?v=20270101-1209'), import('./models/boss6.js?v=20270101-1209'), import('./models/minion6.js?v=20270101-1209')]),
+  7: () => Promise.all([import('./models/scene7.js?v=20270101-1209'), import('./models/boss7.js?v=20270101-1209'), import('./models/minion7.js?v=20270101-1209')]),
 };
 const stageModCache = {};
 let curMinionBuilder = null, createBossCurveLayer = null, bossCurve = null;
@@ -31,8 +31,8 @@ async function loadStageMods(n) {
   for (let attempt = 0; ; attempt++) {
     try {
       const [[sc, bo, mi], mat, wep, pla, bc] = await Promise.all([STAGE_MODS[n](),
-        import('./materials.js?v=20261227-1509'), import('./models/weapons.js?v=20261227-1509'),
-        import('./models/player.js?v=20261227-1509'), import('./boss-curves.js?v=20261227-1509')]);
+        import('./materials.js?v=20270101-1209'), import('./models/weapons.js?v=20270101-1209'),
+        import('./models/player.js?v=20270101-1209'), import('./boss-curves.js?v=20270101-1209')]);
       tex = mat.tex; MAT = mat.MAT; matMod = mat;
       if (pendingAniso) mat.setMaxAnisotropy(pendingAniso);
       buildWeapon = wep.buildWeapon;
@@ -60,22 +60,75 @@ const loadPolyhavenTex = (v, s) => matMod.loadPolyhavenTex(v, s);
 const setTextureStage = n => matMod?.setTextureStage(n);
 const polyhavenTexReady = () => !!matMod?.polyhavenTexReady();
 let fxDetail=null, sceneDetail=null, sceneDetailMod=null; // 3A阶段4/5细节层(动态加载,不拖菜单) // lazy: textures 1.1MB parse deferred past menu
-import { grimify, mergeByMaterial } from './models/helpers.js?v=20261227-1509';
+import { grimify, mergeByMaterial } from './models/helpers.js?v=20270101-1209';
 import { WEAPONS, INIT_RESERVE, RESERVE_MAX, AMMO_PICKUP, AMMO_CRATE_PICKUP,
   UPG_LINES, normalizeUpg, effectiveStats, upgradePrice, falloffMul, shotDamage,
-  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20261227-1509';
-import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20261227-1509';
-import { CoopNet, createCoopPanel, buildDiagText } from './coop.js?v=20261227-1509';
-import { createBossAudio } from './boss-audio.js?v=20261227-1509';
+  recoilYawAt, sampleSpread, statRows } from './weapon-system.js?v=20270101-1209';
+import { createAudioManager, MUZZLE_ATTACHMENTS } from './audio-manager.js?v=20270101-1209';
+import { CoopNet, createCoopPanel, buildDiagText } from './coop.js?v=20270101-1209';
+import { createBossAudio } from './boss-audio.js?v=20270101-1209';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const SHOT = params.get('shot'); // menu|loading|fight|boss
 const clamp = THREE.MathUtils.clamp;
 const finNum = (v, d = 0) => Number.isFinite(v) ? v : d;
+// 血甲/弹药毒类型与存档迁移同口径: 数字字符串解析, 布尔/null/对象回默认
+// (此前字符串血 HUD 显示 0、受伤按满血 300/无甲结算、落盘写 300, 三处不一致)
+const lifeNum = (v, d = 0) => { if (typeof v !== 'number' && typeof v !== 'string') return d;
+  if (typeof v === 'string' && v.trim() === '') return d;
+  const n = Number(v); return Number.isFinite(n) ? n : d; };
 const dispInt = v => Math.max(0, Math.floor(finNum(v)));
 const dispCeil = (v, hi) => Math.min(hi, Math.max(0, Math.ceil(finNum(v))));
 const dispGold = v => Math.min(999999999, dispInt(v)); // 与存档迁移上限同口径
+const dispWeapon = w => (Number.isInteger(w) && w >= 0 && w <= 4) ? w : 0; // 毒持枪/切枪来源下标显示回步枪,不显 undefined
+// 武器运行时毒值自愈(与存档 migrate 同口径): 毒持枪下标此前让 stats 抛错
+// 崩开火/换弹帧, 毒弹药 NaN 永不换弹/超大弹匣无限开火, 毒数组崩 HUD/persist。
+// 合法值零影响: 弹匣钳强化后上限, 备弹钳 persist 上限 999999999(购买无上限口径不变)。
+function healAmmoArr(mag, reserve) {
+  if (!Array.isArray(mag)) mag = WEAPONS.map(w => w.mag);
+  if (!Array.isArray(reserve)) reserve = [...INIT_RESERVE];
+  for (let i = 0; i < 5; i++) {
+    mag[i] = clamp(Math.floor(lifeNum(mag[i], WEAPONS[i].mag)), 0,
+      effectiveStats(i, save.upg).mag);
+    reserve[i] = clamp(Math.floor(lifeNum(reserve[i], INIT_RESERVE[i])), 0, 999999999); }
+  return [mag, reserve]; }
+function healWeaponState() {
+  G.weapon = dispWeapon(G.weapon);
+  if (!Number.isInteger(G.switchFrom) || G.switchFrom < 0 || G.switchFrom > 4)
+    G.switchFrom = G.weapon;
+  if (!Number.isInteger(G.switchQueued) || G.switchQueued < -1 || G.switchQueued > 4)
+    G.switchQueued = -1; // 毒排队下标不吞换弹意图(完成时走 reloadQueued 分支)
+  [G.mag, G.reserve] = healAmmoArr(G.mag, G.reserve);
+  if (G.snapshot) [G.snapshot.mag, G.snapshot.reserve] =
+    healAmmoArr(G.snapshot.mag, G.snapshot.reserve);
+  if (G.reloadCues !== null && G.reloadCues !== undefined) {
+    // 毒 cue 进度钳 [0,1]: 负值提前触发、>1 永不触发; 阶段白名单外回 start
+    G.reloadCues = Array.isArray(G.reloadCues)
+      ? G.reloadCues.filter(c => c && typeof c === 'object' &&
+          Number.isFinite(c.p) && typeof c.phase === 'string')
+          .map(c => ({ p:clamp(c.p, 0, 1), done:c.done === true,
+            phase:['magOut','magIn','bolt','pump','shell','charge','end']
+              .includes(c.phase) ? c.phase : 'start' })) : null; }
+  // 毒布尔标志严格归一: 'yes' 真值此前让切枪永不换模(旧枪模型残留)
+  G.switchSwapped = G.switchSwapped === true;
+  G.switchCueDone = G.switchCueDone === true;
+  G.reloadEmpty = G.reloadEmpty === true;
+  G.reloadQueued = G.reloadQueued === true;
+  G.adsQueued = G.adsQueued === true;
+  G.shotSeq = clamp(Math.floor(finNum(G.shotSeq)), 0, 1000000); // 毒连发序号不毒化后坐图案
+  const cap = effectiveStats(G.weapon, save.upg).mag;
+  G.reloadShells = clamp(Math.floor(finNum(G.reloadShells)), 0, cap);
+  G.reloadLoaded = clamp(Math.floor(finNum(G.reloadLoaded)), 0, G.reloadShells);
+  G.bloom = clamp(finNum(G.bloom), 0, 1.2);
+  G.recoilPitch = clamp(finNum(G.recoilPitch), -0.3, 0.3);
+  G.recoilYaw = clamp(finNum(G.recoilYaw), -0.3, 0.3);
+  G.recoilGun = clamp(finNum(G.recoilGun), 0, 0.85);
+  const now = performance.now(); // 毒开火时刻不永久锁枪(合法 nextShotAt<=now+最长cd1.6s)
+  if (!Number.isFinite(G.nextShotAt) || G.nextShotAt > now + 1700) G.nextShotAt = 0;
+  if (!Number.isFinite(G.lastFireAt) || G.lastFireAt > now) G.lastFireAt = 0;
+  if (!Number.isFinite(G.fireBufferUntil) || G.fireBufferUntil > now + 1000)
+    G.fireBufferUntil = 0; }
 
 // ---------------- i18n ----------------
 const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -83,13 +136,16 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch
 const lsDel = k => { try { localStorage.removeItem(k); } catch {} };
 let lang = lsGet('tyrant_lang'); if (lang !== 'zh' && lang !== 'en') lang = 'zh';
 let settingsFromMenu = false, settingsReady = false, coopPanelRefresh = null; // applyLang 刷新设置/键位/联机面板的就绪标记
-let saveNoteKey = 'default'; // 存档提示状态: 切语言时按当前语言重渲染(此前导入成功等提示残留旧语言)
+let saveNoteKey = 'default';
+let gyroNoteKind = ''; // ''|denied|nodata: 切语言/无数据定时器按种类重渲染, 拒绝原因不被覆盖 // 存档提示状态: 切语言时按当前语言重渲染(此前导入成功等提示残留旧语言)
 function saveNoteText(k) { const zh = lang === 'zh'; return {
   default: zh ? '存档沿用旧版键，导出为文本文件，导入选择该文件。'
     : 'Save uses the legacy key. Export downloads a text file; import picks that file.',
   imported: zh ? '存档导入成功，已生效' : 'Save imported and applied',
   importFail: zh ? '导入失败' : 'Import failed',
   manual: zh ? '已手动存档（关卡/金币/武器/强化）' : 'Saved (stage/gold/weapons/upgrades)',
+  saveFail: zh ? '存档失败：浏览器存储空间不足，进度只保留在本页，可导出存档备份'
+    : 'Save failed: browser storage full; progress kept on this page only, export a backup',
   loaded: zh ? '已读取存档' : 'Save loaded',
   recovered: zh ? '主存档损坏，已从备份恢复' : 'Main save corrupted, recovered from backup',
   noSave: zh ? '无可用存档' : 'No save found',
@@ -190,8 +246,20 @@ const stageDef = () => STAGES[G.stage] || STAGES[1];
 const stageName = () => stageDef().name[lang];
 // 不能选关（用户2026-12-15）：只能一关一关打，进度以存档 unlockedStage 为准，
 // 通关解锁下一关；save.stage 记录当前所在关。
-function progressStage() { const v = Math.floor(Number(save.unlockedStage));
+function progressStage() { const v = (typeof save.unlockedStage === 'number' ||
+    typeof save.unlockedStage === 'string') ? Math.floor(Number(save.unlockedStage)) : NaN;
   return Number.isFinite(v) ? Math.min(7, Math.max(1, v)) : 1; }
+// 运行时毒值归一(与存档 migrate 同口径): cycle 只认数字/数字字符串钳 0..99,
+// 关卡钳 1..7, 布尔只认 ===true(字符串 'false' 此前 truthy 误开新周目/剧透图鉴)
+const normCycleVal = v => { const n = (typeof v === 'number' || typeof v === 'string')
+    ? Number(v) : NaN;
+  return Number.isFinite(n) ? Math.min(99, Math.max(0, Math.floor(n))) : 0; };
+const saveCycle = () => normCycleVal(save.cycle);
+const clampStageVal = (v, d) => { const n = (typeof v === 'number' || typeof v === 'string')
+    ? Math.floor(Number(v)) : NaN;
+  return Number.isFinite(n) ? Math.min(7, Math.max(1, n)) : d; };
+const ownUnlockedNorm = () => clampStageVal(
+  window.__coop?.mp?.ownUnlocked, progressStage());
 // ---- 新周目 NG+（旧版语义+本批口径）: 通关第七关后开启, 回到第一关顺序打(不能选关);
 // 保留金币/武器强化/图鉴成就/已解锁武器(周目>=1五枪全解锁)/当前弹药, 难度保留;
 // 普通「重新开始」清零周目(新战役), 继续游戏保留周目。联机以房主周目为准(coopCycle),
@@ -200,7 +268,7 @@ function progressStage() { const v = Math.floor(Number(save.unlockedStage));
 // 旧版词缀: 技能冷却-15%/周目(封顶-45%)、弱点冷却+4s/周目(封顶+12, 100连革命之怒仍14s)、
 // 金币收入+50%/周目(封顶+150%)。
 let coopCycle = null; // 联机时房主周目(客机视角), null=单机用自己存档
-const ngCycle = () => Math.max(0, Math.min(99, (coopCycle ?? save.cycle) | 0));
+const ngCycle = () => coopCycle == null ? saveCycle() : normCycleVal(coopCycle);
 const ngFactors = (c = ngCycle()) => ({ hp: 1 + 0.35 * Math.min(c, 10),
   dmg: 1 + 0.15 * Math.min(c, 10), speed: 1 + 0.03 * Math.min(c, 5),
   skill: Math.max(0.55, 1 - 0.15 * c), weakAdd: Math.min(12, 4 * c),
@@ -210,25 +278,37 @@ const weaponUnlocked = i => { if (!Number.isInteger(i) || i < 0 || i > 4) return
   // 单机以已解锁进度为准: 通关第三关后结算/菜单商店激光已解锁(此前 G.stage 仍=3 显示锁定); 客机以房主关卡为准, 不吃自己进度
   const guest = !!(window.__coop?.mp?.guestSession ||
     (window.__coop?.net?.connected && window.__coop.net.role === 'guest'));
-  const st = guest ? G.stage : Math.max(G.stage, progressStage());
+  // 毒 G.stage(NaN)此前 Math.max 出 NaN 五枪全锁; 客机毒关回第一关口径, 单机回自己进度
+  const st = guest ? clampStageVal(G.stage, 1)
+    : Math.max(clampStageVal(G.stage, progressStage()), progressStage());
   return st >= WEAPONS[i].unlock || ngCycle() > 0; };
-const ngReady = () => { if (progressStage() < 7 || save.ngConsumed) return false;
-  if (save.ngReady) return true;
+// 客机持枪上限跟随房主关/周目: 自己高关解锁的枪进房主低关局不得持有开火
+const hostWeaponCap = (stage, cycle) =>
+  normCycleVal(cycle) > 0 || stage >= 5 ? 4 : stage >= 4 ? 3 : 2;
+const ngReady = () => { if (progressStage() < 7 || save.ngConsumed === true) return false;
+  if (save.ngReady === true) return true;
   // 0055 前旧存档无 ngReady 字段(_ngLegacy): 才按累计击杀推断本轮是否通关
   // 七关(一周目>=7, 周目1未通关=13 不误开, 通关>=14 才开)。显式 ngReady=false
   // 的新档不推断: 否则清到第六关后反复刷第六关凑满7杀即可绕过第七关开新周目。
   if (!save._ngLegacy) return false;
-  const cyc = Math.max(0, Math.min(99, save.cycle | 0));
-  return (save.bossKills | 0) >= 7 * (cyc + 1); };
+  return Math.min(9999, dispInt(save.bossKills)) >= 7 * (saveCycle() + 1); };
 function ngLabel(c = ngCycle()) { return lang === 'zh'
   ? (c > 0 ? `新周目 ${c} · Boss血量+${Math.round((ngFactors(c).hp-1)*100)}% 伤害+${Math.round((ngFactors(c).dmg-1)*100)}% 金币+${Math.round((ngFactors(c).gold-1)*100)}%` : '一周目')
   : (c > 0 ? `New Game+ Cycle ${c} · Boss HP +${Math.round((ngFactors(c).hp-1)*100)}%, damage +${Math.round((ngFactors(c).dmg-1)*100)}%, gold +${Math.round((ngFactors(c).gold-1)*100)}%` : 'Cycle 1'); }
 let diffMode = null, restartDiff = 1; // 选难度页模式：continue 锁定存档难度 / restart 可选难度
-const hasSaveProgress = () => save.bossKills > 0 || (save.unlockedStage || 1) > 1 || (save.score|0) > 0 || (save.cycle|0) > 0 || !!save.ngReady ||
+const hasSaveProgress = () => dispInt(save.bossKills) > 0 || progressStage() > 1 || dispGold(save.score) > 0 || saveCycle() > 0 || save.ngReady === true ||
   // 金币恰好花到 0 但已投入强化/备弹: 仍是进度, 继续可用且重新开始必须确认(此前无声清档)
   Object.values(normalizeUpg(save.upg)).some(a => a.some(v => v > 0)) ||
+  normAch(save.ach).length > 0 || // 金币花光只剩成就也是进度, 重新开始必须确认不无声清
   (Array.isArray(save.reserve) && save.reserve.some((v, i) => Number(v) > INIT_RESERVE[i]));
-const savedDiff = () => [0,1,2].includes(save.diff) ? save.diff : 1;
+// 难度索引归一(与存档 migrate 同口径): 数字/数字字符串 floor 钳 0..2,
+// NaN/布尔/null/对象回普通。毒 G.diff 此前让 DIFF.hp[NaN]=undefined,
+// Boss max/移速/受伤全 NaN 且 persist 写 null 永久污染。
+const normDiff = v => { if (typeof v !== 'number' && typeof v !== 'string') return 1;
+  if (typeof v === 'string' && v.trim() === '') return 1;
+  const n = Number(v); return Number.isFinite(n)
+    ? Math.min(2, Math.max(0, Math.floor(n))) : 1; };
+const savedDiff = () => normDiff(save.diff);
 function refreshDiffMode(mode) {
   if (mode) diffMode = mode;
   if (!hasSaveProgress()) diffMode = 'restart';
@@ -246,7 +326,10 @@ function refreshDiffMode(mode) {
   if (go) go.textContent = cont ? t('cont') + ' · ' + STAGES[progressStage()].name[lang]
                                 : t('restartGame') + ' · ' + STAGES[1].name[lang];
 }
+let _bannerLang = null;
 function applyLang() {
+  if (_bannerLang && _bannerLang !== lang) clearBanner(); // 旧语言横幅不残留(文案已烘焙无法重译, 清除优于错语言)
+  _bannerLang = lang;
   lsSet('tyrant_lang', lang);
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
   document.querySelectorAll('#langseg-menu button,#langseg-set button')
@@ -265,7 +348,7 @@ function applyLang() {
   $('diff-title').textContent = t('diff');
   refreshDiffMode();
   $('progress-note').textContent = lang === 'zh' ? '一关一关打，通关解锁下一关' : 'Clear each stage to unlock the next';
-  const nxt = STAGES[Math.min(7, G.stage + 1)];
+  const nxt = STAGES[Math.min(7, clampStageVal(G.stage, 1) + 1)]; // 毒 G.stage 不让切语言崩
   $('btn-next').textContent = (lang === 'zh' ? '进入' : 'Next: ') + nxt.name[lang];
   $('btn-diff-back').textContent = t('back');
   document.querySelector('[data-diff="0"]').textContent = t('easy');
@@ -313,7 +396,11 @@ function applyLang() {
   $('btn-save-load').textContent = L('读取存档', 'Load Save');
   setSaveNote(saveNoteKey); // 已打开设置页的存档提示随语言刷新
   const gn = $('gyro-note');
-  if (gn && gn.textContent) gn.textContent = L('未收到陀螺仪数据：请在浏览器允许传感器权限，或换 Safari/Chrome 打开。',
+  if (gn && gyroNoteKind === 'denied') gn.textContent = L(
+    '陀螺仪权限被拒绝：触摸拖动仍可瞄准，可在浏览器设置里允许传感器。',
+    'Gyro permission denied: touch drag still works; allow sensors in browser settings.');
+  else if (gn && (gyroNoteKind === 'nodata' || gn.textContent)) gn.textContent = L(
+    '未收到陀螺仪数据：请在浏览器允许传感器权限，或换 Safari/Chrome 打开。',
     'No gyro data: allow motion sensors in browser settings.');
   $('btn-shop-back').textContent = t('back'); $('btn-codex-back').textContent = t('back');
   $('btn-shop-result').textContent = L('商店 / 强化', 'Shop / Upgrades');
@@ -342,6 +429,13 @@ document.querySelectorAll('#langseg-menu button,#langseg-set button').forEach(b 
 const SAVE_KEY = 'tyrant_fps_combat_v3';
 const SAVE_VER = 2; // v0/v1=无版本号旧存档; v2=本批起显式 _v
 const DIFF = { hp:[.7,1,1.3], sp:[.8,1,1.2], dm:[.7,1,1.3] };
+// Boss 合法 max 单源公式(难度x联机倍率已应用x新周目): 大有限/极小毒 max
+// 此前不自愈, 半血阈值/HUD 比例全错; mulApplied 记当前 max 是否含联机
+// 1.6(宽限期房主继续打仍含, 离开/到期缩放后不含), 与建关公式同源。
+const bossLegitMax = () => Math.round(stageDef().hp * DIFF.hp[normDiff(G.diff)] *
+  (MP.mulApplied === true ? 1.6 : 1) * ngFactors().hp);
+const bossEntranceDur = () =>
+  [2.4, 2.8, 2.4, 2.6, 2.8, 2.8, 3.0][clampStageVal(G.stage, 1) - 1];
 const BOSS_HP = 7680, BOSS_SCALE = 2.05; // Boss 模型高5.82(拉高收窄) x2.05 ≈ 11.9m
 const defaultSave = () => ({ _v:SAVE_VER, ammo: WEAPONS.map(w=>w.mag),
   reserve:[...INIT_RESERVE], armor:100, score:0, bossKills:0, runT:0,
@@ -363,9 +457,32 @@ const ACH_NAMES = { 'first-kill':['首杀小弟','First minion kill'],
   stage6:['推翻太阳肥猪独裁者','Overthrow the Sun Pig Dictator'],
   stage7:['推翻钢铁沙皇','Overthrow the Iron Tsar'],
   combo50:['50连击','50 combo'], rich:['金币1000','1000 gold'] };
+// 成就表归一: 非数组(字符串子串此前冒充已达成)/未知/重复一律剔除, 显示=计数=落盘同源
+const normAch = v => Array.isArray(v) // hasOwnProperty: 'toString'/'constructor' 原型键此前骗过真值检查永久落盘
+  ? [...new Set(v.filter(a => Object.prototype.hasOwnProperty.call(ACH_NAMES, a)))] : [];
+// 未知/未来字段透传但有界: 原型键剥离, 单字段/总量超限剥离(垃圾字段此前永久占盘,
+// 够大可填满配额使 persist 静默失败); 小型未来字段仍保留不被本版抹掉。
+const SAVE_KNOWN = new Set(['_v','_sum','_ngLegacy','ammo','reserve','armor','hp','score',
+  'bossKills','runT','unlockedStage','stage','upg','ach','cycle','ngReady','ngConsumed',
+  'diff','weapon','frag','smoke','mag']);
+function sanitizeSaveUnknown(out) { let budget = 8192;
+  for (const k of Object.keys(out)) {
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') { delete out[k]; continue; }
+    if (SAVE_KNOWN.has(k)) continue;
+    let len = 0; try { len = JSON.stringify(out[k])?.length || 0; } catch { len = Infinity; }
+    if (len > 2048 || len > budget) delete out[k]; else budget -= len; }
+  return out; }
+// 主档写入配额自救: 先删损坏/未来版留底副本重试, 仍失败删备份重试(主档旧值仍在,
+// 不丢档); 返回是否落盘成功, 调用方据此如实提示不谎报已存。
+function lsSetSaveMain(text, dropBak = true) {
+  if (lsSet(SAVE_KEY, text)) return true;
+  lsDel(SAVE_KEY + '_corrupt'); lsDel(SAVE_KEY + '_future');
+  if (lsSet(SAVE_KEY, text)) return true;
+  if (dropBak) { lsDel(SAVE_KEY + '_bak'); if (lsSet(SAVE_KEY, text)) return true; }
+  return false; }
 function migrateSave(rawObj) {
   if (!rawObj || typeof rawObj !== 'object' || Array.isArray(rawObj)) return null;
-  const src = rawObj, out = { ...src }; // 未知/未来字段透传
+  const src = rawObj, out = sanitizeSaveUnknown({ ...src }); // 未知/未来字段有界透传, 原型/超大毒键剥离
   // 只认数字/数字字符串: null/布尔/数组/对象不是数值(此前 armor:null->0, score:true->1)
   const num = (v, d) => { if (typeof v !== 'number' && typeof v !== 'string') return d;
     if (typeof v === 'string' && v.trim() === '') return d;
@@ -395,8 +512,7 @@ function migrateSave(rawObj) {
   const bool = v => v === true || v === 1 || v === 'true' || v === '1';
   out.ngReady = bool(src.ngReady); out.ngConsumed = bool(src.ngConsumed);
   out._ngLegacy = (!('ngReady' in src) || src._ngLegacy === true) ? true : undefined; // 旧档推断标记, persist/load 锁定显式 ngReady 后清除不落盘
-  out.ach = Array.isArray(src.ach)
-    ? [...new Set(src.ach.filter(a => ACH_NAMES[a]))] : []; // 毒档: 未知/重复成就剔除
+  out.ach = normAch(src.ach); // 毒档: 未知/重复成就剔除
   out.frag = ic(src.frag, 0, 99, 2); out.smoke = ic(src.smoke, 0, 99, 1);
   out.mag = WEAPONS.map(w => w.mag);
   out._v = SAVE_VER;
@@ -414,34 +530,52 @@ function parseSaveFull(raw) { try { const s = JSON.parse(raw || 'null');
         return saveChecksum(JSON.stringify(rest)) === _sum; })() };
   } catch { return null; } }
 function parseSave(raw) { return parseSaveFull(raw)?.save || null; }
+// save 对象身份全程不变(与 persist 原地合并同口径): load/restart/import 此前
+// 整体替换 save, 调用方先前捕获的引用读到旧档(成就/金币/强化), 写者矩阵交叉失效。
+const assignSave = obj => { for (const k of Object.keys(save)) delete save[k];
+  Object.assign(save, obj); };
 function loadSaveData() { // 主档 -> 备份档 -> 默认; 损坏原文先备份再覆盖, 不无故清可恢复进度
   saveRecovered = false; saveMigratedFrom = null; saveFuture = false;
   const rawMain = lsGet(SAVE_KEY);
   let r = parseSaveFull(rawMain);
-  if (!r && rawMain) { // 主档损坏: 原文留底(只留最近一份), 再试备份档
-    lsSet(SAVE_KEY + '_corrupt', rawMain);
+  if (!r) { // 主档损坏/缺失/空串都试备份档(此前缺失/空串直接默认档, 备份形同虚设)
+    if (rawMain && rawMain.length <= 16384) // 原文留底只留最近一份且有界, 超大坏档不占配额
+      lsSet(SAVE_KEY + '_corrupt', rawMain);
     r = parseSaveFull(lsGet(SAVE_KEY + '_bak'));
     if (r) saveRecovered = true;
   }
-  if (!r) { save = defaultSave(); return false; }
+  if (!r) { assignSave(defaultSave()); return false; }
   saveMigratedFrom = r.fromVer; saveFuture = r.future;
-  if (r.future) lsSet(SAVE_KEY + '_future', rawMain); // 未来版原文留底, 本版只读已知字段
-  save = { ...defaultSave(), ...r.save };
-  if (save._ngLegacy) { save.ngReady = !!save.ngReady || ngReady(); delete save._ngLegacy; } // 旧档推断立即锁定显式值, 刷新不丢入口也不留刷关推断
+  if (r.future && rawMain && rawMain.length <= 16384)
+    lsSet(SAVE_KEY + '_future', rawMain); // 未来版原文有界留底, 本版只读已知字段
+  assignSave({ ...defaultSave(), ...r.save });
+  if (save._ngLegacy) { save.ngReady = save.ngReady === true || ngReady(); delete save._ngLegacy; } // 旧档推断立即锁定显式值, 刷新不丢入口也不留刷关推断
   if (saveRecovered || r.fromVer !== SAVE_VER || r.save._ngLegacy) { // 迁移/恢复结果立即落盘为当前版
-    const data = { ...save }; delete data._ngLegacy;
+    const data = sanitizeSaveUnknown({ ...save }); delete data._ngLegacy;
     data._sum = saveChecksum(JSON.stringify(data));
-    lsSet(SAVE_KEY, JSON.stringify(data)); }
+    lsSetSaveMain(JSON.stringify(data), false); } // 恢复落盘不删备份本身
   return true; }
 loadSaveData();
-function persist() { if (SHOT) return; try { // 探针跳关不污染存档
+function persist() { if (SHOT) return { ok:false, text:null }; let text = null;
+  try { healWeaponState(); // 探针跳关不污染存档,毒弹药数组不崩落盘
   // 客机会话保护不只连接期间: 断线/离开回菜单后 G.stage/diff 仍是房主的,
   // 切后台/商店/手动存档的 persist 不能把房主关卡难度写进客机存档。
   // guestSession 在客机回自己进度(继续/重开/离开回菜单恢复)时清除。
   const guestSave = !!(window.__coop?.mp?.guestSession ||
     (window.__coop?.net?.connected && window.__coop.net.role === 'guest'));
-  const ownUnlocked = window.__coop?.mp?.ownUnlocked || save.unlockedStage || 1;
-  const ngReadyPersist = !!save.ngReady || ngReady(); delete save._ngLegacy; // 旧档推断锁定显式值后不再推断(刷关不绕第七关)
+  const ownUnlocked = ownUnlockedNorm();
+  const ngReadyPersist = save.ngReady === true || ngReady(); delete save._ngLegacy; // 旧档推断锁定显式值后不再推断(刷关不绕第七关)
+  // 解锁进度只认归一口径: 单机=自己进度(通关时 endStage 已推进, 毒 G.stage 不抬进度);
+  // 客机封顶自己进度(通关自己当前关才 +1, 房主高关不跳关, 已挣解锁不回滚)
+  const unlockedWritten = guestSave
+    ? Math.min(progressStage(), ownUnlocked + (ownUnlocked === clampStageVal(G.stage, 0) ? 1 : 0))
+    : progressStage();
+  if (guestSave && unlockedWritten > ownUnlocked && window.__coop?.mp)
+    window.__coop.mp.ownUnlocked = unlockedWritten; // 已挣解锁同步 ownUnlocked, 房主进下一关不回滚
+  const maxWeaponWritten = saveCycle() > 0 || unlockedWritten >= 5 ? 4
+    : unlockedWritten >= 4 ? 3 : 2;
+  const weaponWritten = Math.min(maxWeaponWritten,
+    Math.max(0, Math.floor(finNum(G.weapon)))); // 毒武器下标不落盘(客机靠房主关解锁的枪同钳)
   const data = { ...save, _v:SAVE_VER,
     ammo:G.mag.map(v => Math.min(999999999, dispInt(v))),
     reserve:G.reserve.map(v => Math.min(999999999, dispInt(v))),
@@ -449,30 +583,38 @@ function persist() { if (SHOT) return; try { // 探针跳关不污染存档
       (typeof save.frag === 'number' || typeof save.frag === 'string') ? Number(save.frag) : 2, 2)))),
     smoke:Math.min(99, Math.max(0, Math.floor(finNum(
       (typeof save.smoke === 'number' || typeof save.smoke === 'string') ? Number(save.smoke) : 1, 1)))), // 导入的 frag/smoke 不被写死值覆盖(导出往返等值)
-    armor:clamp(finNum(G.armor, 100), 0, 100), // 小数血甲不取整, 导入/导出往返等值(HUD 显示另行 ceil)
-    hp:clamp(finNum(G.hp, 300), 0, 300), score:dispGold(G.gold),
+    armor:clamp(lifeNum(G.armor, 100), 0, 100), // 小数血甲不取整, 导入/导出往返等值(HUD 显示另行 ceil)
+    hp:clamp(lifeNum(G.hp, 300), 0, 300), score:dispGold(G.gold),
     bossKills:Math.min(9999, dispInt(G.bossKills)),
-    unlockedStage: guestSave
-      ? Math.min(Math.max(save.unlockedStage || 1, G.stage), ownUnlocked + (ownUnlocked === G.stage ? 1 : 0))
-      : Math.max(save.unlockedStage || 1, G.stage), upg: save.upg,
-    ach:Array.isArray(save.ach) ? save.ach : [], cycle:save.cycle||0, ngReady:ngReadyPersist, ngConsumed:!!save.ngConsumed, runT:Math.min(999999999, dispInt(G.runT)),
-    mag:WEAPONS.map(w=>w.mag), stage:guestSave ? (save.stage || 1) : G.stage,
-    diff:guestSave ? (save.diff ?? G.diff) : G.diff,
-    // 客机靠房主关卡解锁的枪不写进自己存档武器位(回单机持枪与自己进度一致)
-    weapon:guestSave ? Math.min(G.weapon,
-      (save.cycle || 0) > 0 || ownUnlocked >= 5 ? 4 : ownUnlocked >= 4 ? 3 : 2) : G.weapon };
+    unlockedStage: unlockedWritten, upg: normalizeUpg(save.upg), // 运行时毒强化不原样落盘(显示/购买/migrate 同归一口径)
+    ach:normAch(save.ach), cycle:saveCycle(), ngReady:ngReadyPersist,
+    ngConsumed:save.ngConsumed === true, runT:Math.min(999999999, dispInt(G.runT)),
+    mag:WEAPONS.map(w=>w.mag),
+    stage:Math.min(clampStageVal(guestSave ? save.stage : G.stage, unlockedWritten),
+      unlockedWritten), // 所在关不超已解锁(毒/房主关不写进自己存档)
+    diff:guestSave ? normDiff(save.diff) : normDiff(G.diff), // 客机只写自己难度: save.diff 毒 null 此前 ?? 回退房主 G.diff 写进客机档
+    weapon:weaponWritten };
   delete data._sum;
+  sanitizeSaveUnknown(data); // 运行时毒未知键同样不落盘占配额
   const prev = lsGet(SAVE_KEY);
   if (prev) { if (parseSave(prev)) lsSet(SAVE_KEY + '_bak', prev); // 备份上一份好存档
-    else lsSet(SAVE_KEY + '_corrupt', prev); } // 坏档原文留底再覆盖
+    else if (prev.length <= 16384) lsSet(SAVE_KEY + '_corrupt', prev); } // 坏档原文有界留底再覆盖
   data._sum = saveChecksum(JSON.stringify(data));
-  lsSet(SAVE_KEY, JSON.stringify(data));
-  save = { ...save, ...data }; } catch {} }
+  text = JSON.stringify(data);
+  const ok = lsSetSaveMain(text); // 配额满删留底副本自救重试, 不静默丢档
+  for (const k of Object.keys(save)) if (!(k in data)) delete save[k]; // 被剥离的未知毒键不残留在 save 对象(磁盘干净但内存仍带, 后续导出/合并反复携带)
+  Object.assign(save, data); // 原地合并保 save 对象身份: 成就即时落盘后, 调用方先前捕获的 save 引用不失效读到旧成就表; 落盘失败也保留本页内存进度
+  return { ok, text }; } catch { return { ok:false, text }; } }
 const achBannerText = id => (lang==='zh' ? '🏆 成就达成：' : '🏆 Achievement: ')
   + ACH_NAMES[id][lang==='zh'?0:1];
-function grantAch(id, quiet = false) { if (!Array.isArray(save.ach)) save.ach = [];
-  if (save.ach.includes(id) || !ACH_NAMES[id]) return false;
-  save.ach.push(id); // 成就达成即锁定, 随下次 persist 落盘; 只发一次
+function grantAch(id, quiet = false) { save.ach = normAch(save.ach); // 毒成就表先归一再判定恰好一次
+  if (save.ach.includes(id) || !Object.prototype.hasOwnProperty.call(ACH_NAMES, id)) return false;
+  save.ach.push(id); // 成就达成即锁定且只发一次
+  // 待报队列: toast 可能被 urgent 横幅/死亡结算清掉, 本局成就在结算行统一报告;
+  // 迟到回执已直接补进结算行的由调用方从队列移除, 不在下一局重报
+  if (typeof G !== 'undefined') { G._achPending = Array.isArray(G._achPending)
+    ? G._achPending : []; if (!G._achPending.includes(id)) G._achPending.push(id); }
+  persist(); // 立即落盘: 此前只等下次 persist, 菜单补锁后点继续/新周目读档即丢成就
   // quiet: 调用方把成就行拼进自己的 banner(连击里程碑/金币回执同帧覆盖会吞 toast)
   if (!quiet && G.state === 'fight') banner(achBannerText(id), 2200);
   return true; }
@@ -500,7 +642,7 @@ async function applyPolyhavenEnv() {
   if (key === _envKey && scene.environment) return;
   try {
     if (!_envCache[key]) {
-      const { PH_HDRI_ONE } = await import(`./ph-env-${key}.js?v=20261227-1509`);
+      const { PH_HDRI_ONE } = await import(`./ph-env-${key}.js?v=20270101-1209`);
       const tex = await new THREE.TextureLoader().loadAsync(PH_HDRI_ONE);
       tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace;
       const pmrem = new THREE.PMREMGenerator(renderer);
@@ -509,9 +651,14 @@ async function applyPolyhavenEnv() {
     // 上一关迟到的环境图不得覆盖本关(降级进关后切关, 旧 env 后到曾把
     // 本关环境换回上一关并 dispose 本关 PMREM); 只缓存不应用。
     if (G.stage !== stageAtCall || weather.type !== ty) return;
+    const prevEnv = scene.environment;
     scene.environment = _envCache[key]; _envKey = key; envReady = true;
     for (const k of Object.keys(_envCache)) // 只留当前环境图, 旧 PMREM 还显存
       if (k !== key) { _envCache[k].dispose(); delete _envCache[k]; }
+    // 非缓存旧环境图(RoomEnvironment 回退图)不在 _envCache 里, 此前替换后永不
+    // dispose 常驻显存; 与新图不同且不在缓存中就释放。
+    if (prevEnv && prevEnv !== scene.environment &&
+        !Object.values(_envCache).includes(prevEnv)) prevEnv.dispose();
     window.__phEnv = key;
   } catch (e) { console.warn('ph env fail, RoomEnvironment fallback', e);
     if (!scene.environment) { const pmrem = new THREE.PMREMGenerator(renderer);
@@ -640,13 +787,17 @@ class SSAOPass extends Pass {
     const prevOverride = scene.overrideMaterial;
     const prevTarget = renderer.getRenderTarget();
     const prevBg = scene.background;
-    scene.overrideMaterial = this.depthMat; scene.background = null;
-    renderer.setRenderTarget(this.depthRT);
-    renderer.setClearColor(0xffffff, 1); renderer.clear();
-    renderer.render(scene, camera);
-    renderer.setClearColor(0x100b08, 1); // 恢复深色清屏, 防白清屏色泄漏到主画面过渡帧
-    scene.overrideMaterial = prevOverride; scene.background = prevBg;
-    for (const o of this._hidden) o.visible = true;
+    try {
+      scene.overrideMaterial = this.depthMat; scene.background = null;
+      renderer.setRenderTarget(this.depthRT);
+      renderer.setClearColor(0xffffff, 1); renderer.clear();
+      renderer.render(scene, camera);
+    } finally { // 深度 pass 抛错也必须恢复: 否则透明物永久隐藏/background 置空
+      // 使 updateWeather lerp 崩帧、白清屏色泄漏到主画面
+      renderer.setClearColor(0x100b08, 1); // 恢复深色清屏, 防白清屏色泄漏到主画面过渡帧
+      scene.overrideMaterial = prevOverride; scene.background = prevBg;
+      renderer.setRenderTarget(prevTarget);
+      for (const o of this._hidden) o.visible = true; }
     this.uniforms.tDiffuse.value = readBuffer.texture;
     this.uniforms.tDepth.value = this.depthRT.depthTexture;
     this.uniforms.uNear.value = camera.near; this.uniforms.uFar.value = camera.far;
@@ -660,8 +811,14 @@ class SSAOPass extends Pass {
 let composer = null, composerKey = '', gradePass = null, ssaoPass = null;
 function makeComposer(cfg) {
   if (composer) { for (const p of composer.passes) { try { p.dispose?.(); } catch {} }
-    composer.dispose(); ssaoPass = null; }
-  const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight,
+    composer.dispose(); composer = null; ssaoPass = null; gradePass = null; }
+  // 低档直渲不用 composer: 此前仍建整套 HalfFloat 双缓冲+bloom RT 常驻
+  // (844x390 DPR1 约 7.3MB, 手机高 DPR 更大), 低档本为省显存保帧却白占。
+  // 切回带 bloom 档时 composerKey 不同会重建; 渲染路径低档走 renderer 直渲。
+  if (!cfg.bloom) { composerKey = [cfg.samples, cfg.ssao, cfg.grade, cfg.bloomS].join('|');
+    return; }
+  const _vs0 = viewportSize();
+  const rt = new THREE.WebGLRenderTarget(_vs0.w, _vs0.h,
     { samples: cfg.samples, type: THREE.HalfFloatType });
   composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
@@ -681,26 +838,33 @@ const QUALITY = { ultra:{dpr:2.2,shadow:4096,bloom:true,bloomS:0.2,samples:8,par
                   medium:{dpr:1.6,shadow:2048,bloom:true,bloomS:0.16,samples:4,particles:0.75,shadowEvery:1,ssao:false,grade:0.5},
                   low:{dpr:1.15,shadow:1024,bloom:false,bloomS:0,samples:0,particles:0.45,shadowEvery:1,ssao:false,grade:0} };
 const QTIERS = ['low', 'medium', 'high', 'ultra'];
+// 毒 DPR(负数/字符串/NaN/Infinity)不进像素比: 负 DPR 曾使 cfg.dpr=-2、
+// setPixelRatio(-2) 画布背板塌成默认 300x150
+function safeDpr() { const d = Number(devicePixelRatio);
+  return Number.isFinite(d) && d > 0 ? Math.min(d, 4) : 1; }
 // 平板清晰度: 大屏像素多, 高档 3.2MP+8xMSAA+3072阴影掉帧 -> 自适应整档降到低(1.07MP)发糊且46-56fps不回升。
 // 修: 分辨率模式(流畅/均衡/清晰)定像素预算+分辨率下限; 自适应先降特效/阴影/粒子, 分辨率不破下限; 回升门槛52fps。
 let resMode = params.get('res') || lsGet('tyrant_mf_resmode') || 'balanced';
 if (!['smooth','balanced','clear'].includes(resMode)) { resMode = 'balanced'; lsSet('tyrant_mf_resmode', resMode); } // 毒值归一落盘, 显示/生效/磁盘一致
 function deviceClass() { const touch = navigator.maxTouchPoints > 0;
-  const sw = Math.min(screen.width||innerWidth, screen.height||innerHeight);
-  const iw = Math.min(innerWidth, innerHeight), il = Math.max(innerWidth, innerHeight);
+  const fin = v => Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : 0;
+  const sw = Math.min(fin(screen.width) || fin(innerWidth), fin(screen.height) || fin(innerHeight));
+  const iw = Math.min(fin(innerWidth), fin(innerHeight)), il = Math.max(fin(innerWidth), fin(innerHeight));
   if (touch && (sw >= 600 || (iw >= 540 && il >= 1000))) return 'tablet';
   return touch ? 'phone' : 'desktop'; }
-function effectiveCfg(q) { const base = QUALITY[q], cls = deviceClass();
+function effectiveCfg(q) { if (!QTIERS.includes(q)) q = 'high'; // 原型键毒值(toString/constructor)不进 cfg 计算
+  const base = QUALITY[q], cls = deviceClass();
   const budget = { tablet:{smooth:1.6e6,balanced:2.6e6,clear:3.4e6},
                    phone:{smooth:1.2e6,balanced:2.0e6,clear:2.6e6},
                    desktop:{smooth:2.0e6,balanced:3.2e6,clear:4.6e6} }[cls][resMode];
   const floor = cls === 'tablet' ? {smooth:1.15,balanced:1.5,clear:1.75}[resMode]
               : cls === 'phone' ? {smooth:1.0,balanced:1.15,clear:1.3}[resMode] : 1;
-  const cssPx = Math.max(1, innerWidth * innerHeight);
+  const _vs = viewportSize(); const cssPx = Math.max(1, _vs.w * _vs.h);
   const dprCap = resMode==='clear' ? Math.max(base.dpr, 2.2) : base.dpr; // 清晰档手机也有效(预算仍封顶)
-  let dpr = Math.min(devicePixelRatio || 1, dprCap, Math.sqrt(budget / cssPx));
+  let dpr = Math.min(safeDpr(), dprCap, Math.sqrt(budget / cssPx));
   const effFloor = q==='low' ? Math.min(floor,1.15) : floor; // low保帧不被下限反噬
-  dpr = Math.max(dpr, Math.min(effFloor, devicePixelRatio || 1)); // 下限优先于预算: 宁降特效不糊
+  dpr = Math.max(dpr, Math.min(effFloor, safeDpr())); // 下限优先于预算: 宁降特效不糊
+  if (!Number.isFinite(dpr) || dpr <= 0) dpr = 1;
   const cfg = { ...base, dpr, cls, budget, floor };
   if (cls === 'tablet' && resMode !== 'clear') { // 大屏先砍MSAA/阴影, 保分辨率
     cfg.samples = Math.min(cfg.samples, 4);
@@ -709,11 +873,14 @@ function effectiveCfg(q) { const base = QUALITY[q], cls = deviceClass();
   if (cls === 'phone' && resMode !== 'clear') { cfg.samples = Math.min(cfg.samples, 2);
     cfg.shadow = Math.min(cfg.shadow, 1536); } // 手机显存峰值封顶防context lost
   return cfg; }
-let currentCfg = null, qualityCeil = null, autoLowStreak = 0, autoHighStreak = 0, autoCooldownUntil = 0;
+let currentCfg = null, qualityCeil = null, autoLowStreak = 0, autoHighStreak = 0, autoCooldownUntil = 0, lastAutoSampleAt = 0;
 function autoQualityStep(fpsNow) { // 自适应: 降档先降特效/阴影/粒子(分辨率有下限), 帧率恢复>52升回用户上限
   if (!Number.isFinite(fpsNow) || fpsNow <= 0) return quality; // 毒帧不误升(Infinity)/不误降(-Infinity/0)
   if (typeof SET !== 'undefined' && SET.autoQ === false) return quality;
   if (performance.now() < autoCooldownUntil) return quality;
+  // 连击过期: 暂停/切关/菜单隔数分钟的低帧样本不与旧连击拼凑降档
+  if (performance.now() - lastAutoSampleAt > 5000) { autoLowStreak = 0; autoHighStreak = 0; }
+  lastAutoSampleAt = performance.now();
   const idx = QTIERS.indexOf(quality), ceil = QTIERS.indexOf(qualityCeil || quality);
   if (fpsNow < 45 && idx > 0) { autoHighStreak = 0;
     if (++autoLowStreak >= 3) { autoLowStreak = 0; autoCooldownUntil = performance.now() + 3000; applyQuality(QTIERS[idx-1], true); } }
@@ -723,14 +890,15 @@ function autoQualityStep(fpsNow) { // 自适应: 降档先降特效/阴影/粒�
   return quality; }
 const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let quality = params.get('q') || lsGet('tyrant_mf_quality') || (IS_IOS ? 'medium' : 'high'); // iOS 默认中画质保帧率，自适应可升降
-if (!QUALITY[quality]) quality = IS_IOS ? 'medium' : 'high'; // 毒设置不崩 boot
-if (!QUALITY[quality]) quality = 'high';
+if (!QTIERS.includes(quality)) quality = IS_IOS ? 'medium' : 'high'; // 毒设置不崩 boot: QUALITY['toString'] 原型链真值曾骗过真值检查, cfg 全 NaN
 function applyQuality(q, auto=false) {
-  if (!QUALITY[q]) q = QUALITY[quality] ? quality : 'high'; // 毒档位不抛错/不毒化 quality 与存档 (此前 effectiveCfg 读 undefined 崩且 ls 写 [object Object])
-  quality = q; if (!auto) { qualityCeil = q; lsSet('tyrant_mf_quality', q); }
+  if (!QTIERS.includes(q)) q = QTIERS.includes(quality) ? quality : 'high'; // 毒档位(含原型键)不抛错/不毒化 quality 与存档
+  quality = q; if (!auto) { qualityCeil = q; lsSet('tyrant_mf_quality', q);
+    autoLowStreak = 0; autoHighStreak = 0; autoCooldownUntil = 0; lastAutoSampleAt = 0; } // 手动切档清自适应状态: 旧连击不得立刻降掉用户刚选的档
   const cfg = effectiveCfg(q); currentCfg = cfg;
   if ([cfg.samples, cfg.ssao, cfg.grade, cfg.bloomS].join('|') !== composerKey) makeComposer(cfg);
-  renderer.setPixelRatio(cfg.dpr); composer.setPixelRatio(cfg.dpr);
+  if (renderer.getPixelRatio() !== cfg.dpr) renderer.setPixelRatio(cfg.dpr); // 同档/同DPR不重分配画布背板
+  if (composer && composer._pixelRatio !== cfg.dpr) composer.setPixelRatio(cfg.dpr);
   if (sun.shadow.mapSize.x !== cfg.shadow) { sun.shadow.mapSize.set(cfg.shadow, cfg.shadow);
     if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   document.querySelectorAll('[data-q]').forEach(b =>
@@ -738,21 +906,33 @@ function applyQuality(q, auto=false) {
   document.querySelectorAll('[data-res]').forEach(b => b.classList.toggle('on', b.dataset.res === resMode));
   fxDetail?.setQuality(q); resize(); }
 function setResMode(m) { if (!['smooth','balanced','clear'].includes(m)) return;
-  resMode = m; lsSet('tyrant_mf_resmode', m); applyQuality(quality, true); }
+  resMode = m; lsSet('tyrant_mf_resmode', m);
+  autoLowStreak = 0; autoHighStreak = 0; autoCooldownUntil = 0; lastAutoSampleAt = 0; // 手动改分辨率同清自适应连击
+  applyQuality(quality, true); }
 // iOS Safari: 画布/UI 跟随 visualViewport(地址栏伸缩/刘海), 不用 innerHeight 猜
 function viewportSize() { const vv = window.visualViewport;
-  return { w: Math.max(1, Math.round(vv ? vv.width : innerWidth)),
-           h: Math.max(1, Math.round(vv ? vv.height : innerHeight)),
-           top: Math.round(vv ? vv.offsetTop : 0) }; }
-let _resizeRaf = 0;
+  // 毒 visualViewport(NaN/Infinity)曾使画布 0x0、aspect NaN、--vvw:NaNpx
+  const dim = (v, fb) => { v = Number(v);
+    return Number.isFinite(v) && v > 0 ? Math.min(8192, Math.max(1, Math.round(v))) : fb; };
+  const top = Number(vv ? vv.offsetTop : 0);
+  return { w: dim(vv ? vv.width : innerWidth, dim(innerWidth, 844)),
+           h: dim(vv ? vv.height : innerHeight, dim(innerHeight, 390)),
+           top: Number.isFinite(top) ? Math.max(-8192, Math.min(8192, Math.round(top))) : 0 }; }
+let _resizeRaf = 0, _lastResizeKey = '';
 function resize() { if (_resizeRaf) return;
   const run = () => { if (!_resizeRaf) return; _resizeRaf = 0;
     const { w, h, top } = viewportSize();
+    const _rk = w + 'x' + h + '|' + top + '|' + renderer.getPixelRatio();
+    if (_rk === _lastResizeKey &&
+        renderer.domElement.width === Math.floor(w * renderer.getPixelRatio()) &&
+        renderer.domElement.height === Math.floor(h * renderer.getPixelRatio()))
+      return; // 同尺寸 resize(scroll/兜底定时器)不重分配画布与 composer RT
+    _lastResizeKey = _rk;
     const root = document.documentElement.style;
     root.setProperty('--vvw', w + 'px'); root.setProperty('--vvh', h + 'px');
     root.setProperty('--vvtop', top + 'px');
     camera.aspect = w / h; camera.updateProjectionMatrix();
-    renderer.setSize(w, h); composer.setSize(w, h);
+    renderer.setSize(w, h); composer?.setSize(w, h);
     fxDetail?.setViewport(h, renderer.getPixelRatio());
     if (typeof layoutEdit === 'undefined' || !layoutEdit) applyLayout(); // 转屏/换设备按钮不飞出屏幕
     const rt = document.getElementById('rotate-tip');
@@ -766,6 +946,10 @@ addEventListener('orientationchange', () => { resize();
 if (window.visualViewport) {
   visualViewport.addEventListener('resize', resize);
   visualViewport.addEventListener('scroll', resize); }
+// DPR 变化不一定伴随 resize(窗口拖到不同缩放显示器): resolution mq 监听重挂
+try { const armDpr = () => { const mq = matchMedia(`(resolution: ${safeDpr()}dppx)`);
+    mq.addEventListener?.('change', () => { resize(); armDpr(); }, { once:true }); };
+  armDpr(); } catch {}
 // iOS 防双击缩放/捏合手势干扰多点触控
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('gesturechange', e => e.preventDefault());
@@ -981,7 +1165,31 @@ const _wCol = new THREE.Color(), _wCol2 = new THREE.Color(), _wCol3 = new THREE.
 const FOG_CFG = { sunny:[62,225,0xcfe0ec], overcast:[46,170,0xb4bfc6], drizzle:[32,125,0x99a8b2],
   storm:[26,108,0x7d8b96], fog:[16,80,0xc0c8c6], dust:[30,120,0xcdb184] };
 function updateWeather(dt) {
+  // 非战斗覆盖层(菜单/选难度/介绍/暂停/结算/加载外)天气不可见: 只归零
+  // 环境音一次+隐藏粒子即返回, 不逐帧跑天空/云/雾/雨雪全量更新(菜单
+  // 172us/帧纯浪费, 暂停暴雨还逐帧重算雨丝并上传几何)。进战斗首帧
+  // weatherSnap 直接到位, 冻结期间的渐变不可见。联机商店 state=fight
+  // 不在此列(共享世界继续), 建关中 buildingStage 同样全量。
+  if (!buildingStage && G.state !== 'fight') {
+    if (weatherAudio && AC && !updateWeather._audZero) {
+      updateWeather._audZero = true;
+      for (const gn of [weatherAudio.rainGain.gain, weatherAudio.patterGain.gain, weatherAudio.windGain.gain]) {
+        gn.cancelScheduledValues(AC.currentTime); gn.setValueAtTime(0, AC.currentTime); } }
+    for (const l of rainLayers) l.visible = false;
+    ripples.visible = splashPts.visible = snowPts.visible = dustPts.visible = false;
+    wetSheen.material.opacity = 0;
+    for (const m of mistSprites) m.material.opacity = 0;
+    rainActiveCount = 0; rippleActiveCount = 0;
+    return; }
+  updateWeather._audZero = false;
   const on = typeof SET === 'undefined' || SET.weather !== false;
+  // 毒天气值自愈: 非法 type 此前 FOG_CFG[ty] undefined 每帧抛错;
+  // intensity/target NaN 此前雨永久死且 rainT NaN 让 setTargetAtTime 每帧抛错
+  if (!WEATHER_TYPES.includes(weather.type)) weather.type = 'sunny';
+  weather.target = Number.isFinite(weather.target)
+    ? Math.min(1, Math.max(0, weather.target)) : 1;
+  weather.intensity = Number.isFinite(weather.intensity)
+    ? Math.min(1, Math.max(0, weather.intensity)) : (on ? weather.target : 0);
   // 一次一种天气：进入时随机抽取，全程不变（不按时轮换）
   const snap = weatherSnap; // 进战斗首帧天空/太阳/云/光照全部直接到位
   const lk6 = snap ? 1 : Math.min(1, dt * .6);
@@ -1101,7 +1309,7 @@ function updateWeather(dt) {
   };
   const isSnowStage = typeof G !== 'undefined' && (G.stage === 4 || G.stage === 7);
   const isScorchStage = typeof G !== 'undefined' && G.stage === 6; // 焦土：热浪/沙尘暴代替雨
-  const inWx = G.state === 'fight' || G.state === 'pause' || buildingStage; // 菜单/选难度/结算/退标题天气粒子不残留(环境音同口径); 建关中算战斗表现期, 揭屏首帧雨雪/fx微粒已在
+  const inWx = G.state === 'fight' || (G.state === 'pause' && !settingsFromMenu) || buildingStage; // 菜单设置借 pause 态: 不复活雨雪尘粒子 // 菜单/选难度/结算/退标题天气粒子不残留(环境音同口径); 建关中算战斗表现期, 揭屏首帧雨雪/fx微粒已在
   const rainActive = on && inWx && !isSnowStage && !isScorchStage && (ty === 'drizzle' || ty === 'storm');
   { const fxKey = (on && inWx) + '|' + ty + '|' + G.stage; // fx 环境微粒随天气开关/状态/种类同步(此前只进关设一次, 关天气/退标题仍飘)
     if (fxDetail && (updateWeather._fxKey !== fxKey || updateWeather._fxObj !== fxDetail)) {
@@ -1113,13 +1321,15 @@ function updateWeather(dt) {
     on && inWx && isSnowStage && (ty === 'drizzle' || ty === 'storm'));
   dustPts.material.color.set(isSnowStage ? 0xe8f2f8 : isScorchStage ? 0xe0aa6a : (typeof G !== 'undefined' && G.stage === 5) ? 0xf2dc9a : 0xc9a878); // 雪原吹雪尘/焦土沙尘热浪/蜂蜜城花粉飞絮
   updateRipples(dt, rainActive, ty === 'storm', k, cx, cz);
-  wetSheen.material.opacity += ((rainActive ? (ty === 'storm' ? 0.20 : 0.13) * k : 0)
+  if (!inWx) wetSheen.material.opacity = 0; // 菜单/结算/菜单设置不残留湿面(暂停dt=0淡出不动)
+  else wetSheen.material.opacity += ((rainActive ? (ty === 'storm' ? 0.20 : 0.13) * k : 0)
     - wetSheen.material.opacity) * Math.min(1, dt * .8);
   wetSheen.position.x = Math.round(cx / 25) * 25; // 按水洼贴图周期吸附，防游动
   wetSheen.position.z = Math.round(cz / 25) * 25;
   for (const m of mistSprites) { const u = m.userData; u.a += u.sp * dt * (ty === 'storm' ? 2.2 : 1);
     m.position.x = cx + Math.cos(u.a) * u.r; m.position.z = cz + Math.sin(u.a) * u.r;
-    m.material.opacity += ((rainActive ? (ty === 'storm' ? 0.11 : 0.07) * k : 0)
+    if (!inWx) m.material.opacity = 0;
+    else m.material.opacity += ((rainActive ? (ty === 'storm' ? 0.11 : 0.07) * k : 0)
       - m.material.opacity) * Math.min(1, dt * .8); }
   drift(dustPts, isScorchStage && ty === 'drizzle' ? 1.6 : -0.7, isScorchStage && ty === 'storm' ? 13 : 7.5, 2.4, on && inWx && (ty === 'dust' || ty === 'overcast' || (isScorchStage && (ty === 'drizzle' || ty === 'storm' || ty === 'sunny')) || (typeof G !== 'undefined' && G.stage === 5 && ty === 'sunny'))); // 焦土热浪上升尘/沙尘暴/烈日浮尘，蜂蜜城晴空飞絮
   if (weatherAudio && AC) {
@@ -1127,10 +1337,16 @@ function updateWeather(dt) {
     const inFight = G.state === 'fight';
     const rainT = (inFight && on && G.stage !== 4 && G.stage !== 6 && G.stage !== 7 && (ty === 'drizzle' || ty === 'storm')) ? (ty === 'storm' ? 0.11 : 0.055) * k : 0; // 雨声走环境总线；雪原/焦土无雨声
     const windT = (inFight && on) ? (ty === 'storm' ? (G.stage === 4 || G.stage === 6 || G.stage === 7 ? 0.22 : 0.16) : ty === 'dust' ? 0.13 : (G.stage === 6 && ty === 'drizzle') ? 0.09 : ty === 'overcast' ? 0.05 : 0.03) * k : 0; // 暴风雪/沙尘暴风声，热浪低鸣
-    if (!inFight) { // 菜单/选难度/介绍：环境音立即归零，绝不下雨声
-      for (const gn of [weatherAudio.rainGain.gain, weatherAudio.patterGain.gain, weatherAudio.windGain.gain]) {
-        gn.cancelScheduledValues(AC.currentTime); gn.setValueAtTime(0, AC.currentTime); } }
-    else { weatherAudio.rainGain.gain.setTargetAtTime(rainT, AC.currentTime, 0.8);
+    if (!inFight) { // 建关中: 环境音归零一次, 不逐帧 cancel
+      if (!updateWeather._audZero) { updateWeather._audZero = true;
+        for (const gn of [weatherAudio.rainGain.gain, weatherAudio.patterGain.gain, weatherAudio.windGain.gain]) {
+          gn.cancelScheduledValues(AC.currentTime); gn.setValueAtTime(0, AC.currentTime); } } }
+    else if (updateWeather._lastRainT === undefined ||
+        Math.abs(rainT - updateWeather._lastRainT) > 0.0015 ||
+        Math.abs(windT - updateWeather._lastWindT) > 0.0015) {
+      // 目标增益稳态不变时不逐帧 setTargetAtTime(音频参数 churn)
+      updateWeather._lastRainT = rainT; updateWeather._lastWindT = windT;
+      weatherAudio.rainGain.gain.setTargetAtTime(rainT, AC.currentTime, 0.8);
       weatherAudio.patterGain.gain.setTargetAtTime(rainT * 0.32, AC.currentTime, 0.8);
       weatherAudio.windGain.gain.setTargetAtTime(windT, AC.currentTime, 0.8); }
   }
@@ -1311,7 +1527,7 @@ function skillImpactSound(x, z, scale = 1, kind = 'slam', tag = '') { const _sp 
     toneLayerPos(_sp, 130, 48, .5, 'sine', .45 * vol, 0, .25);
   } else if (kind === 'summon') { // 小弟砸落：肉体闷响+嘶叫
     noiseLayer({ pos:_sp, priority:7, bus:'bossAttack', dur:.32, type:'lowpass', freq:900, freqEnd:260, vol:.6 * vol });
-    minionScreech('summon', dist);
+    minionScreech('summon', dist, _sp); // 嘶吼在砸落点, 不在 Boss 处
   } else { // slam 砸地：巨响+金属震鸣
     toneLayerPos(_sp, 420, 140, .55, 'triangle', .22 * vol, 0, .35);
     noiseLayer({ pos:_sp, priority:7, bus:'bossAttack', dur:.28, type:'bandpass', freq:750, freqEnd:300, q:.8, vol:.55 * vol });
@@ -1343,7 +1559,11 @@ function bossStepSound(dist) { // 脚掌落地事件触发：材质采样+合成
   getBossAudio().step(G.stage, bossPos3(), dist);
 }
 // 子弹打墙/地面：材质不同痕迹声（金属跳弹/混凝土碎屑/泥土闷响）
+const _HIT_MATS = ['concrete','metal','wood','glass','mud','ice','snow',
+  'snowpack','water','honey','grass','scorched','brick'];
+const normHitMat = mat => _HIT_MATS.includes(mat) ? mat : 'concrete';
 function wallHitSound(mat, dist, pos = null) { // 材质命中：混凝土/金属/木/玻璃/水各不同+空间
+  mat = normHitMat(mat); // 未知/毒材质与 materialHit 兜底同口径, 日志不报假材质
   audioLog.push({ kind:'wall-hit-' + mat, t: performance.now() });
   ensureAudio(); if (!AC) return;
   getAudio().materialHit(mat, pos, dist);
@@ -1395,7 +1615,7 @@ let stepAcc = 0, bossStepAcc = 0, wasAirborne = false;
 
 // ---------------- game state ----------------
 const G = { state:'menu', stage: Math.min(7, Math.max(1, Math.floor(Number(save.stage)) || 1)), freshRun:true,
-  diff:[0,1,2].includes(save.diff) ? save.diff : 1, hp:clamp(save.hp ?? 300, 0, 300), // 与 armor/weapon 同口径按存档初始化, 菜单导出/手动存档不把存档 hp 覆盖成 300
+  diff:normDiff(save.diff), hp:clamp(save.hp ?? 300, 0, 300), // 与 armor/weapon 同口径按存档初始化, 菜单导出/手动存档不把存档 hp 覆盖成 300
   armor:clamp(save.armor ?? 100, 0, 100), stamina:100, gold:save.score|0,
   bossKills:save.bossKills|0, runT:save.runT||0, combo:0, comboT:0, maxCombo:0,
   weapon:Math.min(4, Math.max(0, save.weapon | 0)),
@@ -1539,9 +1759,31 @@ function show(id) { curScreen = id;
   const inGame = !id;
   $('hud').classList.toggle('hidden', !inGame);
   $('touch').classList.toggle('hidden', !inGame);
-  if (id === 'menu' || id === 'result' || id === 'loading') clearBanner();
-  if (id === 'pause') renderPauseInfo(); }
-function banner(text, ms=2200) { const b = $('banner'); const now = performance.now();
+  if (id) { const hd = $('hitdir'); if (hd) { clearTimeout(hd._t); hd.style.opacity = '0'; }
+    const sc = $('scope'); if (sc) sc.style.display = 'none'; // 倍镜不残留 UI 屏, 不等下一帧(低帧时盖在暂停屏下透出)
+    try { _lastScope = 'none'; } catch {} } // 同步帧内缓存, 恢复战斗帧内重显
+  if (id) $(id).scrollTop = 0; // 切屏回顶部: 此前滚动位置残留, 标题/金币/页签在屏外
+  if (id && id !== 'pause') clearBanner(); // 横幅只在战斗/暂停可见, 不盖商店/图鉴/角色/难度/介绍/菜单/结算/加载屏(暂停可见为既定口径)
+  if (id === 'pause') renderPauseInfo();
+  if (id === 'result') renderResult(); } // 商店购买后回结算金币行即时刷新(此前停在购买前金额)
+function banner(text, ms=2200, urgent=false, key=null) { const b = $('banner'); const now = performance.now();
+  // urgent(出场落地/二阶段/死亡台词)抢占队列: 此前 400ms 内紧跟旧横幅时
+  // 被排队延迟 2.2s, 死亡台词在 2.8s 演出里只剩尾巴甚至被结算清掉
+  if (urgent) { banner._q = []; showBanner(text, ms); return; }
+  // key 横幅(救援进度每帧刷新): 此前每帧新%都排队, 显示滞后实际进度
+  // 数十个百分点, 救起后陈旧%还播数秒、「已救起」被堵在队列后。
+  // 同 key 原地更新文本+续期; 排队中同 key 只留最新一条。
+  if (key) {
+    banner._q = (banner._q || []).filter(q => q[2] !== key);
+    if (b.style.opacity === '1' && banner._key === key) {
+      showBanner(text, ms, key); return; }
+    if (b.style.opacity === '1' && now - (banner._at || 0) < 400) {
+      if (banner._q.length < 3) banner._q.push([text, ms, key]);
+      return; }
+    banner._q = []; showBanner(text, ms, key); return; }
+  // 普通横幅让进度横幅让位: 不排在救援%后面, 也不留陈旧%在队列里
+  if (b.style.opacity === '1' && banner._key) {
+    banner._q = []; showBanner(text, ms); return; }
   // 同帧/近同帧多条横幅排队依次播, 不互相覆盖吞掉(成就+弹药箱/连按锁定武器);
   // 间隔较久的新横幅直接替换(死亡/出场等重要提示不被旧队列延迟)
   if (b.style.opacity === '1' && now - (banner._at || 0) < 400 && b.textContent !== text) {
@@ -1550,12 +1792,18 @@ function banner(text, ms=2200) { const b = $('banner'); const now = performance.
       banner._q.push([text, ms]);
     return; }
   banner._q = []; showBanner(text, ms); }
-function showBanner(text, ms) { const b = $('banner');
+function showBanner(text, ms, key=null) { const b = $('banner');
   b.textContent = text; b.style.opacity = 1; banner._at = performance.now();
-  clearTimeout(banner._t); banner._t = setTimeout(() => {
+  banner._key = key;
+  clearTimeout(banner._t);
+  const expire = () => { // 单机暂停横幅冻结: 真实时间到期不消失, 恢复后才播下一条/清除
+    if (curScreen === 'pause' || (G.state === 'pause' && !settingsFromMenu)) {
+      banner._t = setTimeout(expire, 200); return; } // 联机 uiPause(state=fight)同冻结, 不在暂停面板后过期
     const nxt = (banner._q || []).shift();
-    if (nxt) showBanner(nxt[0], nxt[1]); else b.style.opacity = 0; }, ms); }
-function clearBanner() { clearTimeout(banner._t); banner._q = [];
+    if (nxt) showBanner(nxt[0], nxt[1], nxt[2] || null);
+    else { b.style.opacity = 0; banner._key = null; } };
+  banner._t = setTimeout(expire, ms); }
+function clearBanner() { clearTimeout(banner._t); banner._q = []; banner._key = null;
   const b = $('banner'); if (b) b.style.opacity = '0'; }
 const _hudCache = {};
 function _hudText(id, v) { if (_hudCache[id] !== v) { _hudCache[id] = v;
@@ -1564,19 +1812,20 @@ function _hudWidth(id, v) { const k = id + ':w';
   if (_hudCache[k] !== v) { _hudCache[k] = v;
     const el = $(id); if (el) el.style.width = v; } }
 function updateHUD() {
+  healWeaponState(); // 毒弹药数组不崩HUD
   if (!$('hud')) return;
   // 显示层全钳制: 毒存档/毒快照的 NaN/Infinity/负数不进 HUD 文本与条宽
   // 只写变化值: 静置时金币/连击/弹药等每16帧重复写DOM触发样式重算
   _hudText('gold-label', `${t('gold')} ${dispGold(G.gold)}`);
   _hudText('combo-label', `${t('combo')} ${dispInt(G.combo)}`);
-  _hudText('hp-text', `${t('hp')} ${dispCeil(G.hp, 300)} · ` +
-    `${lang === 'zh' ? '护甲' : 'Armor'} ${dispCeil(G.armor, 100)}`);
-  _hudWidth('hpfill', clamp(finNum(G.hp) / 300 * 100, 0, 100) + '%');
-  _hudWidth('armfill', clamp(finNum(G.armor), 0, 100) + '%');
+  _hudText('hp-text', `${t('hp')} ${dispCeil(lifeNum(G.hp, 300), 300)} · ` +
+    `${lang === 'zh' ? '护甲' : 'Armor'} ${dispCeil(lifeNum(G.armor), 100)}`);
+  _hudWidth('hpfill', clamp(lifeNum(G.hp, 300) / 300 * 100, 0, 100) + '%');
+  _hudWidth('armfill', clamp(lifeNum(G.armor), 0, 100) + '%');
   _hudWidth('stamfill', clamp(finNum(G.stamina), 0, 100) + '%');
   // HUD 跟随可见枪模型: 切枪收枪阶段(模型未换)显示旧枪弹药, 换模瞬间刷新
-  const dw = (G.switchT > 0 && !G.switchSwapped) ? G.switchFrom : G.weapon;
-  if (finNum(G.gold) >= 1000) grantAch('rich'); // 毒金币 Infinity 不误锁
+  const dw = dispWeapon((G.switchT > 0 && !G.switchSwapped) ? G.switchFrom : G.weapon);
+  if (finNum(G.gold) >= 1000) grantAch('rich', true); // 静默锁定: 挣金币的调用方把 rich 拼进自己的合并横幅, 此处先弹会把合并横幅挤进队列延迟; 无调用方时结算待报队列报告。毒金币 Infinity 不误锁
   _hudText('ammo-num', `${dispInt(G.mag[dw])} / ${dispInt(G.reserve[dw])}`);
   _hudText('weapon-name', t('weapons')[dw] +
     (G.reloadT > 0 && dw === G.weapon ? ' …' : ''));
@@ -1589,10 +1838,10 @@ function updateHUD() {
 function renderPauseInfoSoon() { setTimeout(renderPauseInfo, 0); }
 function renderPauseInfo() { // 暂停面板数字与 HUD 同源 (关卡/难度/金币/血甲/弹药/连击)
   const el = $('pause-info'); if (!el || curScreen !== 'pause') return; // 只在暂停屏刷新, 不逐帧写 DOM
-  const dw = (G.switchT > 0 && !G.switchSwapped) ? G.switchFrom : G.weapon;
-  el.textContent = stageName() + ' · ' + t(['easy','normal','hard'][G.diff] || 'normal') +
-    ` · ${t('gold')} ${dispGold(G.gold)} · ${t('hp')} ${dispCeil(G.hp, 300)} · ` +
-    `${lang === 'zh' ? '护甲' : 'Armor'} ${dispCeil(G.armor, 100)} · ` +
+  const dw = dispWeapon((G.switchT > 0 && !G.switchSwapped) ? G.switchFrom : G.weapon);
+  el.textContent = stageName() + ' · ' + t(['easy','normal','hard'][normDiff(G.diff)]) + // 显示与生效同归一口径
+    ` · ${t('gold')} ${dispGold(G.gold)} · ${t('hp')} ${dispCeil(lifeNum(G.hp, 300), 300)} · ` +
+    `${lang === 'zh' ? '护甲' : 'Armor'} ${dispCeil(lifeNum(G.armor), 100)} · ` +
     `${t('weapons')[dw]} ${dispInt(G.mag[dw])} / ${dispInt(G.reserve[dw])} · ` +
     `${t('combo')} ${dispInt(G.combo)}`;
 }
@@ -1745,15 +1994,21 @@ async function buildStage(stageNum) { if (buildingStage) return; buildingStage=t
   finally { buildingStage=false; stopLoadWatchdog(); } }
 async function buildStageInner(stageNum) {
   stageBuildSeq++;
+  G._achPending = []; // 待报成就只报本局: 菜单图鉴补锁已在图鉴✅报告, 不串进下一关结算行
+  G.diff = normDiff(G.diff); // 进关先归一难度: Boss/小弟倍率不吃毒索引
   const buildEpoch = MP.buildEpoch || 0; MP.buildCancelRestore = null;
   // 建关中离开联机/客机断线: 构建完成不揭屏复活进战斗, 回菜单(恢复离开时关卡难度)
   const buildCancelled = () => {
     if ((MP.buildEpoch || 0) === buildEpoch) return false;
     loadBuildDone = false;
     if (MP.buildCancelRestore) { G.stage = MP.buildCancelRestore.stage;
-      G.diff = MP.buildCancelRestore.diff; MP.buildCancelRestore = null; }
+      G.diff = normDiff(MP.buildCancelRestore.diff); MP.buildCancelRestore = null; }
     G.state = 'menu'; show('menu'); return true; };
-  if (stageNum) G.stage = Math.min(7, Math.max(1, stageNum));
+  // 毒关卡值(小数/NaN/字符串/超界)进关入口钳制: 此前 2.5 原样进关
+  // (stageDef 回第一关但模块/氛围按 2.5 查表)、'x' 变 NaN 全关毒化;
+  // 无参进关(开战/再挑战/暂停重开)同样自愈毒 G.stage 回已解锁进度
+  G.stage = stageNum != null ? clampStageVal(stageNum, clampStageVal(G.stage, progressStage()))
+    : clampStageVal(G.stage, progressStage());
   // forcedWeather 只在联机中/宽限同关重开时有效: 房主宽限到期或进下一关后
   // 此前不清, 单机后续每关都卡死房主旧天气不再随机
   const forcedOk = WEATHER_TYPES.includes(MP.forcedWeather) &&
@@ -1779,7 +2034,8 @@ async function buildStageInner(stageNum) {
   clearObjectPools();
   minions = []; zones = []; projectiles = []; particles = []; drops = [];
   MP.guestZones.clear(); MP.guestProjs.clear(); MP.snapBoss = null;
-  for (const d of MP.guestDrops) scene.remove(d); MP.guestDrops = []; fx.length = 0; midGroup = null;
+  for (const d of MP.guestDrops) { scene.remove(d); disposeObject(d); } // 客机直达建关(房主开下一关)不走结算清理, 此前只摘不 dispose 泄漏几何/材质
+  MP.guestDrops = []; fx.length = 0; midGroup = null;
   sceneDetail?.userData.dispose(); sceneDetail = null;
   if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } // 旧关阴影图先还显存
   matMod?.releaseStageTextures?.(G.stage); // 旧关 PH 贴图出缓存, 不与新关叠峰值
@@ -1788,21 +2044,21 @@ async function buildStageInner(stageNum) {
   // Parallel: stage modules, fx/detail, HDRI, PH textures, prop packs and
   // the current realistic weapon all download at once instead of serially.
   const modsP = loadStageMods(G.stage);
-  const fxP = fxDetail ? null : import('./fx-detail.js?v=20261227-1509');
-  const detailP = sceneDetailMod ? null : import('./models/scene-detail.js?v=20261227-1509');
+  const fxP = fxDetail ? null : import('./fx-detail.js?v=20270101-1209');
+  const detailP = sceneDetailMod ? null : import('./models/scene-detail.js?v=20270101-1209');
   const envP = applyPolyhavenEnv();
   const phTexP = modsP.then(() => { setTextureStage(G.stage);
-    return loadPolyhavenTex('20261227-1509', G.stage); });
-  const phPropsP = import('./polyhaven.js?v=20261227-1509')
+    return loadPolyhavenTex('20270101-1209', G.stage); });
+  const phPropsP = import('./polyhaven.js?v=20270101-1209')
     .then(m => { m.releasePolyhavenProps?.(G.stage);
-      m.preloadPolyhavenProps(G.stage, '20261227-1509'); return m; }).catch(() => null);
-  const mintP = import('./mint.js?v=20261227-1509')
+      m.preloadPolyhavenProps(G.stage, '20270101-1209'); return m; }).catch(() => null);
+  const mintP = import('./mint.js?v=20270101-1209')
     .then(m => { m.releaseMintProps?.(G.stage);
-      m.preloadMintProps(G.stage, '20261227-1509'); return m; }).catch(() => null);
+      m.preloadMintProps(G.stage, '20270101-1209'); return m; }).catch(() => null);
   // Preload character limbs behind the loading screen (guns are
   // procedural, instant; no GLB gun download any more).
   if (!window.__rwInstall) for (const f of ['realistic','rw-soldier'])
-    import(`./${f}.js?v=20261227-1509`).catch(() => {});
+    import(`./${f}.js?v=20270101-1209`).catch(() => {});
   // 先挂 noop catch 防未 await 到的分支 rejection 噪音(不影响下面 await 结果)
   for (const p of [modsP, fxP, detailP, envP, phTexP]) p?.catch(() => {});
   // 18% 等待期(2026-12-24 真机卡18%): 可选层(fx/场景细节/HDRI/贴图包)
@@ -1831,7 +2087,7 @@ async function buildStageInner(stageNum) {
   curMinionBuilder = mods.minion;
   const [fxm, detailMod] = optRes;
   if (!fxDetail && fxm) try { fxDetail = fxm.createFxDetail({ scene, camera, quality, particleScale: (currentCfg||QUALITY[quality]).particles, maxLights: 3 });
-    fxDetail.setViewport(innerHeight, renderer.getPixelRatio());
+    fxDetail.setViewport(viewportSize().h, renderer.getPixelRatio());
   } catch (e) { console.warn('fx detail init fail, degraded', e); fxDetail = null; }
   fxDetail?.setQuality(quality); _ambientOpts.stage = G.stage; _ambientOpts.weather = weather.type; fxDetail?.setAmbient(_ambientOpts);
   if (!sceneDetailMod && detailMod) sceneDetailMod = detailMod;
@@ -1857,14 +2113,14 @@ async function buildStageInner(stageNum) {
     try { const ph = await phPropsP;
       if (ph && G.stage === propStage && stage?.group === propGroup) {
         const sub = new THREE.Group(); propGroup.add(sub);
-        window.__phProps = await ph.addPolyhavenProps(propStage, sub, propColliders, '20261227-1509');
+        window.__phProps = await ph.addPolyhavenProps(propStage, sub, propColliders, '20270101-1209');
         grimify(sub, grimOpts); }
     } catch (e) { console.warn('polyhaven props fail', e); }
     await wait(1400);
     try { const mt = await mintP;
       if (mt && G.stage === propStage && stage?.group === propGroup) {
         const sub = new THREE.Group(); propGroup.add(sub);
-        window.__mintProps = await mt.addMintProps(propStage, sub, propColliders, '20261227-1509');
+        window.__mintProps = await mt.addMintProps(propStage, sub, propColliders, '20270101-1209');
         grimify(sub, grimOpts); }
     } catch (e) { console.warn('mint props fail', e); } })();
   await setLoad(0.5, t('building')); scene.add(stage.group);
@@ -1895,12 +2151,12 @@ async function buildStageInner(stageNum) {
     boss.group.position.set(0, ENT0[0], ENT0[1]); }
   scene.add(boss.group);
   bossCurve = createBossCurveLayer ? createBossCurveLayer(G.stage) : null; // Mesh2Motion CC0 曲线层
-  const maxHp = Math.round(stageDef().hp * DIFF.hp[G.diff] * (coopOn() ? 1.6 : 1) * ngFactors().hp); // 新周目HP递增
   MP.mulApplied = coopOn(); MP.downed = false; MP.remoteDowned = false; MP.reviveT = 0; MP.downT = 0; MP.reviveGraceUntil = 0;
+  const maxHp = bossLegitMax(); // 难度x联机1.6x新周目, 与运行时自愈同源
   bossState = { hp:maxHp, max:maxHp, pos:boss.group.position, yaw:0, speed:stageDef().speed*DIFF.sp[G.diff]*ngFactors().speed,
     skillCD:3.2, summonCD:30, weakCD:10, weakT:0, phase2:false, dead:false, attackT:0, hitFlash:0,
-    entranceT: G.stage === 7 ? 3.0 : G.stage === 2 || G.stage === 5 || G.stage === 6 ? 2.8 : G.stage === 4 ? 2.6 : 2.4, entranceDur: G.stage === 7 ? 3.0 : G.stage === 2 || G.stage === 5 || G.stage === 6 ? 2.8 : G.stage === 4 ? 2.6 : 2.4,
-    halfSummoned:false, weakLineT:0, hitSlowT:0, freezeT:0, hopT:0, hopDur:0, hopFrom:null, hopTo:null, hopCD:0.6, crouch:0, jumping:false, jumpK:0, hopCount:0, pounceCD:5 };
+    entranceT: bossEntranceDur(), entranceDur: bossEntranceDur(),
+    halfSummoned:false, weakLineT:-24, hitSlowT:0, freezeT:0, hopT:0, hopDur:0, hopFrom:null, hopTo:null, hopCD:0.6, crouch:0, jumping:false, jumpK:0, hopCount:0, pounceCD:5 };
   applyLang();
   await setLoad(0.68, t('building'));
   if (!weaponModels.length) { weaponModels = WEAPONS.map((_, i) => {
@@ -1914,8 +2170,8 @@ async function buildStageInner(stageNum) {
     fpBody = buildFirstPersonBody(); pruneTinyCasters(fpBody.group);
     scene.add(fpBody.group); }
   if (!window.__rwInstall) { window.__rwInstall = true;
-    window.__rwReady = import('./realistic.js?v=20261227-1509').then(m => m.installRealistic(
-      { weaponModels, player, fpBody, version:'20261227-1509', currentWeapon:G.weapon }))
+    window.__rwReady = import('./realistic.js?v=20270101-1209').then(m => m.installRealistic(
+      { weaponModels, player, fpBody, version:'20270101-1209', currentWeapon:G.weapon }))
       .then(api => { window.__rwApi = api; return api.allReady; })
       .then(ok => { if (!ok) banner(lang==='zh' ? '人物模型加载失败，已用备用模型' : 'Character model failed to load; using fallback', 3200); return ok; })
       .catch(e => { console.warn('realistic fail', e); banner(lang==='zh' ? '人物模型加载失败，已用备用模型' : 'Character model failed to load; using fallback', 3200); return false; }); }
@@ -2001,8 +2257,8 @@ async function buildStageInner(stageNum) {
   const snap = (G.restoreSnapshot && G.snapshot && G.snapshot.stage === G.stage)
     ? G.snapshot : null;
   G.restoreSnapshot = false;
-  G.hp = snap ? snap.hp : 300;
-  G.armor = snap ? snap.armor : clamp(save.armor ?? 100, 0, 100);
+  G.hp = snap ? clamp(lifeNum(snap.hp, 300), 1, 300) : 300; // 毒快照不带超上限血甲进关
+  G.armor = snap ? clamp(lifeNum(snap.armor, 100), 0, 100) : clamp(save.armor ?? 100, 0, 100);
   G.stamina = 100; G.combo = 0; G.maxCombo = 0; G.reloadT = 0; G.reloadCues = null; G.ads = false; G.switchT = 0;
   clearPlayerStatus(); // 暂停重开/退菜单继续/新周目等不经结算的进关路径同样清残留
   G.fireBufferUntil = 0; G.adsQueued = false;
@@ -2011,7 +2267,7 @@ async function buildStageInner(stageNum) {
   // death while ADS made the gun enter oversized, then shrink back.
   // Gun screen size itself is unchanged (hip 1.34 / ADS 1.662).
   G.adsAmt = 0; G.recoilGun = 0; G.recoilPitch = 0; G.recoilYaw = 0;
-  G.bloom = 0; G.pumpT = 0; G.boltT = 0; G.sprintAmt = 0; G.shake = 0;
+  G.bloom = 0; G.pumpT = 0; G.boltT = 0; G.glowPulse = 0; G.sprintAmt = 0; G.shake = 0;
   camera.fov = SET?.fov || 72; camera.updateProjectionMatrix();
   $('scope').style.display = 'none'; $('btn-aim').classList.remove('on');
   clearHurtFx(); // 满血开局画面干净,无红晕残留
@@ -2020,7 +2276,8 @@ async function buildStageInner(stageNum) {
   else if (G.freshRun) { G.mag = WEAPONS.map((w,i) => magCap(i));
     G.reserve = INIT_RESERVE.map((v, i) => v + (G._resultBuy?.[i] || 0)); }
   G._resultBuy = null; // 结算页购买增量只兑现一次, 下一关/继续不重复加
-  if (!snap) G.snapshot = { stage:G.stage, hp:G.hp, armor:G.armor,
+  if (!snap) G.snapshot = { stage:G.stage, hp:clamp(lifeNum(G.hp, 300), 1, 300),
+    armor:clamp(lifeNum(G.armor, 100), 0, 100),
     mag:[...G.mag], reserve:[...G.reserve] };
   // Snap every gun to hip size/pos so no ADS scale leaks into entry.
   moveSpeed = 0;
@@ -2032,9 +2289,11 @@ async function buildStageInner(stageNum) {
   await setLoad(0.82, t('loadingTex'));
   // Fight starts only once every gun + FP limbs are installed, so the
   // first switch is instant with no old-gun/old-hand flash. Cap the wait
-  // so a hung download cannot trap the player on the loading screen.
+  // at the same 14s optional-layer deadline: a hung character-model
+  // download previously trapped entry at 82% for 30s (watchdog retry
+  // showing meanwhile); late install still swaps in mid-fight.
   if (window.__rwReady) await Promise.race([window.__rwReady,
-    new Promise(r => setTimeout(r, 30000))]);
+    new Promise(r => setTimeout(r, 14000))]);
   await setLoad(0.86, t('ready'));
   const skillWarmCleanup = prewarmSkillFx(); // 技能首放建模/上传/编译移入加载期
   // Pre-compile shaders + upload textures behind the loading screen so the
@@ -2059,14 +2318,18 @@ async function buildStageInner(stageNum) {
   // 武器位姿在循环里到位, 再在加载屏后手动渲一整帧(含阴影/composer)并等它
   // 被合成呈现, 然后才隐藏加载屏, 露出的已是可玩画面。
   await nextFrame();
-  try { renderer.shadowMap.needsUpdate = true;
-    if ((currentCfg || QUALITY[quality]).bloom && composer) composer.render();
-    else renderer.render(scene, camera);
-    window.__preReveal = true; } catch {}
+  try { if (!ctxLost) { renderer.shadowMap.needsUpdate = true;
+      if ((currentCfg || QUALITY[quality]).bloom && composer) composer.render();
+      else renderer.render(scene, camera);
+      window.__preReveal = true; } } catch {}
   await nextFrame(); await nextFrame();
   skillWarmCleanup(); _skillWarmCleanup = null; // 预热对象回池, 不带进战斗
   if (buildCancelled()) return;
   resetInputs(); G.state = 'fight'; loadBuildDone = true;
+  // 建关中到达的可靠 end(客机加载慢/房主已结算): 揭屏后立即结算, 不丢弃卡在已结算关
+  if (MP.pendingEnd) { const pe = MP.pendingEnd; MP.pendingEnd = null;
+    if (pe.stage === G.stage) endStage(pe.win); }
+  MP.uiPause = false; settingsFromMenu = false; // 房主重开/切关时客机正开着联机暂停/菜单设置: 揭屏进新关不残留冻结输入与返回来源(布局/改绑由 show 清)
   // 上下文丢失期间构建完成: 不揭屏露出死画布+HUD, 留恢复屏等 restored 进战斗
   if (ctxLost) show('loading'); else show(null);
   updateHUD(); persist(); // 存档记录当前关; 加载期残留触摸不带进战斗
@@ -2075,8 +2338,8 @@ async function buildStageInner(stageNum) {
   ensureAudio(); syncAudioVolumes();
   getAudio().setPaused(false); // 新关不继承暂停/客机冻结意图, 否则整关无声
   getAudio().stopAllVoices(0.05); if (bossAudio) bossAudio.stopAll(); // 上一关残留声不串新关
-  getAudio().startAmbience(G.stage, { weather: weather.type, restart:true }); // 每关独立环境音，切关停旧
-  _weatherAudioOpts.type = weather.type; _weatherAudioOpts.stage = G.stage; getAudio().setWeatherAudio(_weatherAudioOpts);
+  getAudio().startAmbience(G.stage, { weather: SET.weather === false ? 'sunny' : weather.type, restart:true }); // 每关独立环境音，切关停旧; 本地关天气按晴起(同 audioOccT 口径)
+  _weatherAudioOpts.type = SET.weather === false ? 'sunny' : weather.type; _weatherAudioOpts.stage = G.stage; getAudio().setWeatherAudio(_weatherAudioOpts);
   MP.guestSnd = { bossX:null, bossZ:null, stepAcc:0, atkAt:0 };
   MP.mateSnd = { x:null, z:null, stepAcc:0, reloading:0 };
   ensureAudio(); getBossAudio().preload(G.stage); getAudio().startMusic(G.stage, 'entrance'); // 登场音乐，平滑转战斗
@@ -2128,8 +2391,13 @@ const _HOLE_COLORS = { concrete:0x9a8d7c, mud:0x8a6a4a, metal:0x777777, wood:0xb
 // 伤害数字 DOM 池: 每发命中不再 createElement + 独立 setInterval
 const _dnPool = []; let _dnTimer = 0;
 const _dnV = new THREE.Vector3();
+function showHitmark() { const el = $('hitmark'); if (!el) return;
+  el.style.opacity = 1; clearTimeout(el._t); // 连打续期: 此前每发独立定时器, 先发定时器把后发标记提前熄灭
+  el._t = setTimeout(() => el.style.opacity = 0, 90); }
 function dmgNum(worldPos, text, color='#ffe9b0', size=17) { if (typeof SET !== 'undefined' && !SET.dmgnum) return;
-  const v = _dnV.copy(worldPos).project(camera); if (v.z > 1) return;
+  if (!worldPos || ![worldPos.x, worldPos.y, worldPos.z].every(Number.isFinite)) return; // 毒坐标不占池显在默认位
+  const v = _dnV.copy(worldPos).project(camera);
+  if (!(v.z <= 1) || Math.abs(v.x) > 1.15 || Math.abs(v.y) > 1.15) return; // 身后/屏外不显
   let slot = null;
   for (const d of _dnPool) if (!d.active) { slot = d; break; }
   if (!slot) { if (_dnPool.length >= 40) return;
@@ -2143,6 +2411,7 @@ function dmgNum(worldPos, text, color='#ffe9b0', size=17) { if (typeof SET !== '
   el.style.color = color; el.style.fontSize = size + 'px'; el.style.opacity = 1;
   el.style.display = '';
   if (!_dnTimer) _dnTimer = setInterval(() => { let any = false;
+    if ((G.state === 'pause' && !settingsFromMenu) || curScreen) return; // 伤害数字暂停/覆盖层(联机商店图鉴)冻结不飘走过期, 回战斗继续
     for (const d of _dnPool) { if (!d.active) continue; any = true; d.life += 50;
       d.top -= 2.2; d.el.style.top = d.top + 'px'; d.el.style.opacity = 1 - d.life/750;
       if (d.life > 750) { d.active = false; d.el.style.display = 'none'; } }
@@ -2198,13 +2467,13 @@ function hurtPlayer(dmg, fromX, fromZ, src) { if (!Number.isFinite(dmg) || dmg <
   if (src !== 'self' && src !== 'prescaled' && src !== 'dot') dmg *= ngFactors().dmg; // 新周目Boss/小弟伤害递增(自伤油桶/DoT致死判定不缩放)
   if (MP.downed) return;
   if (G.rollT > 0.13 || G.state !== 'fight' || bossState?.dead) return; // Boss死亡演出中不判负
-  dmg *= DIFF.dm[G.diff];
+  dmg *= DIFF.dm[normDiff(G.diff)];
   // 毒血甲自愈钳制: NaN 护甲此前吸收 NaN 使 hp 变 NaN 永生(HUD 却显示 0),
   // 负护甲反增伤害, 超上限血甲 HUD 显示钳制但实际吸收/承伤超额
-  G.hp = clamp(finNum(G.hp, 300), 0, 300); G.armor = clamp(finNum(G.armor), 0, 100);
+  G.hp = clamp(lifeNum(G.hp, 300), 0, 300); G.armor = clamp(lifeNum(G.armor), 0, 100);
   const absorbed = src === 'dot' ? 0 : Math.min(G.armor, dmg * 0.6); // DoT 本就绕甲, 致死判定不得剥光护甲
   G.armor -= absorbed; G.hp -= dmg - absorbed;
-  G.shake = Math.min(0.5, G.shake + 0.18);
+  G.shake = Math.min(0.5, finNum(G.shake) + 0.18); // 毒震屏不毒化相机
   G.hurtT = Math.max(finNum(G.hurtT), 0.55); // 受伤踉跄+红晕模糊; 不缩短致盲(1.0/1.1)剩余时长
   if (typeof SET !== 'undefined' && SET.vibrate) navigator.vibrate?.(40);
   if (Number.isFinite(fromX) && Number.isFinite(fromZ)) { // 受击方向提示：弧形指示指向攻击来源（相对视角）; 毒坐标不亮指示
@@ -2229,13 +2498,26 @@ function hurtPlayer(dmg, fromX, fromZ, src) { if (!Number.isFinite(dmg) || dmg <
       getAudio().playerDeath(); getAudio().setMusicState('death');
       getAudio().stopAmbience(1.2); endStage(false); } }
 }
-function addCombo() { G.combo++; G.maxCombo = Math.max(G.maxCombo || 0, G.combo);
+const mileSuffix = c => [10,25,50,100].includes(c)
+  ? ' · ' + (lang==='zh' ? {10:'10连 · 疾风',25:'25连 · 熟手',50:'50连 · 破绽',100:'100连 · 革命之怒'}[c]
+                          : {10:'10 Combo · Gale',25:'25 Combo · Adept',50:'50 Combo · Weak',100:'100 Combo · Revolutionary Wrath'}[c]) : '';
+// 里程碑横幅刚报就被二阶段/死亡 urgent 横幅抢占清队列: 新鲜里程碑合并进
+// urgent 文案不吞(房主同帧 combo 恰为里程碑; 客机快照晚到 combo 可已越过)。
+const freshMileSuffix = (comboEq = false) => {
+  if (![10,25,50,100].includes(G._mileCombo) ||
+      (comboEq && G.combo !== G._mileCombo) ||
+      performance.now() - (G._mileAt || 0) >= 1600) return '';
+  const s = mileSuffix(G._mileCombo); G._mileCombo = 0; G._mileAt = 0; return s; };
+function addCombo() { // 毒连击自愈: NaN/负数/小数此前永久毒化(奖励永不触发/横幅永不报)
+  if (MP.downed) return; // 倒地者不涨连击: 连锁/回执迟到击杀只发金币, 窗口照常衰减
+  G.combo = Math.min(9999, Math.max(0, Math.floor(finNum(G.combo))) + 1); // 大有限毒连击钳回联机同步上限
+  G.maxCombo = Math.min(9999, Math.max(Math.max(0, Math.floor(finNum(G.maxCombo))), G.combo));
   G.comboT = G.combo >= 25 ? 2.5 : 2.0; // 25连熟手窗口2.5s
   const newAch = G.combo >= 50 && grantAch('combo50', true);
-  if ([10,25,50,100].includes(G.combo))
+  if ([10,25,50,100].includes(G.combo)) { G._mileCombo = G.combo; G._mileAt = performance.now();
     banner((lang==='zh' ? {10:'10连 · 疾风 移速+10%',25:'25连 · 熟手 换弹+25%',50:'50连 · 破绽 弱点×5',100:'100连 · 革命之怒'}[G.combo]
                        : {10:'10 Combo · Gale +10% speed',25:'25 Combo · Adept +25% reload',50:'50 Combo · Weak x5',100:'100 Combo · Revolutionary Wrath'}[G.combo])
-      + (newAch ? ' · ' + achBannerText('combo50') : ''), newAch ? 2200 : 1600);
+      + (newAch ? ' · ' + achBannerText('combo50') : ''), newAch ? 2200 : 1600); }
   else if (newAch) banner(achBannerText('combo50'), 2200); }
 
 // 命中减速(用户2026-12-20): 五枪命中都触发, 刷新不叠加; 只减移动, 不影响技能/冷却/攻击。
@@ -2275,18 +2557,29 @@ function updateMinionSlowRing(mn) {
   const ring = minionSlowRing(mn); ring.visible = !!on;
   if (on) ring.material = mn.freezeT > 0 ? _freezeRingMat : _slowRingMat;
 }
+function triggerPhase2() { // 二阶段恰好一次: 横幅+怒吼+半血召唤(满员不吞, updateBoss 腾位补召)
+  if (!bossState || bossState.phase2 === true || bossState.dead) return;
+  bossState.phase2 = true; banner(stageDef().lines[lang].half + freshMileSuffix(true), 2000, true); bossRoar('phase2');
+  // 出场未落地不半血召唤(同近战/远程/跃砸出场门控): halfSummoned 保持
+  // false, updateBoss 落地后补召不吞
+  if (!(bossState.entranceT > 0) && bossState.halfSummoned !== true && summonMinions(2) > 0)
+    bossState.halfSummoned = true; }
 function damageBoss(dmg, pos, kind, weapon = G.weapon, byGuest = false) {
-  if (!bossState || bossState.dead || !Number.isFinite(dmg) || dmg <= 0) return; // 毒伤害不毒化/回血/刷连击
+  if (!bossState || !Number.isFinite(dmg) || dmg <= 0) return; // 毒伤害不毒化/回血/刷连击
+  if (bossState.dead === true) return; bossState.dead = false; // 毒 dead 字符串('false')不得假死挡伤害
+  if (bossState.phase2 !== true) bossState.phase2 = false; // 毒标志('false'字符串)不得挡二阶段触发
   if (coopGuest() && kind !== 'boom') { const fc = MP.fireCtx || { w:G.weapon, lv:upgLvl(G.weapon,0), combo:G.combo };
     MP.claim++;
     MP.net.send({ t:'claim', stage:G.stage, seq:MP.claim, dmg, part:kind, w:fc.w, lv:fc.lv, combo:G.combo, // 该弹丸结算时连击: 霰弹跨50连后弹丸已按x5算, 带开火前连击会被房主上限钳掉
       dist:pos ? G.pos.distanceTo(pos) : 20, x:pos?.x ?? bossState.pos.x, y:pos?.y ?? 3, z:pos?.z ?? bossState.pos.z });
     addCombo(); dmgNum(pos, (kind==='weak' ? t('weak')+' ' : kind==='head' ? t('head')+' ' : '') + Math.round(dmg), kind==='weak' ? '#ff9933' : kind==='head' ? '#ff6655' : '#ffe9b0', kind==='weak' ? 23 : 17);
-    $('hitmark').style.opacity = 1; setTimeout(() => $('hitmark').style.opacity = 0, 90);
+    showHitmark();
     updateHUD(); return; }
   if (coopHost()) { if (byGuest) MP.aggroGuest = finNum(MP.aggroGuest) + dmg;
     else MP.aggroHost = finNum(MP.aggroHost) + dmg; } // 客机伤害只涨客机仇恨(此前双计, Boss 索敌偏房主)
-  bossState.hp -= dmg; bossState.hitFlash = 0.12;
+  bossState.max = bossLegitMax(); // 大有限/极小毒 max 同自愈: 此前只修 NaN/<=0, 阈值/HUD 全错
+  bossState.hp = clamp(finNum(bossState.hp, bossState.max), 0, bossState.max) - dmg; // 毒血入口自愈: 帧间申领/油桶伤害不被 NaN 吞掉
+  bossState.hitFlash = 0.12;
   if (weapon >= 0 && weapon <= 4) { bossState.hitSlowT = HIT_SLOW.bossDur; // 命中减速-15%/0.6s刷新不叠加
     if (weapon === 4) bossState.freezeT = HIT_SLOW.freezeDur; } // 冷冻枪冻结更强, 取强不叠乘
   if (performance.now() - (bossState.lastHurtSnd || 0) > 380) { bossState.lastHurtSnd = performance.now();
@@ -2294,20 +2587,21 @@ function damageBoss(dmg, pos, kind, weapon = G.weapon, byGuest = false) {
   burst(pos, kind === 'weak' ? 0xffb03a : 0xff6a3a, kind === 'weak' ? 22 : 10, 8);
   dmgNum(pos, (kind==='weak' ? t('weak')+' ' : kind==='head' ? t('head')+' ' : '') + Math.round(dmg),
     kind==='weak' ? '#ff9933' : kind==='head' ? '#ff6655' : '#ffe9b0', kind==='weak' ? 23 : 17);
-  $('hitmark').style.opacity = 1; setTimeout(() => $('hitmark').style.opacity = 0, 90);
-  if (!bossState.phase2 && bossState.hp <= bossState.max/2 && bossState.hp > 0) {
-    bossState.phase2 = true; banner(stageDef().lines[lang].half, 2000); bossRoar('phase2');
-    if (!bossState.halfSummoned && summonMinions(2) > 0) bossState.halfSummoned = true; } // 满员召不出不吞半血召唤, updateBoss 腾位后补召
+  showHitmark();
+  if (!bossState.phase2 && bossState.hp <= bossState.max/2 && bossState.hp > 0)
+    triggerPhase2();
   updateHUD();
   if (bossState.hp <= 0) { bossState.dead = true; bossState.deathT = 2.8; bossState.cast = null;
     bossState.entranceT = 0; bossState.jumping = false; bossState.jumpK = 0; bossState.crouch = 0; bossState.weakT = 0; // 出场/跃空/弱点残留不带进死亡演出与快照
     if (bossState.melee) { scene.remove(bossState.melee.mesh, bossState.melee.edge); bossState.melee = null; } // 近战预警不残留死亡演出/客机快照 (此前整段被行尾注释吞掉)
     if (bossState._pounceTel) { scene.remove(bossState._pounceTel.mesh, bossState._pounceTel.edge); bossState._pounceTel = null; }
-    banner(stageDef().lines[lang].death, 2400); bossRoar('death'); boomSound(1.1, bossState.pos); G.shake = 0.5;
+    // 致命一击恰跨连击里程碑: 里程碑横幅同帧被死亡横幅覆盖, 合并显示不吞
+    const mile = freshMileSuffix(true); // 致命一击恰跨里程碑合并, 陈旧里程碑不重报
+    banner(stageDef().lines[lang].death + mile, 2400, true); bossRoar('death'); boomSound(1.1, bossState.pos); G.shake = 0.5;
     burst(_offY(bossState.pos, 5), 0xff7722, 60, 12); }
 }
 function damageMinion(m, dmg, pos, kind, byGuest = false, weapon = G.weapon) {
-  if (m.dead || !Number.isFinite(dmg) || dmg <= 0) return; // 毒伤害不毒化/回血/刷连击 // 尸体不刷连击/不重复结算(霰弹同帧多弹丸/重复申领同路)
+  if (m.dead === true || !Number.isFinite(dmg) || dmg <= 0) return; m.dead = false; // 毒字符串 dead 不挡伤害 // 毒伤害不毒化/回血/刷连击 // 尸体不刷连击/不重复结算(霰弹同帧多弹丸/重复申领同路)
   if (coopGuest() && !byGuest) { const fc = MP.fireCtx || { w:G.weapon, lv:upgLvl(G.weapon,0), combo:G.combo };
     MP.claim++; const gp = m.model.group.position;
     MP.net.send({ t:'claimMin', stage:G.stage, seq:MP.claim, dmg, part:kind, w:fc.w, lv:fc.lv, combo:G.combo,
@@ -2315,11 +2609,13 @@ function damageMinion(m, dmg, pos, kind, byGuest = false, weapon = G.weapon) {
       x:pos?.x ?? gp.x, y:pos?.y ?? 2, z:pos?.z ?? gp.z });
     if (!bossState?.dead) addCombo(); // 死亡演出客机打小弟不刷连击(与小弟停手口径一致)
     dmgNum(pos, (kind==='head' ? t('head')+' ' : '') + Math.round(dmg), kind==='head' ? '#ff6655' : '#cfe8a8', kind==='head' ? 19 : 15);
-    $('hitmark').style.opacity = 1; setTimeout(() => $('hitmark').style.opacity = 0, 90);
+    showHitmark();
     updateHUD(); return; }
   if (coopHost()) { if (byGuest) MP.aggroGuest = finNum(MP.aggroGuest) + dmg * 0.5;
     else MP.aggroHost = finNum(MP.aggroHost) + dmg * 0.5; } // 打小弟仇恨归行动者 (此前只有客机申领记, 房主打小弟不涨仇恨不对称)
-  m.hp -= dmg; if (!(m.hitReactT > 0)) m.hitReactT = m._hitReactDur = kind === 'head' ? 0.28 : 0.18; if (!byGuest && !bossState?.dead) addCombo(); // 同上: 客机杀小弟不涨房主连击 // 受击动作(冷却内不重置防抽搐)
+  m.hp = clamp(finNum(m.hp, finNum(m.max, 1)), 0,
+    Number.isFinite(m.max) && m.max > 0 ? m.max : Math.max(1, finNum(m.hp, 1))) - dmg; // 毒血入口自愈同 Boss
+  if (!(m.hitReactT > 0)) m.hitReactT = m._hitReactDur = kind === 'head' ? 0.28 : 0.18; if (!byGuest && !bossState?.dead) addCombo(); // 同上: 客机杀小弟不涨房主连击 // 受击动作(冷却内不重置防抽搐)
   if (weapon >= 0 && weapon <= 4) { m.hitSlowT = HIT_SLOW.minionDur; // 命中减速-35%/0.8s刷新不叠加
     if (weapon === 4) m.freezeT = HIT_SLOW.freezeDur; } // 冷冻枪冻结更强, 取强不叠乘
   dmgNum(pos, (kind==='head' ? t('head')+' ' : '') + Math.round(dmg),
@@ -2328,45 +2624,67 @@ function damageMinion(m, dmg, pos, kind, byGuest = false, weapon = G.weapon) {
   const md = Math.hypot(G.pos.x-m.model.group.position.x, G.pos.z-m.model.group.position.z);
   if (m.hp > 0 && performance.now() - (m.lastSqueal || 0) > 450) {
     m.lastSqueal = performance.now(); minionScreech('hurt', md, pos); }
-  $('hitmark').style.opacity = 1; setTimeout(() => $('hitmark').style.opacity = 0, 90);
+  showHitmark();
   if (m.hp <= 0 && !m.dead) { m.dead = true; m.deathT = 0.8;
     const bossDead = !!bossState?.dead; // 死亡演出击杀小弟只倒地不发金币/成就/掉落(此前2.8s内可刷)
-    if (!bossDead && byGuest) { MP.goldSeq = (MP.goldSeq || 0) + 1; MP.net.send({ t:'gold', n:ngGold(200 + 50 * (G.stage - 1)), seq:MP.goldSeq }); } else if (!bossDead) { G.gold = Math.min(999999999, (Number.isFinite(G.gold) ? G.gold : 0) + ngGold(200 + 50 * (G.stage - 1))); m._newAch = grantAch('first-kill', true) ? 'first-kill' : null; } minionScreech('death', md, pos); // 小弟金币第一关200往后每关+50（用户2026-12-15定）
+    // 客机连锁中途断线: 无连接不抛错中断爆炸, 金币不转房主;
+    // 断线宽限期客机击杀金币排队, 重连 resume/start 后补发回执(此前直接丢, 首杀成就永不归客机)
+    if (!bossDead && byGuest) { const gn = ngGold(200 + 50 * (G.stage - 1));
+      if (MP.net?.connected) { MP.goldSeq = (MP.goldSeq || 0) + 1;
+        MP.net.send({ t:'gold', n:gn, seq:MP.goldSeq }); }
+      else MP._pendingGuestGold = Math.min(999999999,
+        Math.max(0, finNum(MP._pendingGuestGold)) + gn); }
+    else if (!bossDead) { G.gold = Math.min(999999999, dispGold(G.gold) + ngGold(200 + 50 * (G.stage - 1))); m._newAch = grantAch('first-kill', true) ? 'first-kill' : null; } minionScreech('death', md, pos); // 小弟金币第一关200往后每关+50（用户2026-12-15定）
     if (!bossDead && Math.random() < 0.55) { // 掉落补给包：弹药+生命
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.55,0.35,0.55),
         new THREE.MeshStandardMaterial({ color:0x3f7a34, emissive:0x1d5a18, emissiveIntensity:0.7 }));
       mesh.position.copy(m.model.group.position).setY(0.35); scene.add(mesh);
       drops.push({ mesh, t:25 }); }
     burst(pos, 0xa83226, 26, 8); beep(220, 60, 0.35, 'triangle', 0.16);
-    const hadRich = save.ach?.includes('rich'); updateHUD(); // rich 可能在此锁定
-    const newRich = !hadRich && save.ach?.includes('rich');
+    const hadRich = Array.isArray(save.ach) && save.ach.includes('rich'); updateHUD(); // rich 可能在此锁定
+    const newRich = !hadRich && Array.isArray(save.ach) && save.ach.includes('rich');
     if (m._newAch || newRich) banner([m._newAch && achBannerText(m._newAch),
       newRich && achBannerText('rich')].filter(Boolean).join(' · '), 2200);
     m._newAch = null; } // 首杀/rich toast 同帧合并, 不互相覆盖
 }
+// 拾取发放统一口径: 备弹毒值(NaN/负数)此前 +50 后仍 NaN/欠账, HUD 显示 0
+// 却永远装不上弹; 基数按显示口径钳制, 上限同 persist 的 999999999 防幻影弹
+const grantReserve = (i, amt) => { const before =
+    Math.min(999999999, Math.max(0, finNum(G.reserve[i])));
+  G.reserve[i] = Math.min(999999999, before + amt);
+  return G.reserve[i] - before; }; // 返回实际增量: 全满时调用方不消耗补给
+const grantDropHp = () => { G.hp = clamp(lifeNum(G.hp, 300) + 40, 0, 300); };
+const barrelHp = b => clamp(finNum(b.userData.hp, 30), 0, 30); // 毒 hp 桶此前永不引爆
 function explodeBarrel(b, byGuest = false) {
-  if (b.userData.dead) return;
+  if (b.userData.dead === true) return; b.userData.dead = false; // 毒字符串不挡引爆
   if (coopGuest()) { coopExplodeVisual(b); return; }
   if (G.state !== 'fight') return; // 结算/菜单后迟到连锁不得再结算金币/掉落/伤害
   b.userData.dead = true; b.visible = false;
-  if (coopHost()) { MP.expBoomSeq = (MP.expBoomSeq || 0) + 1;
-    MP.net.send({ t:'expBoom', stage:G.stage, seq:MP.expBoomSeq,
-      i:stage.explosives.indexOf(b) }); } // 带序号: 重开后旧爆炸重放不炸新桶
   const pos = _boomV.copy(b.position); pos.y += 0.6;
   burst(pos, 0xff7722, 70, 14); burst(pos, 0xffcf3d, 40, 10); explosionFx(pos, 1.25); boomSound(1, pos);
-  G.shake = Math.min(0.7, G.shake + 0.3);
+  G.shake = Math.min(0.7, finNum(G.shake) + 0.3); // 毒震屏不毒化相机
   const fall = (d, r, center, edge) => d >= r ? 0 : center + (edge-center) * (d/r);
+  // 客机打爆的连击归客机: 按单机 addCombo 同口径计数(伤 Boss/小弟各+1,
+  // Boss 被本桶炸死后小弟不再计), 随 expBoom 回执客机逐个 addCombo;
+  // 此前只回金币不回连击, 客机油桶连击恒 0 与注释口径不符
+  let comboN = 0;
   if (bossState && !bossState.dead) { const d = bossState.pos.distanceTo(b.position);
-    const dmg = fall(d, 10, 400, 180); if (dmg) damageBoss(dmg, pos, 'boom', -1, byGuest); } // 爆炸物非枪击, 不触发命中减速
+    const dmg = fall(d, 10, 400, 180);
+    if (dmg) { comboN++; damageBoss(dmg, pos, 'boom', -1, byGuest); } } // 爆炸物非枪击, 不触发命中减速
   for (const m of minions) if (!m.dead) { const d = m.model.group.position.distanceTo(b.position);
-    const dmg = fall(d, 8, 400, 160); if (dmg) damageMinion(m, dmg, pos, undefined, byGuest, -1); } // 客机打爆油桶: 小弟金币回执客机, 不进房主金币/连击
+    const dmg = fall(d, 8, 400, 160);
+    if (dmg) { if (!bossState?.dead) comboN++;
+      damageMinion(m, dmg, pos, undefined, byGuest, -1); } } // 客机打爆油桶: 小弟金币回执客机, 不进房主金币/连击
+  if (coopHost()) { MP.expBoomSeq = (MP.expBoomSeq || 0) + 1;
+    MP.net.send({ t:'expBoom', stage:G.stage, seq:MP.expBoomSeq,
+      i:stage.explosives.indexOf(b), combo:byGuest ? comboN : 0 }); } // 带序号: 重开后旧爆炸重放不炸新桶
   // 客机自伤只由 expBoom 的 coopExplodeVisual 按同款衰减自判一次;
   // 此前房主再发 flat22 hurt, 客机贴桶吃双份伤害。
   const dp = G.pos.distanceTo(b.position), pd = fall(dp, 6, 30, 8);
   if (pd) hurtPlayer(pd, undefined, undefined, 'self');
   const stageRef = stage;
   for (const other of stage.explosives) // 连锁
-    if (other !== b && !other.userData.dead && other.position.distanceTo(b.position) < 6.5) {
+    if (other !== b && other.userData.dead !== true && other.position.distanceTo(b.position) < 6.5) {
       const chain = () => setTimeout(() => {
         if (stage !== stageRef || G.state === 'result' || G.state === 'menu') return;
         if (G.state === 'pause') { chain(); return; } // 暂停冻结连锁, 恢复再爆
@@ -2382,6 +2700,8 @@ const SUMMON_FORM = [ // 召唤阵型逐 Boss 专属(相对 Boss 朝向的角度
   [[-0.55, 9], [0.55, 9]],        // 6 肥猪: 仪仗队前排
   [[2.45, 10], [-2.45, 10]] ];    // 7 沙皇: 身后卫队仪仗
 function summonMinions(n) {
+  if (!bossState || bossState.dead || G.state !== 'fight') return 0; // Boss 死/结算后迟到召唤不复活小弟
+  n = clamp(Math.floor(finNum(n)), 0, 3); // 毒数量不召
   const form = SUMMON_FORM[G.stage - 1];
   let spawned = 0;
   for (let i=0;i<n && minions.filter(m=>!m.dead).length < 3;i++) {
@@ -2419,7 +2739,7 @@ function summonMinions(n) {
     mn._lastPos = { x:gp.x, z:gp.z };
     scene.add(mn.model.group);
     burst(_offY(gp, 1.2), 0xffa03a, 16, 5); // 出生爆点预警, 不凭空 pop-in
-    const hp = Math.round(stageDef().hp * DIFF.hp[G.diff] * ngFactors().hp / 16); // 小弟血量=缩放后Boss十六分之一
+    const hp = Math.round(stageDef().hp * DIFF.hp[normDiff(G.diff)] * ngFactors().hp / 16); // 小弟血量=缩放后Boss十六分之一
     mn.hp = hp; mn.max = hp; mn.atkCD = 0.6; // 出生宽限: 落地先嘶吼亮相, 不入圈即打
     minions.push(mn); spawned++; }
   if (spawned > 0) { const d0 = bossState ? Math.hypot(G.pos.x-bossState.pos.x, G.pos.z-bossState.pos.z) : 30;
@@ -2428,7 +2748,7 @@ function summonMinions(n) {
 }
 
 // ---------------- upgrades / shop (武器2.0 五线: 伤害/稳定性/精准度/换弹/弹匣) ----------------
-const stats = w => effectiveStats(w, save.upg); // 战斗与工作台共用生效属性
+const stats = w => effectiveStats(dispWeapon(w), save.upg); // 战斗与工作台共用生效属性,毒下标回步枪不崩
 const upgLvl = (w,l) => normalizeUpg(save.upg)[w][l];
 const magCap = w => stats(w).mag;
 // tracer pool
@@ -2475,7 +2795,7 @@ function ejectShell() {
   sh.vel.copy(right).multiplyScalar(1.6 + Math.random()*0.7);
   sh.vel.y = 2.0 + Math.random()*0.8;
   sh.rot.set(Math.random()*14, Math.random()*14, Math.random()*14);
-  sh.life = 1.15; sh.landed = false; sh.mesh.visible = true;
+  sh.life = 1.15; sh.landed = false; sh.weapon = w; sh.mesh.visible = true; // 落地声按开枪武器, 切枪后不串能量碎片声
 }
 // ---- weapon animation props: detailed mag/shell/cell + action parts ----
 // 换弹/切枪/射击动作件:弹匣(带肋纹底板)/红色霰弹壳/能量电池/冰罐 +
@@ -2596,7 +2916,12 @@ let holeIdx = 0, holeTotal = 0, lastWallSnd = 0;
 const _hm = new THREE.Matrix4(), _hq = new THREE.Quaternion(), _hz = new THREE.Vector3(0, 0, 1),
       _hs = new THREE.Vector3(), _hc = new THREE.Color(),
       _hq2 = new THREE.Quaternion(), _hp = new THREE.Vector3();
-function spawnBulletHole(point, normal, mat) { if (fxDetail) { _impactOpts.weapon = G.weapon; fxDetail.impactFx(point, normal, mat, _impactOpts); return; }
+function spawnBulletHole(point, normal, mat) {
+  if (!point || !normal || ![point.x, point.y, point.z,
+      normal.x, normal.y, normal.z].every(Number.isFinite) ||
+      Math.hypot(normal.x, normal.y, normal.z) < 1e-6) return; // 毒落点/法线不毒化弹孔实例
+  mat = normHitMat(mat);
+  if (fxDetail) { _impactOpts.weapon = G.weapon; fxDetail.impactFx(point, normal, mat, _impactOpts); return; }
   const size = _HOLE_SIZES[G.weapon] * (0.85 + Math.random() * 0.4); // 弹痕放大到真机看得清
   _hq.setFromUnitVectors(_hz, normal);
   _hq.multiply(_hq2.setFromAxisAngle(_hz, Math.random() * Math.PI * 2));
@@ -2617,6 +2942,9 @@ function resetBulletHoles() { holeIdx = 0; holeTotal = 0; bulletHoles.count = 0;
 // 调用方须同步使用、不得跨下一次 envHit 保存; 无命中返回 null。
 const _envRes = { d:0, point:new THREE.Vector3(), normal:new THREE.Vector3(), mat:'concrete', c:null };
 function envHit(origin, dir) {
+  if (!origin || !dir || ![origin.x, origin.y, origin.z,
+      dir.x, dir.y, dir.z].every(Number.isFinite) ||
+      Math.hypot(dir.x, dir.y, dir.z) < 1e-9) return null; // 毒射线不产生 NaN 命中
   let bestD = Infinity, bestMat = null, bestC = null;
   const bp = _envRes.point, bn = _envRes.normal;
   const ox = origin.x, oy = origin.y, oz = origin.z;
@@ -2627,31 +2955,53 @@ function envHit(origin, dir) {
         bestD = d; bestMat = materialAt(px, pz); bestC = null;
         bp.set(px, 0, pz); bn.set(0, 1, 0); } } }
   const metalStage = G.stage === 1 || G.stage === 2 || G.stage === 6 || G.stage === 7;
-  if (stage?.colliders) for (const c of stage.colliders) { if ((c.bossOnly && c.y0 === undefined) || (c.prop && !c.prop.visible)) continue; // bossOnly 无 y0=整块足印只挡Boss(空框架),子弹穿过; 有 y0=真实高空构件(屏面/水箱/棚顶/断板)子弹须命中
+  if (stage?.colliders) for (const c of stage.colliders) { if (!c || !Number.isFinite(c.x) || !Number.isFinite(c.z) ||
+      (c.h !== undefined && !(Number.isFinite(c.h) && c.h > 0)) ||
+      (c.y0 !== undefined && !Number.isFinite(c.y0)) ||
+      (c.ry !== undefined && !Number.isFinite(c.ry)) ||
+      (c.r !== undefined && c.r !== null
+        ? !(Number.isFinite(c.r) && c.r > 0)
+        : !(Number.isFinite(c.hw) && c.hw > 0 &&
+            Number.isFinite(c.hd) && c.hd > 0))) continue; // 毒碰撞体(NaN 坐标/朝向、Infinity 半宽、负半径)此前整发挡在 0.05 或 env 距离 NaN 穿墙
+    if ((c.bossOnly && c.y0 === undefined) || (c.prop && !c.prop.visible)) continue; // bossOnly 无 y0=整块足印只挡Boss(空框架),子弹穿过; 有 y0=真实高空构件(屏面/水箱/棚顶/断板)子弹须命中
     const big = Math.max(c.hw || 0, c.hd || 0, c.r || 0);
     const h = c.h ?? (big > 10 ? 12 : big > 2.4 ? 5.0 : big > 1.4 ? 3.4 : 1.35); // 贴合视觉高度
     // 材质判定:场景标注优先;未标注的小型圆柱/薄盒在工业关多为金属设施
     // (管道/罐体/车辆/铁门/机械),大建筑为墙壁混凝土,木箱类为木材。
-    const cmat = c.mat || (c.r && c.r < 1.6 && metalStage ? 'metal'
+    const cmat = _HIT_MATS.includes(c.mat) ? c.mat : (c.r && c.r < 1.6 && metalStage ? 'metal'
       : !c.r && Math.min(c.hw,c.hd) < 0.9 && Math.max(c.hw,c.hd) > 1.6 && metalStage ? 'metal'
       : (c.hw < 1 && c.hd < 1) || (c.r && c.r < 0.9 && G.stage === 4) ? 'wood' : 'concrete');
     if (c.r) { // 圆柱掩体
       const r = Math.max(c.r - 0.12, 0.15), ex = ox - c.x, ez = oz - c.z;
-      const b = ex * dx + ez * dz, cc = ex * ex + ez * ez - r * r;
-      const disc = b * b - cc; if (disc < 0) continue;
-      const d = -b - Math.sqrt(disc);
-      if (cc < 0) { // 眼已在圆柱内(楔入): 子弹不得穿出打墙后
-        const y = oy; if (y < (c.y0 || 0) || y > h || bestD <= 0.05) continue;
+      const y0 = c.y0 || 0;
+      // xz 投影二次式须带 a=dx²+dz²: 此前陡射线(仰角大)判别式恒负,
+      // 高圆柱掩体被子弹穿过打墙后; 顶/底盖同判(俯射打罐顶不穿)
+      const a = dx * dx + dz * dz, b = ex * dx + ez * dz,
+            cc = ex * ex + ez * ez - r * r;
+      if (cc < 0 && oy >= y0 && oy <= h) { // 眼已在圆柱内(楔入): 子弹不得穿出打墙后
+        if (bestD <= 0.05) continue;
         bestD = 0.05; bestMat = cmat; bestC = c;
         const nl = Math.hypot(dx, dz) || 1; bn.set(-dx / nl, 0, -dz / nl);
         bp.set(ox + dx * 0.3, oy, oz + dz * 0.3); continue; }
-      if (d <= 0.05 || d >= bestD || d >= 220) continue;
-      const y = oy + dy * d; if (y < (c.y0 || 0) || y > h) continue;
+      let d = Infinity, capN = 0;
+      const disc = b * b - a * cc;
+      if (a > 1e-9 && disc >= 0) { const ds = (-b - Math.sqrt(disc)) / a;
+        const ys = oy + dy * ds;
+        if (ds > 0.05 && ys >= y0 && ys <= h) d = ds; }
+      if (Math.abs(dy) > 1e-9) { const dc = ((dy < 0 ? h : y0) - oy) / dy;
+        if (dc > 0.05 && dc < d) { const px = ox + dx * dc - c.x,
+            pz = oz + dz * dc - c.z;
+          if (px * px + pz * pz <= r * r) { d = dc; capN = dy < 0 ? 1 : -1; } } }
+      if (!(d > 0.05) || d >= bestD || d >= 220) continue;
+      const y = oy + dy * d;
       const px = ox + dx * d, pz = oz + dz * d;
-      const nx = (px - c.x) / r, nz = (pz - c.z) / r, nl = Math.hypot(nx, nz) || 1;
       bestD = d; bestMat = cmat; bestC = c; // 贴花点推到视觉表面外,不被墙面吞掉
-      bn.set(nx / nl, 0, nz / nl);
-      bp.set(px + bn.x * 0.16, y, pz + bn.z * 0.16);
+      if (capN) { bn.set(0, capN, 0);
+        bp.set(px, y + capN * 0.16, pz); }
+      else { const nx = (px - c.x) / r, nz = (pz - c.z) / r,
+          nl = Math.hypot(nx, nz) || 1;
+        bn.set(nx / nl, 0, nz / nl);
+        bp.set(px + bn.x * 0.16, y, pz + bn.z * 0.16); }
     } else { // 盒体墙/掩体（支持旋转盒 OBB: ry 与模型朝向一致, 所见即所挡）
       const hw = Math.max(c.hw - 0.14, 0.1), hd = Math.max(c.hd - 0.14, 0.1);
       colliderTrig(c); const cs = c._cs, sn = c._sn;
@@ -2709,13 +3059,16 @@ function envHit(origin, dir) {
 }
 // ---------------- weapons ----------------
 function switchWeapon(i, force) {
+  if (force) i = dispWeapon(i); // 内部恢复毒持枪回步枪,不全隐形
   if (!Number.isInteger(i) || i < 0 || i > 4) return; // 毒下标(NaN/负/超界/小数)不崩不隐形枪
+  healWeaponState();
   if (!force && MP.downed) return; // 倒地不能切枪(force 为建关/恢复内部调用)
   if (!force && !weaponUnlocked(i)) { // 激光第4关/冷冻第5关解锁(新周目全解锁)
     banner(t('locked')(t('weapons')[i], WEAPONS[i].unlock), 1400); return; }
   if (force) { G.weapon = i; G.reloadT = 0; G.reloadCues = null; G.switchT = 0;
-    G.switchQueued = -1; G.reloadQueued = false; G.ads = false; G.adsAmt = 0;
-    G.recoilGun = 0; G.pumpT = 0; G.boltT = 0;
+    G.switchQueued = -1; G.reloadQueued = false; G.adsQueued = false;
+    G.ads = false; G.adsAmt = 0;
+    G.recoilGun = 0; G.pumpT = 0; G.boltT = 0; G.glowPulse = 0;
     for (const wm of weaponModels) wm.scale.setScalar(1.34);
     $('btn-aim').classList.remove('on'); $('scope').style.display = 'none';
     weaponModels.forEach((w, k) => w.visible = k === i); updateHUD(); return; }
@@ -2725,19 +3078,22 @@ function switchWeapon(i, force) {
     return; }
   if (i === G.weapon) return;
   G.fireBufferUntil = 0; // 切枪作废旧枪的缓冲待发, 不带到新枪
+  G.adsQueued = false; // 旧枪排队瞄准不带到新枪自动开镜(切枪是更新意图, 新枪腰射起手)
+  G.glowPulse = 0; // 能量枪辉光不残留到下一把
   G.switchFrom = G.weapon; G.weapon = i; G.reloadT = 0; G.reloadCues = null; // 切枪打断换弹,弹药状态不变
   G.ads = false; $('btn-aim').classList.remove('on'); $('scope').style.display = 'none';
   G.switchDur = SWITCH_DUR[i]; G.switchT = G.switchDur;
   G.switchSwapped = false; G.switchCueDone = false;
   updateHUD(); ensureAudio(); getAudio().weaponSwitch(i); // 收枪/掏枪声
 }
-function clearWeaponTransients() { // 结算/退标题/联机离开: 切枪换弹ADS瞬态不残留(霰弹已装发数已在弹匣内保留)
+function clearWeaponTransients() { healWeaponState(); // 结算/退标题/联机离开: 切枪换弹ADS瞬态不残留(霰弹已装发数已在弹匣内保留)
   G.reloadT = 0; G.reloadCues = null; G.switchT = 0;
   G.switchQueued = -1; G.reloadQueued = false; G.adsQueued = false;
   G.fireBufferUntil = 0; G.ads = false; G.adsAmt = 0; G.boltT = 0; G.pumpT = 0;
+  G.glowPulse = 0;
   $('btn-aim').classList.remove('on'); $('scope').style.display = 'none';
   weaponModels.forEach((w, k) => w.visible = k === G.weapon); }
-function startReload() { if (MP.downed) return; const w = stats(G.weapon);
+function startReload() { if (MP.downed) return; healWeaponState(); const w = stats(G.weapon);
   if (G.switchT > 0) { G.reloadQueued = true; return; } // 切枪中途按换弹: 切完自动换当前枪
   if (G.reloadT > 0 || G.mag[G.weapon] >= magCap(G.weapon) || G.reserve[G.weapon] <= 0) return;
   // Reload always exits ADS/scope so the animation is visible (sniper
@@ -2824,6 +3180,7 @@ const _testSphereObj = new THREE.Sphere();
 // 周围。部位倍率/HP/伤害数值不变。球表每枪构建一次, 霰弹多弹丸共用。
 const _hitSphs = []; let _hitSphN = 0;
 function _pushSph(x, y, z, r, part, kind, ref) {
+  if (![x, y, z, r].every(Number.isFinite) || r <= 0) return; // 毒坐标部件不进判定表(NaN 球此前污染库存/吸附角)
   let s = _hitSphs[_hitSphN];
   if (!s) { s = { x:0, y:0, z:0, r:0, part:'', kind:'', ref:null }; _hitSphs.push(s); }
   s.x = x; s.y = y; s.z = z; s.r = r; s.part = part; s.kind = kind; s.ref = ref || null;
@@ -2840,6 +3197,13 @@ const _BOSS_TORSO = { 1:[6.7,0.5,2.3, 5.0,0.6,2.6], 2:[7.5,0.4,2.35, 5.2,0.4,2.5
   7:[7.3,0.4,2.35, 5.3,0.4,2.55] };
 function buildHitSpheres() {
   _hitSphN = 0;
+  // 毒标志入口自愈(帧自愈前开火同口径): dead 字符串不得假死整表,
+  // weakT 字符串不得开弱点、大有限钳回暴露上限
+  if (bossState) { bossState.dead = bossState.dead === true;
+    bossState.weakT = clamp(finNum(bossState.weakT), 0, 3.5); }
+  for (const m of minions) m.dead = m.dead === true;
+  if (stage) for (const b of stage.explosives)
+    b.userData.dead = b.userData.dead === true;
   if (bossState && !bossState.dead) { // 出场动画期间也可造成伤害，无入场无敌
     const bp = bossState.pos, P = boss?.parts;
     const fx = Math.sin(bossState.yaw), fz = Math.cos(bossState.yaw);
@@ -2927,7 +3291,9 @@ function buildHitSpheres() {
     _pushSph(b.position.x, b.position.y + 0.7, b.position.z, 0.85, 'chest', 'barrel', b);
   return _hitSphN;
 }
-function fire() {
+function fire() { healWeaponState();
+  if (inputBlocked()) return false; // 联机 uiPause/加载屏/布局编辑/联机面板期不开火(输入层同门控, 入口再守一道)
+  G.combo = clamp(Math.floor(finNum(G.combo)), 0, 9999); // 毒连击字符串不得抬弱点 x5(与 addCombo/帧自愈同口径)
   const w = stats(G.weapon); // 生效属性（含强化），与工作台显示同源
   // 射击间隔按真实时间戳判定（旧版口径 cd），低帧率下 dt 上限不会把间隔拉长
   const nowMs = performance.now();
@@ -2982,7 +3348,11 @@ function fire() {
   // (旧版只吸附肚子高度, 强档会把爆头瞄准拽到胸口; 现头/弱点/躯干各算)
   const sphN = buildHitSpheres();
   const aimDir = _aimDir.set(0, 0, -1).applyQuaternion(camera.quaternion);
-  if (typeof SET !== 'undefined' && SET.aimAssist > 0) {
+  { const aa = (typeof SET.aimAssist === 'number' ||
+        (typeof SET.aimAssist === 'string' && SET.aimAssist.trim() !== ''))
+      ? Number(SET.aimAssist) : NaN; // 与 healSettings 同口径: 毒大值此前远角全吸附拽相机
+    SET.aimAssist = [0,1,2].includes(aa) ? aa : 1; }
+  if (SET.aimAssist > 0) {
     let bestA = 0.09 * SET.aimAssist, hasBest = false;
     for (let i = 0; i < sphN; i++) { const s = _hitSphs[i];
       if (s.kind === 'barrel') continue;
@@ -3052,7 +3422,7 @@ function fire() {
           MP.net.send({ t:'expHit', stage:G.stage, seq:MP.claim,
             i:stage.explosives.indexOf(b), dmg, w:G.weapon, lv:upgLvl(G.weapon,0),
             dist:G.pos.distanceTo(_bestHit) }); }
-        else { b.userData.hp -= dmg; if (b.userData.hp <= 0) explodeBarrel(b); } }
+        else { b.userData.hp = barrelHp(b) - dmg; if (b.userData.hp <= 0) explodeBarrel(b); } }
     } else { _endV.copy(G.pos).addScaledVector(dir, 90);
       if (!hasFirstEnd) { _firstEnd.copy(_endV); hasFirstEnd = true; }
       burst(_endV, 0xccbbaa, 2, 1.5); }
@@ -3072,6 +3442,10 @@ function explodeZoneVisual(x, z, r, kind) { // 红圈落地爆炸视觉+声, 主
 function spawnZone(x, z, r, dmg, delay=1.1, kind='slam', fx=null) {
   if (![x, z, r, dmg, delay].every(Number.isFinite) || r <= 0 || dmg < 0 || delay < 0)
     return; // 毒红圈不入队(半径0/NaN 伤害/负延迟不得卡死或秒杀)
+  // 大有限毒值钳回合法上限(同客机快照口径): 半径999/伤害1e9/延迟1e9
+  // 此前巨圈秒杀且永不爆炸; 合法红圈 r<=15.5/dmg<=26/delay<=1.75 不受影响
+  x = clamp(x, -90, 90); z = clamp(z, -90, 90);
+  r = clamp(r, 0.5, 20); dmg = clamp(dmg, 0, 60); delay = clamp(delay, 0, 10);
   const zn = obtainZone(r);
   zn.mesh.position.set(x, 0.06, z); scene.add(zn.mesh);
   zn.ring.position.set(x, 0.07, z); scene.add(zn.ring);
@@ -3084,10 +3458,10 @@ function applyZoneFx(fx) {
   // (此前倒地房主与死亡演出仍吃 DoT, 救援/结算后发作)
   if (!fx || G.rollT > 0.13 || MP.downed || G.state !== 'fight' ||
       bossState?.dead) return;
-  if (fx === 'slow') { G.fxSlowMul = Math.min(G.fxSlowT > 0 ? G.fxSlowMul : 1, 0.68); G.fxSlowT = Math.max(G.fxSlowT || 0, 1.5); }
-  else if (fx === 'freeze') { G.fxSlowMul = Math.min(G.fxSlowT > 0 ? G.fxSlowMul : 1, 0.55); G.fxSlowT = Math.max(G.fxSlowT || 0, 1.6); }
-  else if (fx === 'blind') G.hurtT = Math.max(G.hurtT, 1.0);
-  else if (fx === 'dot') { G.fxDotDps = Math.max(G.fxDotT > 0 ? G.fxDotDps : 0, 3.5); G.fxDotT = Math.max(G.fxDotT || 0, 2.0); }
+  if (fx === 'slow') fxSlow(0.68, 1.5);
+  else if (fx === 'freeze') fxSlow(0.55, 1.6);
+  else if (fx === 'blind') G.hurtT = Math.max(finNum(G.hurtT), 1.0);
+  else if (fx === 'dot') fxDot(3.5, 2.0);
   G._lastZoneFx = fx;
 }
 // 腊味将军专属远程：甩出燃烧的腊肠链（麻绳串联+肉钩），抛物线飞向落点，
@@ -3324,8 +3698,14 @@ const MELEE_MOVES = [
 const MELEE_SND = ['slam','steam','poison','frost','honey','sun','eagle'];
 // ---- 28 招专属机制: 命中状态/位移(主机与客机共用, ctx=Boss 位置/朝向/段号) ----
 // 每招 fx 唯一, 不再是同 shape 换皮; 数值同级(减速/持续伤害小额, 主伤害不变)。
-function fxSlow(mul, t) { G.fxSlowMul = Math.min(G.fxSlowT > 0 ? G.fxSlowMul : 1, mul); G.fxSlowT = Math.max(G.fxSlowT || 0, t); }
-function fxDot(dps, t) { G.fxDotDps = Math.max(G.fxDotT > 0 ? G.fxDotDps : 0, dps); G.fxDotT = Math.max(G.fxDotT || 0, t); }
+function fxSlow(mul, t) { const cur = (Number.isFinite(G.fxSlowT) && G.fxSlowT > 0 &&
+    Number.isFinite(G.fxSlowMul) && G.fxSlowMul > 0 && G.fxSlowMul <= 1) ? G.fxSlowMul : 1;
+  G.fxSlowMul = Math.min(cur, mul);
+  G.fxSlowT = Math.max(clamp(finNum(G.fxSlowT), 0, 1.6), t); } // 毒计时/倍率不粘住新状态
+function fxDot(dps, t) { const cur = (Number.isFinite(G.fxDotT) && G.fxDotT > 0)
+    ? clamp(finNum(G.fxDotDps), 0, 4) : 0;
+  G.fxDotDps = Math.max(cur, dps);
+  G.fxDotT = Math.max(clamp(finNum(G.fxDotT), 0, 2.4), t); }
 function applyFxStatus(fx, ctx) {
   if (!fx || !ctx || !Number.isFinite(ctx.x) || !Number.isFinite(ctx.z) || G.rollT > 0.13 || MP.downed || G.state !== 'fight' || bossState?.dead) return; // 翻滚/倒地/结算/Boss死亡不吃状态位移, 与伤害一致
   G._lastFx = fx;
@@ -3335,9 +3715,9 @@ function applyFxStatus(fx, ctx) {
   const move = (mx, mz) => moveCollide(G.pos, mx, mz, 0.7, false, G.pos.y - 1.72); // 分步: 击飞/拉拽不穿薄墙
   switch (fx) {
     case 'hook-drag': move(-ux * Math.min(2.6, Math.max(d - 3, 0)), -uz * Math.min(2.6, Math.max(d - 3, 0))); fxSlow(0.85, 1.2); break;
-    case 'coffee-puddles': G.hurtT = Math.max(G.hurtT, 0.7); break;
+    case 'coffee-puddles': G.hurtT = Math.max(finNum(G.hurtT), 0.7); break;
     case 'ember-interrupt': if (G.reloadT > 0) { G.reloadT = 0; G.reloadCues = null; } break; // 烟头烫手打断换弹
-    case 'smoke-through': fxSlow(0.8, 1.0); G.hurtT = Math.max(G.hurtT, 0.8); break;
+    case 'smoke-through': fxSlow(0.8, 1.0); G.hurtT = Math.max(finNum(G.hurtT), 0.8); break;
     case 'combo-launch': if (ctx.hitIdx >= 2) { G.vy = 4.6; G.pos.y += 0.3; } else move(ux * 0.8, uz * 0.8); break; // 膝撞挑飞
     case 'tongue-pin': move(ctx.x + ux * 3.6 - G.pos.x, ctx.z + uz * 3.6 - G.pos.z); fxDot(3, 2.0); break; // 拉到身前定点
     case 'mud-kick': fxSlow(0.72, 1.4); break;
@@ -3345,16 +3725,16 @@ function applyFxStatus(fx, ctx) {
     case 'belly-roll': fxDot(2.5, 2.4); break;
     case 'pounce-bleed': fxDot(4, 2.0); break;
     case 'claw-mark': G._clawMarkT = 1.2; break;
-    case 'tail-spin': move(uz * 3.4, -ux * 3.4); G.hurtT = Math.max(G.hurtT, 0.6); break; // 切线击飞(非径向)
+    case 'tail-spin': move(uz * 3.4, -ux * 3.4); G.hurtT = Math.max(finNum(G.hurtT), 0.6); break; // 切线击飞(非径向)
     case 'choke-pin': move(-dx * 0.25, -dz * 0.25); fxSlow(0.45, 1.6); fxDot(3, 2.0); break;
     case 'honey-slap': fxSlow(0.68, 1.5); break;
     case 'bear-throw': fxSlow(0.55, 1.0); break;
     case 'bear-trample': fxSlow(0.8, 1.0); break;
-    case 'scepter-flare': G.hurtT = Math.max(G.hurtT, 1.0); fxDot(3, 2.0); break;
+    case 'scepter-flare': G.hurtT = Math.max(finNum(G.hurtT), 1.0); fxDot(3, 2.0); break;
     case 'rage-combo': if (ctx.hitIdx < 2) move(rx * (ctx.hitIdx ? 1.8 : -1.8), rz * (ctx.hitIdx ? 1.8 : -1.8)); break;
-    case 'stomp-drain': G.stamina = Math.max(0, G.stamina - 40); G.rollCD += 0.8; fxSlow(0.82, 1.1); break;
-    case 'iron-break': G.armor = Math.max(0, clamp(finNum(G.armor), 0, 100) - 15); updateHUD(); break; // 额外碎甲(NaN 护甲不毒化)
-    case 'elbow-spin': G.yaw += 0.55; break; // 打转视角
+    case 'stomp-drain': G.stamina = Math.max(0, clamp(finNum(G.stamina), 0, 100) - 40); G.rollCD = clamp(finNum(G.rollCD), 0, 2.4) + 0.8; fxSlow(0.82, 1.1); break; // 毒体力/翻滚CD不毒化
+    case 'iron-break': G.armor = Math.max(0, clamp(lifeNum(G.armor), 0, 100) - 15); updateHUD(); break; // 额外碎甲(NaN 护甲不毒化)
+    case 'elbow-spin': G.yaw = finNum(G.yaw) + 0.55; break; // 打转视角(毒朝向不触发帧内重生传送)
     case 'grapple-face': move(-dx * 0.35, -dz * 0.35);
       G.yaw = Math.atan2(-(ctx.x - G.pos.x), -(ctx.z - G.pos.z)); // 被擒正对 Boss
       if (G.ads) { G.ads = false; $('btn-aim').classList.remove('on'); $('scope').style.display = 'none'; } break;
@@ -3441,10 +3821,16 @@ function updateMeleeCracks(dt) {
   if (!Number.isFinite(G.fxSlowMul) || G.fxSlowMul <= 0 || G.fxSlowMul > 1)
     G.fxSlowMul = 1; // 毒减速倍率不永久粘住/反加速
   if (!Number.isFinite(G.fxDotT)) G.fxDotT = 0;
+  G.fxSlowT = clamp(G.fxSlowT, 0, 1.6); // 大有限毒值钳回合法上限: 减速/DoT 不永久粘住
+  G.fxDotT = clamp(G.fxDotT, 0, 2.4);
+  G.fxDotDps = clamp(finNum(G.fxDotDps), 0, 4);
+  if (!Number.isFinite(G._clawMarkT)) G._clawMarkT = 0;
+  G._clawMarkT = clamp(G._clawMarkT, 0, 1.2);
   if (G.fxSlowT > 0) G.fxSlowT -= dt; // 技能减速/持续伤害状态 tick
   if (G._clawMarkT > 0) G._clawMarkT -= dt;
   if (G.fxDotT > 0 && G.state === 'fight') { G.fxDotT -= dt; // 倒地期间计时照常到期(同减速/爪痕), 不冻结到救援后发作
-    if (!MP.downed) {
+    if (!MP.downed && !bossState?.dead) { // Boss死亡演出DoT只到期不扣血, 与hurtPlayer门控一致
+      G.hp = clamp(lifeNum(G.hp, 300), 0, 300); // 毒血自愈: NaN血此前DoT永不判死
       if (G.rollT <= 0.13) G.hp -= Math.max(0, finNum(G.fxDotDps)) * dt; // 翻滚无敌帧内不扣血, 与 hurtPlayer/状态施加口径一致(此前穿翻滚扣到负血不判死)
       updateHUD();
       if (G.hp <= 0) hurtPlayer(9999, bossState?.pos.x, bossState?.pos.z, 'dot'); } }
@@ -3497,6 +3883,10 @@ function clearPounceTel() { if (bossState?._pounceTel) {
   scene.remove(bossState._pounceTel.mesh, bossState._pounceTel.edge);
   bossState._pounceTel = null; } }
 function startMelee(dist, targetYaw) {
+  if (!bossState || bossState.dead || G.state !== 'fight') return false; // 死亡/结算后不再起近战
+  // 入口互斥门控与调用方同口径: 施放/跃空/出场中不起近战(此前只靠
+  // updateBoss 调用方挡, 入口本身可与 cast/jumping/entrance 重叠)
+  if (bossState.cast || bossState.jumping || bossState.entranceT > 0) return false;
   const moves = MELEE_MOVES[G.stage-1];
   let idx = Number.isInteger(bossState.meleeIdx) &&
     bossState.meleeIdx >= 0 && bossState.meleeIdx < moves.length ? bossState.meleeIdx : 0;
@@ -3510,6 +3900,8 @@ function startMelee(dist, targetYaw) {
     while (dy > Math.PI) dy -= Math.PI*2; while (dy < -Math.PI) dy += Math.PI*2;
     if (Math.abs(dy) > 0.65) return false; }
   bossState.meleeIdx = (idx + 1) % moves.length; // 轮换出招，4 招都会用
+  if (bossState.melee) { scene.remove(bossState.melee.mesh, bossState.melee.edge);
+    bossState.melee = null; } // 重起近战先清旧预警, 不留孤儿红圈
   const yaw = bossState.yaw, bp = bossState.pos;
   const tel = meleeTelegraph(mv, yaw, bp);
   bossState.melee = { mv, idx, t:0, wind:mv.wind*(bossState.phase2?0.85:1),
@@ -3572,7 +3964,7 @@ function strikeMelee(m, spec) {
     const knock = (mv.fx === 'hook-drag' || mv.fx === 'tail-spin') ? 0 : (spec?.knock ?? mv.knock); // 钩拖/甩尾改切线/回拉位移
     if (knock) { const kd = Math.max(dBoss,1);
       moveCollide(G.pos, dx/kd*knock*0.55, dz/kd*knock*0.55, 0.7, false, G.pos.y-1.72); } // 击退分步不穿墙
-    if (mv.blind) G.hurtT = Math.max(G.hurtT, 1.1); // 烟头灼烧短暂视野干扰，不夺操作
+    if (mv.blind) G.hurtT = Math.max(finNum(G.hurtT), 1.1); // 烟头灼烧短暂视野干扰，不夺操作
     if (mv.throwOut) { // 野蛮抱摔：先抱到身前再甩出（与清单抱摔一致）, 分步不甩穿墙
       const tx = bp.x + Math.sin(m.yaw)*4.2 + dx/Math.max(dBoss,1)*7;
       const tz = bp.z + Math.cos(m.yaw)*4.2 + dz/Math.max(dBoss,1)*7;
@@ -3585,10 +3977,23 @@ function strikeMelee(m, spec) {
 function updateMelee(dt) { // 返回动画阶段 0..1；前摇站桩蓄力，突进招在打击段位移
   const m = bossState.melee; if (!m) return 0;
   dt = clamp(finNum(dt), 0, 0.05);
+  if (![m.cx, m.cz, m.x, m.z, m.yaw].every(Number.isFinite)) {
+    scene.remove(m.mesh, m.edge); bossState.melee = null; bossState.crouch = 0;
+    return 0; } // 毒中心/朝向取消招式, 预警与判定不脱节卡死
   if (!Number.isFinite(m.t)) m.t = 0; // 毒 t/wind 此前招式永不结束姿态卡死
   if (!(m.wind > 0 && Number.isFinite(m.wind))) m.wind = m.mv.wind || 0.8;
+  // 大有限/负毒值钳回合法区间: t=-100/wind=1e9/recover/stun=1e9 此前
+  // 前摇或收招永久卡死(Boss 站桩+红圈常驻); 合法 wind=mv.wind 或二阶段x0.85
+  m.wind = clamp(m.wind, (m.mv.wind || 0.8) * 0.85, m.mv.wind || 0.8);
   if (!Number.isFinite(m.recoverBonus)) m.recoverBonus = 0;
   if (!Number.isFinite(m.stun)) m.stun = 0;
+  m.recoverBonus = clamp(m.recoverBonus, 0, 0.7);
+  m.stun = clamp(m.stun, 0, 1.1);
+  m.t = clamp(m.t, 0, m.wind + (m.mv.shape === 'lunge' ? 0.3 : 0.22) +
+    (m.mv.hits ? m.mv.hits[m.mv.hits.length - 1].at : 0) + 0.45 +
+    m.recoverBonus + m.stun);
+  if (m.hitIdx !== undefined && (!Number.isInteger(m.hitIdx) || m.hitIdx < 0))
+    m.hitIdx = 0;
   m.t += dt;
   const lastHit = m.mv.hits ? m.mv.hits[m.mv.hits.length-1].at : 0;
   const strikeDur = (m.mv.shape === 'lunge' ? 0.3 : 0.22) + lastHit, recover = 0.45 + (m.recoverBonus||0) + (m.stun||0);
@@ -3790,13 +4195,16 @@ function applyBossSkillPose(dt) {
   if (bossState.cast && (!Number.isFinite(bossState.cast.t) ||
       !Number.isInteger(bossState.cast.kind) || bossState.cast.kind < 0 || bossState.cast.kind > 3))
     bossState.cast = null;
-  if (bossState.cast) { bossState.cast.t += dt; if (bossState.cast.t > 0.98) bossState.cast = null; }
+  if (bossState.cast) { bossState.cast.t = clamp(bossState.cast.t, 0, 1.2) + dt;
+    if (bossState.cast.t > 0.98) bossState.cast = null; } // 负毒 t 此前施放永不结束, 近战/跃砸被 cast 门控永久挡住
   const target = bossPoseTarget();
   const cur = bossState.poseCur || (bossState.poseCur = {});
   const alpha = 1 - Math.exp(-dt * 12); // 帧率无关平滑，快速跟随但不跳变/不抽搐
   let energy = 0;
-  for (const c of POSE_CH) { const cv = Number.isFinite(cur[c]) ? cur[c] : 0;
-    cur[c] = cv + (finNum(target[c]) - cv) * alpha; energy += Math.abs(cur[c]); }
+  for (const c of POSE_CH) { // 超大有限毒 poseCur 此前关节转 1e9 rad 数秒不回
+    const cv = clamp(finNum(cur[c]), -3.2, 3.2);
+    cur[c] = cv + (clamp(finNum(target[c]), -3.2, 3.2) - cv) * alpha;
+    energy += Math.abs(cur[c]); }
   const P = boss.parts, add = (o, x, y, z) => { if (o) { o.rotation.x += x; o.rotation.y += y; o.rotation.z += z; } };
   // 模型 update 不重置 torso.rotation.y / neck（逐帧叠加会累积旋转），
   // 这两处用绝对赋值；其余通道模型每帧重写基础姿态，叠加偏移不累积。
@@ -3896,6 +4304,10 @@ function prewarmSkillFx() {
   return cleanup;
 }
 function bossSkill() {
+  if (!bossState || bossState.dead || G.state !== 'fight') return; // 死亡/结算后不再施放
+  // 入口互斥门控与调用方同口径: 近战/施放中/跃空/出场中不叠放远程
+  if (bossState.melee || bossState.cast || bossState.jumping ||
+      bossState.entranceT > 0) return;
   const bp = bossState.pos, st = G.stage;
   let kind = Math.floor(Math.random()*4);
   if (kind === 3 && (bossState.summonCD > 0 ||
@@ -3966,6 +4378,7 @@ function bossSkill() {
 const _toPlayerV = new THREE.Vector3(), _toPlayerNV = new THREE.Vector3(),
       _bossDirV = new THREE.Vector3(), _probeV = new THREE.Vector3();
 function updateBoss(dt) {
+  dt = clamp(finNum(dt), 0, 0.05); // 毒 dt 此前 Boss 瞬移贴脸/出场跳过(帧 dt 本就钳 0.05)
   if (!bossState || G.state !== 'fight') return; // 同帧已结算(油桶/连击致死)不再施放
   if (coopGuest()) { coopGuestBossVisual(dt); return; }
   // 毒计时器自愈: NaN/Infinity 不得让技能/近战/弱点/召唤永久卡死(合法负 skillCD 不动)
@@ -3973,16 +4386,53 @@ function updateBoss(dt) {
       ['summonCD', 30], ['hitSlowT', 0], ['freezeT', 0], ['entranceT', 0], ['attackT', 0],
       ['pounceCD', 5], ['hopCD', 0.6], ['deathT', 0]])
     if (!Number.isFinite(bossState[k])) bossState[k] = d;
+  // 二阶段/弱点毒值归一: 大有限值此前弱点永开(weakT=1e9)/永闭(weakCD=1e9),
+  // 毒 phase2 字符串挡触发, 毒 max/hp 让阈值永不/乱触发, 毒 weakLineT 永久哑横幅
+  // 大有限毒值同钳回合法上限(弱点已有): 1e9 此前技能/召唤/近战永久卡死、减速冻结永久粘住
+  bossState.skillCD = Math.min(bossState.skillCD, 5);
+  bossState.meleeCD = Math.min(bossState.meleeCD, 6);
+  bossState.summonCD = clamp(bossState.summonCD, 0, 75);
+  bossState.pounceCD = clamp(bossState.pounceCD, 0, 7);
+  bossState.hopCD = clamp(bossState.hopCD, 0, 0.92);
+  bossState.hitSlowT = clamp(bossState.hitSlowT, 0, 0.6);
+  bossState.freezeT = clamp(bossState.freezeT, 0, 1.2);
+  bossState.attackT = clamp(bossState.attackT, 0, 2);
+  bossState.deathT = Math.min(bossState.deathT, 2.8);
+  bossState.weakT = clamp(bossState.weakT, 0, 3.5);
+  bossState.weakCD = clamp(bossState.weakCD, 0, 22 + ngFactors().weakAdd);
+  bossState.entranceDur = bossEntranceDur(); // 毒大 entranceDur 此前出场永不落地, 弱点/半血召唤全锁
+  bossState.entranceT = clamp(bossState.entranceT, 0, bossState.entranceDur);
+  if (bossState.phase2 !== true) bossState.phase2 = false;
+  if (bossState.halfSummoned !== true) bossState.halfSummoned = false;
+  if (bossState.dead !== true) bossState.dead = false; // 毒 dead 字符串不得假死结算
+  if (bossState.jumping !== true) bossState.jumping = false;
+  if (!Number.isFinite(bossState.weakLineT) || bossState.weakLineT > G.time)
+    bossState.weakLineT = -24; // 未来戳毒值此前弱点横幅永久哑火
+  if (!Number.isFinite(bossState.weakEndedAt) ||
+      bossState.weakEndedAt > performance.now()) bossState.weakEndedAt = 0;
+  bossState.max = bossLegitMax(); // 难度/周目毒值与 max/移速/受伤/暂停显示同口径
+  if (!Number.isFinite(bossState.hp)) bossState.hp = bossState.max;
+  bossState.hp = clamp(bossState.hp, 0, bossState.max);
+  if (!bossState.phase2 && !bossState.dead && bossState.hp > 0 &&
+      bossState.hp <= bossState.max / 2) triggerPhase2(); // 血已过半但标志丢失/毒值: 补触发不依赖伤害路径
   const bp = bossState.pos;
   // 毒坐标/朝向/速度自愈: NaN 此前让 Boss 永久消失/站桩 (dist NaN 所有分支不进)
   if (!Number.isFinite(bp.x) || !Number.isFinite(bp.z)) { bp.x = 0; bp.z = -38; bossState._nav = null; }
   if (!Number.isFinite(bp.y)) bp.y = 0;
   bp.x = clamp(bp.x, -81.6, 81.6); bp.z = clamp(bp.z, -81.6, 81.6);
+  bp.y = clamp(bp.y, -10, 15); // 大有限毒高度此前 Boss 永久浮空(模型/判定球上天)
+  if (bossState.entranceT <= 0 && !bossState.jumping && !bossState.dead)
+    bp.y += (0 - bp.y) * Math.min(1, dt * 10); // 非出场/跃空高度回地面(近战突进随后覆写)
   if (!Number.isFinite(bossState.yaw)) bossState.yaw = 0;
   else bossState.yaw = Math.atan2(Math.sin(bossState.yaw), Math.cos(bossState.yaw));
-  if (!Number.isFinite(bossState.speed) || bossState.speed < 0)
-    bossState.speed = stageDef().speed * DIFF.sp[G.diff] * ngFactors().speed;
+  { const baseSp = stageDef().speed * DIFF.sp[normDiff(G.diff)] * ngFactors().speed;
+    if (!SHOT) bossState.speed = baseSp; // 毒极小速度此前 Boss 近乎站桩; SHOT 截图置0保留
+    else if (!Number.isFinite(bossState.speed) || bossState.speed < 0 ||
+        bossState.speed > baseSp * 1.25) bossState.speed = baseSp; }
   if (!Number.isFinite(bossState.crouch)) bossState.crouch = 0;
+  bossState.crouch = clamp(bossState.crouch, 0, 1); // 毒 crouch 此前蓄力姿态永不回正/瞬发跃砸
+  if (bossState.jumping) { bossState.hopH = clamp(finNum(bossState.hopH), 0, 8);
+    bossState.jumpK = clamp(finNum(bossState.jumpK), 0, 1); } // 毒 hopH 此前跃空飞天
   if (bossState.jumping && (!bossState.hopFrom || !bossState.hopTo ||
       ![bossState.hopFrom.x, bossState.hopFrom.z, bossState.hopTo.x, bossState.hopTo.z,
         bossState.hopT, bossState.hopDur].every(Number.isFinite) || bossState.hopDur <= 0)) {
@@ -4030,7 +4480,7 @@ function updateBoss(dt) {
   let moving = 0;
   if (bossState.entranceT > 0) { // 专属出场动画（各关不同）
     const prev = bossState.entranceT; bossState.entranceT -= dt;
-    const dur = Number.isFinite(bossState.entranceDur) && bossState.entranceDur > 0 ? bossState.entranceDur : 2.4;
+    const dur = bossEntranceDur();
     const k = 1 - Math.max(bossState.entranceT, 0) / dur; // 0..1
     if (G.stage === 7) { // 钢铁沙皇：从宫殿台阶跃下砸裂冰面，巨剑插地暴风雪怒吼
       const kk = Math.min(k / 0.55, 1);
@@ -4040,7 +4490,7 @@ function updateBoss(dt) {
       if (prev > dur * 0.45 && bossState.entranceT <= dur * 0.45) {
         bp.z = -38; boss.group.position.y = 0; G.shake = Math.max(G.shake, 0.68);
         skillImpactSound(bp.x, bp.z, 1.5, 'eagle'); bossRoar('entrance');
-        banner(stageDef().lines[lang].entrance, 2200);
+        banner(stageDef().lines[lang].entrance, 2200, true);
         burst(_offY(bp,0.6), 0xffffff, 64, 12);
         burst(_offY(bp,0.6), 0xa8dcf0, 42, 9); }
     } else if (G.stage === 6) { // 太阳肥猪：从行宫台阶跃下砸裂焦土，权杖插地光环展开怒吼
@@ -4051,7 +4501,7 @@ function updateBoss(dt) {
       if (prev > dur * 0.45 && bossState.entranceT <= dur * 0.45) {
         bp.z = -38; boss.group.position.y = 0; G.shake = Math.max(G.shake, 0.62);
         skillImpactSound(bp.x, bp.z, 1.4, 'sun'); bossRoar('entrance');
-        banner(stageDef().lines[lang].entrance, 2100);
+        banner(stageDef().lines[lang].entrance, 2100, true);
         burst(_offY(bp,0.6), 0xff8a2a, 58, 11);
         burst(_offY(bp,0.6), 0xe8b07a, 38, 8); }
     } else if (G.stage === 5) { // 蜂蜜暴君：从北面巨型蜂巢破巢跃下，砸蜜怒吼蜂群四散
@@ -4062,7 +4512,7 @@ function updateBoss(dt) {
       if (prev > dur * 0.45 && bossState.entranceT <= dur * 0.45) {
         bp.z = -38; boss.group.position.y = 0; G.shake = Math.max(G.shake, 0.6);
         skillImpactSound(bp.x, bp.z, 1.35, 'honey'); bossRoar('entrance');
-        banner(stageDef().lines[lang].entrance, 2100);
+        banner(stageDef().lines[lang].entrance, 2100, true);
         burst(_offY(bp,0.6), 0xe8a81c, 56, 11);
         burst(_offY(bp,0.6), 0xf2dc9a, 36, 8); }
     } else if (G.stage === 4) { // 雪域猛虎：从北面雪崖/松林高高跃下，砸雪怒吼
@@ -4073,7 +4523,7 @@ function updateBoss(dt) {
       if (prev > dur * 0.45 && bossState.entranceT <= dur * 0.45) {
         bp.z = -38; boss.group.position.y = 0; G.shake = Math.max(G.shake, 0.6);
         skillImpactSound(bp.x, bp.z, 1.35, 'frost'); bossRoar('entrance');
-        banner(stageDef().lines[lang].entrance, 2100);
+        banner(stageDef().lines[lang].entrance, 2100, true);
         burst(_offY(bp,0.6), 0xffffff, 60, 12);
         burst(_offY(bp,0.6), 0x9fd8ee, 36, 9); }
     } else if (G.stage === 3) { // 蛤蟆王：从沼泽毒池中高高跃出，砸落水花四溅，蛙鸣怒吼
@@ -4082,7 +4532,7 @@ function updateBoss(dt) {
       if (prev > dur * 0.45 && bossState.entranceT <= dur * 0.45) {
         boss.group.position.y = 0; G.shake = Math.max(G.shake, 0.55);
         skillImpactSound(bp.x, bp.z, 1.3, 'poison'); bossRoar('entrance');
-        banner(stageDef().lines[lang].entrance, 2100);
+        banner(stageDef().lines[lang].entrance, 2100, true);
         burst(_offY(bp,0.6), 0x9ae04a, 56, 11);
         burst(_offY(bp,0.6), 0xd8f0b8, 34, 8); }
     } else if (G.stage === 2) { // 咖啡博士：蒸汽井盖喷发中升起，汽笛怒吼
@@ -4091,14 +4541,14 @@ function updateBoss(dt) {
       if (prev > dur * 0.45 && bossState.entranceT <= dur * 0.45) {
         boss.group.position.y = 0; G.shake = Math.max(G.shake, 0.5);
         skillImpactSound(bp.x, bp.z, 1.25, 'steam'); bossRoar('entrance');
-        banner(stageDef().lines[lang].entrance, 2100);
+        banner(stageDef().lines[lang].entrance, 2100, true);
         burst(_offY(bp,1), 0xe8f0f2, 52, 10); }
     } else { // 腊味将军：从屠宰场屋顶跃下砸地，展臂怒吼
       boss.group.position.y = k < 0.5 ? Math.sin(k/0.5 * Math.PI/2) * 5.0 * (1 - Math.pow(k/0.5, 3)) : 0; // 落地连续归零, 不瞬降
       if (prev > 1.2 && bossState.entranceT <= 1.2) {
         boss.group.position.y = 0; G.shake = Math.max(G.shake, 0.55);
         skillImpactSound(bp.x, bp.z, 1.3, 'slam'); bossRoar('entrance');
-        banner(stageDef().lines[lang].entrance, 2100);
+        banner(stageDef().lines[lang].entrance, 2100, true);
         burst(_offY(bp,0.4), 0x9a7a5a, 46, 9); }
     }
     bossState.attackT = Math.max(bossState.attackT, 0.4);
@@ -4351,13 +4801,14 @@ function updateBoss(dt) {
   // weak point cycle: cd 22s (16 phase2), exposed 3.5s, initial 10s
   if (bossState.weakT > 0) { bossState.weakT -= dt;
     if (bossState.weakT <= 0) bossState.weakEndedAt = performance.now(); }
-  else { bossState.weakCD -= dt;
-    if (bossState.weakCD <= 0) { bossState.weakT = 3.5;
-      bossState.weakCD = Math.max(G.combo, coopHost() && coopRemoteFresh() ? (MP.remote?.combo || 0) : 0) >= 100 ? 14 : (bossState.phase2 ? 16 : 22) + ngFactors().weakAdd; // 客机100连革命之怒同样生效(此前只认房主连击, 客机横幅白报) bossRoar('weak'); // 旧版词缀弱点冷却+4s/周目
-      if (G.time - (bossState.weakLineT || 0) > 24) { bossState.weakLineT = G.time;
+  else { bossState.weakCD -= dt; // 冷却照常走, 但出场未落地不暴露弱点(横幅/怒吼与出场重叠且窗口白耗)
+    if (bossState.weakCD <= 0 && bossState.entranceT <= 0) { bossState.weakT = 3.5;
+      bossState.weakCD = Math.max(G.combo, coopHost() && coopRemoteFresh() ? (MP.remote?.combo || 0) : 0) >= 100 ? 14 : (bossState.phase2 ? 16 : 22) + ngFactors().weakAdd; // 客机100连革命之怒同样生效(此前只认房主连击, 客机横幅白报); 旧版词缀弱点冷却+4s/周目, 100连14s不叠加
+      bossRoar('weak'); // 此前被行尾注释吞掉, 弱点暴露无怒吼
+      if (G.time - bossState.weakLineT > 24) { bossState.weakLineT = G.time;
         banner(stageDef().lines[lang].weak, 1500); } } }
   bossState.summonCD = Math.max(0, bossState.summonCD - dt);
-  if (bossState.phase2 && !bossState.halfSummoned &&
+  if (bossState.phase2 && !bossState.halfSummoned && bossState.entranceT <= 0 &&
       minions.filter(mn => !mn.dead).length < 3 && summonMinions(2) > 0)
     bossState.halfSummoned = true; // 半血时满员召不出, 腾位后补召不吞
   if (boss.parts?.weakCore) boss.parts.weakCore.visible = bossState.weakT > 0;
@@ -4568,6 +5019,20 @@ function lineClear(x1,z1,x2,z2,radius,largeOnly=false,headH){
 }
 // 返回朝目标的移动方向（被挡时朝 A* 路径点）；owner 持有路径状态
 function navDir(owner, pos, target, radius, largeOnly, dt) {
+  // 寻路状态毒值自愈: 毒 _nav/_escT/_escDir 此前永久卡死或返回 NaN 方向
+  if (!Number.isFinite(owner._escT) || owner._escT < 0 || owner._escT > 1.1 ||
+      (owner._escT > 0 && (!owner._escDir ||
+        !Number.isFinite(owner._escDir.x) || !Number.isFinite(owner._escDir.z))))
+    owner._escT = 0;
+  if (!Number.isFinite(owner._stuckT) || owner._stuckT < 0) owner._stuckT = 0;
+  if (owner._lastPos && (!Number.isFinite(owner._lastPos.x) ||
+      !Number.isFinite(owner._lastPos.z))) owner._lastPos = null;
+  { const nv = owner._nav;
+    if (nv && (!Array.isArray(nv.pts) || !Number.isFinite(nv.t) ||
+        !Number.isFinite(nv.tx) || !Number.isFinite(nv.tz) ||
+        !Number.isInteger(nv.i) || nv.i < 0)) owner._nav = null; }
+  if (!Number.isFinite(target.x) || !Number.isFinite(target.z))
+    target = pos; // 毒目标原地不动, 不返回 NaN 方向毒化移动
   const dx=target.x-pos.x, dz=target.z-pos.z, dist=Math.hypot(dx,dz)||1;
   const direct=(owner._navDirV ??= new THREE.Vector3()).set(dx/dist,0,dz/dist);
   if (dist<0.9 || lineClear(pos.x,pos.z,target.x,target.z,radius,largeOnly,actorHead(radius,largeOnly))) {
@@ -4607,8 +5072,10 @@ function navDir(owner, pos, target, radius, largeOnly, dt) {
     (owner._escDir ??= new THREE.Vector3()).set(pick[0], 0, pick[1]); owner._escT = 1.1;
     owner._lastPos = { x:pos.x, z:pos.z }; return owner._escDir; }
   const cur=owner._nav;
+  // 路点推进: 近距跳过须下一路点视线通畅, 否则跳过绕障路点直冲障碍振荡
+  // (三关小弟在小柱前卡死实证: 路点 2.24m 内被跳过, 直线被柱挡)
   while(cur.i<cur.pts.length-1 &&
-      (Math.hypot(cur.pts[cur.i].x-pos.x,cur.pts[cur.i].z-pos.z)<2.4 ||
+      (Math.hypot(cur.pts[cur.i].x-pos.x,cur.pts[cur.i].z-pos.z)<0.7 ||
        lineClear(pos.x,pos.z,cur.pts[cur.i+1].x,cur.pts[cur.i+1].z,navR,largeOnly,actorHead(radius,largeOnly)))) cur.i++;
   const wp=cur.pts[cur.i];
   if(!wp){ owner._nav=null; return direct; }
@@ -4633,6 +5100,7 @@ function tangentStep(pos, dir, speed, dt, radius, largeOnly=false) {
   moveCollide(pos, tx*speed*dt*0.95, tz*speed*dt*0.95, radius, largeOnly);
 }
 function collide(pos, radius, largeOnly=false, feetY=0, headH) {
+  if (!Number.isFinite(pos.x) || !Number.isFinite(pos.z)) return; // 毒坐标不进推出运算
   const lim = 84.2 - radius; // 边界按半径收: Boss 中心贴 83.5 时模型穿围墙
   if (!stage?.colliders) { pos.x = clamp(pos.x, -lim, lim); pos.z = clamp(pos.z, -lim, lim); return; }
   const head = headH ?? actorHead(radius, largeOnly);
@@ -4677,7 +5145,10 @@ function collide(pos, radius, largeOnly=false, feetY=0, headH) {
 // 分步位移: 单步 <=0.35m 逐步解碰撞, 瞬时大位移(击退/抓取/抱摔/突进/低帧率翻滚)
 // 不再整段跳过薄墙后靠终点最小轴推出到墙另一侧。
 function moveCollide(pos, dx, dz, radius, largeOnly=false, feetY=0, headH) {
-  const dist = Math.hypot(dx, dz);
+  if (!Number.isFinite(pos.x) || !Number.isFinite(pos.z)) return pos;
+  if (!Number.isFinite(dx)) dx = 0; if (!Number.isFinite(dz)) dz = 0; // Infinity 位移此前 steps 无限循环挂死
+  let dist = Math.hypot(dx, dz);
+  if (dist > 250) { dx *= 250 / dist; dz *= 250 / dist; dist = 250; } // 合法上限=跨图拉拽对角~236, 毒大位移不挂死
   const steps = Math.max(1, Math.ceil(dist / 0.35));
   for (let i = 0; i < steps; i++) {
     pos.x += dx / steps; pos.z += dz / steps;
@@ -4719,6 +5190,8 @@ function clearPlayerStatus() { // 结算/进关: 玩家状态不残留到结果�
   G.fireCD = 0; G.sprintAmt = 0; G.strafeAmt = 0;
   _escT = 0; _stuckT = 0; _stuckAnchor = null; } // 脱困轻推不残留到结算/标题/下一关出生点(此前出生被旧方向推走并吞输入)
 function clearSkillFx() { // 结算/切关: 技能预警/红圈/投射物/裂地不残留到结果屏或下一关
+  if (bossState) bossState.weakT = 0; // 弱点暴露中玩家死亡: 核心发光不残留结果屏/标题背景
+  if (boss?.parts?.weakCore) boss.parts.weakCore.visible = false;
   if (bossState?.melee) { scene.remove(bossState.melee.mesh, bossState.melee.edge);
     bossState.melee = null; }
   if (bossState) bossState.cast = null;
@@ -4735,6 +5208,7 @@ function clearSkillFx() { // 结算/切关: 技能预警/红圈/投射物/裂地
   // 瞬态特效同清: 此前结算/退标题/联机离开后火花/爆炸rig/曳光/弹壳残留
   // 菜单背景继续飘 (fxDetail 只在 buildStage 清, 曳光/弹壳从不清)
   fxDetail?.clear();
+  for (const d of _dnPool) { d.active = false; d.el.style.display = 'none'; } // 伤害数字不残留结算/菜单/下一关(面板冻结后更须清)
   for (const tr of tracers) { tr.life = 0; tr.mesh.visible = false; }
   for (const sh of shells) { sh.life = 0; sh.mesh.visible = false; }
   for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i];
@@ -4746,7 +5220,10 @@ function clearSkillFx() { // 结算/切关: 技能预警/红圈/投射物/裂地
   flashLight.intensity = 0; muzzleLight.intensity = 0; muzzleT = 0;
   muzzleFlash.visible = false; }
 function endStage(win) {
-  if (G.state !== 'fight') return; G.state = 'result'; resetInputs(); clearHurtFx();
+  if (G.state !== 'fight') return;
+  const pendingAtEntry = Array.isArray(G._achPending) ? [...G._achPending] : []; // 本局待报快照: 结算过程 applyLang/updateHUD 新锁的 rich 不冒充本局成就串到下一局
+  G.stage = clampStageVal(G.stage, progressStage()); // 毒关卡结算不写小数成就/解锁
+  G.state = 'result'; resetInputs(); clearHurtFx();
   clearWeaponTransients(); // ADS/切枪/换弹/排队意图不残留结果屏
   moveSpeed = 0;
   clearSkillFx(); clearPlayerStatus();
@@ -4762,29 +5239,46 @@ function endStage(win) {
     MP.net.send({ t:'end', stage:G.stage, win:!!win, seq:MP.endSeq }); }
   // 结算走可靠通道: 快照是不可靠通道, 客机漏收 dead 快照会永远不结算
   ensureAudio(); getAudio().stopAmbience(1.0);
+  // 结算清战斗残留声: 延迟碎石/枪械机械/Boss 近战层/小弟/心跳不得在结果屏响
+  // (Boss 死亡吼在 deathT 2.8s 演出期已播完, 只留胜利/死亡音乐)
+  for (const bus of ['sfx', 'bossAttack', 'boss', 'bossVoice'])
+    getAudio().stopVoicesByBus(bus, 0.12);
+  if (bossAudio) bossAudio.stopAll();
   if (win) getAudio().setMusicState('victory'); else getAudio().setMusicState('death');
-  G._newAch = null; G._resultEarned = 0; // 上一局成就行不残留到本局结算
+  G._newAch = null; G._newAchList = []; G._resultEarned = 0; // 上一局成就行不残留到本局结算
   if (win) { const goldBefore = dispGold(G.gold);
     G.gold = goldBefore + ngGold(stageDef().gold + 300); // Boss金币+通关300(新周目金币词缀)
     G._resultEarned = dispGold(G.gold) - goldBefore; // 奖励行=实际入账: 贴金币上限时不报超发数
     // 客机通关不计 bossKills: 否则靠联机重复刷关凑满7次会绕过第七关
     // ngReady 的客机守卫、回单机误开新周目; 成就按关锁定记自己档。
-    if (!coopGuest() && !window.__coop?.mp?.guestSession) G.bossKills++;
-    G._newAch = grantAch('stage' + G.stage, true) ? 'stage' + G.stage : null;
-    // 通关金币跨 1000 同样锁 rich(此前只 updateHUD 锁, 结算后花掉就永久错过)
-    if (finNum(G.gold) >= 1000 && grantAch('rich', true) && !G._newAch) G._newAch = 'rich';
-    save.unlockedStage = Math.max(save.unlockedStage || 1, Math.min(7, G.stage + 1));
-    if (G.stage === 7 && !coopGuest() && !window.__coop?.mp?.guestSession) { save.ngReady = true; save.ngConsumed = false; } } // 通关第七关可开启新周目(客机不改自己存档)
+    const guestProg = coopGuest() || !!window.__coop?.mp?.guestSession;
+    if (!guestProg) G.bossKills++;
+    if (grantAch('stage' + G.stage, true)) G._newAchList.push('stage' + G.stage);
+    // 通关金币跨 1000 同样锁 rich(此前只 updateHUD 锁, 结算后花掉就永久错过);
+    // 与关卡成就同局双新时结算行都显示(此前只报关卡成就, rich 静默锁定)
+    if (finNum(G.gold) >= 1000 && grantAch('rich', true)) G._newAchList.push('rich');
+    G._newAch = G._newAchList[0] || null;
+    if (!guestProg) save.unlockedStage = Math.max(progressStage(), Math.min(7, G.stage + 1));
+    else if (G.stage === ownUnlockedNorm()) { // 客机通关自己当前关才解锁下一关并同步 ownUnlocked
+      save.unlockedStage = Math.max(progressStage(), Math.min(7, G.stage + 1));
+      if (window.__coop?.mp) window.__coop.mp.ownUnlocked = save.unlockedStage; }
+    if (G.stage === 7 && !guestProg) { save.ngReady = true; save.ngConsumed = false; } } // 通关第七关可开启新周目(客机不改自己存档)
   else if (G.snapshot) { // 死亡回弹到挑战前:血量/护甲/各枪弹药全恢复,金币按现有规则保留
-    G.hp = G.snapshot.hp; G.armor = G.snapshot.armor;
+    G.hp = clamp(lifeNum(G.snapshot.hp, 300), 1, 300); // 毒快照回弹钳制, 与落盘同口径
+    G.armor = clamp(lifeNum(G.snapshot.armor, 100), 0, 100);
     G.mag = [...G.snapshot.mag]; G.reserve = [...G.snapshot.reserve];
     G.restoreSnapshot = true; }
+  // 本局待报成就统一进结算行(胜/负都报): 此前死亡结算只报关卡/rich,
+  // combo50/首杀 toast 被 urgent 横幅或结算清屏吞掉后无处可见
+  G._newAchList = [...new Set([...G._newAchList, ...pendingAtEntry])].filter(id =>
+    Object.prototype.hasOwnProperty.call(ACH_NAMES, id));
+  G._achPending = []; G._newAch = G._newAchList[0] || null;
   G.lastWin = win;
   persist(); loadSaveData(); // 经迁移/钳制回读, 不裸 JSON.parse 绕过规范化
   G.gold = dispGold(save.score); // 大数金币结算显示与存档/继续标注一致
   $('btn-next').classList.toggle('hidden', !(win && G.stage < 7));
   $('btn-ngplus')?.classList.toggle('hidden', !(win && G.stage === 7 && !coopGuest() && !window.__coop?.mp?.guestSession));
-  applyLang(); renderResult();
+  applyLang(); G._achPending = []; renderResult(); // applyLang 内 updateHUD 补锁的成就已在图鉴/存档, 不留待报串下一局
   show('result'); updateBest();
 }
 function renderResult() { // 结算行与实际到账/最高连击一致; 切语言即时刷新数字不变
@@ -4796,17 +5290,29 @@ function renderResult() { // 结算行与实际到账/最高连击一致; 切语
                           : ` Clear bonus +${dispInt(G._resultEarned)} ·`) : ' ') +
     ` ${t('gold')} ${dispGold(G.gold)} · ` +
     (lang === 'zh' ? `最高连击 ${dispInt(G.maxCombo)}` : `Best combo ${dispInt(G.maxCombo)}`) +
-    (G._newAch ? (lang==='zh' ? ` · 🏆 成就达成：${ACH_NAMES[G._newAch][0]}`
-                              : ` · 🏆 Achievement: ${ACH_NAMES[G._newAch][1]}`) : '');
+    (() => { const ids = [...new Set(Array.isArray(G._newAchList) &&
+        G._newAchList.length ? G._newAchList : G._newAch ? [G._newAch] : [])]
+        .filter(id => Object.prototype.hasOwnProperty.call(ACH_NAMES, id));
+      // 毒成就行(未知/重复 id)此前切语言 renderResult 抛错整行不刷新
+      return ids.length
+        ? (lang==='zh' ? ' · 🏆 成就达成：' : ' · 🏆 Achievement: ') +
+          ids.map(id => ACH_NAMES[id][lang==='zh' ? 0 : 1]).join(' · ')
+        : ''; })();
 }
 
 // ---------------- input ----------------
 const keys = {}; let firing = false, joyVec = { x:0, y:0 };
 const KB_DEFAULTS = { forward:'KeyW', back:'KeyS', left:'KeyA', right:'KeyD',
   reload:'KeyR', aim:'KeyQ', roll:'KeyE', jump:'Space' };
-// 保留键不可绑: Escape/KeyP 是暂停(绑了动作永远触发不了), 数字键切枪
+// 保留键不可绑: Escape/KeyP 暂停, 数字/小键盘切枪, 方向键硬编码移动,
+// Shift 硬编码冲刺, Tab/Alt/Meta/CapsLock/Enter 切焦点或触发聚焦按钮:
+// 绑上会双触发(前进+跳)或失焦, 此前 ArrowUp/ShiftLeft/Tab 可绑
 const kbReserved = code => code === 'Escape' || code === 'KeyP' ||
-  /^Digit\d$/.test(code) || /^Numpad\d$/.test(code);
+  /^Digit\d$/.test(code) || /^Numpad\d$/.test(code) ||
+  code.startsWith('Arrow') || code === 'ShiftLeft' || code === 'ShiftRight' ||
+  code === 'Tab' || code === 'AltLeft' || code === 'AltRight' ||
+  code === 'MetaLeft' || code === 'MetaRight' || code === 'CapsLock' ||
+  code === 'Enter' || code === 'NumpadEnter';
 const kbValid = code => typeof code === 'string' &&
   /^[A-Za-z][A-Za-z0-9]{0,19}$/.test(code) && !kbReserved(code);
 const KEYBINDS = { ...KB_DEFAULTS };
@@ -4824,8 +5330,13 @@ try { const _kb = JSON.parse(lsGet('tyrant_mf_keybinds') || '{}');
 lsSet('tyrant_mf_keybinds', JSON.stringify(KEYBINDS)); // 毒键位归一落盘, 显示/生效/磁盘一致
 joyVec = { x:0, y:0 };
 // 联机独立暂停(设置开着世界继续)/联机面板打开时, 战斗输入全门控:
-// 此前 G.state 仍为 fight, 在设置里按 WASD/Q/开火/陀螺仪照样动角色
+// 此前 G.state 仍为 fight, 在设置里按 WASD/Q/开火/陀螺仪照样动角色。
+// 加载屏同理: 建关期 G.state 仍为 fight(客机跟随房主重开/切关), 此前键盘/
+// 陀螺仪/触屏全泄漏进半成品关卡(能移动切枪转视角)。布局编辑态残留进战斗
+// (联机 teardown 清 uiPause 时布局编辑仍开)时按钮只拖不触发, 但键鼠/画布/
+// 陀螺仪此前照样泄漏, 一并门控。
 const inputBlocked = () => !!(window.__coop?.mp?.uiPause ||
+  window.__layoutEdit || curScreen === 'loading' ||
   document.getElementById('mp')?.style.display === 'flex');
 const isFormField = e => { const t = e.target;
   return !!t && (t.isContentEditable || t.tagName === 'TEXTAREA' ||
@@ -4837,12 +5348,12 @@ addEventListener('keydown', e => {
   if (typeof kbWaiting !== 'undefined' && kbWaiting) return; // 改绑捕获中: 只绑键, Escape/KeyP 不误恢复/暂停
   if (e.repeat) return; // 按住不重复触发瞄准切换/翻滚/换枪
   if (e.code === 'Escape' || e.code === 'KeyP') { // 按当前屏返回来源页, 不跳战斗
-    if (!$('fs-guide').classList.contains('hidden')) { // 引导层最上: 只关引导, 不恢复战斗
-      $('fs-guide').classList.add('hidden'); return; }
-    if (document.getElementById('mp')?.style.display === 'flex') { // 联机面板只关面板
+    if (document.getElementById('mp')?.style.display === 'flex') { // 联机面板 z70 在引导层 z50 之上: 先关最上层, 不关看不见的引导
       MP.panel?.close();
       if (!MP.net?.connected && !MP.grace) coopLeave(); // 与面板关闭钮同口径
       return; }
+    if (!$('fs-guide').classList.contains('hidden')) { // 引导层: 只关引导, 不恢复战斗
+      $('fs-guide').classList.add('hidden'); return; }
     if (curScreen === 'loading') return; // 加载中不揭屏/不误恢复半成品关卡
     if (curScreen === 'diff') { show('menu'); return; }
     if (curScreen === 'intro') { refreshDiffMode(); show('diff'); return; }
@@ -4854,7 +5365,8 @@ addEventListener('keydown', e => {
     if (G.state === 'pause') { resumeGame(); return; } }
   if (G.state === 'fight' && !inputBlocked()) {
     if (e.code.startsWith('Arrow')) e.preventDefault(); // 方向键移动不滚屏
-    if (e.code.startsWith('Digit')) { const i = +e.code.slice(5)-1; if (i>=0 && i<5) switchWeapon(i); }
+    if (e.code.startsWith('Digit') || e.code.startsWith('Numpad')) {
+      const i = +e.code.slice(-1)-1; if (i>=0 && i<5) switchWeapon(i); } // 小键盘同数字行切枪(保留键口径一致)
     if (e.code === KEYBINDS.reload) startReload();
     if (e.code === KEYBINDS.aim) toggleAds();
     if (e.code === KEYBINDS.roll) doRoll();
@@ -4865,7 +5377,8 @@ addEventListener('keyup', e => keys[e.code] = false);
 // 开火来源隔离: 鼠标左键与开火按钮各自登记, 一方松开不误停另一方;
 // 半自动武器开火后 firing=false 为闩锁, 来源仍登记故按住不连发, 松开重按才再打。
 const fireSrcs = new Set();
-function setFire(src, on) { if (on) { fireSrcs.add(src); firing = true;
+function setFire(src, on) { if (on && MP.downed) return; // 倒地期点按不登记不排缓冲: 此前救援后 250ms 内自动打出排队一枪, 按住救援即开火
+  if (on) { fireSrcs.add(src); firing = true;
     G.fireBufferUntil = performance.now() + 250; } // 开火输入缓冲: cd/拉栓/换弹尾段点按不吞
   else { fireSrcs.delete(src); if (!fireSrcs.size) firing = false; } }
 const btnResets = [];
@@ -4915,6 +5428,9 @@ addEventListener('pointermove', e => {
   if (e.pointerType !== 'mouse' && dragLook.src === 'canvas' &&
       e.clientX < innerWidth*0.4) {
     dragLook.x = e.clientX; dragLook.y = e.clientY; return; } // 跨区更新坐标防视角跳变
+  if (e.pointerType !== 'mouse' && dragLook.src === 'canvas' &&
+      dragLook.x < innerWidth*0.4) { // 左区滑入右区首帧只算越界部分, 区内行程不整段跳视角
+    dragLook.x = innerWidth*0.4; dragLook.y = e.clientY; }
   const rawSens = (typeof SET !== 'undefined' ? SET.sens : sens);
   const ts = Number.isFinite(rawSens) ? clamp(rawSens, .3, 3) : 1; // 灵敏度实时生效+毒值钳制
   G.yaw -= (e.clientX - dragLook.x) * 0.0032 * ts;
@@ -4922,7 +5438,7 @@ addEventListener('pointermove', e => {
   G.pitch = clamp(G.pitch - (e.clientY - dragLook.y) * 0.0032 * ts, -1.02, 1.15);
   dragLook.x = e.clientX; dragLook.y = e.clientY; });
 addEventListener('contextmenu', e => e.preventDefault());
-function toggleAds() { if (MP.downed) return;
+function toggleAds() { if (MP.downed) return; healWeaponState();
   if (G.switchT > 0 || G.reloadT > 0) { G.adsQueued = !G.adsQueued; return; } // 排队, 动作完自动进/出 ADS
   G.ads = !G.ads; $('btn-aim').classList.toggle('on', G.ads);
   $('scope').style.display = (G.ads && G.weapon === 2) ? 'block' : 'none'; }
@@ -4943,7 +5459,7 @@ function doRoll() { if (MP.downed || G.state !== 'fight' || inputBlocked()) retu
 const joy = $('joy'), knob = $('joyknob'); let joyId = null;
 const joyPtrs = new Map();
 joy.addEventListener('pointerdown', e => { e.preventDefault();
-  if (window.__layoutEdit || G.state !== 'fight' || inputBlocked()) return;
+  if (window.__layoutEdit || G.state !== 'fight' || inputBlocked() || MP.downed) return; // 倒地期推摇杆不登记: 此前按住救援即自动移动
   if (!Number.isFinite(e.clientX) || !Number.isFinite(e.clientY)) return;
   joyPtrs.set(e.pointerId, { x:e.clientX, y:e.clientY });
   try { joy.setPointerCapture(e.pointerId); } catch {}
@@ -4966,6 +5482,7 @@ joyResetFn = () => { joyId = null; joyPtrs.clear();
   knob.style.transform = 'translate(-50%,-50%)'; };
 function moveJoy(e) { if (!Number.isFinite(e.clientX) || !Number.isFinite(e.clientY)) return;
   const r = joy.getBoundingClientRect();
+  if (!(r.width > 0) || !(r.height > 0)) return; // 摇杆隐藏/零尺寸时除零把 joyVec 毒成 NaN
   let dx = (e.clientX - (r.left+r.width/2)) / (r.width/2), dy = (e.clientY - (r.top+r.height/2)) / (r.height/2);
   let m = Math.hypot(dx, dy); if (m > 1) { dx/=m; dy/=m; m=1; } if (m<0.12){dx=0;dy=0;} else { const k=(m-0.12)/0.88/m; dx*=k; dy*=k; } // 死区防漂移
   joyVec = { x:dx, y:dy };
@@ -4997,8 +5514,11 @@ bindBtn('btn-aim', () => toggleAds(), null, true);
 bindBtn('btn-roll', () => doRoll());
 bindBtn('btn-jump', () => jump());
 bindBtn('btn-reload', () => startReload());
-bindBtn('btn-weapon', () => { let n = G.weapon;
-  do { n = (n+1)%5; } while (!weaponUnlocked(n) && n !== G.weapon);
+bindBtn('btn-weapon', () => { // 连按以排队落点为基准递增: 此前恒以当前目标枪算,
+  // 切枪动画中连按多次只排同一把, 落点不是最后一次意图
+  let n = (G.switchT > 0 && G.switchQueued >= 0) ? G.switchQueued : G.weapon;
+  const base = n;
+  do { n = (n+1)%5; } while (!weaponUnlocked(n) && n !== base);
   switchWeapon(n); });
 bindBtn('btn-pause', () => pauseGame());
 
@@ -5030,18 +5550,25 @@ addEventListener('orientationchange', () => setTimeout(resize, 120));
 
 // ---------------- menus ----------------
 function pauseGame() { if (G.state !== 'fight') return; settingsFromMenu = false; renderPauseInfoSoon();
+  muzzleFlash.visible = false; muzzleLight.intensity = 0; // 枪口焰/光不冻结残留在暂停屏下
+  gyroReset(); // 暂停期转动手机不积攒基准差, 恢复首事件不跳视角
   moveSpeed = 0; // 暂停不清残留移速曾让低头腿/队友步态在暂停中继续走
   $('btn-resume').textContent = t('resume'); // 防菜单设置「返回」标签滞留到真暂停
   $('btn-restart').style.display = ''; $('btn-quit').style.display = '';
   resetInputs();
-  if (coopOn() || MP.grace?.role === 'host') { MP.uiPause = true; show('pause'); persist(); return; } // 联机/重连宽限暂停独立，不冻结队友/不挡重连恢复
-  G.state = 'pause'; show('pause'); persist();
-  getAudio().setPaused(true); } // 暂停挂起音频(独立意图, 点按/切后台回前台不误恢复)+自动存档
+  if (coopOn() || MP.grace?.role === 'host') { MP.uiPause = true; MP.reviveT = 0; // 救援进度开面板清零: 世界继续, 冻结保留恢复可秒救
+    show('pause'); persist(); return; } // 联机/重连宽限暂停独立，不冻结队友/不挡重连恢复
+  G.state = 'pause'; G._pauseAt = performance.now(); show('pause'); persist();
+  getAudio().setPaused(true); } // 暂停挂起音频(独立意图, 点按/切后台回前台不误恢复)+自动存档; 单机暂停射速CD同冻结(真实时间戳恢复时平移,联机uiPause世界继续不平移)
 function resumeGame() { if (MP.grace?.role === 'guest') return; // 客机断线冻结等新码, Escape/恢复不得解冻成单机局
+  gyroReset(); // 恢复首个传感器事件只建基准, 不按暂停期姿态差跳变
   if (settingsFromMenu) { settingsFromMenu = false;
     $('btn-resume').textContent = t('resume'); G.state = 'menu'; show('menu'); return; }
   if (MP.uiPause) { MP.uiPause = false; show(null); ensureAudio(); return; }
   if (G.state !== 'pause') return; G.state = 'fight'; show(null);
+  if (Number.isFinite(G._pauseAt)) { const shift = performance.now() - G._pauseAt;
+    if (shift > 0) { if (G.nextShotAt > 0) G.nextShotAt += shift;
+      if (G.lastFireAt > 0) G.lastFireAt += shift; } G._pauseAt = null; }
   getAudio().setPaused(false); ensureAudio(); } // 恢复音频上下文
 $('btn-start').addEventListener('click', () => { loadSaveData(); diffMode = null; refreshDiffMode(); show('diff'); });
 $('btn-coop').addEventListener('click', () => coopOpenPanel());
@@ -5058,14 +5585,15 @@ function restoreFromSave() { if (window.__coop?.mp) window.__coop.mp.guestSessio
   G._resultBuy = null;
   G.stage = progressStage(); G.freshRun = false;
   G.mag = [...save.ammo]; G.reserve = [...save.reserve];
-  G.gold = save.score | 0; G.bossKills = save.bossKills | 0;
-  G.runT = save.runT || 0; G.armor = clamp(save.armor ?? 100, 0, 100);
+  G.gold = dispGold(save.score); G.bossKills = Math.min(9999, dispInt(save.bossKills));
+  G.runT = dispInt(save.runT); G.armor = clamp(save.armor ?? 100, 0, 100);
   G.hp = clamp(save.hp ?? 300, 0, 300); // 导入/读档 hp 立即生效, 不被随后 persist 写回旧值
-  G.combo = 0; G.comboT = 0; G.maxCombo = 0;
+  G.combo = 0; G.comboT = 0; G.maxCombo = 0; G._achPending = []; // 导入/读档换档: 上一档待报成就不得串进新档结算行
   G.snapshot = null; G.restoreSnapshot = false; G.lastWin = false;
   diffMode = null; // 导入/读档后回继续模式判定, 不滞留导入前的重新开始模式
-  G.diff = [0,1,2].includes(save.diff) ? save.diff : 1;
-  G.weapon = Math.min(4, Math.max(0, save.weapon | 0));
+  G.diff = normDiff(save.diff);
+  G.weapon = Math.min(saveCycle() > 0 || progressStage() >= 5 ? 4
+    : progressStage() >= 4 ? 3 : 2, Math.max(0, Math.floor(finNum(save.weapon))));
   document.querySelectorAll('[data-diff]').forEach(x =>
     x.classList.toggle('on', +x.dataset.diff === G.diff));
   applyLang(); }
@@ -5073,12 +5601,12 @@ $('btn-to-intro').addEventListener('click', () => { // 选难度页确认：继�
   if (diffMode === 'continue' && hasSaveProgress()) { restoreFromSave(); show('intro'); return; }
   if (hasSaveProgress() && !confirm(t('restartConfirm'))) return;
   if (window.__coop?.mp) window.__coop.mp.guestSession = false; // 单机重新开始: 回自己战役
-  save = { ammo: WEAPONS.map(w=>w.mag), reserve:[...INIT_RESERVE], armor:100,
+  const keepAch = normAch(save.ach); // 成就保留(确认文案只清进度/金币/强化/子弹)
+  assignSave({ ammo: WEAPONS.map(w=>w.mag), reserve:[...INIT_RESERVE], armor:100,
     score:0, bossKills:0, runT:0, unlockedStage:1, stage:1, upg:null,
-    ach:Array.isArray(save.ach) ? [...save.ach] : [], // 成就保留(确认文案只清进度/金币/强化/子弹)
-    cycle:0, ngReady:false, ngConsumed:false };
+    ach:keepAch, cycle:0, ngReady:false, ngConsumed:false });
   G.stage = 1; G.freshRun = true; G.gold = 0; G.bossKills = 0; G.runT = 0;
-  G.hp = 300; G.armor = 100; G.weapon = 0; G.combo = 0; G.diff = restartDiff;
+  G.hp = 300; G.armor = 100; G.weapon = 0; G.combo = 0; G.diff = normDiff(restartDiff);
   G.snapshot = null; G.restoreSnapshot = false; G.lastWin = false; G._resultBuy = null;
   G.mag = WEAPONS.map(w=>w.mag); G.reserve = [...INIT_RESERVE]; // 子弹重置
   persist(); applyLang(); show('intro'); });
@@ -5094,7 +5622,8 @@ $('btn-restart').addEventListener('click', () => { if (settingsFromMenu) return;
   getAudio().setPaused(false); // 暂停重开出口清暂停意图, 否则新局全程无声
   if (coopGuest() || MP.guestSession) { coopHint(coopT('等房主重开','Wait for the host to restart')); show(null); return; }
   G.freshRun = false;
-  if (G.snapshot) { G.hp = G.snapshot.hp; G.armor = G.snapshot.armor;
+  if (G.snapshot) { G.hp = clamp(lifeNum(G.snapshot.hp, 300), 1, 300);
+    G.armor = clamp(lifeNum(G.snapshot.armor, 100), 0, 100);
     G.mag = [...G.snapshot.mag]; G.reserve = [...G.snapshot.reserve];
     G.restoreSnapshot = true; }
   if (coopHost()) coopStartHost(G.stage, G.diff); else buildStage(); });
@@ -5105,12 +5634,13 @@ function startNewGamePlus() { // 开启新周目: 保留金币/强化/武器/弹
   const resultWin7 = G.lastWin === true && G.stage === 7 && G.state === 'result';
   if (!ngReady() && !resultWin7) return; // 中途/非第七关通关不能误开新周目跳关
   G.lastWin = false;
-  save.cycle = Math.min(99, Math.max(0, save.cycle | 0) + 1);
+  save.cycle = Math.min(99, saveCycle() + 1);
+  if (window.__coop?.mp) window.__coop.mp.ownUnlocked = 1;
   save.ngReady = false; save.ngConsumed = true;
   save.unlockedStage = 1; save.stage = 1;
-  G.gold = Math.max(G.gold | 0, save.score | 0); // 金币保留(取当前与存档较大, 防结算页未落盘)
+  G.gold = Math.max(dispGold(G.gold), dispGold(save.score)); // 金币保留(取当前与存档较大, 防结算页未落盘)
   G.stage = 1; G.freshRun = false; G.snapshot = null; G.restoreSnapshot = false;
-  G.hp = 300; G.armor = clamp(Math.max(G.armor, save.armor ?? 100), 0, 100); G.combo = 0;
+  G.hp = 300; G.armor = clamp(Math.max(lifeNum(G.armor), save.armor ?? 100), 0, 100); G.combo = 0; // 毒甲不吞存档甲
   // 弹药保留当前 mag/reserve(不重置); 武器全解锁由 ngCycle()>0 判定
   persist(); applyLang();
   banner(lang === 'zh' ? `新周目 ${save.cycle} 开启！` : `New Game+ Cycle ${save.cycle}!`, 2400);
@@ -5137,16 +5667,21 @@ document.querySelectorAll('[data-res]').forEach(b =>
 
 // ---------------- minimap ----------------
 const mmEl = $('minimap'), mm = mmEl.getContext('2d');
-{ const md = Math.min(devicePixelRatio || 1, 2); mmEl.width = 118 * md; mmEl.height = 118 * md; mm.setTransform(md, 0, 0, md, 0, 0); } // 平板小地图按DPR放大背板不糊
+{ const md = Math.min(safeDpr(), 2); mmEl.width = 118 * md; mmEl.height = 118 * md; mm.setTransform(md, 0, 0, md, 0, 0); } // 平板小地图按DPR放大背板不糊
 function drawMinimap() {
   const S = 118, scale = S/176, cx = S/2, cy = S/2;
   mm.clearRect(0,0,S,S); mm.fillStyle = 'rgba(40,32,22,.9)'; mm.fillRect(0,0,S,S);
-  const dot = (x,z,color,r=3) => { mm.fillStyle = color; mm.beginPath();
+  const dot = (x,z,color,r=3) => { if (!Number.isFinite(x) || !Number.isFinite(z)) return;
+    mm.fillStyle = color; mm.beginPath();
     mm.arc(cx+x*scale, cy+z*scale, r, 0, 7); mm.fill(); };
-  if (stage) { for (const c of stage.ammoCrates) if (c.visible) dot(c.position.x, c.position.z, '#ffc84d', 3);
-    for (const b of stage.explosives) if (!b.userData.dead) dot(b.position.x, b.position.z, '#ff7a2a', 3.5); }
-  for (const m of minions) if (!m.dead) dot(m.model.group.position.x, m.model.group.position.z, '#ff5540', 2.5);
-  if (bossState && !bossState.dead) dot(bossState.pos.x, bossState.pos.z, '#ff2222', 5);
+  if (stage) { for (const c of stage.ammoCrates) if (c.visible === true) dot(c.position.x, c.position.z, '#ffc84d', 3);
+    for (const b of stage.explosives) if (b.userData.dead !== true) dot(b.position.x, b.position.z, '#ff7a2a', 3.5); }
+  for (const d of drops) if (d.mesh.visible === true) dot(d.mesh.position.x, d.mesh.position.z, '#57d977', 3); // 补给包绿点(此前小地图无补给标记)
+  for (const mesh of MP.guestDrops) if (mesh.visible === true) dot(mesh.position.x, mesh.position.z, '#57d977', 3); // 客机补给同口径
+  for (const m of minions) if (m.dead !== true) dot(m.model.group.position.x, m.model.group.position.z, '#ff5540', 2.5); // 毒字符串 dead 不吞标记
+  if (bossState && bossState.dead !== true) dot(bossState.pos.x, bossState.pos.z, '#ff2222', 5);
+  if (coopOn() && MP.remote) // 队友青点(倒地粉红), 单机/离房不残留
+    dot(MP.remote.x, MP.remote.z, MP.remoteDowned ? '#ff3860' : '#50dcff', 3.5);
   dot(G.pos.x, G.pos.z, '#ffffff', 3.5);
   mm.strokeStyle = '#fff'; mm.beginPath(); mm.moveTo(cx+G.pos.x*scale, cy+G.pos.z*scale);
   mm.lineTo(cx+(G.pos.x-Math.sin(G.yaw)*10)*scale, cy+(G.pos.z-Math.cos(G.yaw)*10)*scale); mm.stroke();
@@ -5154,15 +5689,19 @@ function drawMinimap() {
 
 // ---------------- main loop ----------------
 const _vmHip = new THREE.Vector3(), _vmAds = new THREE.Vector3(), _vmTgt = new THREE.Vector3();
-function advanceWeaponTimers(dt) {
+function advanceWeaponTimers(dt) { healWeaponState();
   if (MP.downed) return; // 倒地冻结切枪/换弹/拉栓计时, 救援后继续(此前倒地白嫖换弹切枪)
   dt = Math.max(0, finNum(dt));
   // 毒计时自愈: reloadT/switchT=Infinity 此前永久卡换弹/切枪 (枪姿态 rl=NaN),
   // reloadDur/switchDur=NaN 让进度 NaN; 非有限剩余时间按即将完成处理走正常结算
   if (!Number.isFinite(G.reloadT)) G.reloadT = G.reloadCues ? 0.001 : 0;
+  G.reloadT = clamp(G.reloadT, 0, 5); // 大有限毒值不永久卡换弹(合法上限霰弹满装约4.1s)
+  if (Number.isFinite(G.reloadDur)) G.reloadDur = clamp(G.reloadDur, 0, 5);
   if (G.reloadT > 0 && !(G.reloadDur > 0 && Number.isFinite(G.reloadDur)))
     G.reloadDur = Math.max(G.reloadT, 0.01);
   if (!Number.isFinite(G.switchT)) G.switchT = G.switchSwapped === false ? 0.001 : 0;
+  G.switchT = clamp(G.switchT, 0, 0.78); // 大有限毒值不永久卡切枪(合法上限狙击0.78)
+  if (Number.isFinite(G.switchDur)) G.switchDur = clamp(G.switchDur, 0, 0.78);
   if (G.switchT > 0 && !(G.switchDur > 0 && Number.isFinite(G.switchDur)))
     G.switchDur = Math.max(G.switchT, 0.01);
   if (G.reloadT > 0) { G.reloadT -= dt;
@@ -5209,10 +5748,21 @@ function advanceWeaponTimers(dt) {
   G.pumpT = Math.max(0, finNum(G.pumpT) - dt); G.boltT = Math.max(0, finNum(G.boltT) - dt); // NaN 此前永久毒化(狙击倍镜永不开)
   G.glowPulse = finNum(G.glowPulse) * Math.exp(-dt * 9); G.landT = finNum(G.landT) * Math.exp(-dt * 7);
 }
-function updateWeaponView(dt) {
+function updateWeaponView(dt) { healWeaponState();
 dt = Math.max(0, finNum(dt));
-if (!Number.isFinite(G.adsAmt)) G.adsAmt = G.ads ? 1 : 0;
-if (!Number.isFinite(G.recoilGun)) G.recoilGun = 0;
+// 枪位姿量毒值钳回合法域: 超大有限 sprintAmt/landT/adsAmt 此前枪飞出
+// 画面数秒, gaitPhase/hurtT NaN 让枪位姿 NaN 永久消失(帧内自愈只在
+// fight 分支, 菜单/结算同样调本函数)
+G.adsAmt = clamp(finNum(G.adsAmt, G.ads ? 1 : 0), 0, 1);
+G.recoilGun = clamp(finNum(G.recoilGun), 0, 0.85);
+G.sprintAmt = clamp(finNum(G.sprintAmt), 0, 1);
+G.strafeAmt = clamp(finNum(G.strafeAmt), -1, 1);
+G.landT = clamp(finNum(G.landT), 0, 1);
+G.glowPulse = clamp(finNum(G.glowPulse), 0, 1.2);
+G.hurtT = clamp(finNum(G.hurtT), 0, 1.1);
+G.rollT = clamp(finNum(G.rollT), 0, 0.45);
+if (!Number.isFinite(G.gaitPhase)) G.gaitPhase = 0;
+if (!Number.isFinite(G.vy)) G.vy = 0;
 const dispW = (G.switchT > 0 && !G.switchSwapped) ? G.switchFrom : G.weapon;
 const wm = weaponModels[dispW];
 if (wm) {
@@ -5230,8 +5780,8 @@ if (wm) {
     && !firing && performance.now() - (G.lastFireAt || 0) > 380; // 冲刺点开枪立即回正
   const dYaw = G.yaw - (wm.userData.lastYaw ?? G.yaw), dPitch = G.pitch - (wm.userData.lastPitch ?? G.pitch);
   wm.userData.lastYaw = G.yaw; wm.userData.lastPitch = G.pitch;
-  wm.userData.lagX = ((wm.userData.lagX || 0) + clamp(dYaw, -.3, .3) * 0.55) * Math.exp(-dt * 9);
-  wm.userData.lagY = ((wm.userData.lagY || 0) + clamp(dPitch, -.3, .3) * 0.45) * Math.exp(-dt * 9);
+  wm.userData.lagX = (finNum(wm.userData.lagX) + clamp(finNum(dYaw), -.3, .3) * 0.55) * Math.exp(-dt * 9);
+  wm.userData.lagY = (finNum(wm.userData.lagY) + clamp(finNum(dPitch), -.3, .3) * 0.45) * Math.exp(-dt * 9);
   const target = _vmTgt.copy(hipPos).lerp(adsPos, G.adsAmt); // 抬枪贴腮平滑过渡
   const gaitAmp = clamp(moveSpeed / 5.5, 0, 1.25) * (1 - G.adsAmt * 0.65);
   // 持枪晃动与步态相位同步 + 呼吸微晃 + 横移侧倾
@@ -5266,6 +5816,8 @@ if (wm) {
       readyK = sstep(0.55, 0.78, q) * (1 - sstep(0.86, 1, q)); // 标志动作窗口
       target.y -= readyK * 0.018; rotX += readyK * 0.10; }
   }
+  if (![wm.position.x, wm.position.y, wm.position.z].every(Number.isFinite))
+    wm.position.set(0.38, -0.35, -0.55); // 毒位姿 NaN 不永久消失
   wm.position.lerp(target, 1 - Math.exp(-dt * 18)); // 帧率无关平滑
   wm.rotation.set(rotX, rotY, rotZ);
   // ---- 动画件 + 双手跟随 ----
@@ -5393,7 +5945,7 @@ function updateAdsState(dt) {
   camera.fov += (fovTgt - camera.fov) * Math.min(1, dt * 10);
   const scoped = G.ads && G.weapon === 2 && G.state === 'fight'
     && G.boltT <= 0.02 && G.reloadT <= 0 && G.adsAmt > 0.85;
-  const _sd = scoped ? 'block' : 'none';
+  const _sd = scoped && !curScreen ? 'block' : 'none'; // 倍镜不盖暂停/商店屏
   if (_sd !== _lastScope) { _lastScope = _sd; _elScope.style.display = _sd; }
   return scoped;
 }
@@ -5440,12 +5992,23 @@ function antiStuckStep(dt, f, s) {
 }
 function frame() {
   requestAnimationFrame(frame);
-  const dt = Math.min(clock.getDelta(), 0.05); G.time += dt;
+  // 单人 context 丢失进恢复屏期间逻辑冻结: 此前 Boss 继续推进而输入被
+  // 加载屏挡住, 玩家无画面挨打; 联机共享世界不冻结(队友/房主继续)
+  const dt = (ctxLost && !coopOn()) ? (clock.getDelta(), 0)
+    : Math.min(clock.getDelta(), 0.05);
   const fdt = G.state === 'pause' ? 0 : dt; // 暂停粒子/天气/曳光冻结, 与红圈/投射物同口径
-  fxDetail?.update(fdt, G.pos); sceneDetail?.userData.update(dt, G.time);
+  if (!Number.isFinite(G.time)) G.time = 0; // 毒时钟自愈: NaN 此前动画/缓冲比较全失效永不恢复
+  if (!Number.isFinite(G.runT)) G.runT = 0;
+  G.time += fdt; // 游戏时钟单机暂停不推进: 鸟/烟/呼吸/弱点横幅节流恢复不跳变(此前 dt 直加)
+  fxDetail?.update(fdt, G.pos); sceneDetail?.userData.update(fdt, G.time); // 场景尘烟同冻结(此前 dt 推进)
   if (G.state === 'fight') {
     // 毒移动值自愈: NaN vy/roll/stamina/pos/yaw 此前永久毒化(眼睛 NaN、
     // 体力 NaN 翻滚免体力、位置 NaN 出不了关), 与毒计时器自愈同口径
+    // 血甲帧内归一: 超上限/字符串/负值此前 HUD 钳制显示但实际值超额或负血永生
+    G.hp = clamp(lifeNum(G.hp, 300), 0, 300);
+    G.armor = clamp(lifeNum(G.armor), 0, 100);
+    if (G.hp <= 0 && MP.downed !== true && !bossState?.dead && G.rollT <= 0.13)
+      hurtPlayer(9999, bossState?.pos.x, bossState?.pos.z, 'dot'); // 毒负/零血判死(绕甲不剥甲), 翻滚/Boss死亡演出不判负
     if (!Number.isFinite(G.vy)) G.vy = 0;
     if (!Number.isFinite(G.rollT)) G.rollT = 0;
     if (!Number.isFinite(G.rollCD)) G.rollCD = 0;
@@ -5458,15 +6021,49 @@ function frame() {
     if (!Number.isFinite(G.recoilGun)) G.recoilGun = 0;
     if (!Number.isFinite(G.pumpT)) G.pumpT = 0;
     if (!Number.isFinite(G.boltT)) G.boltT = 0;
+    // 大有限毒值钳回合法上限: 翻滚1e9永久无敌/连击窗口永不衰减/红闪永亮/开火CD永锁
+    G.rollT = clamp(G.rollT, 0, 0.45); G.rollCD = clamp(G.rollCD, 0, 2.4);
+    G.hurtT = clamp(G.hurtT, 0, 1.1); G.pumpT = clamp(G.pumpT, 0, 0.42);
+    G.boltT = clamp(G.boltT, 0, 0.55); G.adsAmt = clamp(G.adsAmt, 0, 1);
+    if (!Number.isFinite(G.fireCD)) G.fireCD = 0;
+    G.fireCD = Math.min(G.fireCD, 1.6);
     if (!Number.isFinite(G.pos.x) || !Number.isFinite(G.pos.y) ||
         !Number.isFinite(G.pos.z) || !Number.isFinite(G.yaw)) {
       G.pos.set(coopOn() ? (MP.net.role === 'host' ? -2.5 : 2.5) : 0, 1.72, 50);
       G.yaw = 0; G.pitch = 0; G.vy = 0; }
+    G.vy = clamp(G.vy, -16, 5.2); // 大有限毒 vy 此前飞天/深坠(合法上限=跳跃初速5.2, 挑飞4.6)
+    if (G.pos.y > 4.6) G.pos.y = 4.6; // 毒眼高钳回联机 pos 同口径(桶顶跳跃~4.4), 不悬空躲技能
+    // 毒缓冲自愈: 1e9 缓冲此前落地判定恒真, 站着自动跳/滚
+    if (!Number.isFinite(G.jumpBufferUntil) || G.jumpBufferUntil > G.time + 0.25)
+      G.jumpBufferUntil = 0;
+    if (!Number.isFinite(G.rollBufferUntil) || G.rollBufferUntil > G.time + 0.25)
+      G.rollBufferUntil = 0;
+    // 减速/DoT 毒值在移动前自愈: 此前只在 updateMeleeCracks(移动后)修,
+    // 毒倍率 5/-2 首帧反加速/反向移动一帧
+    if (!Number.isFinite(G.fxSlowT)) G.fxSlowT = 0;
+    if (!Number.isFinite(G.fxSlowMul) || G.fxSlowMul <= 0 || G.fxSlowMul > 1)
+      G.fxSlowMul = 1;
+    G.fxSlowT = clamp(G.fxSlowT, 0, 1.6);
+    if (!Number.isFinite(G.fxDotT)) G.fxDotT = 0;
+    G.fxDotT = clamp(G.fxDotT, 0, 2.4);
+    G.fxDotDps = clamp(finNum(G.fxDotDps), 0, 4);
     if (!Number.isFinite(G.pitch)) G.pitch = 0;
+    G.pitch = clamp(G.pitch, -1.02, 1.15); // 有限超界毒 pitch 此前不自愈, 相机翻转
+    if (Math.abs(G.yaw) > Math.PI) // 有限超大毒 yaw 归一, 不累积圈数毒化朝向/同步
+      G.yaw = Math.atan2(Math.sin(G.yaw), Math.cos(G.yaw));
     G.runT += dt; G.fireCD -= dt; G.rollCD -= dt; G.hurtT = Math.max(0, G.hurtT - dt);
     G.stamina = clamp(finNum(G.stamina) + dt*16, 0, 100);
+    // 连击毒值自愈: NaN comboT 此前让连击永不衰减(重连恢复漏 comboT 同类)
+    if (!Number.isFinite(G.combo)) G.combo = 0;
+    G.combo = clamp(Math.floor(G.combo), 0, 9999); // 大有限/负毒连击帧内钳回合法区间
+    if (!Number.isFinite(G.maxCombo)) G.maxCombo = G.combo;
+    G.maxCombo = clamp(Math.floor(G.maxCombo), G.combo, 9999);
+    if (!Number.isFinite(G.comboT))
+      G.comboT = G.combo > 0 ? (G.combo >= 25 ? 2.5 : 2.0) : 0;
+    G.comboT = clamp(G.comboT, 0, 2.5);
     // Boss 死亡演出 2.8s > 连击窗口上限 2.5s: 演出期冻结衰减, 否则结算连击恒 0
     if (G.comboT > 0 && !bossState?.dead) { G.comboT -= dt; if (G.comboT <= 0) { G.combo = 0; updateHUD(); } }
+    else if (G.combo > 0 && !(G.comboT > 0) && !bossState?.dead) { G.combo = 0; updateHUD(); } // 有连击无窗口=残留态, 立即断连不永生
     advanceWeaponTimers(dt);
     if (!inputBlocked()) { // 跳/滚缓冲到期执行(暂停/联机设置中不偷跑)
       if (G.jumpBufferUntil && G.time <= G.jumpBufferUntil &&
@@ -5477,10 +6074,15 @@ function frame() {
           G.rollCD <= 0 && G.stamina >= 25) doRoll();
       else if (G.rollBufferUntil && G.time > G.rollBufferUntil)
         G.rollBufferUntil = 0; }
+    if (inputBlocked() && G.fireBufferUntil > 0 &&
+        performance.now() >= G.fireBufferUntil)
+      G.fireBufferUntil = 0; // 面板/加载阻断期过期缓冲作废: 此前关面板补打一枪(帧迟到口径只认未阻断)
     if (!inputBlocked() && (firing || G.fireBufferUntil > 0)) { // 缓冲待发: 帧迟到(cd 已好)仍打出,
       const shot = fire();                 // 只有帧观察到仍被挡且已过期才作废
       if (shot) { G.fireBufferUntil = 0;
         if (!WEAPONS[G.weapon].auto) firing = false; } // 半自动闩锁, 松开再按
+      else if (fireSrcs.size > 0) // 仍按住: 切枪/换弹/拉栓/CD 中按下半自动,
+        G.fireBufferUntil = performance.now() + 250; // 就绪打出首发(此前缓冲过期闩锁吞掉)
       else if (performance.now() >= (G.fireBufferUntil || 0)) {
         G.fireBufferUntil = 0;
         if (!WEAPONS[G.weapon].auto) firing = false; } }
@@ -5512,34 +6114,43 @@ function frame() {
     if (wasAirborne && G.pos.y <= 1.73) { G.landT = 1; ensureAudio(); getAudio().playerLand(materialAt(G.pos.x, G.pos.z)); } // 落地声+枪口下沉缓冲
     wasAirborne = G.pos.y > 1.8;
     if (G.rollT > 0) G.rollT -= dt;
-    G.vy -= 14*dt; G.pos.y += G.vy*dt;
+    { let remain = dt; while (remain > 0) { const h = Math.min(remain, 1/60);
+        G.vy -= 14*h; G.pos.y += G.vy*h; remain -= h; } } // 重力子步<=1/60: 低帧率(dt0.05)半隐式积分顶点0.84够不着1.6桶顶攀爬阈值0.85, 60fps顶点0.923不变
     { const sup = (G.vy <= 0.01) ? supportHeight(G.pos.x, G.pos.z) : 0;
       const floorY = 1.72 + (sup > 0 && (sup <= 0.55 || G.pos.y - 1.72 > sup - 0.75) ? sup : 0); // 迈步上低障碍时抬脚跟随
       if (G.pos.y < floorY) { G.pos.y = floorY; G.vy = 0; } }
     // ammo crates pickup
     if (stage) for (const c of stage.ammoCrates) {
+      // 毒 cool 自愈: 负数/NaN 隐藏箱此前永不复活, Infinity/超大值冷却永不到期
+      if (!Number.isFinite(c.userData.cool) || c.userData.cool < 0) c.userData.cool = 0;
+      else if (c.userData.cool > 45) c.userData.cool = 45;
       if (c.userData.cool > 0) { c.userData.cool -= dt; if (c.userData.cool <= 0) c.visible = true; continue; }
-      if (!MP.downed && G.pos.y < 3.2 && c.visible && (G.pos.x-c.position.x)**2 + (G.pos.z-c.position.z)**2 < 4.41) {
+      if (!c.visible) c.visible = true; // 冷却已到却隐藏的残留态同自愈
+      if (!MP.downed && !bossState?.dead && G.pos.y < 3.2 && c.visible && (G.pos.x-c.position.x)**2 + (G.pos.z-c.position.z)**2 < 4.41 &&
+          lineClear(G.pos.x, G.pos.z, c.position.x, c.position.z, 0.3, true, 1.8)) { // 隔墙不拾取(低掩体不挡); Boss 死亡演出拾取不发
         if (coopGuest()) { if (performance.now()-(c.userData.claimT||0)>900) {
           c.userData.claimT = performance.now();
           MP.net.send({ t:'ammoCrate', stage:G.stage, i:stage.ammoCrates.indexOf(c) }); } continue; }
         let gained = false;
-        for (let i=0;i<5;i++) if (weaponUnlocked(i)) { gained = true;
-          G.reserve[i] += AMMO_CRATE_PICKUP; } // 子弹无上限
+        for (let i=0;i<5;i++) if (weaponUnlocked(i) &&
+          grantReserve(i, AMMO_CRATE_PICKUP) > 0) gained = true; // 全已解锁枪备弹贴上限: 不消耗箱子进冷却
         if (gained) { c.visible = false; c.userData.cool = 45; beep(700, 1050, 0.15, 'sine', 0.1);
           banner(t('ammoCrate'), 1100); updateHUD(); }
         else if (performance.now()-(c.userData.fullT||0)>2500) { c.userData.fullT=performance.now(); banner(t('ammoFull'), 900); } } }
-    if (coopGuest() && !MP.downed && G.pos.y < 3.2) for (const mesh of MP.guestDrops) if (mesh.visible &&
+    if (coopGuest() && !MP.downed && !bossState?.dead && G.pos.y < 3.2) for (const mesh of MP.guestDrops) if (mesh.visible &&
         (G.pos.x-mesh.position.x)**2 + (G.pos.z-mesh.position.z)**2 < 3.61 &&
-        performance.now()-(mesh.userData.claimT||0)>900) {
+        lineClear(G.pos.x, G.pos.z, mesh.position.x, mesh.position.z, 0.3, true, 1.8) &&
+        performance.now()-(mesh.userData.claimT||0)>900) { // 隔墙不申领掉落包
         mesh.userData.claimT = performance.now();
         MP.net.send({ t:'dropClaim', stage:G.stage, x:mesh.position.x, z:mesh.position.z }); }
-    for (let i=drops.length-1;i>=0;i--) { const d = drops[i]; d.t -= dt;
+    for (let i=drops.length-1;i>=0;i--) { const d = drops[i];
+      d.t = (Number.isFinite(d.t) ? Math.min(d.t, 25) : 0) - dt; // 毒 t 不得永不过期
       d.mesh.rotation.y += dt*2.4; d.mesh.position.y = 0.35 + Math.sin(G.time*3+i)*0.07;
       if (d.t <= 0) { scene.remove(d.mesh); disposeObject(d.mesh); drops.splice(i,1); continue; }
-      if (!MP.downed && G.pos.y < 3.2 && (G.pos.x-d.mesh.position.x)**2 + (G.pos.z-d.mesh.position.z)**2 < 3.61) {
-        for (let k=0;k<5;k++) if (weaponUnlocked(k)) G.reserve[k] += AMMO_PICKUP[k];
-        G.hp = Math.min(300, G.hp + 40); banner(lang==='zh'?'补给包：弹药+生命':'Supply: ammo + HP', 1100);
+      if (!MP.downed && !bossState?.dead && G.pos.y < 3.2 && (G.pos.x-d.mesh.position.x)**2 + (G.pos.z-d.mesh.position.z)**2 < 3.61 &&
+          lineClear(G.pos.x, G.pos.z, d.mesh.position.x, d.mesh.position.z, 0.3, true, 1.8)) { // 隔墙不拾取; 死亡演出迟到拾取不发, 结算清包
+        for (let k=0;k<5;k++) if (weaponUnlocked(k)) grantReserve(k, AMMO_PICKUP[k]);
+        grantDropHp(); banner(lang==='zh'?'补给包：弹药+生命':'Supply: ammo + HP', 1100);
         beep(700,1050,0.15,'sine',0.1); scene.remove(d.mesh); disposeObject(d.mesh); drops.splice(i,1); updateHUD(); } } // 掉落包几何/材质不泄漏
     // explosive markers pulse
     if (stage) for (const b of stage.explosives) if (!b.userData.dead && b.userData.marker) {
@@ -5547,10 +6158,12 @@ function frame() {
       mk.position.y = (b.userData.markerY ?? 1.28) + Math.sin(G.time*3 + b.position.x)*0.07;
       if (b.userData.ring) b.userData.ring.material.opacity = 0.55 + Math.sin(G.time*5)*0.3; }
     // 防重叠：玩家不能钻进 Boss/小弟模型里（镜头进模型会全黑）
-    if (bossState && !bossState.dead) { const dx=G.pos.x-bossState.pos.x, dz=G.pos.z-bossState.pos.z, d=Math.hypot(dx,dz);
-      if (d>0.01 && d<3.4) moveCollide(G.pos, bossState.pos.x+dx/d*3.4-G.pos.x, bossState.pos.z+dz/d*3.4-G.pos.z, 0.7, false, G.pos.y-1.72); } // 分步: 墙边挤压不穿墙
-    for (const mn of minions) if (!mn.dead) { const gp=mn.model.group.position, dx=G.pos.x-gp.x, dz=G.pos.z-gp.z, d=Math.hypot(dx,dz);
-      if (d>0.01 && d<1.6 && lineClear(gp.x, gp.z, G.pos.x, G.pos.z, 0.3, true)) moveCollide(G.pos, gp.x+dx/d*1.6-G.pos.x, gp.z+dz/d*1.6-G.pos.z, 0.7, false, G.pos.y-1.72); } // 隔墙不推人穿墙
+    if (bossState && !bossState.dead) { let dx=G.pos.x-bossState.pos.x, dz=G.pos.z-bossState.pos.z, d=Math.hypot(dx,dz);
+      if (d<3.4) { if (d<=0.01) { dx=Math.sin(G.yaw); dz=Math.cos(G.yaw); d=1; } // 精确重叠中心此前 d>0.01 守卫不推, 卡模型内全黑; 沿来向退出
+        moveCollide(G.pos, bossState.pos.x+dx/d*3.4-G.pos.x, bossState.pos.z+dz/d*3.4-G.pos.z, 0.7, false, G.pos.y-1.72); } } // 分步: 墙边挤压不穿墙
+    for (const mn of minions) if (!mn.dead) { const gp=mn.model.group.position; let dx=G.pos.x-gp.x, dz=G.pos.z-gp.z, d=Math.hypot(dx,dz);
+      if (d<1.6 && lineClear(gp.x, gp.z, G.pos.x, G.pos.z, 0.3, true)) { if (d<=0.01) { dx=Math.sin(G.yaw); dz=Math.cos(G.yaw); d=1; }
+        moveCollide(G.pos, gp.x+dx/d*1.6-G.pos.x, gp.z+dz/d*1.6-G.pos.z, 0.7, false, G.pos.y-1.72); } } // 隔墙不推人穿墙
     coopTick(dt);
     updateBoss(dt);
     // Boss 待机呼吸（材质专属，空间定位）+ 遮挡近似（0.25s 节流射线）
@@ -5568,12 +6181,13 @@ function frame() {
       getAudio().setWeatherAudio({ type:SET.weather === false ? 'sunny' : weather.type, stage:G.stage, inFight:true }); } // 本地关天气环境事件频率同步回晴
     // minions
     for (const mn of minions) { if (G.state !== 'fight') break; // 同帧已结算小弟不再攻击
+      if (mn.dead !== true && mn.dead !== false) mn.dead = false; // 毒字符串 dead 不假死小弟(模型/标记/受击一致)
       const gp = mn.model.group.position;
       if (coopGuest()) { // 客机小弟：快照插值，同款模型动画
         if (mn.dead) { if (mn._slowRing) mn._slowRing.visible = false;
           { const em = mn.model.parts?.eyeMat || mn.model.parts?.eyeMaterial;
             if (em) em.emissiveIntensity *= Math.exp(-dt * 7); } // 死亡眼光熄灭
-          mn.deathT = (mn.deathT ?? 0.8) - dt;
+          mn.deathT = (Number.isFinite(mn.deathT) ? mn.deathT : 0.8) - dt; // 毒 deathT 客机尸体不残留
           mn.model.group.rotation.x = Math.min(1.4, mn.model.group.rotation.x + dt*3);
           if (mn.deathT <= 0) mn.model.group.visible = false; continue; }
         mn.model.group.visible = true;
@@ -5596,6 +6210,7 @@ function frame() {
       if (mn.dead) { if (mn._slowRing) mn._slowRing.visible = false;
         { const em = mn.model.parts?.eyeMat || mn.model.parts?.eyeMaterial;
           if (em) em.emissiveIntensity *= Math.exp(-dt * 7); } // 死亡眼光熄灭
+        if (!Number.isFinite(mn.deathT)) mn.deathT = 0.8; // 毒 deathT 尸体永不回收
         mn.deathT -= dt; mn.model.group.rotation.x = Math.min(1.4, mn.model.group.rotation.x + dt*3);
         if (mn.deathT <= 0) { releaseMinion(mn); mn.gone = true; } continue; }
       if (bossState?.dead) { // Boss 死亡演出: 小弟停手停追, 不空挥嘶吼/不刷金币连击
@@ -5605,16 +6220,25 @@ function frame() {
       // 毒坐标/速度/朝向自愈: NaN 此前小弟永久消失站桩 (d NaN 不追不打)
       if (!Number.isFinite(gp.x) || !Number.isFinite(gp.z)) {
         gp.set(bossState?.pos.x ?? 0, 0, bossState?.pos.z ?? -38); collide(gp, 0.9); mn._nav = null; }
-      if (!Number.isFinite(gp.y)) gp.y = 0;
-      if (!Number.isFinite(mn.speed) || mn.speed < 0) mn.speed = 3.46;
+      gp.y = 0; // 房主小弟恒贴地, 毒高度不浮空
+      mn.speed = 3.46; // 毒大/极小速度同自愈(合法恒定, 不随难度/周目)
+      { const legitMax = Math.round(stageDef().hp * DIFF.hp[normDiff(G.diff)] *
+          ngFactors().hp / 16);
+        mn.max = legitMax; // 毒极小 max 此前小弟一碰就死, 与 Boss 合法公式同口径
+        if (!Number.isFinite(mn.hp)) mn.hp = mn.max; // 毒 hp 此前无敌永不死
+        mn.hp = clamp(mn.hp, 1, mn.max); }
       if (!Number.isFinite(mn.model.group.rotation.y)) mn.model.group.rotation.y = 0;
       const _mt = (coopHost() && coopRemoteFresh() && !MP.remoteDowned &&
         (MP.downed || Math.hypot(MP.remote.x-gp.x, MP.remote.z-gp.z) < Math.hypot(G.pos.x-gp.x, G.pos.z-gp.z)))
         ? _mtGuest : G.pos; // 倒地者不被小弟索敌, 改追存活者
       if (_mt === _mtGuest) { _mtGuest.x = MP.remote.x; _mtGuest.y = MP.remote.y; _mtGuest.z = MP.remote.z; }
       if (!Number.isFinite(mn.atkCD)) mn.atkCD = 0; // 毒计时器自愈, 不得永不攻击
+      if (mn.atkCD < 0) mn.atkCD = 0.6; // 负毒值绕过出生宽限贴脸瞬打: 合法 atkCD 帧首永不为负(圈内扣到<=0同帧重置1.2)
+      mn.atkCD = Math.min(mn.atkCD, 1.2); // 大有限毒值同钳(合法上限=攻击间隔1.2)
       if (!Number.isFinite(mn.hitSlowT)) mn.hitSlowT = 0;
+      mn.hitSlowT = clamp(mn.hitSlowT, 0, 0.8);
       if (!Number.isFinite(mn.freezeT)) mn.freezeT = 0;
+      mn.freezeT = clamp(mn.freezeT, 0, 1.2);
       if (mn.hitSlowT > 0) mn.hitSlowT = Math.max(0, mn.hitSlowT - dt);
       if (mn.freezeT > 0) mn.freezeT = Math.max(0, mn.freezeT - dt);
       updateMinionSlowRing(mn);
@@ -5643,15 +6267,15 @@ function frame() {
         if (_mt.guest) coopHurtGuest(17.6, gp.x, gp.z); else hurtPlayer(17.6, gp.x, gp.z); } }
       // 小弟互斥与 Boss 占位: 不叠成一团/不穿 Boss 身体
       for (const other of minions) { if (other === mn || other.dead) continue;
-        const op = other.model.group.position, dx = gp.x - op.x, dz = gp.z - op.z;
-        const od = Math.hypot(dx, dz);
-        if (od > 0.01 && od < 1.7)
-          moveCollide(gp, op.x + dx / od * 1.7 - gp.x, op.z + dz / od * 1.7 - gp.z, 0.9); }
-      if (bossState && !bossState.dead) { const dx = gp.x - bossState.pos.x,
+        const op = other.model.group.position; let dx = gp.x - op.x, dz = gp.z - op.z;
+        let od = Math.hypot(dx, dz);
+        if (od < 1.7) { if (od <= 0.01) { dx = 1; dz = 0; od = 1; } // 精确重叠不叠团
+          moveCollide(gp, op.x + dx / od * 1.7 - gp.x, op.z + dz / od * 1.7 - gp.z, 0.9); } }
+      if (bossState && !bossState.dead) { let dx = gp.x - bossState.pos.x,
           dz = gp.z - bossState.pos.z, bd = Math.hypot(dx, dz);
-        if (bd > 0.01 && bd < 3.0)
+        if (bd < 3.0) { if (bd <= 0.01) { dx = 1; dz = 0; bd = 1; }
           moveCollide(gp, bossState.pos.x + dx / bd * 3.0 - gp.x,
-            bossState.pos.z + dz / bd * 3.0 - gp.z, 0.9); }
+            bossState.pos.z + dz / bd * 3.0 - gp.z, 0.9); } }
       // 步态随减速放慢且按实际位移: 楔墙时不原地迈步滑行
       _minionOpts.speed = (d > 2.6 || !losOk)
         ? Math.min(mSpd, Math.hypot(gp.x - _mgx, gp.z - _mgz) / Math.max(dt, 0.001)) : 0;
@@ -5664,6 +6288,9 @@ function frame() {
       if (anyGone) minions = minions.filter(mn => !mn.gone); }
     // zones (red circles)
     for (let i=zones.length-1;i>=0;i--) { const z = zones[i]; if (!z) break; // 同帧击杀结算已清圈
+      if (![z.x, z.z, z.r, z.dmg, z.t].every(Number.isFinite) ||
+          z.r <= 0 || z.r > 20 || z.dmg < 0 || z.dmg > 60 || z.t > 10) {
+        releaseZone(z); zones.splice(i, 1); continue; } // 毒红圈静默回收: t=NaN 此前永不爆炸常驻
       z.t -= dt;
       z.mesh.material.opacity = 0.3 + 0.25*Math.abs(Math.sin(G.time*12));
       if (z.t <= 0) { releaseZone(z); zones.splice(i,1);
@@ -5673,7 +6300,13 @@ function frame() {
         if (G.state !== 'fight') break; } } // 击杀结算后余圈已清, 不再迭代
     // projectiles
     for (let i=projectiles.length-1;i>=0;i--) { const p = projectiles[i];
-      if (p.sausage) { // 腊肠链抛物线：旋转翻滚+火焰拖尾，落点与红圈同步爆炸
+      if (p.sausage && (![p.from?.x, p.from?.y, p.from?.z, p.to?.x, p.to?.y,
+            p.to?.z, p.t, p.dur].every(Number.isFinite) || p.dur <= 0)) {
+        releaseProjectile(p); projectiles.splice(i, 1); continue; } // 毒投射物静默回收: dur<0/t=NaN 此前永不落地
+      if (p.sausage) { p.dur = clamp(p.dur, 0.05, 10); p.t = clamp(p.t, 0, p.dur);
+        p.spin = Number.isFinite(p.spin) ? clamp(p.spin, -20, 20) : 5;
+        p.arcH = Number.isFinite(p.arcH) ? clamp(p.arcH, 0, 20) : 9.5;
+        // 腊肠链抛物线：旋转翻滚+火焰拖尾，落点与红圈同步爆炸
         p.t += dt; const k = Math.min(p.t / p.dur, 1);
         p.mesh.position.lerpVectors(p.from, p.to, k);
         p.mesh.position.y += Math.sin(k * Math.PI) * (p.arcH ?? 9.5); // 抛物线弧高逐Boss不同
@@ -5683,6 +6316,9 @@ function frame() {
           burst(_offY(p.to,0.5), p.eagle ? 0xa8dcf0 : p.sun ? 0xffc23a : p.honey ? 0xe8a81c : p.ice ? 0x9fd8ee : p.venom ? 0xc8ff5a : p.coffee ? 0xe8f0f2 : 0xffa03a, 18, 10);
           releaseProjectile(p); projectiles.splice(i,1); } // 爆炸声/伤害由同步红圈结算
         continue; }
+      if (![p.vel?.x, p.vel?.y, p.vel?.z, p.life, p.dmg,
+          p.mesh.position.x, p.mesh.position.z].every(Number.isFinite)) {
+        releaseProjectile(p); projectiles.splice(i, 1); continue; } // 毒投射物回收: life/vel NaN 此前永不落地常驻
       p.mesh.position.addScaledVector(p.vel, dt); p.life -= dt;
       if (p.mesh.position.distanceTo(G.pos) < 1.1) { hurtPlayer(p.dmg, p.mesh.position.x, p.mesh.position.z); p.life = 0;
         skillImpactSound(p.mesh.position.x, p.mesh.position.z, 0.45, 'sausage'); }
@@ -5699,7 +6335,7 @@ function frame() {
   for (const sh of shells) if (sh.life > 0) { sh.life -= fdt;
     sh.vel.y -= 9.8*fdt; sh.mesh.position.addScaledVector(sh.vel, fdt);
     if (sh.mesh.position.y < 0.03) { if (sh.vel.y < -1.2 && !sh.landed) { sh.landed = true;
-        ensureAudio(); getAudio().shellLand(G.weapon, sh.mesh.position); }
+        ensureAudio(); getAudio().shellLand(sh.weapon ?? G.weapon, sh.mesh.position); }
       sh.mesh.position.y = 0.03; sh.vel.y *= -0.35; sh.vel.x *= 0.6; sh.vel.z *= 0.6; }
     sh.mesh.rotation.x += sh.rot.x*fdt; sh.mesh.rotation.z += sh.rot.z*fdt;
     if (sh.life <= 0) sh.mesh.visible = false; }
@@ -5724,14 +6360,15 @@ function frame() {
     if (muzzleT <= 0) muzzleFlash.visible = false; }
   muzzleLight.intensity *= Math.exp(-fdt * 42);
   // camera + weapon
-  G.shake *= Math.exp(-dt*7);
+  G.shake = clamp(finNum(G.shake), 0, 0.5) * Math.exp(-fdt*7); // 震屏暂停冻结+毒大值钳制
   camera.position.set(G.pos.x+(Math.random()-.5)*G.shake*0.12, G.pos.y+(Math.random()-.5)*G.shake*0.1, G.pos.z);
   { // 受伤红晕+视野模糊+低血脉动/心跳/喘息
-    const low = G.state === 'fight' && G.hp < 90;
+    const low = G.state === 'fight' && !curScreen && G.hp < 90;
     const pulse = low ? 0.34 + Math.sin(G.time * 5.2) * 0.16 : 0;
-    const _ho = Math.max(clamp(G.hurtT / 0.55, 0, 1) * 0.9, pulse).toFixed(2);
+    const _ho = (curScreen ? 0 :
+      Math.max(clamp(G.hurtT / 0.55, 0, 1) * 0.9, pulse)).toFixed(2); // 红闪不盖暂停/商店屏
     if (_ho !== _lastHurtOp || _elHurt.style.opacity !== _ho) { _lastHurtOp = _ho; _elHurt.style.opacity = _ho; } // clearHurtFx 外部清零后同值不被缓存吞掉
-    const blur = G.hurtT > 0.08 ? 1.4 : low ? 0.7 : 0;
+    const blur = curScreen ? 0 : G.hurtT > 0.08 ? 1.4 : low ? 0.7 : 0;
     const filt = blur ? `blur(${blur}px) saturate(1.15)` : '';
     if (renderer.domElement.style.filter !== filt) renderer.domElement.style.filter = filt;
     if (G.state === 'fight' && (low || G.hurtT > 0)) {
@@ -5772,7 +6409,7 @@ function frame() {
   }
   const scoped = G.ads && G.weapon === 2 && G.state === 'fight'
     && G.boltT <= 0.02 && G.reloadT <= 0 && G.adsAmt > 0.85; // 拉栓退镜,回镜到位才显示倍镜
-  const _sd2 = scoped ? 'block' : 'none';
+  const _sd2 = scoped && !curScreen ? 'block' : 'none';
   if (_sd2 !== _lastScope) { _lastScope = _sd2; _elScope.style.display = _sd2; }
   const _co = (G.ads && G.weapon !== 4) ? '0' : '1'; // 步枪红点/霰弹机瞄/狙击倍镜/激光青环自带准星, ADS 只留一个; 冰冻无瞄具准星, 保留居中 HUD 准心
   if (_co !== _lastCrossOp) { _lastCrossOp = _co; _elCross.style.opacity = _co; }
@@ -5782,7 +6419,7 @@ function frame() {
     b.position.set(Math.cos(a)*95, 44+Math.sin(G.time+i)*2.5, Math.sin(a)*95);
     b.rotation.y = -a; }
   if (window.__smoke) for (let i = 0; i < window.__smoke.length; i++) { const sm = window.__smoke[i];
-    sm.position.y += dt*0.55; sm.position.x += dt*0.35;
+    sm.position.y += fdt*0.55; sm.position.x += fdt*0.35; // 烟柱暂停冻结
     if (sm.position.y > 36) sm.position.y = 17; }
   // sun shadow follows player
   sun.position.set(G.pos.x-45, 62, G.pos.z-55); sun.target.position.copy(G.pos);
@@ -5792,15 +6429,20 @@ function frame() {
   if (!Number.isFinite(sun.intensity) || !Number.isFinite(renderer.toneMappingExposure)) { sun.intensity = 3; renderer.toneMappingExposure = 0.95; } // 防黑屏兜底
   // UI 屏(暂停/商店/结算/图鉴/选难度/介绍)与加载屏已有不透明底, 不再全屏渲染
   // 场景叠加 GPU 峰值(商店买东西时主画面+预览双渲是显存中断元凶之一)
-  const uiCovered = curScreen && curScreen !== 'menu';
+  const uiCovered = !!curScreen; // 菜单海报不透明, 同样不渲染场景(此前菜单全速渲整关, 纯耗电发热)
   if (!ctxLost && !uiCovered) { if ((currentCfg||QUALITY[quality]).bloom) composer.render(); else renderer.render(scene, camera); }
   frames++; const now = performance.now();
-  if (now - fpsT > 500) { fps = Math.round(frames*1000/(now-fpsT)); frames = 0; fpsT = now;
+  if (now - fpsT > 500) { const span = now - fpsT;
+    fps = Math.round(frames*1000/span); frames = 0; fpsT = now;
     const info = renderer.info.render;
     if ($('stats').style.display !== 'none') // 隐藏时不写 DOM(此前每0.5s无谓写)
       $('stats').textContent = `${quality} · ${fps} FPS\ncalls ${info.calls}\ntris ${(info.triangles/1000).toFixed(0)}k`;
     window.__stats = { quality, fps, calls:info.calls, triangles:info.triangles };
-    if (G.state === 'fight') autoQualityStep(fps); }
+    // 只采样实际渲染的开放战斗帧: 加载/uiPause/商店等 UI 屏主画面未渲染,
+    // fps 不代表战斗负载(曾在加载屏与联机暂停中误降档); 长间隔窗口
+    // (切后台/长卡顿回来)帧数被稀释同样不采样
+    if (G.state === 'fight' && !curScreen && !ctxLost && span <= 2000)
+      autoQualityStep(fps); }
   if (SHOT && ++shotFrames === 14) window.__ready = true;
 }
 
@@ -5809,8 +6451,10 @@ let SET = { sens:1, fov:72, vol:0.8, ambVol:0.7, musicVol:0.5, sfxVol:0.9, bossV
   aimAssist:1, crosshair:0, music:true, sfx:true, vibrate:true, dmgnum:true,
   fps:false, lowhp:true, colorblind:false, weather:true, autoQ:true };
 try { const _set = JSON.parse(lsGet('tyrant_mf_settings') || '{}');
-  if (_set && typeof _set === 'object' && !Array.isArray(_set)) SET = { ...SET, ..._set }; } catch {}
-{ const _n = (k, lo, hi, d, step) => { const raw = SET[k];
+  if (_set && typeof _set === 'object' && !Array.isArray(_set))
+    for (const k of Object.keys(SET)) if (k in _set) SET[k] = _set[k]; // 只认已知键: 未知毒垃圾不永久占盘(配额满后设置静默不落盘)
+} catch {}
+function healSettings() { const _n = (k, lo, hi, d, step) => { const raw = SET[k];
     // 只认数字/数字字符串(null/布尔/数组/对象回默认), 再量化到滑杆步进:
     // 离步进毒值(sens1.03/fov72.6/vol0.37)此前滑杆位置/数值标签/生效/落盘四处不一致
     const v = (typeof raw === 'number' || (typeof raw === 'string' && raw.trim() !== ''))
@@ -5837,9 +6481,11 @@ try { const _set = JSON.parse(lsGet('tyrant_mf_settings') || '{}');
   for (const k of Object.keys(_bd)) { const raw = SET[k];
     SET[k] = (raw === true || raw === 1 || raw === 'true' || raw === '1') ? true
       : (raw === false || raw === 0 || raw === 'false' || raw === '0') ? false : _bd[k]; } }
+healSettings(); // 冷启动归一; 运行时毒值(灵敏度999/NaN)保存前同口径自愈, 不毒化存档/标签
 sens = SET.sens; volume = SET.vol;
-function saveSet() { lsSet('tyrant_mf_settings', JSON.stringify(SET)); }
-function applySettings() {
+function saveSet() { healSettings(); sens = SET.sens;
+  lsSet('tyrant_mf_settings', JSON.stringify(SET)); }
+function applySettings() { healSettings();
   sens = SET.sens; volume = SET.sfx ? SET.vol : 0; syncAudioVolumes();
   $('sens').value = SET.sens; $('fov').value = SET.fov; $('vol').value = Math.min(1, SET.vol); $('amb-vol').value = SET.ambVol ?? 0.7;
   $('music-vol').value = SET.musicVol ?? 0.5; $('sfx-vol').value = SET.sfxVol ?? 0.9; $('boss-vol').value = SET.bossVol ?? 0.9;
@@ -5886,21 +6532,26 @@ document.querySelectorAll('[data-setpage]').forEach(b => b.addEventListener('cli
   document.querySelectorAll('.setpage').forEach(pg =>
     pg.classList.toggle('hidden', pg.dataset.page !== b.dataset.setpage)); }));
 const toggleSet = (id, key, after) => $(id).addEventListener('click', () => {
-  SET[key] = !SET[key]; applySettings(); after?.(); });
+  healSettings(); SET[key] = !SET[key]; applySettings(); after?.(); }); // 毒布尔先归一再翻转, 显示与生效同源
 toggleSet('set-gyro','gyro', async () => { gyroSeen = false; // 重新开启重新验数据, 不吃旧状态
-  if (SET.gyro && typeof DeviceOrientationEvent !== 'undefined' &&
+  gyroReset(); // 快速关开不吃关期间姿态差: 此前首事件按旧基准跳视角
+  if (!SET.gyro) { gyroNoteKind = ''; $('gyro-note').textContent = ''; return; }
+  if (typeof DeviceOrientationEvent !== 'undefined' &&
       DeviceOrientationEvent.requestPermission)
     try { const r = await DeviceOrientationEvent.requestPermission();
-      if (r !== 'granted') $('gyro-note').textContent = lang==='zh'
-        ? '陀螺仪权限被拒绝：触摸拖动仍可瞄准，可在浏览器设置里允许传感器。'
-        : 'Gyro permission denied: touch drag still works; allow sensors in browser settings.';
+      if (r !== 'granted') { gyroNoteKind = 'denied';
+        $('gyro-note').textContent = lang==='zh'
+          ? '陀螺仪权限被拒绝：触摸拖动仍可瞄准，可在浏览器设置里允许传感器。'
+          : 'Gyro permission denied: touch drag still works; allow sensors in browser settings.'; }
+      else if (gyroNoteKind === 'denied') { gyroNoteKind = '';
+        $('gyro-note').textContent = ''; }
     } catch {} });
 toggleSet('set-gyro-invx','invX'); toggleSet('set-gyro-invy','invY');
 toggleSet('set-music','music'); toggleSet('set-sfx','sfx'); toggleSet('set-mute','muted'); toggleSet('set-spatial','spatialAudio');
 toggleSet('set-vibrate','vibrate'); toggleSet('set-dmgnum','dmgnum');
 toggleSet('set-fps','fps'); toggleSet('set-weather','weather'); toggleSet('set-autoq','autoQ'); toggleSet('set-lowhp','lowhp'); toggleSet('set-colorblind','colorblind');
-$('set-aimassist').addEventListener('click', () => { SET.aimAssist = (SET.aimAssist+1)%3; applySettings(); });
-$('set-crosshair').addEventListener('click', () => { SET.crosshair = 1-SET.crosshair; applySettings(); });
+$('set-aimassist').addEventListener('click', () => { healSettings(); SET.aimAssist = (SET.aimAssist+1)%3; applySettings(); });
+$('set-crosshair').addEventListener('click', () => { healSettings(); SET.crosshair = 1-SET.crosshair; applySettings(); });
 $('fov').addEventListener('input', e => { SET.fov = +e.target.value; $('fov-val').textContent = SET.fov; saveSet(); });
 $('gyro-sens').addEventListener('input', e => { SET.gyroSens = +e.target.value; $('gyro-sens-val').textContent = SET.gyroSens.toFixed(2) + 'x'; saveSet(); });
 $('sens').addEventListener('input', e => { SET.sens = +e.target.value; sens = SET.sens; $('sens-val').textContent = SET.sens.toFixed(2) + 'x'; saveSet(); });
@@ -5920,7 +6571,8 @@ function gyroDelta(cur, prev, dtMs) {
   return Math.max(-max, Math.min(max, d)); }
 function gyroReset() { gyroPrevAlpha = null; gyroPrevGamma = null; gyroLastT = 0; }
 addEventListener('visibilitychange', () => { getAudio().handleVisibility(document.hidden); if (document.hidden) { gyroReset(); resetInputs(); persist();
-  if (G.state === 'fight') pauseGame(); } }); // 切后台自动暂停+存档+清卡键
+  if (G.state === 'fight') pauseGame(); } // 切后台自动暂停+存档+清卡键
+  else resize(); }); // 回前台对齐后台期间变化的视口(旋转/地址栏), 不等下一次 resize 事件
 addEventListener('blur', () => { gyroReset(); resetInputs();
   if (G.state === 'fight') pauseGame(); }); // 失焦(切App/通知)同切后台, 防回来卡开火/卡摇杆
 addEventListener('pagehide', () => { resetInputs(); persist(); }); // 退出保存当前状态
@@ -5955,9 +6607,11 @@ const SHOP = [ // 用户规则:血量/护甲有上限满了不能买,子弹购�
   { name:['激光枪弹药','Laser Ammo'], price:195, ammo:3, amt:40 },
   { name:['冰冻枪弹药','Freeze Ammo'], price:195, ammo:4, amt:30 },
   { name:['医疗箱','Medkit'], price:225, amt:120, // 菜单/通关结算买医疗箱必浪费(进关恒满血300), 直接禁用明示
-    full:()=>G.hp>=300 || MP.downed || shopReturn==='menu' ||
-      (shopReturn==='result' && G.lastWin), fn:()=>G.hp=Math.min(300,finNum(G.hp)+120) },
-  { name:['护甲','Armor'], price:150, amt:60, full:()=>G.armor>=100, fn:()=>G.armor=Math.min(100,finNum(G.armor)+60) },
+    full:()=>lifeNum(G.hp, 300)>=300 || MP.downed || shopReturn==='menu' ||
+      (shopReturn==='result' && G.lastWin),
+    fn:()=>G.hp=Math.min(300,clamp(lifeNum(G.hp),0,300)+120) }, // 毒负血不吃交付
+  { name:['护甲','Armor'], price:150, amt:60, full:()=>lifeNum(G.armor)>=100 || MP.downed, // 倒地买甲绕过救援, 与医疗箱同门控
+    fn:()=>G.armor=Math.min(100,clamp(lifeNum(G.armor),0,100)+60) },
 ];
 let shopTab = 0, shopReturn = 'menu', shopWeapon = 0, preview = null;
 // 工作台预览只用一个 WebGL 上下文(单 canvas+单 renderer 全程复用):
@@ -5969,7 +6623,7 @@ function stopPreview() { if (preview) { cancelAnimationFrame(preview.raf); previ
 async function mountPreview(wi) {
   stopPreview();
   try {
-    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20261227-1509');
+    if (!buildWeapon) { const wep = await import('./models/weapons.js?v=20270101-1209');
       buildWeapon = wep.buildWeapon; }
     if (curScreen !== 'shop' || shopTab !== 1) return;
     // renderShop 先建 previewCanvas 占位, 这里不能以 canvas 是否存在判初始化:
@@ -5979,13 +6633,14 @@ async function mountPreview(wi) {
       if (!previewCanvas) { previewCanvas = document.createElement('canvas');
         previewCanvas.style.cssText = 'flex:none;width:min(320px,86vw);height:160px;background:radial-gradient(ellipse at 50% 60%,rgba(227,179,78,.18),rgba(0,0,0,.35));border:1px solid rgba(227,179,78,.5)'; }
       previewRenderer = new THREE.WebGLRenderer({ canvas: previewCanvas, antialias:true, alpha:true });
-      previewRenderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+      previewRenderer.setPixelRatio(Math.min(safeDpr(), 1.5));
       previewScene = new THREE.Scene();
       previewScene.add(new THREE.HemisphereLight(0xfff2dd, 0x40342a, 1.6));
       const key = new THREE.DirectionalLight(0xffe2b0, 2.6); key.position.set(2, 3, 3); previewScene.add(key);
       const rim2 = new THREE.DirectionalLight(0x9fc4e8, 1.4); rim2.position.set(-3, 1, -2); previewScene.add(rim2);
       window.__previewCtx = 1; }
     const canvas = previewCanvas;
+    previewRenderer.setPixelRatio(Math.min(safeDpr(), 1.5)); // DPR 变化后重开预览对齐
     previewRenderer.setSize(canvas.clientWidth || 300, canvas.clientHeight || 150, false);
     if (previewWrap) { previewScene.remove(previewWrap); disposeObject(previewWrap); previewWrap = null; }
     const model = buildWeapon(wi);
@@ -5999,6 +6654,12 @@ async function mountPreview(wi) {
     cam.position.set(0, 0.35, 2.6); cam.lookAt(0, 0, 0);
     const pv = { raf:0 }; preview = pv;
     const tick = () => { if (preview !== pv || !canvas.isConnected) return; // renderer 复用不 dispose
+      const cw = canvas.clientWidth || 300, ch = canvas.clientHeight || 150;
+      const pr = Math.min(safeDpr(), 1.5);
+      if (previewRenderer.getPixelRatio() !== pr) previewRenderer.setPixelRatio(pr);
+      if (canvas.width !== Math.round(cw * pr) || canvas.height !== Math.round(ch * pr)) {
+        previewRenderer.setSize(cw, ch, false); cam.aspect = cw / ch;
+        cam.updateProjectionMatrix(); } // 开着商店旋转/DPR 变化背板跟随不拉伸
       wrap.rotation.y += 0.012; previewRenderer.render(previewScene, cam);
       pv.raf = requestAnimationFrame(tick); };
     tick();
@@ -6012,7 +6673,7 @@ function renderShop() {
   document.querySelectorAll('[data-shoptab]').forEach((x, i) =>
     x.textContent = lang==='zh' ? ['补给','武器工作台'][i] : ['Supply','Workbench'][i]);
   const box = $('shop-items'); box.innerHTML = '';
-  const mk = (label, price, fn, dis) => { const b = document.createElement('button');
+  const mk = (label, price, fn, dis, guard) => { const b = document.createElement('button');
     b.className = 'btn small cut';
     // 金币不足明示(此前只有灰按钮, 分不清是锁定/满值还是没钱); 锁定/满值已有各自文案不叠加
     const poor = !dis && Number.isFinite(Number(price)) &&
@@ -6024,41 +6685,58 @@ function renderShop() {
     b.disabled = dis || !affordable();
     let bought = false;
     b.onclick = () => { if (bought || dis || !affordable()) return;
-      bought = true; b.disabled = true; G.gold -= priceNum; // 连点旧节点不重复扣款
+      // 陈旧节点重验当前状态: 重渲染后旧钮(已满/已锁定/等级已变)不得按旧价再扣再发
+      if (guard && !guard()) { renderShop(); return; }
+      bought = true; b.disabled = true; G.gold = dispGold(G.gold) - priceNum; // 连点旧节点不重复扣款; 超上限毒金币按显示口径扣, 不免费买
       audioLog.push({ kind:'shop-buy', t:performance.now() });
       beep(880, 1318, 0.12, 'sine', 0.12); // 购买/强化确认声(原商店全程无声)
       const hp0 = G.hp, ar0 = G.armor, res0 = [...G.reserve]; fn();
       // 死亡/重开快照同步购买增量: 否则暂停或死亡结算页买的弹药/血甲会被快照恢复吞掉(金币白花)
       if (G.snapshot && G.snapshot.stage === G.stage) {
-        G.snapshot.hp = clamp(finNum(G.snapshot.hp, 300) + Math.max(0, finNum(G.hp) - finNum(hp0)), 0, 300);
-        G.snapshot.armor = clamp(finNum(G.snapshot.armor, 100) + Math.max(0, finNum(G.armor) - finNum(ar0)), 0, 100);
+        // 快照毒基数不按满值默认过额: NaN 快照血此前按 300+增量钳满, 死亡恢复白送满血;
+        // 毒基数回退购买前当前值再加增量, 与交付同口径
+        const snapHp = clamp(lifeNum(G.snapshot.hp, clamp(lifeNum(hp0), 1, 300)), 1, 300);
+        const snapAr = clamp(lifeNum(G.snapshot.armor, clamp(lifeNum(ar0), 0, 100)), 0, 100);
+        G.snapshot.hp = clamp(snapHp + Math.max(0, lifeNum(G.hp) - lifeNum(hp0)), 1, 300);
+        G.snapshot.armor = clamp(snapAr + Math.max(0, lifeNum(G.armor) - lifeNum(ar0)), 0, 100);
+        if (!Array.isArray(G.snapshot.reserve)) G.snapshot.reserve = [...res0];
         G.reserve.forEach((v, i) => G.snapshot.reserve[i] =
-          finNum(G.snapshot.reserve[i]) + Math.max(0, finNum(v) - finNum(res0[i]))); }
+          (Number.isFinite(G.snapshot.reserve[i]) ? G.snapshot.reserve[i] : finNum(res0[i])) +
+          Math.max(0, finNum(v) - finNum(res0[i]))); }
       // 通关结算页买的弹药: 点「再玩一次」freshRun 重置备弹不得吞购买,
       // 增量记账, 进关时叠加到初始备弹上(下一关则本就保留 reserve 不重复加)。
       if (shopReturn === 'result' && G.lastWin && G.state === 'result') {
-        G._resultBuy = G._resultBuy || [0, 0, 0, 0, 0];
-        G.reserve.forEach((v, i) => G._resultBuy[i] += Math.max(0, finNum(v) - finNum(res0[i]))); }
+        G._resultBuy = Array.isArray(G._resultBuy) ? G._resultBuy : [0, 0, 0, 0, 0];
+        G.reserve.forEach((v, i) => G._resultBuy[i] = finNum(G._resultBuy[i]) +
+          Math.max(0, finNum(v) - finNum(res0[i]))); } // 毒账本值不字符串拼接进备弹
       persist(); renderShop(); updateHUD(); };
     box.appendChild(b); return b; };
   if (shopTab === 0) { stopPreview();
     SHOP.forEach(it => {
       if (it.ammo !== undefined) {
         const locked = !weaponUnlocked(it.ammo); // 未解锁枪弹药不卖(激光4关/冰冻5关; 新周目全解锁)
-        mk(`${locked ? '🔒' : ''}${it.name[lang==='zh'?0:1]} +${it.amt} (${dispInt(G.reserve[it.ammo])})`
-          + (locked ? (lang==='zh' ? ` 第${WEAPONS[it.ammo].unlock}关解锁后可买` : ` Unlocks at Stage ${WEAPONS[it.ammo].unlock}`) : ''),
-          it.price, () => G.reserve[it.ammo] = finNum(G.reserve[it.ammo]) + it.amt, locked); // 子弹无上限
+        // 锁定只显示解锁关不显示价格(与工作台强化锁定同口径)
+        mk(`${locked ? '🔒' : ''}${it.name[lang==='zh'?0:1]} +${it.amt} (${dispInt(G.reserve[it.ammo])})`,
+          locked ? (lang==='zh' ? `第${WEAPONS[it.ammo].unlock}关解锁后可买` : `Unlocks at Stage ${WEAPONS[it.ammo].unlock}`) : it.price,
+          () => G.reserve[it.ammo] = Math.min(999999999,
+            Math.max(0, finNum(G.reserve[it.ammo])) + it.amt), // 子弹无上限,毒负备弹不吃交付(同 grantReserve)
+          locked, () => weaponUnlocked(it.ammo));
       } else { const full = it.full();
-        const cur = it.name[0] === '医疗箱' ? `${dispCeil(G.hp, 300)}/300` : `${dispCeil(G.armor, 100)}/100`;
-        const waste = it.name[0] === '医疗箱' && G.hp < 300 && !MP.downed && full;
-        mk(`${it.name[lang==='zh'?0:1]} +${it.amt} (${cur})${full ? (waste
+        const cur = it.name[0] === '医疗箱' ? `${dispCeil(lifeNum(G.hp, 300), 300)}/300` : `${dispCeil(lifeNum(G.armor), 100)}/100`;
+        const waste = it.name[0] === '医疗箱' && lifeNum(G.hp, 300) < 300 && !MP.downed && full;
+        const downedMed = MP.downed; // 倒地血甲不满,不得误报已满
+        mk(`${it.name[lang==='zh'?0:1]} +${it.amt} (${cur})${full ? (downedMed
+          ? (lang==='zh' ? ' 倒地不能买' : ' Downed')
+          : waste
           ? (lang==='zh' ? ' 进关满血无需买' : ' Full HP on entry')
           : (lang==='zh' ? ' 已满' : ' FULL')) : ''}`,
-          it.price, it.fn, full); } });
+          it.price, it.fn, full, () => !it.full()); } });
     return;
   }
   // ---- 工作台：选枪 / 三维预览 / 属性 / 五线强化前后对比（无配件槽）----
-  const wi = shopWeapon, w = WEAPONS[wi], locked = !weaponUnlocked(wi);
+  const wi = Number.isInteger(shopWeapon) && shopWeapon >= 0 && shopWeapon <= 4
+    ? shopWeapon : 0; // 毒持枪下标打开工作台不崩,回步枪
+  const w = WEAPONS[wi], locked = !weaponUnlocked(wi);
   const sel = document.createElement('div'); sel.className = 'row';
   WEAPONS.forEach((ww, i) => { const b = document.createElement('button');
     const total = normalizeUpg(save.upg)[i].reduce((a, v) => a + v, 0);
@@ -6096,16 +6774,20 @@ function renderShop() {
                 : `${names[li]} Lv${lvl}/3 ${fmt(li, before)}→${fmt(li, after)}`,
       locked ? (lang==='zh' ? `第${w.unlock}关解锁` : `Unlocks stage ${w.unlock}`)
         : lvl >= 3 ? (lang==='zh' ? '已满级' : 'MAX') : price, () => {
-      save.upg = normalizeUpg(save.upg); save.upg[wi][li]++;
-      if (wi === G.weapon) G.mag[wi] = Math.min(G.mag[wi], magCap(wi));
-    }, locked || lvl >= 3);
+      save.upg = normalizeUpg(save.upg);
+      save.upg[wi][li] = Math.min(3, save.upg[wi][li] + 1); // 不超上限
+      if (wi === G.weapon) G.mag[wi] = Math.min(finNum(G.mag[wi]), magCap(wi));
+    }, locked || lvl >= 3,
+    () => weaponUnlocked(wi) && upgLvl(wi, li) === lvl); // 陈旧钮等级已变不按旧价买
   });
 }
 document.querySelectorAll('[data-shoptab]').forEach(b => b.addEventListener('click', () => {
-  shopTab = +b.dataset.shoptab;
+  shopTab = +b.dataset.shoptab; $('shop').scrollTop = 0; // 换页签回顶部, 不停在上一页底部
   document.querySelectorAll('[data-shoptab]').forEach(x => x.classList.toggle('on', x === b));
   renderShop(); }));
-function openShop(from) { shopReturn = from; shopWeapon = G.weapon; renderShop(); show('shop'); }
+function openShop(from) { shopReturn = from;
+  shopWeapon = Number.isInteger(G.weapon) && G.weapon >= 0 && G.weapon <= 4 ? G.weapon : 0;
+  renderShop(); show('shop'); }
 $('btn-shop-menu').addEventListener('click', () => openShop('menu'));
 $('btn-shop-pause').addEventListener('click', () => openShop('pause'));
 $('btn-shop-result').addEventListener('click', () => openShop('result'));
@@ -6122,13 +6804,15 @@ const ACH = [
   ['stage7','推翻钢铁沙皇','Overthrow the Iron Tsar'],
   ['combo50','50连击','50 combo'],
   ['rich','金币1000','1000 gold'],
-].map(([id, zh, en]) => [id, zh, en, () => save.ach?.includes(id)]); // 只认锁定表, 显示=计数同源
+].map(([id, zh, en]) => [id, zh, en, () => Array.isArray(save.ach) && save.ach.includes(id)]); // 只认锁定表, 显示=计数同源
 // 旧档无 ach 字段时按可靠进度推断并立即补锁(显示过却没锁定, 重开/花钱后会消失):
 // 解锁第 n+1 关必通关第 n 关; 新周目/待开新周目必通关全部七关。
 // 累计 bossKills 不作推断——反复刷同一关也会涨, 会冒充逐关成就并剧透图鉴。
 function backfillAch() {
-  const unlocked = Math.min(7, Math.max(1, Math.floor(finNum(save.unlockedStage, 1)) || 1));
-  const clearedAll = (save.cycle | 0) > 0 || !!save.ngReady || !!save.ngConsumed;
+  save.ach = normAch(save.ach); // 毒成就表先归一, 字符串子串不冒充已达成
+  const unlocked = progressStage();
+  const clearedAll = saveCycle() > 0 ||
+    (save.ngReady === true && unlocked >= 7); // ngReady 与 ngReady() 同口径: 未到第七关的毒/不一致 ngReady 不补锁全成就不剧透图鉴; ngConsumed 单独毒值不冒充全通关
   for (let n = 1; n <= 7; n++)
     if (clearedAll || unlocked >= n + 1) grantAch('stage' + n, true);
   if (finNum(G.gold) >= 1000) grantAch('rich', true);
@@ -6168,8 +6852,11 @@ const CODEX_ROWS = [
 function codexRevealed(stage) { // 到达过即揭示: 已解锁/通关锁定/新周目全通关/客机正在打的房主关
   const guest = !!(window.__coop?.mp?.guestSession ||
     (window.__coop?.net?.connected && window.__coop.net.role === 'guest'));
-  return stage <= (save.unlockedStage || 1) || save.ach?.includes('stage' + stage) ||
-    (save.cycle | 0) > 0 || !!save.ngReady || (guest && stage <= G.stage); }
+  return stage <= progressStage() ||
+    (Array.isArray(save.ach) && save.ach.includes('stage' + stage)) ||
+    saveCycle() > 0 ||
+    (save.ngReady === true && progressStage() >= 7) ||
+    (guest && stage === clampStageVal(G.stage, 1)); } // 客机只揭示正在打的房主关, 前置关未到达同样遮罩不剧透 Boss 名
 function renderCodex() {
   backfillAch(); // 推断成就先补锁再计数, 进度 x/10 与 ✅ 行数同源
   const achDone = ACH.filter(a => a[3]()).length;
@@ -6187,7 +6874,7 @@ function renderCodex() {
        Combo rewards: 10 combo +10% move speed · 25 combo +25% reload · 50 combo weak x5 · 100 combo Revolutionary Wrath (weak point cooldown 14s).<br><br>Achievements (${achDone}/${ACH.length}):<br>`)
     + ACH.map(a => { const m = /^stage([1-7])$/.exec(a[0]);
         const masked = m && !a[3]() && !codexRevealed(+m[1]); // 未达关成就名不剧透 Boss 名
-        return `${a[3]() ? '✅' : '⬜'} ${masked ? '？？？' : (lang==='zh' ? a[1] : a[2])}`; }).join('<br>');
+        return `${a[3]() ? '✅' : '⬜'} ${masked ? (lang==='zh' ? '？？？' : '???') : (lang==='zh' ? a[1] : a[2])}`; }).join('<br>');
 }
 let codexReturn = 'menu';
 $('btn-codex-menu').addEventListener('click', () => { codexReturn='menu'; renderCodex(); show('codex'); });
@@ -6205,9 +6892,9 @@ async function openCharacter() {
   if (!charPreview?.ready)
     $('char-status').textContent = lang==='zh' ? '人物模型加载中…' : 'Loading character model…';
   try {
-    const m = await import('./realistic.js?v=20261227-1509');
+    const m = await import('./realistic.js?v=20270101-1209');
     if (curScreen !== 'char') return;
-    charPreview = await m.mountCharacterPreview($('char-canvas'), '20261227-1509');
+    charPreview = await m.mountCharacterPreview($('char-canvas'), '20270101-1209');
     charPreviewState = { ready:true, info:charPreview.info, error:null };
     if (curScreen === 'char') $('char-status').textContent = lang==='zh' ? '拖动旋转' : 'Drag to rotate';
   } catch (e) { // 加载失败明示, 不拿旧模型静默充数
@@ -6220,12 +6907,14 @@ $('btn-char-menu').addEventListener('click', openCharacter);
 $('btn-char-back').addEventListener('click', () => { charPreview?.stop?.(); show('menu'); });
 // save export/import
 $('btn-save-export').addEventListener('click', () => {
-  persist(); const blob = new Blob([lsGet(SAVE_KEY) || '{}'], { type:'application/json' });
+  const r = persist(); // 配额满落盘失败时导出当前内存档, 不导出磁盘旧档冒充最新
+  const blob = new Blob([r?.text || lsGet(SAVE_KEY) || '{}'], { type:'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
   a.download = 'tuifan-baojun-save.json'; a.click(); });
 // 导入/读取只在菜单设置生效: 战斗暂停中半应用(金币弹药变了关卡难度快照没变)
  // 会与本局脱节且随后 persist 把导入档覆盖回旧档。菜单导入立即全量同步。
-const saveIoBlocked = () => coopOn() || !!MP.grace || !settingsFromMenu; // 断线宽限期同样拒绝(恢复包与导入档脱节)
+const saveIoBlocked = () => coopOn() || !!MP.grace || !settingsFromMenu ||
+  G.state === 'fight' || G.state === 'result' || G.state === 'loading'; // 断线宽限/战斗/结算/加载同样拒绝(与本局快照脱节)
 const saveIoNote = () => setSaveNote(coopOn() || MP.grace ? 'blockedCoop' : 'blockedBattle');
 $('btn-save-import').addEventListener('click', () => {
   if (saveIoBlocked()) { saveIoNote(); return; }
@@ -6244,21 +6933,23 @@ $('save-file').addEventListener('change', async e => { const f = e.target.files[
     const data = migrateSave(parsed);
     if (!data) throw new Error('invalid save');
     const prev = lsGet(SAVE_KEY);
-    if (prev) lsSet(parseSave(prev) ? SAVE_KEY + '_bak' : SAVE_KEY + '_corrupt', prev);
+    if (prev) { if (parseSave(prev)) lsSet(SAVE_KEY + '_bak', prev);
+      else if (prev.length <= 16384) lsSet(SAVE_KEY + '_corrupt', prev); }
     data._sum = saveChecksum(JSON.stringify(data));
-    if (!lsSet(SAVE_KEY, JSON.stringify(data))) throw new Error('storage unavailable');
+    if (!lsSetSaveMain(JSON.stringify(data), false)) // 配额自救删留底副本, 不删刚备份的旧档
+      throw new Error('storage unavailable');
     restoreFromSave(); updateHUD(); updateBest(); // 立即生效, 不等刷新也不被后续 persist 覆盖
     setSaveNote('imported');
   } catch { setSaveNote('importFail'); } });
-$('btn-save-manual')?.addEventListener('click', () => { persist();
-  setSaveNote('manual'); });
+$('btn-save-manual')?.addEventListener('click', () => { const r = persist();
+  setSaveNote(r?.ok ? 'manual' : 'saveFail'); }); // 配额满不谎报已存
 $('btn-save-load')?.addEventListener('click', () => {
   if (saveIoBlocked()) { saveIoNote(); return; } // 联机/战斗中读档会与房主判定/本局快照脱节
-  const prevSave = save; // 无可用存档时 loadSaveData 会把内存 save 重置默认:
+  const prevSave = { ...save }; // 无可用存档时 loadSaveData 会把内存 save 原地重置默认, 先留副本:
   const ok = loadSaveData(); // 提示"无可用"却抹掉强化/成就/周目, 随后 persist 落盘清档
   const recovered = saveRecovered; // restoreFromSave 内二次 load 会清掉恢复标记, 先记下
   if (ok) { restoreFromSave(); updateHUD(); updateBest(); } // 关卡/难度/武器/金币/弹药全量同步
-  else save = prevSave;
+  else assignSave(prevSave); // 原地恢复, 身份不变
   setSaveNote(ok ? (recovered ? 'recovered' : 'loaded') : 'noSave'); });
 // keybind UI: click action then press key
 const KB_LABELS = { zh:{ forward:'前进',back:'后退',left:'左移',right:'右移',reload:'换弹',
@@ -6292,7 +6983,24 @@ function clampLayoutPos(el, x, y) { // 按元素实际尺寸+缩放钳制, 按�
   const ox = w * (sc - 1) / 2, oy = h * (sc - 1) / 2; // scale 以中心为原点
   return { x:Math.max(2 + ox, Math.min(innerWidth - w - ox - 2, x)),
            y:Math.max(2 + oy, Math.min(innerHeight - h - oy - 2, y)) }; }
-function applyLayout() { try { const lay = JSON.parse(lsGet('tyrant_mf_layout')||'{}');
+const layoutNumOk = v => (typeof v === 'number' ||
+  (typeof v === 'string' && v.trim() !== '')) && Number.isFinite(Number(v));
+// 毒布局归一落盘: 只留白名单合法坐标, 非白名单/毒坐标项不永久占盘
+// (此前 apply 只忽略不清除, 拖动保存还把毒项原样写回)
+function cleanLayout(lay) { const out = {};
+  if (!lay || typeof lay !== 'object' || Array.isArray(lay)) return out;
+  for (const [id, pos] of Object.entries(lay))
+    if (LAYOUT_IDS.includes(id) && layoutNumOk(pos?.x) && layoutNumOk(pos?.y))
+      out[id] = { x:Number(pos.x), y:Number(pos.y) };
+  return out; }
+function applyLayout() { try {
+  let lay = null;
+  try { lay = JSON.parse(lsGet('tyrant_mf_layout')||'{}'); }
+  catch { lsDel('tyrant_mf_layout'); lay = {}; } // 损坏 JSON 不永久占盘
+  lay = cleanLayout(lay);
+  if (lsGet('tyrant_mf_layout') !== null &&
+      lsGet('tyrant_mf_layout') !== JSON.stringify(lay))
+    lsSet('tyrant_mf_layout', JSON.stringify(lay));
   const scRaw = +(lsGet('tyrant_mf_btnscale')||1);
   // 与按钮大小滑杆范围/步进一致并归一落盘: 离步进毒值(1.03)此前滑杆/生效/磁盘三处不一致
   const sc = Number.isFinite(scRaw)
@@ -6301,12 +7009,8 @@ function applyLayout() { try { const lay = JSON.parse(lsGet('tyrant_mf_layout')|
     lsSet('tyrant_mf_btnscale', String(sc));
   $('btn-scale').value = sc;
   document.querySelectorAll('.tbtn,#joy').forEach(el => el.style.scale = sc);
-  if (!lay || typeof lay !== 'object' || Array.isArray(lay)) return;
   for (const [id,pos] of Object.entries(lay)) { const el = $(id);
-    const numOk = v => (typeof v === 'number' ||
-      (typeof v === 'string' && v.trim() !== '')) && Number.isFinite(Number(v));
-    // 只认触控按钮白名单: 毒布局此前可挪任意 DOM 元素(btn-start), null 坐标强转 0 飞角落
-    if (!LAYOUT_IDS.includes(id) || !el || !numOk(pos?.x) || !numOk(pos?.y)) continue;
+    if (!el) continue; // 白名单+合法坐标已由 cleanLayout 保证
     const c = clampLayoutPos(el, Number(pos.x), Number(pos.y)); // 换设备/转屏/毒坐标不飞出屏幕
     el.style.left = c.x + 'px'; el.style.top = c.y + 'px';
     el.style.right='auto'; el.style.bottom='auto'; }
@@ -6339,7 +7043,7 @@ for (const id of LAYOUT_IDS) { const el = $(id); let drag = null;
   const endDrag = e => { if (!drag || e.pointerId !== drag.id) return; drag = null;
     if (!layoutEdit) return;
     let lay = {}; try { lay = JSON.parse(lsGet('tyrant_mf_layout')||'{}') || {}; } catch {}
-    if (typeof lay !== 'object' || Array.isArray(lay)) lay = {};
+    lay = cleanLayout(lay); // 拖动保存不把毒项写回
     lay[id] = { x: el.offsetLeft, y: el.offsetTop };
     lsSet('tyrant_mf_layout', JSON.stringify(lay)); };
   el.addEventListener('pointerup', endDrag, true);
@@ -6348,13 +7052,17 @@ for (const id of LAYOUT_IDS) { const el = $(id); let drag = null;
 applyLayout();
 // gyro no-data warning
 let gyroSeen = false;
-addEventListener('deviceorientation', e => { if (e.alpha!==null) gyroSeen = true; });
+addEventListener('deviceorientation', e => { if (e.alpha!==null) { gyroSeen = true;
+  if (gyroNoteKind === 'nodata') { gyroNoteKind = '';
+    $('gyro-note').textContent = ''; } } }); // 数据到达清无数据提示, 拒绝提示保留
 toggleSet; // (gyro toggle defined above)
 $('set-gyro').addEventListener('click', () => setTimeout(() => {
-  if (SET.gyro && !gyroSeen) $('gyro-note').textContent = lang==='zh'
-    ? '未收到陀螺仪数据：请在浏览器允许传感器权限，或换 Safari/Chrome 打开。'
-    : 'No gyro data: allow motion sensors in browser settings.';
-  else $('gyro-note').textContent = ''; }, 1600));
+  if (gyroNoteKind === 'denied') return; // 拒绝原因不被无数据定时器覆盖
+  if (SET.gyro && !gyroSeen) { gyroNoteKind = 'nodata';
+    $('gyro-note').textContent = lang==='zh'
+      ? '未收到陀螺仪数据：请在浏览器允许传感器权限，或换 Safari/Chrome 打开。'
+      : 'No gyro data: allow motion sensors in browser settings.'; }
+  else { gyroNoteKind = ''; $('gyro-note').textContent = ''; } }, 1600));
 applySettings(); settingsReady = true;
 // 动态音乐由 audio-manager 状态机驱动（登场/战斗/狂暴/胜利/死亡平滑切换）
 const MP = { net:null, panel:null, started:false, downed:false, remoteDowned:false,
@@ -6383,11 +7091,11 @@ if (!_conn.saveData && !/2g/.test(_conn.effectiveType || '')) {
   const warm = async () => { try {
     await loadStageMods(G.stage);
     setTextureStage(G.stage);
-    loadPolyhavenTex('20261227-1509', G.stage).catch(() => {});
-    import('./polyhaven.js?v=20261227-1509').then(m => m.preloadPolyhavenProps(G.stage, '20261227-1509')).catch(() => {});
-    import('./mint.js?v=20261227-1509').then(m => m.preloadMintProps(G.stage, '20261227-1509')).catch(() => {});
+    loadPolyhavenTex('20270101-1209', G.stage).catch(() => {});
+    import('./polyhaven.js?v=20270101-1209').then(m => m.preloadPolyhavenProps(G.stage, '20270101-1209')).catch(() => {});
+    import('./mint.js?v=20270101-1209').then(m => m.preloadMintProps(G.stage, '20270101-1209')).catch(() => {});
     for (const f of ['realistic','rw-soldier'])
-      import(`./${f}.js?v=20261227-1509`).catch(() => {}); // 人物肢体菜单期预载(枪为程序化)
+      import(`./${f}.js?v=20270101-1209`).catch(() => {}); // 人物肢体菜单期预载(枪为程序化)
   } catch {} };
   if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 2500 });
   else setTimeout(warm, 1200);
@@ -6450,15 +7158,21 @@ const coopT = (zh, en) => lang === 'zh' ? zh : en;
 const coopPair = (zh, en) => [zh, en]; // 面板状态行存双语对, 切语言重渲染不残留旧语言
 const COOP_GRACE_MS = 300000; // 断线重连宽限 5 分钟(邀请码信令无服务器, 须换新码重进)
 const coopRemoteFresh = () => !!MP.remote && performance.now() - MP.remoteAt < 6000;
+// 重连恢复连击窗口: 带剩余窗口按剩余钳制[0,2.5]; 旧版对端没带 comboT
+// 时给满窗口(有界), 有连击窗口却为0不得恢复成永不衰减
+const coopComboWindow = (combo, comboT) => !(combo > 0) ? 0
+  : Number.isFinite(Number(comboT)) && Number(comboT) > 0
+    ? clamp(Number(comboT), 0, 2.5) : (combo >= 25 ? 2.5 : 2.0);
 function coopClearGrace() { MP.grace = null; clearTimeout(MP.graceT); MP.graceT = null; }
 function coopGraceSnapshot(role) {
-  return { role, stage:G.stage, diff:G.diff, weather:weather.type,
-    cycle:Math.max(0, (coopCycle ?? save.cycle) | 0), until:Date.now() + COOP_GRACE_MS,
+  return { role, stage:G.stage, diff:normDiff(G.diff), weather:weather.type,
+    cycle:ngCycle(), until:Date.now() + COOP_GRACE_MS,
     pos:{ x:G.pos.x, y:G.pos.y, z:G.pos.z, yaw:G.yaw, pitch:G.pitch },
     hp:G.hp, armor:G.armor, mag:[...G.mag], reserve:[...G.reserve],
-    gold:G.gold, weapon:G.weapon, downed:MP.downed, combo:G.combo, maxCombo:G.maxCombo, // 断线恢复连击不归零(弱点x5/革命之怒/结算最高连击与房主一致)
+    gold:G.gold, weapon:G.weapon, downed:MP.downed === true, combo:G.combo, maxCombo:G.maxCombo, comboT:G.comboT, // 断线恢复连击不归零(弱点x5/革命之怒/结算最高连击与房主一致); comboT 同带, 否则恢复后窗口为0连击永不衰减
     remote:MP.remote ? { x:MP.remote.x, y:MP.remote.y, z:MP.remote.z,
-      yaw:MP.remote.yaw, hp:MP.remote.hp, downed:MP.remoteDowned, combo:MP.remote.combo } : null,
+      yaw:MP.remote.yaw, hp:MP.remote.hp, downed:MP.remoteDowned === true, combo:MP.remote.combo,
+      maxCombo:MP.remote.maxCombo, comboT:MP.remote.comboT } : null,
     bossHp:bossState?.hp, bossMax:bossState?.max }; }
 function coopArmGraceExpiry() {
   clearTimeout(MP.graceT);
@@ -6468,7 +7182,7 @@ function coopArmGraceExpiry() {
       if (MP.mulApplied && bossState && !bossState.dead) {
         bossState.hp = Math.max(1, Math.round(bossState.hp / 1.6));
         bossState.max = Math.round(bossState.max / 1.6); MP.mulApplied = false; updateHUD(); }
-      if (MP.downed) { MP.downed = false; G.hp = Math.max(G.hp, 150); updateHUD(); } // 倒地等不到队友: 按救援血量站起回单机
+      if (MP.downed === true) { MP.downed = false; G.hp = clamp(lifeNum(G.hp), 150, 300); updateHUD(); } // 倒地等不到队友: 按救援血量站起回单机(毒血自愈)
       coopHint(coopT('重连宽限已过，回到单机继续', 'Reconnect window expired, continuing solo'));
     } else if (G.state === 'pause') { // 客机等不到房主: 明确回标题, 不卡战斗画面
       coopRestoreOwnProgress(); clearSkillFx(); clearPlayerStatus();
@@ -6546,12 +7260,12 @@ function coopOpenPanel() {
 function coopRestoreOwnProgress() { // 客机回单机: 关卡/难度回自己存档, 设置/金币/弹药保留
   MP.guestSession = false; coopCycle = null; MP.forcedWeather = null;
   loadSaveData();
-  G.stage = Math.min(7, Math.max(1, Math.floor(Number(save.stage)) || 1));
-  G.diff = [0,1,2].includes(save.diff) ? save.diff : 1;
+  G.stage = Math.min(clampStageVal(save.stage, progressStage()), progressStage());
+  G.diff = normDiff(save.diff);
   // 靠房主关卡解锁的枪不带回自己菜单(与 persist 客机武器钳制同口径)
-  const maxW = (save.cycle || 0) > 0 || (save.unlockedStage || 1) >= 5 ? 4
-    : (save.unlockedStage || 1) >= 4 ? 3 : 2;
-  if (G.weapon > maxW) G.weapon = maxW;
+  const maxW = saveCycle() > 0 || progressStage() >= 5 ? 4
+    : progressStage() >= 4 ? 3 : 2;
+  G.weapon = Math.min(maxW, Math.max(0, Math.floor(finNum(G.weapon))));
   weaponModels.forEach((w, k) => w.visible = k === G.weapon); }
 function coopTeardown(reason) {
   // 重复断线通知(connection+ice 双发/迟到 leave)不毁已建宽限不二次缩放
@@ -6562,12 +7276,12 @@ function coopTeardown(reason) {
   // 信令是手动邀请码、无服务器, 做不到无感自动重连; 这是可行最佳努力。
   const wantGrace = inFight && reason !== 'peer-left' && reason !== 'left' && !!role;
   const snap = wantGrace ? coopGraceSnapshot(role) : null;
-  const wasDowned = MP.downed;
+  const wasDowned = MP.downed === true; // 毒字符串倒地标志不保留假倒地
   MP.started = false; MP.remoteDowned = false; MP.remote = null; MP.reviveT = 0;
   // 房主宽限期继续战斗等队友重连救援: 倒地保留(原清掉变 hp1 站立打);
   // 客机冻结靠快照恢复; 非宽限队友离开无人救援, 按救援血量站起继续单机。
   MP.downed = !!(snap && role === 'host' && wasDowned);
-  if (!snap && wasDowned && G.state === 'fight') G.hp = Math.max(G.hp, 150);
+  if (!snap && wasDowned && G.state === 'fight') G.hp = clamp(lifeNum(G.hp), 150, 300); // 毒血不带回单机
   MP.bossTarget = null; MP.uiPause = false;
   if (MP.mate) MP.mate.group.visible = false;
   resetInputs();
@@ -6595,13 +7309,21 @@ function coopTeardown(reason) {
     MP.role = null; // 宽限期角色由 grace.role 记, 不残留判下一次 teardown
     return;
   }
+  MP.pendingEnd = null;
+  // 客机红圈/投射物/快照不残留进单机: 此前房主离开后红圈继续在单机倒计时、投射物继续飞
+  for (const z of [...MP.guestZones.values()]) releaseZone(z);
+  zones = zones.filter(q => !q.guest); MP.guestZones.clear();
+  for (const pr of [...MP.guestProjs.values()]) releaseProjectile(pr);
+  projectiles = projectiles.filter(q => !q.guest); MP.guestProjs.clear();
+  MP.snapBoss = null;
   if (role === 'guest') MP.buildEpoch = (MP.buildEpoch || 0) + 1; // 客机建关中途断开不揭屏进房主关
   if (role === 'guest' && G.state === 'fight') {
     for (const mesh of MP.guestDrops)
       if (mesh.visible && Math.abs(mesh.position.x) <= 84 &&
-          Math.abs(mesh.position.z) <= 84)
+          Math.abs(mesh.position.z) <= 84 &&
+          !drops.some(d => d.mesh === mesh)) // 同网格不得双入表双发补给
         drops.push({ mesh, t:25 }); // 转真实掉落: 可拾取会过期(毒快照钳界外的不转)
-      else { scene.remove(mesh); disposeObject(mesh); }
+      else if (!drops.some(d => d.mesh === mesh)) { scene.remove(mesh); disposeObject(mesh); }
     MP.guestDrops = []; }
   coopCycle = null; MP.forcedWeather = null; coopClearGrace();
   // 客机非战斗中断开(结算/菜单): 保留 guestSession 到回菜单/继续游戏才恢复
@@ -6621,6 +7343,11 @@ function coopTeardown(reason) {
           'Connection failed: try mobile data or the same Wi-Fi')
       : coopT('队友已离开，回到单机继续', 'Teammate left, continuing solo'));
 }
+function flushPendingGuestGold() { // 断线期客机击杀金币补发回执, 客机首杀/rich 成就照常归属
+  const gn = Math.max(0, Math.floor(finNum(MP._pendingGuestGold)));
+  if (!gn || !MP.net?.connected) return;
+  MP._pendingGuestGold = 0; MP.goldSeq = (MP.goldSeq || 0) + 1;
+  MP.net.send({ t:'gold', n:gn, seq:MP.goldSeq }); }
 function coopResumeHost() { // 宽限内客机重进: 发恢复包, 本关不重开
   const g = MP.grace; coopClearGrace(); MP.expiredGrace = null;
   MP.started = true; MP.role = 'host'; coopCycle = g.cycle;
@@ -6630,10 +7357,11 @@ function coopResumeHost() { // 宽限内客机重进: 发恢复包, 本关不重
   if (!MP.mulApplied && bossState && !bossState.dead) { // 宽限曾到期已缩放则补回联机口径
     bossState.hp = Math.round(bossState.hp * 1.6);
     bossState.max = Math.round(bossState.max * 1.6); MP.mulApplied = true; updateHUD(); }
-  const resumeMsg = { t:'resume', sid:MP.sid, stage:g.stage, diff:g.diff, weather:g.weather,
+  const resumeMsg = { t:'resume', sid:MP.sid, stage:G.stage, diff:normDiff(G.diff), weather:g.weather, // 房主当前关卡难度为准: 宽限期退出重开后旧快照难度已过期
     cycle:g.cycle, guest:g.remote,
-    boss:bossState ? { hp:bossState.hp, max:bossState.max } : null };
-  MP.net.send(resumeMsg);
+    boss:bossState ? { hp:bossState.hp, max:bossState.max,
+      phase2:bossState.phase2 === true, weakT:clamp(finNum(bossState.weakT), 0, 3.5) } : null }; // 恢复二阶段/弱点: 此前客机重建一阶段靠快照补横幅重播
+  MP.net.send(resumeMsg); flushPendingGuestGold();
   // 通道刚打开瞬间关键消息可能被丢(send 静默): 客机位置回来前每 2s 重发, 客机防重复
   clearInterval(MP.resumeRetryT); let tries = 0;
   MP.resumeRetryT = setInterval(() => {
@@ -6665,14 +7393,17 @@ function coopPeerSession(sid, names) {
   return true; }
 async function coopGuestResume(m) {
   if (!Number.isInteger(m.stage) || m.stage < 1 || m.stage > 7) return; // 毒恢复包不串关
+  if (MP.started && !MP.grace) return; // 战斗中陈旧/重放 resume 不重建本关回血重置 Boss(真重连时 started 已清/有宽限)
   if (coopPeerSession(m.sid, COOP_SEEN_GUEST)) MP.resumedAt = 0; // 新房主会话恢复不被旧防重计时挡
   if (MP.started && MP.resumedAt && performance.now() - MP.resumedAt < 60000) return; // 重发防重复建关
   MP.resumedAt = performance.now();
   const g = (MP.grace?.role === 'guest' && MP.grace.stage === m.stage) ? MP.grace : null;
   const freshPage = !MP.guestSession; // 下方会置 guestSession=true, 先记是否换页重进
   coopClearGrace();
-  loadSaveData(); MP.ownUnlocked = save.unlockedStage || 1;
-  G.diff = [0,1,2].includes(m.diff) ? m.diff : 1;
+  loadSaveData(); MP.ownUnlocked = progressStage();
+  // 旧版房主 resume 不带 diff/毒值: 用宽限快照难度, 无快照同会话保持当前, 换页首进才回普通
+  G.diff = [0,1,2].includes(m.diff) ? m.diff
+    : normDiff(g?.diff ?? (freshPage ? 1 : G.diff));
   coopCycle = Number.isFinite(m.cycle) ? Math.min(99, Math.max(0, m.cycle | 0)) : 0;
   G.freshRun = false; MP.guestSession = true;
   MP.forcedWeather = WEATHER_TYPES.includes(m.weather) ? m.weather : null;
@@ -6681,6 +7412,8 @@ async function coopGuestResume(m) {
     G.mag = [...save.ammo]; G.reserve = [...save.reserve];
     G.armor = clamp(save.armor ?? 100, 0, 100);
     G.weapon = Math.min(4, Math.max(0, save.weapon | 0)); }
+  G.weapon = Math.min(hostWeaponCap(m.stage, coopCycle),
+    Math.max(0, Math.floor(finNum(G.weapon)))); // 持枪跟随房主关解锁(同 start)
   MP.started = true; MP.role = 'guest';
   MP.downed = false; MP.remoteDowned = false; MP.lastPong = performance.now();
   MP.heartbeatHoldUntil = performance.now() + 180000;
@@ -6695,29 +7428,44 @@ async function coopGuestResume(m) {
       clamp(fin(g.pos.z, 50), -83.5, 83.5)); // 宽限快照毒坐标不带回战斗
     G.yaw = Math.atan2(Math.sin(fin(g.pos.yaw, 0)), Math.cos(fin(g.pos.yaw, 0)));
     G.pitch = clamp(fin(g.pos.pitch, 0), -1.02, 1.15);
-    G.hp = clamp(finNum(g.hp, 300), 1, 300); G.armor = clamp(finNum(g.armor), 0, 100); G.mag = [...g.mag]; // 宽限快照毒血甲不带回战斗
-    G.reserve = [...g.reserve]; G.gold = g.gold; G.weapon = g.weapon;
+    G.hp = clamp(lifeNum(g.hp, 300), 1, 300); G.armor = clamp(lifeNum(g.armor), 0, 100); G.mag = [...g.mag]; // 宽限快照毒血甲不带回战斗
+    G.reserve = [...g.reserve]; G.gold = dispGold(g.gold);
+    G.weapon = Math.min(hostWeaponCap(m.stage, coopCycle),
+      Math.max(0, Math.floor(finNum(g.weapon)))); // 宽限快照毒金币/持枪自愈, 不带 NaN 余额/未解锁枪进战斗/商店
     G.combo = clamp(Math.floor(Number(g.combo)) || 0, 0, 9999);
     G.maxCombo = Math.max(G.combo, clamp(Math.floor(Number(g.maxCombo)) || 0, 0, 9999));
-    MP.downed = !!g.downed; if (MP.downed) { G.hp = 1; resetInputs(); }
+    G.comboT = coopComboWindow(G.combo, g.comboT);
+    MP.downed = g.downed === true; if (MP.downed) { G.hp = 1; resetInputs(); } // 毒字符串不假倒地
     switchWeapon(G.weapon, true); }
   else if (m.guest) { const fin = (v, d) => Number.isFinite(v) ? v : d;
     G.pos.set(clamp(fin(m.guest.x, G.pos.x), -83.5, 83.5), clamp(fin(m.guest.y, 1.72), 1.72, 4.6),
       clamp(fin(m.guest.z, G.pos.z), -83.5, 83.5)); // 毒坐标不进位置(此前±84/y0: 眼睛埋地里贴墙外)
     G.yaw = Math.atan2(Math.sin(fin(m.guest.yaw, 0)), Math.cos(fin(m.guest.yaw, 0)));
-    G.hp = clamp(fin(m.guest.hp, G.hp), 1, 300);
+    G.hp = clamp(lifeNum(m.guest.hp, G.hp), 1, 300);
     G.combo = clamp(Math.floor(Number(m.guest.combo)) || 0, 0, 9999); // 房主记的客机连击(换页恢复不归零)
-    G.maxCombo = Math.max(G.maxCombo || 0, G.combo);
-    MP.downed = !!m.guest.downed; if (MP.downed) { G.hp = 1; resetInputs(); } }
+    G.maxCombo = Math.max(G.maxCombo || 0, G.combo,
+      clamp(Math.floor(Number(m.guest.maxCombo)) || 0, 0, 9999)); // 房主记的最高连击同恢复, 换页结算不低报
+    G.comboT = coopComboWindow(G.combo, m.guest.comboT);
+    MP.downed = m.guest.downed === true; if (MP.downed) { G.hp = 1; resetInputs(); } }
   if (m.boss && bossState && Number.isFinite(m.boss.hp) && Number.isFinite(m.boss.max)) {
-    bossState.max = clamp(m.boss.max, 1, 1e6);
-    bossState.hp = clamp(m.boss.hp, 1, bossState.max); }
+    bossState.max = clamp(m.boss.max, 1, Math.round(stageDef().hp * 1.3 * 1.6 * 4.5)); // 合法上限=困难x联机x周目封顶, 毒大 max 不毒化血条/二阶段派生
+    bossState.hp = clamp(m.boss.hp, 1, bossState.max);
+    // 二阶段恢复不重播半血横幅/怒吼; 旧版房主缺字段按血量比例派生, 毒字符串不误判
+    bossState.phase2 = m.boss.phase2 === true ||
+      (m.boss.phase2 === undefined && bossState.hp <= bossState.max / 2);
+    bossState.weakT = Number.isFinite(m.boss.weakT)
+      ? clamp(m.boss.weakT, 0, 3.5) : 0;
+    if (bossState.weakT > 0) bossState.weakLineT = G.time;
+    if (boss?.parts?.weakCore)
+      boss.parts.weakCore.visible = bossState.weakT > 0; }
   MP.uiPause = false; updateHUD(); persist();
   MP.net?.send({ t:'hello', sid:MP.sid }); // 告知房主本页会话, 换页后 claim seq 从头不清会被误挡
   coopHint(coopT('已重连，恢复战斗！', 'Reconnected, battle resumed!'));
 }
 function coopLeave() {
   const wasGuest = MP.role === 'guest' || MP.net?.role === 'guest' || MP.guestSession;
+  MP.expiredGrace = null; // 主动离房后过期宽限不残留劫持下一次新会话误发 resume
+  persist(); // 离房先落盘本局金币/弹药: 此前战斗中离开不存, 菜单最高分旧值且继续游戏按存档回滚已赚金币(客机 persist 自带关卡/难度保护)
   coopClearGrace();
   if (MP.net?.connected) MP.net.send({ t:'leave' });
   MP.net?.close(false); coopTeardown('left');
@@ -6727,7 +7475,10 @@ function coopLeave() {
   MP.buildCancelRestore = { stage:G.stage, diff:G.diff };
   clearWeaponTransients(); // ADS/换弹/切枪瞬态不残留菜单
   if (MP.panel) MP.panel.close();
-  if (G.state === 'fight' || G.state === 'pause') { clearSkillFx(); clearPlayerStatus(); clearHurtFx();
+  // 结算页离房同样回菜单: 此前客机停在结果屏且 guestSession 已清,
+  // 点下一关/新周目会按单机跳过自己进度(房主关卡当自己进度)
+  if (G.state === 'fight' || G.state === 'pause' || G.state === 'result') {
+    clearSkillFx(); clearPlayerStatus(); clearHurtFx();
     G.state = 'menu'; show('menu');
     silenceAllAudio(); }
 }
@@ -6738,21 +7489,26 @@ async function coopStartHost(stageNum, diff) {
   if (stageNum == null) { // 面板开始：继续锁定存档难度/进度，重新开始可选难度
     loadSaveData();
     if (hasSaveProgress()) restoreFromSave();
-    else { G.stage = 1; G.diff = restartDiff; G.freshRun = true; G.gold = 0;
+    else { G.stage = 1; G.diff = normDiff(restartDiff); G.freshRun = true; G.gold = 0;
       G.bossKills = 0; G.weapon = 0; }
     stageNum = G.stage; diff = G.diff;
-  } else { G.diff = diff ?? G.diff; G.freshRun = false; }
-  coopClearGrace(); MP.role = 'host'; MP.guestSession = false; MP.lastPong = performance.now(); MP.heartbeatHoldUntil = performance.now() + 180000;
-  MP.ownUnlocked = save.unlockedStage || 1;
+  } else { G.diff = normDiff(diff ?? G.diff); G.freshRun = false;
+    stageNum = clampStageVal(stageNum, clampStageVal(G.stage, progressStage())); } // 毒关卡不发出: 客机拒毒 start 而房主自建毒关必分叉
+  coopClearGrace(); MP.expiredGrace = null; // 全新开局不吃过期宽限快照
+  MP.role = 'host'; MP.guestSession = false; MP.lastPong = performance.now(); MP.heartbeatHoldUntil = performance.now() + 180000;
+  MP.ownUnlocked = progressStage();
   const weatherType = pickWeather(stageNum);
-  MP.forcedWeather = weatherType; MP.started = true; coopCycle = save.cycle | 0; // 房主周目为准
+  MP.forcedWeather = weatherType; MP.started = true; coopCycle = saveCycle(); // 房主周目为准
   MP.startSeq = (MP.startSeq || 0) + 1;
   MP.net.send({ t:'start', sid:MP.sid, seq:MP.startSeq, stage:stageNum, diff:G.diff, weather:weatherType, cycle:coopCycle });
+  flushPendingGuestGold(); // 宽限过期后以新局重进同样补发断线期客机金币
   if (MP.panel) MP.panel.close();
   await buildStage(stageNum);
 }
 async function coopGuestStart(m) {
   if (!Number.isInteger(m.stage) || m.stage < 1 || m.stage > 7) return; // 毒关卡不串关
+  if (MP.started && typeof m.sid === 'string' && m.sid && MP.peerSid &&
+      m.sid !== MP.peerSid) return; // 战斗中异 sid start 不清去重集放行旧回执重放(换房主须先断开走宽限)
   coopPeerSession(m.sid, COOP_SEEN_GUEST); // 新房主会话先清旧序号水位再判 seq
   // seq 毒跳变不毒化水位(合法 start 序号逐次+1, 单页不可能上万次开局)
   if (!Number.isInteger(m.seq) || m.seq < 1 || m.seq > 10000 ||
@@ -6761,14 +7517,18 @@ async function coopGuestStart(m) {
   MP.lastStartSeq = m.seq;
   const firstJoin = !MP.started;
   coopClearGrace(); MP.role = 'guest'; MP.lastPong = performance.now(); MP.heartbeatHoldUntil = performance.now() + 180000;
-  loadSaveData(); MP.ownUnlocked = save.unlockedStage || 1;
+  loadSaveData(); MP.ownUnlocked = progressStage();
   if (firstJoin) { // 首进联机: 金币/弹药/武器/护甲以自己存档为准(导入未刷新也不被旧 G 覆盖)
     G.gold = save.score | 0; G.bossKills = save.bossKills | 0;
     G.mag = [...save.ammo]; G.reserve = [...save.reserve];
     G.armor = clamp(save.armor ?? 100, 0, 100);
     G.weapon = Math.min(4, Math.max(0, save.weapon | 0)); }
-  G.diff = [0,1,2].includes(m.diff) ? m.diff : 1;
+  // 旧版房主 start 不带 diff/毒值: 会话内保持房主难度不掉回普通, 首进才回普通(快照再纠正)
+  G.diff = [0,1,2].includes(m.diff) ? m.diff : (firstJoin ? 1 : normDiff(G.diff));
   coopCycle = Number.isFinite(m.cycle) ? Math.min(99, Math.max(0, m.cycle | 0)) : 0; // 以房主周目为准, 不写自己存档 cycle
+  // 持枪跟随房主关解锁: 自己高关枪/上一局高关枪进房主低关局钳回已解锁
+  G.weapon = Math.min(hostWeaponCap(m.stage, coopCycle),
+    Math.max(0, Math.floor(finNum(G.weapon))));
   G.freshRun = false; MP.guestSession = true;
   MP.forcedWeather = WEATHER_TYPES.includes(m.weather) ? m.weather : null;
   MP.started = true;
@@ -6782,13 +7542,19 @@ async function coopGuestStart(m) {
     if ((MP.buildEpoch || 0) !== epoch || !MP.started || MP.role !== 'guest') return; }
   buildStage(m.stage);
 }
-const coopWeaponOk = w => Number.isInteger(w) && w >= 0 && w <= 4;
+const coopWeaponOk = w => Number.isInteger(w) && w >= 0 &&
+  w <= hostWeaponCap(clampStageVal(G.stage, 1), ngCycle()); // 房主关未解锁枪申领/持枪/fx不按锁定枪结算显示(客机持枪钳同口径,新周目全解锁)
+const coopWeakOpen = () => { const _we = bossState?.weakEndedAt;
+  return !!(bossState && (bossState.weakT > 0 ||
+    (Number.isFinite(_we) && _we > 0 && _we <= performance.now() &&
+      performance.now() - _we < 600))); }; // 毒未来戳不得永久按弱点倍率放行申领
 function coopClaimCap(w, lv, part, dist, combo) {
   if (!coopWeaponOk(w)) return 0; // 毒消息 w 越界此前让 effectiveStats 抛错崩房主帧
-  const st = effectiveStats(w, { [w]:[Math.min(3, Math.max(0, lv|0)),0,0,0,0] });
-  const weakOpen = bossState && (bossState.weakT > 0 ||
-    performance.now() - (bossState.weakEndedAt || 0) < 600);
-  const pm = part === 'weak' && weakOpen ? (combo >= 50 ? 5 : 4)
+  const st = effectiveStats(w, { [w]:[clamp(Math.floor(finNum(lv)), 0, 3),0,0,0,0] }); // 毒 lv 字符串不抬上限
+  const weakOpen = coopWeakOpen();
+  const comboN = (typeof combo === 'number' && Number.isFinite(combo))
+    ? clamp(Math.floor(combo), 0, 9999) : 0; // 毒连击(Infinity/字符串)不抬弱点上限
+  const pm = part === 'weak' && weakOpen ? (comboN >= 50 ? 5 : 4)
     : part === 'head' ? st.headMul : (st.partMul[part] ?? 1);
   const d = Number.isFinite(dist) ? Math.max(0, dist) : 20;
   return st.dmg * falloffMul(st, d) * pm * 1.15 + 1;
@@ -6834,7 +7600,11 @@ function coopHurtGuestNear(x, z, dmg, r, extra) {
     coopHurtGuest(dmg, x, z, extra || {});
 }
 function coopBossTargetPos(dt = 1/60) { // 距离+仇恨衰减，1.5s 重评，倒地不选
-  if (!coopHost() || !coopRemoteFresh()) { MP.bossTarget = coopOn() ? 'host' : MP.bossTarget; return G.pos; }
+  if (MP.bossTarget !== 'host' && MP.bossTarget !== 'guest') MP.bossTarget = null; // 毒 target 不进快照/诊断
+  if (!coopHost() || !coopRemoteFresh() ||
+      !Number.isFinite(MP.remote?.x) || !Number.isFinite(MP.remote?.z)) {
+    MP.bossTarget = coopOn() ? 'host' : MP.bossTarget; return G.pos; }
+  if (!Number.isFinite(MP.targetT) || MP.targetT > 1.5) MP.targetT = 0; // 毒重评计时此前永不重评
   if (MP.downed && !MP.remoteDowned) { MP.bossTarget = 'guest'; // 房主倒地立即改索客机,不等重评
     return { x:MP.remote.x, y:MP.remote.y, z:MP.remote.z }; }
   if (MP.remoteDowned && !MP.downed) { MP.bossTarget = 'host'; return G.pos; }
@@ -6844,7 +7614,8 @@ function coopBossTargetPos(dt = 1/60) { // 距离+仇恨衰减，1.5s 重评，�
     const bp = bossState.pos;
     const dH = Math.hypot(G.pos.x - bp.x, G.pos.z - bp.z);
     const dG = Math.hypot(MP.remote.x - bp.x, MP.remote.z - bp.z);
-    MP.aggroHost = finNum(MP.aggroHost); MP.aggroGuest = finNum(MP.aggroGuest); // 毒仇恨自愈, NaN 此前让客机永不被索敌
+    MP.aggroHost = clamp(finNum(MP.aggroHost), 0, 30000);
+    MP.aggroGuest = clamp(finNum(MP.aggroGuest), 0, 30000); // 毒仇恨自愈, NaN 此前让客机永不被索敌
     const sH = (MP.downed ? -1e9 : 60 / (10 + dH) + MP.aggroHost * 0.02);
     const sG = (MP.remoteDowned ? -1e9 : 60 / (10 + dG) + MP.aggroGuest * 0.02);
     MP.bossTarget = sG > sH ? 'guest' : 'host';
@@ -6853,18 +7624,18 @@ function coopBossTargetPos(dt = 1/60) { // 距离+仇恨衰减，1.5s 重评，�
     ? { x:MP.remote.x, y:MP.remote.y, z:MP.remote.z } : G.pos;
 }
 function coopExplodeVisual(b) {
-  if (!b || b.userData.dead) return; b.userData.dead = true; b.visible = false;
+  if (!b || b.userData.dead === true) return; b.userData.dead = true; b.visible = false;
   const pos = _boomV.copy(b.position); pos.y += 0.6;
   burst(pos, 0xff7722, 70, 14); burst(pos, 0xffcf3d, 40, 10);
   explosionFx(pos, 1.25); boomSound(1, pos);
-  if (G.state === 'fight') G.shake = Math.min(0.7, G.shake + 0.3); // 结算屏迟到爆炸只同步隐藏不震屏
+  if (G.state === 'fight') G.shake = Math.min(0.7, finNum(G.shake) + 0.3); // 结算屏迟到爆炸只同步隐藏不震屏
   const d = G.pos.distanceTo(b.position);
   if (d < 6) hurtPlayer(30 + (8 - 30) * (d / 6), undefined, undefined, 'self'); // 客机自判油桶自伤不吃周目缩放
 }
 function coopGrantAmmo() {
   let gained = false;
-  for (let i = 0; i < 5; i++) if (weaponUnlocked(i)) {
-    gained = true; G.reserve[i] += AMMO_CRATE_PICKUP; }
+  for (let i = 0; i < 5; i++) if (weaponUnlocked(i) &&
+    grantReserve(i, AMMO_CRATE_PICKUP) > 0) gained = true; // 全满报已满不报假获得
   if (gained) { beep(700, 1050, 0.15, 'sine', 0.1); banner(t('ammoCrate'), 1100); updateHUD(); }
   else banner(t('ammoFull'), 900);
   return gained;
@@ -6894,9 +7665,11 @@ function coopOnMsg(m) {
         m.yaw = Math.atan2(Math.sin(fin(m.yaw, MP.remote?.yaw || 0)),
           Math.cos(fin(m.yaw, MP.remote?.yaw || 0)));
         m.pitch = clamp(fin(m.pitch, 0), -1.2, 1.2);
-        m.hp = clamp(fin(m.hp, 300), 0, 300);
+        m.hp = clamp(lifeNum(m.hp, 300), 0, 300);
         m.combo = clamp(Math.floor(fin(m.combo, 0)), 0, 9999); // 客机连击同步(100连革命之怒弱点冷却房主判定)
-        m.rev = clamp(fin(m.rev, 0), 0, 3);
+        m.maxCombo = clamp(Math.floor(fin(m.maxCombo, 0)), 0, 9999); // 换页重连恢复最高连击
+        m.comboT = clamp(fin(m.comboT, 0), 0, 2.5); // 换页重连恢复剩余窗口
+        m.rev = clamp(lifeNum(m.rev, 0), 0, 3);
         m.speed = clamp(fin(m.speed, 0), 0, 18); // 合法上限=冲刺7.4*连击1.1*翻滚2.1=17.1, 此前钳12低报队友翻滚步态
         m.dirF = clamp(fin(m.dirF, 1), -1, 1); m.dirS = clamp(fin(m.dirS, 0), -1, 1);
         m.hurt = clamp(fin(m.hurt, 0), 0, 1);
@@ -6908,11 +7681,12 @@ function coopOnMsg(m) {
       MP.remote = m; MP.remoteAt = performance.now();
       // 救援完成瞬间陈旧 pos(倒地者处理 revive 前发出)不得把 remoteDowned 回滚成 true,
       // 否则救援者紧接着倒地会被误判双方倒地直接结算; 真再倒地有 downed 消息清宽限。
-      if (!(m.downed && performance.now() < MP.reviveGraceUntil)) MP.remoteDowned = !!m.downed;
+      if (!(m.downed === true && performance.now() < MP.reviveGraceUntil)) MP.remoteDowned = m.downed === true; // 毒字符串 'false' 不误判队友倒地
       if (MP.downed && m.rev > 0) banner(coopT(`队友救援中… ${Math.min(100, Math.round(m.rev/3*100))}%`,
-        `Teammate reviving... ${Math.min(100, Math.round(m.rev/3*100))}%`), 500); // 倒地者也看到救援进度,双方一致
+        `Teammate reviving... ${Math.min(100, Math.round(m.rev/3*100))}%`), 500, false, 'revive'); // 倒地者也看到救援进度,双方一致
       break;
-    case 'fx': { // 队友枪声空间化 + 枪口火光 + 持枪后坐
+    case 'fx': { if (!coopOn() || G.state !== 'fight' || MP.remoteDowned) break; // 菜单/结算/倒地队友不响枪声不刷火花
+      // 队友枪声空间化 + 枪口火光 + 持枪后坐
       if (![m.x, m.y, m.z, m.yaw].every(Number.isFinite)) break; // 毒坐标不进粒子/音频
       m.x = clamp(m.x, -83.5, 83.5); m.y = clamp(m.y, 0, 8); m.z = clamp(m.z, -83.5, 83.5);
       m.yaw = Math.atan2(Math.sin(m.yaw), Math.cos(m.yaw));
@@ -6923,11 +7697,12 @@ function coopOnMsg(m) {
         m.z - Math.cos(m.yaw) * 0.8), 0xffc06a, 5, 3);
       break; }
     case 'claim': { // 房主：客机 Boss 伤害申领限幅结算
+      if (MP.net?.role !== 'host' || coopSeenOnce('_claimSeen', m.seq)) break; // 先消费序号: 结算期申领重放到同关重开不白打 Boss
       if (!coopHost() || G.state !== 'fight' || MP.remoteDowned || !bossState || bossState.dead || m.stage !== G.stage) break; // 结算后迟到申领不结算
-      if (coopSeenOnce('_claimSeen', m.seq)) break; // 重复申领不双结算
       if (!coopRateOk()) break;
       MP.recv++;
-      const part = coopClaimPart(m.part);
+      let part = coopClaimPart(m.part);
+      if (part === 'weak' && !coopWeakOpen()) part = 'chest'; // 弱点已关申领部位降级躯干(飘字/受击动作不报假弱点, 与小弟 weak 归 chest 同口径)
       const cap = coopClaimCap(m.w, m.lv, part,
         coopClaimDist(m, bossState.pos.x, bossState.pos.z), m.combo);
       const dmg = coopClaimDmg(m, cap);
@@ -6936,11 +7711,12 @@ function coopOnMsg(m) {
           part, m.w, true); } // 房主按客机枪械判减速/冻结; 仇恨在 damageBoss 按归属记一次
       coopTopCounter(); break; }
     case 'claimMin': {
+      if (MP.net?.role !== 'host' || coopSeenOnce('_claimMinSeen', m.seq)) break; // 先消费序号, 且不吃限速窗
       if (!coopHost() || G.state !== 'fight' || MP.remoteDowned || m.stage !== G.stage) break;
-      if (coopSeenOnce('_claimMinSeen', m.seq)) break; // 重复申领不双结算, 且不吃限速窗(与 claim 同序)
       if (!coopRateOk()) break;
       MP.recv++;
       let best = null, bd = 7;
+      if (!Number.isFinite(m.mx) || !Number.isFinite(m.mz)) { coopTopCounter(); break; } // 毒坐标不靠字符串强转匹配
       for (const mn of minions) { if (mn.dead) continue;
         const gp = mn.model.group.position;
         const d = Math.hypot(gp.x - m.mx, gp.z - m.mz);
@@ -6956,38 +7732,44 @@ function coopOnMsg(m) {
             fin(m.y, 2), fin(m.z, gp.z)), part, true, m.w); } }
       coopTopCounter(); break; }
     case 'expHit': {
+      if (MP.net?.role !== 'host' || coopSeenOnce('_expHitSeen', m.seq)) break; // 先消费序号: 结算期申领不扣新桶 hp
       if (!coopHost() || G.state !== 'fight' || MP.remoteDowned || m.stage !== G.stage) break;
-      if (coopSeenOnce('_expHitSeen', m.seq)) break; // 重复申领不双扣油桶 hp, 且不吃限速窗
       if (!coopRateOk()) break;
       const b = (Number.isInteger(m.i) && stage && m.i >= 0 &&
         m.i < stage.explosives.length) ? stage.explosives[m.i] : null; // 毒索引('length'等)不抛错
-      if (b && !b.userData.dead) {
+      if (b && b.userData.dead !== true) {
         const cap = coopClaimCap(m.w, m.lv, 'chest',
-          coopClaimDist(m, b.position.x, b.position.z), 0) * 2.6;
-        b.userData.hp -= coopClaimDmg(m, cap);
+          coopClaimDist(m, b.position.x, b.position.z), 0); // 与 Boss/小弟申领同上限: 此前 x2.6 伪造一发申领炸桶(合法逐弹丸伤害本就在上限内)
+        b.userData.hp = barrelHp(b) - coopClaimDmg(m, cap);
         if (b.userData.hp <= 0) explodeBarrel(b, true); } // 客机打爆: 金币/连击/仇恨归客机
       break; }
-    case 'expBoom': if (coopGuest() && (m.stage == null || m.stage === G.stage) &&
-        Number.isInteger(m.i) && stage && m.i >= 0 && m.i < stage.explosives.length &&
-        !coopSeenOnceOpt('_expBoomSeen', m.seq))
-      coopExplodeVisual(stage.explosives[m.i]); break; // 上一关迟到/重开后重放爆炸不炸本关新桶(旧版对端无 stage/seq 兼容)
+    case 'expBoom': if (MP.net?.role === 'guest' && !coopSeenOnceOpt('_expBoomSeen', m.seq) &&
+        coopGuest() && (m.stage == null || m.stage === G.stage) &&
+        Number.isInteger(m.i) && stage && m.i >= 0 && m.i < stage.explosives.length) {
+      coopExplodeVisual(stage.explosives[m.i]);
+      // 客机打爆的连击回执: 逐个 addCombo 保阈值横幅恰达; 上限=Boss+3小弟
+      const cn = clamp(Math.floor(finNum(m.combo)), 0, 4);
+      if (cn > 0 && G.state === 'fight') { for (let k = 0; k < cn; k++) addCombo();
+        updateHUD(); } }
+      break; // 上一关迟到/重开后重放爆炸不炸本关新桶(旧版对端无 stage/seq 兼容)
     case 'ammoCrate': {
       if (!coopHost() || G.state !== 'fight' || MP.remoteDowned || m.stage !== G.stage ||
-          !coopRemoteFresh()) break; // 结算后不发回执污染客机快照恢复
+          bossState?.dead || !coopRemoteFresh()) break; // 结算/死亡演出不发回执污染客机快照恢复
       const c = (Number.isInteger(m.i) && stage && m.i >= 0 &&
         m.i < stage.ammoCrates.length) ? stage.ammoCrates[m.i] : null;
       if (c && c.visible && !(c.userData.cool > 0) && MP.remote &&
           Number.isFinite(MP.remote.y) && MP.remote.y < 3.2 &&
-          Math.hypot(MP.remote.x - c.position.x, MP.remote.z - c.position.z) < 3.2) {
+          Math.hypot(MP.remote.x - c.position.x, MP.remote.z - c.position.z) < 3.2 &&
+          lineClear(MP.remote.x, MP.remote.z, c.position.x, c.position.z, 0.3, true, 1.8)) { // 房主同验隔墙申领
         c.visible = false; c.userData.cool = 45;
         MP.ammoGrantSeq = (MP.ammoGrantSeq || 0) + 1;
         MP.net.send({ t:'ammoGrant', seq:MP.ammoGrantSeq }); }
       break; }
     case 'ammoGrant': if (coopGuest() && !coopSeenOnce('_ammoGrantSeen', m.seq) &&
-        G.state === 'fight') coopGrantAmmo(); break; // 先消费序号: 结算期迟到回执不改血弹, 也不留到下一关重放
+        G.state === 'fight' && !bossState?.dead && !MP.downed) coopGrantAmmo(); // 倒地迟到回执不发弹药(序号照消费), 与单机拾取倒地门控一致 break; // 死亡演出迟到回执不发, 序号照消费 // 先消费序号: 结算期迟到回执不改血弹, 也不留到下一关重放
     case 'dropClaim': {
       if (!coopHost() || G.state !== 'fight' || MP.remoteDowned || m.stage !== G.stage ||
-          !coopRemoteFresh()) break;
+          bossState?.dead || !coopRemoteFresh()) break; // 死亡演出申领不发
       let i = -1, bd = 2.6;
       drops.forEach((d, k) => { const dd = Math.hypot(d.mesh.position.x - m.x,
         d.mesh.position.z - m.z); if (dd < bd) { bd = dd; i = k; } });
@@ -6995,17 +7777,19 @@ function coopOnMsg(m) {
       // 按人到掉落包本体的距离判定(此前按申领点, 人可隔 5.8m 隔空领取)
       if (i >= 0 && MP.remote && Number.isFinite(MP.remote.y) && MP.remote.y < 3.2 &&
           Math.hypot(MP.remote.x - drops[i].mesh.position.x,
-            MP.remote.z - drops[i].mesh.position.z) < 3.2) {
+            MP.remote.z - drops[i].mesh.position.z) < 3.2 &&
+          lineClear(MP.remote.x, MP.remote.z, drops[i].mesh.position.x,
+            drops[i].mesh.position.z, 0.3, true, 1.8)) { // 房主同验隔墙申领
         scene.remove(drops[i].mesh); disposeObject(drops[i].mesh);
         drops.splice(i, 1);
         MP.dropGrantSeq = (MP.dropGrantSeq || 0) + 1;
         MP.net.send({ t:'dropGrant', seq:MP.dropGrantSeq }); }
       break; }
     case 'dropGrant': if (coopGuest() && !coopSeenOnce('_dropGrantSeen', m.seq) &&
-        G.state === 'fight') { // 同 ammoGrant 先消费序号防跨关重放
+        G.state === 'fight' && !bossState?.dead) { // 同 ammoGrant 先消费序号防跨关重放, 死亡演出不发
       for (let k = 0; k < 5; k++) if (weaponUnlocked(k))
-        G.reserve[k] += AMMO_PICKUP[k];
-      if (!MP.downed) G.hp = Math.min(300, G.hp + 40); // 倒地不靠补给包回血绕过救援
+        grantReserve(k, AMMO_PICKUP[k]);
+      if (!MP.downed) grantDropHp(); // 倒地不靠补给包回血绕过救援
       banner(coopT('补给包：弹药+生命', 'Supply: ammo + HP'), 1100); updateHUD(); }
       break;
     case 'gold': { if (!coopGuest() || !Number.isFinite(m.n) || coopSeenOnce('_goldSeen', m.seq)) break; // 回执只发客机, 房主不吃
@@ -7014,61 +7798,80 @@ function coopOnMsg(m) {
       G.gold = Math.min(999999999, goldBefore + gn); // 贴上限不产生幻影金
       const credited = G.gold - goldBefore; // 横幅报实际入账, 不报超发数
       const newFirst = gn > 0 && grantAch('first-kill', true);
-      const hadRich = save.ach?.includes('rich');
+      const hadRich = Array.isArray(save.ach) && save.ach.includes('rich');
       updateHUD(); // 客机击杀小弟金币回执; rich 可能在此锁定
-      const newRich = !hadRich && save.ach?.includes('rich');
-      banner(coopT(`金币 +${credited}`, `Gold +${credited}`) +
+      const newRich = !hadRich && Array.isArray(save.ach) && save.ach.includes('rich');
+      persist(); // 回执即落盘: 结算后迟到回执此前只进内存, 结算数字旧值且回菜单继续游戏按存档回滚
+      if (G.state === 'result') { // 迟到首杀/rich 补进结算成就行, 不静默锁定
+        G._newAchList = G._newAchList || (G._newAch ? [G._newAch] : []);
+        if (newFirst) G._newAchList.push('first-kill');
+        if (newRich) G._newAchList.push('rich');
+        if (Array.isArray(G._achPending)) G._achPending =
+          G._achPending.filter(id => id !== 'first-kill' && id !== 'rich'); // 已补进本结算行, 下一局不重报
+        G._newAch = G._newAchList[0] || null;
+        renderResult(); updateBest(); }
+      else if (G.state === 'fight') banner(coopT(`金币 +${credited}`, `Gold +${credited}`) +
         (newFirst ? ' · ' + achBannerText('first-kill') : '') +
         (newRich ? ' · ' + achBannerText('rich') : ''),
-        (newFirst || newRich) ? 2200 : 1100); break; }
-    case 'hurt': if (coopGuest() && G.state === 'fight' && (m.stage == null || m.stage === G.stage) && !MP.downed && Number.isFinite(m.dmg) && !coopSeenOnce('_hurtSeen', m.seq)) { // 伤害只房主->客机; 结算/菜单屏击退致盲状态不残留, 跨关迟到不结算
+        (newFirst || newRich) ? 2200 : 1100);
+      else { updateBest();
+        if (newFirst || newRich) banner([newFirst && achBannerText('first-kill'),
+          newRich && achBannerText('rich')].filter(Boolean).join(' · '), 2200); }
+      break; }
+    case 'hurt': if (MP.net?.role === 'guest' && !coopSeenOnce('_hurtSeen', m.seq) &&
+        coopGuest() && G.state === 'fight' && (m.stage == null || m.stage === G.stage) && !MP.downed && Number.isFinite(m.dmg)) { // 先消费序号: 倒地期 hurt 被救起后重放不扣血 // 伤害只房主->客机; 结算/菜单屏击退致盲状态不残留, 跨关迟到不结算
       hurtPlayer(clamp(m.dmg, 0, 999), m.fromX, m.fromZ);
       // 翻滚无敌/已被击倒或击杀结算/Boss 死亡演出迟到: 不击退不致盲不抓取不叠状态
       // (此前只免伤害: 致命一击倒地后仍被甩飞+致盲, 死亡演出迟到 hurt 同样)
-      if (G.rollT > 0.13 || MP.downed || G.state !== 'fight' || bossState?.dead) break;
+      // 零/负伤害毒包同样不击退致盲叠状态(合法命中 dmg 恒>0)
+      if (!(m.dmg > 0) || G.rollT > 0.13 || MP.downed || G.state !== 'fight' || bossState?.dead) break;
       if (['slow','freeze','blind','dot'].includes(m.zoneFx)) applyZoneFx(m.zoneFx);
       if (Number.isFinite(m.knock) && m.knock && Number.isFinite(m.mx) && Number.isFinite(m.mz)) { const dx = G.pos.x - m.mx, dz = G.pos.z - m.mz;
         const kd = Math.max(Math.hypot(dx, dz), 1);
         const kk = clamp(m.knock, 0, 15);
         moveCollide(G.pos, dx/kd*kk*0.55, dz/kd*kk*0.55, 0.7, false, G.pos.y-1.72); } // 客机击退分步不穿墙
-      if (m.blind) G.hurtT = Math.max(G.hurtT, 1.1);
-      if (m.throwOut && bossState && Number.isFinite(m.yaw) && Number.isFinite(m.mx) && Number.isFinite(m.mz)) {
+      if (m.blind === true) G.hurtT = Math.max(finNum(G.hurtT), 1.1); // 毒字符串标志不致盲
+      if (m.throwOut === true && bossState && Number.isFinite(m.yaw) && Number.isFinite(m.mx) && Number.isFinite(m.mz)) {
         const tx = bossState.pos.x + Math.sin(m.yaw)*4.2 + (G.pos.x-m.mx)/Math.max(Math.hypot(G.pos.x-m.mx,G.pos.z-m.mz),1)*7;
         const tz = bossState.pos.z + Math.cos(m.yaw)*4.2 + (G.pos.z-m.mz)/Math.max(Math.hypot(G.pos.x-m.mx,G.pos.z-m.mz),1)*7;
         moveCollide(G.pos, tx-G.pos.x, tz-G.pos.z, 0.7, false, G.pos.y-1.72); }
-      else if (m.grab && bossState && Number.isFinite(m.mx) && Number.isFinite(m.mz) && !['tongue-pin','choke-pin','grapple-face'].includes(m.fx))
+      else if (m.grab === true && bossState && Number.isFinite(m.mx) && Number.isFinite(m.mz) && !['tongue-pin','choke-pin','grapple-face'].includes(m.fx))
         moveCollide(G.pos, (bossState.pos.x - G.pos.x) * 0.45,
           (bossState.pos.z - G.pos.z) * 0.45, 0.7, false, G.pos.y-1.72);
       if (m.fx && Number.isFinite(m.mx) && Number.isFinite(m.mz) && Number.isFinite(m.yaw)) applyFxStatus(m.fx, { x:Number.isFinite(m.fxX) ? m.fxX : m.mx, z:Number.isFinite(m.fxZ) ? m.fxZ : m.mz, yaw:m.yaw, hitIdx:m.hitIdx || 0 }); }
       break;
-    case 'zoneBoom': if (coopGuest() && !MP.downed && G.state === 'fight' && !bossState?.dead && m.stage === G.stage && // 倒地同 hurt 口径: 不叠 DoT/减速等救援后发作
-        [m.x, m.z, m.r, m.dmg].every(Number.isFinite) && !coopSeenOnce('_boomSeen', m.id) &&
+    case 'zoneBoom': if (MP.net?.role === 'guest' && !coopSeenOnce('_boomSeen', m.id) &&
+        coopGuest() && !MP.downed && G.state === 'fight' && !bossState?.dead && m.stage === G.stage && // 先消费 id: 倒地期红圈站起后重放不结算
+        [m.x, m.z, m.r, m.dmg].every(Number.isFinite) &&
         Math.hypot(G.pos.x - m.x, G.pos.z - m.z) < clamp(m.r, 0, 20) && G.pos.y < 3)
       { hurtPlayer(clamp(m.dmg, 0, 60), m.x, m.z);
-        applyZoneFx(['slow','freeze','blind','dot'].includes(m.fx) ? m.fx : null); }
+        if (m.dmg > 0) applyZoneFx(['slow','freeze','blind','dot'].includes(m.fx) ? m.fx : null); } // 零伤害毒红圈不致盲叠状态
       break; // 红圈客机自判，翻滚无敌保留; 重复/毒数值不双结算不秒杀
-    case 'downed': if (coopOn() && G.state === 'fight' && !MP.remoteDowned &&
-        !(Number.isFinite(m.stage) && m.stage !== G.stage) && // 上一关迟到 downed 不串关(旧版无 stage 兼容)
-        !coopSeenOnceOpt('_downSeen', m.seq)) { MP.remoteDowned = true;
+    case 'downed': if (!coopSeenOnceOpt('_downSeen', m.seq) &&
+        coopOn() && G.state === 'fight' && !MP.remoteDowned &&
+        !(Number.isFinite(m.stage) && m.stage !== G.stage)) { MP.remoteDowned = true; // 先消费序号: 救援后重放不误报再倒地
         MP.reviveGraceUntil = 0;
         coopHint(coopT('队友倒地！靠近救援', 'Teammate down! Get close to revive')); } break; // 重复/乱序 downed 不重复提示
-    case 'revive': if (coopOn() && MP.downed && G.state === 'fight' &&
-        !(Number.isFinite(m.stage) && m.stage !== G.stage) && // 上一关迟到 revive 不救本关倒地
-        !coopSeenOnceOpt('_reviveSeen', m.seq)) { MP.downed = false; G.hp = 150; // 重放旧 revive 不绕过再次救援
+    case 'revive': if (!coopSeenOnceOpt('_reviveSeen', m.seq) &&
+        coopOn() && MP.downed && G.state === 'fight' &&
+        !(Number.isFinite(m.stage) && m.stage !== G.stage)) { MP.downed = false; G.hp = 150; // 先消费序号: 未倒地时到达的 revive 下次倒地重放不免救援
         clearHurtFx(); updateHUD();
         coopHint(coopT('被队友救起！', 'Revived by teammate!')); } break; // 救援后血量既有口径150
-    case 'bothDown': if (coopOn() && G.state === 'fight' && MP.downed && !bossState?.dead && // 击杀前生成击杀后到达不误判负; 断线宽限迟到包不结算单机局
-        !(Number.isFinite(m.stage) && m.stage !== G.stage) && // 上一关迟到 bothDown 不结算本关
-        !coopSeenOnceOpt('_bothDownSeen', m.seq)) endStage(false); break; // 迟到/重复 bothDown 不误结算活人局
-    case 'end': if (coopGuest() && m.stage === G.stage && G.state === 'fight' &&
-        !coopSeenOnce('_endSeen', m.seq)) endStage(!!m.win); break; // 房主结算可靠同步, 漏 dead 快照也结算
+    case 'bothDown': if (!coopSeenOnceOpt('_bothDownSeen', m.seq) &&
+        coopOn() && G.state === 'fight' && MP.downed && !bossState?.dead &&
+        !(Number.isFinite(m.stage) && m.stage !== G.stage)) endStage(false); break; // 先消费序号, 迟到/重复 bothDown 不误结算
+    case 'end': { if (MP.net?.role !== 'guest' || coopSeenOnce('_endSeen', m.seq)) break;
+      if (!coopGuest() || m.stage !== G.stage) break;
+      if (buildingStage) MP.pendingEnd = { stage:m.stage, win:!!m.win }; // 建关中结算: 揭屏后结算不丢失
+      else if (G.state === 'fight' || G.state === 'pause') { G.state = 'fight'; endStage(!!m.win); }
+      break; } // 房主结算可靠同步, 漏 dead 快照/客机暂停/加载慢也结算
     case 'snap': if (coopGuest()) coopApplySnap(m); break;
   }
 }
 function coopSendSnap() {
   if (!coopHost() || !bossState) return;
   const bs = bossState, m = bs.melee;
-  MP.net.send({ t:'snap', seq:++MP.snapSeq, stage:G.stage, weather:weather.type, // 快照带天气: 客机 start 天气丢失/毒值时靠快照纠正一致
+  MP.net.send({ t:'snap', seq:++MP.snapSeq, stage:G.stage, diff:normDiff(G.diff), cycle:ngCycle(), weather:weather.type, // 快照带房主难度: 客机 start 难度丢失/旧版房主时靠快照纠正 // 快照带天气: 客机 start 天气丢失/毒值时靠快照纠正一致
     boss:{ x:bs.pos.x, y:bs.pos.y, z:bs.pos.z, yaw:bs.yaw, hp:bs.hp, max:bs.max,
       dead:bs.dead, deathT:bs.deathT || 0, phase2:bs.phase2, weakT:bs.weakT,
       entranceT:bs.entranceT, attackT:bs.attackT, crouch:bs.crouch || 0,
@@ -7090,7 +7893,7 @@ function coopSendSnap() {
       fx:p.from.x, fy:p.from.y, fz:p.from.z, tx:p.to.x, ty:p.to.y, tz:p.to.z,
       t:p.t, dur:p.dur, spin:p.spin, arcH:p.arcH })),
     crates:stage ? stage.ammoCrates.map(c => Math.ceil(c.userData.cool || 0)) : [],
-    exps:stage ? stage.explosives.map(b => b.userData.dead ? 1 : 0) : [],
+    exps:stage ? stage.explosives.map(b => b.userData.dead === true ? 1 : 0) : [],
     drops:drops.map(d => ({ x:d.mesh.position.x, z:d.mesh.position.z })) });
 }
 function coopApplySnap(m) {
@@ -7101,8 +7904,12 @@ function coopApplySnap(m) {
         m.seq <= MP.lastSnapSeq ||
         (MP.lastSnapSeq > 0 && m.seq > MP.lastSnapSeq + 200000)) return;
     MP.lastSnapSeq = m.seq; }
+  if ([0,1,2].includes(m.diff)) G.diff = m.diff; // 房主难度为准纠正客机漂移; 旧版快照无字段/毒值不改本地
+  if (Number.isInteger(m.cycle)) coopCycle = clamp(m.cycle, 0, 99); // 快照带周目: start/resume 周目丢失此前整关无纠正通道(受伤/金币/弱点冷却全错档); 毒类型不改本地
   if (WEATHER_TYPES.includes(m.weather) && m.weather !== weather.type) {
     weather.type = m.weather; MP.forcedWeather = m.weather; weatherSnap = true;
+    flashT = 0; lightningLight.intensity = 0; // 旧天气闪光不残留到新天气(切晴仍亮)
+    lightningT = 3 + Math.random() * 6; // 切入暴雨不吃旧计时进局即劈
     fxDetail?.setAmbient({ weather:m.weather, enabled:SET.weather !== false }); }
   // 毒天气/旧版快照无天气字段不改本地; 本地关天气只关表现不改房主类型
   const b = m.boss, bs = bossState;
@@ -7115,10 +7922,12 @@ function coopApplySnap(m) {
   b.y = clamp(fin(b.y, bs.pos.y), -10, 15); b.z = clamp(fin(b.z, bs.pos.z), -83.5, 83.5);
   const normYaw = v => Math.atan2(Math.sin(v), Math.cos(v)); // 毒 yaw 归一化, 防 while 归一挂死
   b.yaw = normYaw(fin(b.yaw, bs.yaw));
-  b.max = clamp(fin(b.max, bs.max), 1, 1e6);
+  b.max = clamp(fin(b.max, bs.max), 1, Math.round(stageDef().hp * 1.3 * 1.6 * 4.5)); // 毒大 max 钳合法上限, 血条/半血派生不全错
   b.hp = clamp(fin(b.hp, bs.hp), 0, b.max); // hp 不超 max, 血条百分比不爆表
-  b.dead = !!b.dead; b.phase2 = !!b.phase2; b.jumping = !!b.jumping;
-  b.deathT = clamp(fin(b.deathT, 0), 0, 3.5); b.weakT = clamp(fin(b.weakT, 0), 0, 10);
+  b.dead = b.dead === true; b.jumping = b.jumping === true; // 毒字符串 'false' 不得假死 Boss/假跳跃
+  b.deathT = clamp(fin(b.deathT, 0), 0, 3.5);
+  b.weakT = b.weakT === undefined ? clamp(fin(bs.weakT, 0), 0, 3.5)
+    : clamp(fin(b.weakT, 0), 0, 3.5); // 旧版快照缺 weakT 不清客机本地窗口; 合法暴露上限3.5
   b.entranceT = clamp(fin(b.entranceT, 0), 0, 4); b.attackT = clamp(fin(b.attackT, 0), 0, 2);
   b.crouch = clamp(fin(b.crouch, 0), 0, 1); b.jumpK = clamp(fin(b.jumpK, 0), 0, 1);
   b.moving = clamp(fin(b.moving, 0), 0, 12);
@@ -7126,20 +7935,39 @@ function coopApplySnap(m) {
   b.hitReactDur = clamp(fin(b.hitReactDur, 0.3), 0.1, 0.5);
   b.slowT = clamp(fin(b.slowT, 0), 0, 2); b.freezeT = clamp(fin(b.freezeT, 0), 0, 2);
   // 客机派生声: 房主侧触发的 Boss 声客机原本听不到(二阶段吼/近战/脚步/小弟), 按快照跳变补齐且不双份
-  if (b.phase2 && !bs.phase2 && !b.dead) { banner(stageDef().lines[lang].half, 2000); bossRoar('phase2'); }
-  bs.hp = b.hp; bs.max = b.max; bs.phase2 = b.phase2; bs.weakT = b.weakT;
+  // 二阶段闩锁: 合法房主同关内只进不退, 毒/抖动 false 快照不得回退客机二阶段再重播横幅;
+  // 旧版房主缺 phase2 字段按血量比例派生, 毒字符串('false')不误判
+  const snapPhase2 = bs.phase2 === true || b.phase2 === true ||
+    (b.phase2 === undefined && b.hp > 0 && b.hp <= b.max / 2);
+  if (snapPhase2 && bs.phase2 !== true && !b.dead) { banner(stageDef().lines[lang].half + freshMileSuffix(), 2000, true); bossRoar('phase2'); } // 客机刚达里程碑不被二阶段 urgent 横幅吞
+  if (b.weakT > 0 && !(bs.weakT > 0) && !b.dead) { bossRoar('weak');
+    if (!Number.isFinite(bs.weakLineT) || bs.weakLineT > G.time) bs.weakLineT = -24;
+    if (G.time - bs.weakLineT > 24) { bs.weakLineT = G.time;
+      banner(stageDef().lines[lang].weak, 1500); } } // 客机弱点暴露横幅/怒吼与房主同口径(此前客机静默)
+  // 客机出场落地派生: 房主落地横幅/吼/震屏此前客机全缺(只有揭屏一次),
+  // 按 entranceT 跨过落地阈值补齐且只一次; 首快照已 0(慢加载/重连中途)
+  // 不补播, 防中途重连冒出场台词
+  { const landAt = G.stage === 1 ? 1.2 : bossEntranceDur() * 0.45;
+    if (!b.dead && b.entranceT > 0 && bs.entranceT > landAt &&
+        b.entranceT <= landAt) {
+      banner(stageDef().lines[lang].entrance, G.stage === 7 ? 2200 : 2100, true);
+      bossRoar('entrance');
+      G.shake = Math.max(G.shake, [0.55,0.5,0.55,0.6,0.6,0.62,0.68][G.stage-1] || 0.55); } }
+  bs.hp = b.hp; bs.max = b.max; bs.phase2 = snapPhase2;
+  bs.weakT = b.dead ? 0 : b.weakT;
   bs.entranceT = b.entranceT; bs.attackT = b.attackT; bs.crouch = b.crouch;
   bs.jumping = b.jumping; bs.jumpK = b.jumpK; bs.moving = b.moving;
-  bs.hitReactT = b.hitReactT; bs.hitReactDur = b.hitReactDur; bs.hitSlowT = b.slowT; bs.freezeT = b.freezeT; MP.bossTarget = b.target;
+  bs.hitReactT = b.hitReactT; bs.hitReactDur = b.hitReactDur; bs.hitSlowT = b.slowT; bs.freezeT = b.freezeT;
+  if (b.target === 'host' || b.target === 'guest') MP.bossTarget = b.target; // 毒 target(对象/原型键)不进诊断/索敌显示
   if (b.dead && !bs.dead) { bs.dead = true; bs.deathT = Math.max(b.deathT, 0.1);
-    banner(stageDef().lines[lang].death, 2400); bossRoar('death'); }
+    banner(stageDef().lines[lang].death + freshMileSuffix(), 2400, true); bossRoar('death'); } // 客机致命一击里程碑不被死亡快照横幅吞
   if (b.dead) bs.deathT = Math.min(bs.deathT || b.deathT, b.deathT + 0.3);
   MP.snapBoss = b; MP.snapBossAt = performance.now();
   // 大跳变 (重连/切关首快照) 吸附不横穿地图滑行, 同队友/小弟 >12m 口径; 毒坐标同吸附
   if (!Number.isFinite(bs.pos.x) || !Number.isFinite(bs.pos.z) ||
       Math.hypot(b.x - bs.pos.x, b.z - bs.pos.z) > 12) {
     bs.pos.set(b.x, b.y, b.z); bs.yaw = b.yaw; }
-  if (boss?.parts?.weakCore) boss.parts.weakCore.visible = b.weakT > 0 && !b.dead; // 死亡快照弱点不复亮
+  if (boss?.parts?.weakCore) boss.parts.weakCore.visible = bs.weakT > 0 && !b.dead; // 死亡快照弱点不复亮
   // 近战预警+姿态：同招同时间线
   if (b.melee && !(Number.isInteger(b.melee.idx) && b.melee.idx >= 0 && b.melee.idx < 4 &&
       [b.melee.t, b.melee.wind, b.melee.yaw, b.melee.x, b.melee.z].every(Number.isFinite)))
@@ -7152,13 +7980,18 @@ function coopApplySnap(m) {
       if (Number.isFinite(b.melee.cx)) b.melee.cx = clamp(b.melee.cx, -90, 90);
       if (Number.isFinite(b.melee.cz)) b.melee.cz = clamp(b.melee.cz, -90, 90);
       const tel = meleeTelegraph(mv, b.melee.yaw, { x:b.melee.x, z:b.melee.z });
-      bs.melee = { mv, idx:b.melee.idx, t:clamp(b.melee.t, 0, 5),
-        wind:clamp(b.melee.wind, 0.1, 3),
+      // 毒 t/wind 钳回合法区间(同主机): wind=999 此前客机预警比房主打击晚数秒
+      bs.melee = { mv, idx:b.melee.idx,
+        t:clamp(b.melee.t, 0, mv.wind + (mv.hits ? mv.hits[mv.hits.length-1].at : 0) + 0.95),
+        wind:clamp(b.melee.wind, mv.wind * 0.85, mv.wind),
         yaw:normYaw(b.melee.yaw), x:b.melee.x, z:b.melee.z, cx:b.melee.cx, cz:b.melee.cz, ...tel,
         struck:false, fromX:b.melee.x, fromZ:b.melee.z };
       ensureAudio(); getBossAudio().windup(G.stage, b.melee.idx, bossPos3());
       audioLog.push({ kind:'melee-windup-' + G.stage + '-' + b.melee.idx, t:performance.now() });
-    } else bs.melee.t = Math.max(bs.melee.t, b.melee.t);
+    } else { const mv2 = bs.melee.mv;
+      bs.melee.wind = clamp(bs.melee.wind, mv2.wind * 0.85, mv2.wind);
+      bs.melee.t = Math.max(bs.melee.t, clamp(b.melee.t, 0,
+        mv2.wind + (mv2.hits ? mv2.hits[mv2.hits.length-1].at : 0) + 0.95)); }
   } else if (bs.melee && bs.melee.t > bs.melee.wind +
       (bs.melee.mv.hits ? bs.melee.mv.hits[bs.melee.mv.hits.length - 1].at : 0) + 0.6) {
     scene.remove(bs.melee.mesh, bs.melee.edge); bs.melee = null; }
@@ -7166,9 +7999,12 @@ function coopApplySnap(m) {
     b.cast.kind < 4 && Number.isFinite(b.cast.t))
     ? { kind:b.cast.kind, t:clamp(Math.max(bs.cast?.t || 0, b.cast.t), 0, 1.2) } : bs.cast;
   // 跃砸落点预警圈快照派生: 房主起跳即有圈, 落地消失
-  if (b.pounce && [b.pounce.x, b.pounce.z, b.pounce.r].every(Number.isFinite)) {
+  // 跃砸只有三至七关, 半径逐关固定: 一/二关毒快照不凭空出圈, r=999
+  // 不画出比落地大得多的假预警(站圈内圈外都误判)
+  const pounceR = [0, 0, 7.5, 8, 9, 9.5, 9.5][G.stage - 1];
+  if (pounceR && b.pounce && [b.pounce.x, b.pounce.z, b.pounce.r].every(Number.isFinite)) {
     b.pounce.x = clamp(b.pounce.x, -83.5, 83.5); b.pounce.z = clamp(b.pounce.z, -83.5, 83.5);
-    const pr = clamp(b.pounce.r, 1, 15);
+    const pr = pounceR;
     if (!bs._pounceTel || Math.abs(bs._pounceTel.cx - b.pounce.x) > 0.2 ||
         Math.abs(bs._pounceTel.cz - b.pounce.z) > 0.2 || bs._pounceTel.r !== pr)
       spawnPounceTel(b.pounce.x, b.pounce.z, pr);
@@ -7186,10 +8022,10 @@ function coopApplySnap(m) {
     sm = { ...sm, x:clamp(sm.x, -90, 90), z:clamp(sm.z, -90, 90),
       y:Number.isFinite(sm.y) ? clamp(sm.y, 0, 6) : 0,
       yaw:Number.isFinite(sm.yaw) ? Math.atan2(Math.sin(sm.yaw), Math.cos(sm.yaw)) : mn.model.group.rotation.y,
-      max:Number.isFinite(sm.max) && sm.max > 0 ? clamp(sm.max, 1, 1e6) : mn.max,
+      max:Number.isFinite(sm.max) && sm.max > 0 ? clamp(sm.max, 1, Math.round(stageDef().hp * 1.3 * 4.5 / 16)) : mn.max,
       hp:Number.isFinite(sm.hp) ? clamp(sm.hp, 0,
-        Number.isFinite(sm.max) && sm.max > 0 ? clamp(sm.max, 1, 1e6) : mn.max) : mn.hp, // hp<=max
-      atk:!!sm.atk, dead:!!sm.dead,
+        Number.isFinite(sm.max) && sm.max > 0 ? clamp(sm.max, 1, Math.round(stageDef().hp * 1.3 * 4.5 / 16)) : mn.max) : mn.hp, // hp<=max, 毒大 max 钳合法上限
+      atk:sm.atk === true, dead:sm.dead === true, // 毒字符串不假死小弟/不误报攻击
       atkSeq:Number.isFinite(sm.atkSeq) ? clamp(Math.floor(sm.atkSeq), 0, 1e9) : 0,
       hitReactT:Number.isFinite(sm.hitReactT) ? clamp(sm.hitReactT, 0, 0.5) : 0,
       hitReactDur:Number.isFinite(sm.hitReactDur) ? clamp(sm.hitReactDur, 0.1, 0.5) : 0.28,
@@ -7224,10 +8060,15 @@ function coopApplySnap(m) {
     if (!sz || ![sz.id, sz.x, sz.z, sz.r, sz.t].every(Number.isFinite)) continue;
     seen.add(sz.id);
     let z = MP.guestZones.get(sz.id);
+    const zoneKind = ['slam','steam','poison','frost','honey','sun','eagle',
+      'ring','steamring','poisonring','icering','honeyring','sunring','eaglering',
+      'sausage','coffee','venom','ice'].includes(sz.kind) ? sz.kind : 'slam';
+    const zoneFx = ['slow','freeze','blind','dot'].includes(sz.fx) ? sz.fx : null;
     if (!z) { spawnZone(clamp(sz.x, -90, 90), clamp(sz.z, -90, 90), clamp(sz.r, 0.5, 20), 0,
-        clamp(sz.t, 0.05, 10), typeof sz.kind === 'string' ? sz.kind : 'slam', sz.fx);
+        clamp(sz.t, 0.05, 10), zoneKind, zoneFx);
       z = zones[zones.length-1]; z.id = sz.id; z.guest = true;
       MP.guestZones.set(sz.id, z); }
+    z.kind = zoneKind; z.fx = zoneFx; // 毒 kind/fx 不进落地声/状态, 后续合法快照可纠正
     z.t = clamp(sz.t, 0, 10); } // 与房主倒计时对齐, 不只延不缩拖晚爆炸
   for (const [id, z] of MP.guestZones) if (!seen.has(id)) {
     // 房主已爆而客机本地倒计时未到: 补爆炸视觉+声, 不静默消失(伤害走 zoneBoom)
@@ -7260,7 +8101,12 @@ function coopApplySnap(m) {
       if (c) { const ck = Number.isFinite(cool) ? clamp(cool, 0, 45) : 0;
         c.userData.cool = ck; c.visible = ck <= 0; } }); // 毒 cool 不得隐藏/毒化弹药箱
     m.exps.forEach((dead, i) => { const b = stage.explosives[i];
-      if (b) { b.userData.dead = !!dead; b.visible = !dead; } }); }
+      if (b) { const wasDead = b.userData.dead === true;
+        const isDead = dead === true || dead === 1; // 房主快照发 1/0: 此前只认 true, 炸掉的桶客机 0.1s 复活可见可打; 毒字符串仍不炸桶
+        b.userData.dead = isDead; b.visible = !isDead;
+        if (isDead) b.userData.hp = Math.min(barrelHp(b), 0);
+        else if (wasDead || !(b.userData.hp > 0) || !Number.isFinite(b.userData.hp))
+          b.userData.hp = 30; } }); } // 快照复活桶 hp 回满: 此前残血/毒 hp 复活一碰就爆或永不爆
     // 双向同步同弹药箱: 此前只置死不复活, 迟到 expBoom 炸掉的新桶快照也救不回
   m.drops = m.drops.slice(0, 8); // 毒快照不得塞爆掉落包建模
   while (MP.guestDrops.length < m.drops.length) {
@@ -7274,6 +8120,7 @@ function coopApplySnap(m) {
   updateHUD(); // 血条只跟快照走，只降不回满
 }
 function coopGuestBossVisual(dt) {
+  dt = clamp(finNum(dt), 0, 0.05); // 毒 dt 不跳过客机死亡/近战演出
   const bs = bossState, bp = bs.pos, b = MP.snapBoss;
   updateBossSlowRing(); // 客机脚下减速圈跟房主快照走
   if (bs.dead) { bs.deathT -= dt;
@@ -7328,6 +8175,12 @@ function coopGuestBossVisual(dt) {
     gs.bossX = bp.x; gs.bossZ = bp.z;
     if (gs.stepAcc > 3.8 && !bs.dead && bs.entranceT <= 0) { gs.stepAcc = 0;
       bossStepSound(Math.hypot(G.pos.x - bp.x, G.pos.z - bp.z)); } }
+  // 快照停更(房主卡顿/断线)客机弱点本地衰减: 此前 weakT 冻结, 核心永亮+判定球永在;
+  // 快照新鲜时以房主为准不衰减, 停更350ms后按真实时间关窗(房主申领宽限600ms兜底)
+  if (bs.weakT > 0 && MP.snapBossAt &&
+      performance.now() - MP.snapBossAt > 350) {
+    bs.weakT = Math.max(0, bs.weakT - dt);
+    if (boss?.parts?.weakCore) boss.parts.weakCore.visible = bs.weakT > 0; }
   const _gMoving = (MP.snapBossAt && performance.now() - MP.snapBossAt > 600)
     ? 0 : (bs.moving || 0); // 快照停更 (房主卡顿/断线宽限) 不原地迈步
   boss.update(G.time, setBossOpts(_gMoving,
@@ -7357,6 +8210,7 @@ function coopTick(dt) {
   if (MP.posT <= 0) { MP.posT = 1/15; // 位置+持枪/步态状态 15Hz
     MP.net.send({ t:'pos', seq:++MP.posSeq, stage:G.stage, x:G.pos.x, y:G.pos.y, z:G.pos.z, yaw:G.yaw,
       pitch:G.pitch, hp:G.hp, downed:MP.downed, rev:MP.reviveT, speed:moveSpeed, combo:G.combo,
+      maxCombo:G.maxCombo, comboT:G.comboT,
       dirF:G.moveDirF, dirS:G.moveDirS, sprint:moveSpeed > 6, ads:G.ads,
       // 同步可见枪(切枪收枪阶段仍是旧枪), 队友看到的持枪与本地模型一致
       weapon:(G.switchT > 0 && !G.switchSwapped) ? G.switchFrom : G.weapon,
@@ -7367,15 +8221,16 @@ function coopTick(dt) {
   if (coopHost()) { MP.snapT -= dt;
     if (MP.snapT <= 0) { MP.snapT = 0.1; coopSendSnap(); } } // 快照 10Hz
   // 倒地救援：靠近队友 3 秒救起；双方倒地才重开
-  if (MP.downed) { G.hp = Math.max(G.hp, 1); MP.downT += dt;
+  MP.reviveT = clamp(finNum(MP.reviveT), 0, 3); // 毒救援进度不拼字符串/不秒救
+  if (MP.downed) { G.hp = clamp(lifeNum(G.hp), 1, 300); MP.downT = finNum(MP.downT) + dt; // 毒血倒地自愈不误判
     if (MP.remoteDowned && coopHost() && !bossState?.dead) { MP.net.send({ t:'bothDown', stage:G.stage, seq:++MP.bothDownSeq }); endStage(false); } } // 死亡演出双方倒地不覆盖胜利
   if (MP.downed) MP.reviveT = 0; // 救援者自己倒地: 进度清零,不残留到被救后
   if (!MP.remoteDowned) MP.reviveT = 0; // 队友已站起: 旧救援进度清零, 不残留到下次倒地近身秒救
   if (MP.remoteDowned && !MP.downed && MP.remote && coopRemoteFresh() && !MP.uiPause) {
     const d = Math.hypot(G.pos.x - MP.remote.x, G.pos.z - MP.remote.z);
-    if (d < 3.2) { MP.reviveT += dt;
+    if (d < 3.2 && lineClear(G.pos.x, G.pos.z, MP.remote.x, MP.remote.z, 0.3, true, 1.8)) { MP.reviveT += dt; // 隔墙不救援: 此前只看水平距离, 薄墙另一侧照样救起
       banner(coopT(`救援中… ${Math.min(100, Math.round(MP.reviveT/3*100))}%`,
-        `Reviving... ${Math.min(100, Math.round(MP.reviveT/3*100))}%`), 400);
+        `Reviving... ${Math.min(100, Math.round(MP.reviveT/3*100))}%`), 400, false, 'revive');
       if (MP.reviveT >= 3) { MP.reviveT = 0; MP.remoteDowned = false;
         MP.reviveGraceUntil = performance.now() + 1500; // 防陈旧 pos 回滚 remoteDowned
         MP.net.send({ t:'revive', stage:G.stage, seq:++MP.reviveSeq });

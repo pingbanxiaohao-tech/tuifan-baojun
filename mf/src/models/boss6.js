@@ -11,8 +11,8 @@
 // crouch = scepter-slam wind-up (squat, scepter raised overhead, roaring);
 // jumping/jumpK = scepter slam: raise (k<0.35) -> smash down (0.35-0.58).
 import * as THREE from 'three';
-import { MAT, normalFromTex } from '../materials.js?v=20261227-1509';
-import { mesh, sphere, capsule, cyl, torus, lathe, ell, group, mergeByMaterial, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20261227-1509';
+import { MAT, normalFromTex } from '../materials.js?v=20270101-1209';
+import { mesh, sphere, capsule, cyl, torus, lathe, ell, group, mergeByMaterial, muscle, fold, vein, stitches, rivets, tufts, bakeVertexAO, remergeJoints } from './helpers.js?v=20270101-1209';
 
 function skinTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 512;

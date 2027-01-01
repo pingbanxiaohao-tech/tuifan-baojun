@@ -33,7 +33,7 @@ html,body{margin:0;height:100%;height:100dvh;overflow:hidden;touch-action:none;o
 .btn.small{min-width:0;padding:9px 18px;font-size:14px;min-height:42px}
 .btn.on{background:var(--red);color:#fff;border-color:#ffb35c}
 .btn:disabled{opacity:.45}
-.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;max-width:min(880px,94vw)}
 .langseg{display:flex;border:1px solid rgba(227,179,78,.75);overflow:hidden}
 .langseg button{border:0;background:rgba(20,14,8,.85);color:var(--paper);padding:10px 26px;font-size:15px;cursor:pointer;min-height:44px}
 .langseg button.on{background:var(--red);color:#fff;font-weight:800}
@@ -68,11 +68,11 @@ input,select,textarea{font-size:16px}
 #hitmark{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(45deg);width:18px;height:18px;opacity:0}
 #hitmark:before,#hitmark:after{content:"";position:absolute;background:#ffdf8a}
 #hitmark:before{left:8px;top:0;width:2px;height:18px}#hitmark:after{top:8px;left:0;height:2px;width:18px}
-#bossplate{position:absolute;left:50%;top:calc(12px + var(--sat));transform:translateX(-50%);width:min(540px,62vw);text-align:center}
+#bossplate{position:absolute;left:50%;top:calc(72px + var(--sat));transform:translateX(-50%);width:min(540px,62vw);text-align:center}
 #bossplate .name{font-size:15px;font-weight:800;letter-spacing:.22em;color:#ffd978;text-shadow:0 2px 6px #000}
 #bossplate .bar{height:12px;margin-top:4px;background:rgba(0,0,0,.6);border:1px solid rgba(227,179,78,.7);padding:2px}
 #boss-pct{font-size:12px;color:#ffe9b0;letter-spacing:0}#bossfill{height:100%;width:100%;background:linear-gradient(90deg,#7e1a10,#d13a24 55%,#e8792e)}
-#lefttop{position:absolute;left:calc(12px + var(--sal));top:calc(10px + var(--sat));background:linear-gradient(160deg,rgba(20,14,9,.82),rgba(20,14,9,.5));border-left:4px solid var(--red);padding:7px 12px;font-size:13px;line-height:1.55}
+#lefttop{position:absolute;left:calc(12px + var(--sal));top:calc(10px + var(--sat));max-width:min(380px,54vw);background:linear-gradient(160deg,rgba(20,14,9,.82),rgba(20,14,9,.5));border-left:4px solid var(--red);padding:7px 12px;font-size:13px;line-height:1.55}
 #lefttop b{color:var(--gold);font-size:15px}
 #minimap{position:absolute;left:calc(12px + var(--sal));top:calc(86px + var(--sat));width:118px;height:118px;background:rgba(10,8,6,.66);border:1px solid rgba(227,179,78,.5)}
 #vitals{position:absolute;left:calc(12px + var(--sal));bottom:calc(14px + var(--sab));width:min(250px,34vw)}
@@ -82,7 +82,7 @@ input,select,textarea{font-size:16px}
 #vitals span{font-size:12px;text-shadow:0 1px 3px #000}
 #ammo{position:absolute;right:calc(16px + var(--sar));bottom:calc(16px + var(--sab));text-align:right;text-shadow:0 2px 6px #000}
 #ammo b{font-size:34px;color:#ffe9b0}#ammo span{display:block;font-size:13px;opacity:.92}
-#banner{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:60;pointer-events:none;width:max-content;max-width:94vw;font-size:clamp(20px,4.5vw,34px);font-weight:900;letter-spacing:.2em;color:#ffd978;text-shadow:0 3px 0 var(--red2),0 5px 16px #000;opacity:0;transition:opacity .3s;text-align:center;line-height:1.3}
+#banner{position:fixed;left:50%;top:max(calc(122px + var(--sat)),22%);transform:translateX(-50%);z-index:75;pointer-events:none;width:max-content;max-width:94vw;font-size:clamp(20px,4.5vw,34px);font-weight:900;letter-spacing:.2em;color:#ffd978;text-shadow:0 3px 0 var(--red2),0 5px 16px #000;opacity:0;transition:opacity .3s;text-align:center;line-height:1.3}
 #dmgnums{position:absolute;inset:0;overflow:hidden}
 .dmgnum{position:absolute;font-weight:900;color:#ffe9b0;text-shadow:0 2px 4px #000;transform:translate(-50%,-50%)}
 #hurtflash{position:fixed;left:0;top:var(--vvtop);width:var(--vvw);height:var(--vvh);z-index:11;pointer-events:none;background:radial-gradient(ellipse,transparent 42%,rgba(200,30,15,.62));opacity:0;transition:opacity .12s}
@@ -113,7 +113,7 @@ input,select,textarea{font-size:16px}
 #joyknob{position:absolute;left:50%;top:50%;width:52px;height:52px;border-radius:50%;background:rgba(227,179,78,.55);transform:translate(-50%,-50%)}
 @media (hover:hover) and (pointer:fine){#touch{display:none!important}}
 @media (any-pointer:coarse){#touch:not(.hidden){display:block!important}} /* 触屏笔记本不丢触控按钮 */
-@media (max-height:430px){#bossplate{width:50vw}#minimap{width:92px;height:92px;top:calc(78px + var(--sat))}#joy{bottom:calc(98px + var(--sab))}#btn-roll{bottom:calc(176px + var(--sab))}#btn-jump{bottom:calc(142px + var(--sab))}#btn-weapon{bottom:calc(150px + var(--sab))}.tbtn{width:58px;height:58px}#btn-fire{width:78px;height:78px}.screen{gap:8px;padding:calc(10px + var(--sat)) calc(10px + var(--sar)) calc(10px + var(--sab)) calc(10px + var(--sal))}.screen h1{font-size:42px}.btn{padding:10px 26px;min-height:44px}}
+@media (max-width:700px){#bossplate{top:calc(98px + var(--sat))}}@media (max-height:430px){#bossplate{width:50vw}#minimap{width:92px;height:92px;top:calc(78px + var(--sat))}#joy{bottom:calc(98px + var(--sab))}#btn-roll{bottom:calc(176px + var(--sab))}#btn-jump{bottom:calc(142px + var(--sab))}#btn-weapon{bottom:calc(150px + var(--sab))}.tbtn{width:58px;height:58px}#btn-fire{width:78px;height:78px}.screen{gap:8px;padding:calc(10px + var(--sat)) calc(10px + var(--sar)) calc(10px + var(--sab)) calc(10px + var(--sal))}.screen h1{font-size:42px}.btn{padding:10px 26px;min-height:44px}}
 #rotate-tip{position:fixed;left:0;top:var(--vvtop);width:var(--vvw);height:var(--vvh);z-index:90;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(16,11,8,.96);text-align:center;padding:24px}
 #rotate-tip .ph{font-size:54px;animation:rotph 1.6s ease-in-out infinite}
 @keyframes rotph{0%,30%{transform:rotate(0)}70%,100%{transform:rotate(90deg)}}
@@ -121,16 +121,16 @@ input,select,textarea{font-size:16px}
 </style>
 <!-- importmap 必须在任何 modulepreload 之前: SW 缓存秒回预加载时,
      若 importmap 未解析, game.js 的裸 specifier three 解析失败(离线/重复访问挂) -->
-<script type="importmap">{"imports":{"three":"./vendor/three.module.js?v=20261227-1509","three/addons/":"./vendor/addons/"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js?v=20270101-1209","three/addons/":"./vendor/addons/"}}</script>
 <link rel="modulepreload" href="./vendor/three.core.js">
-<link rel="modulepreload" href="./vendor/three.module.js?v=20261227-1509">
-<link rel="modulepreload" href="./src/main.js?v=20261227-1509">
-<link rel="modulepreload" href="./src/game.js?v=20261227-1509">
-<link rel="modulepreload" href="./src/models/helpers.js?v=20261227-1509">
-<link rel="modulepreload" href="./src/weapon-system.js?v=20261227-1509">
-<link rel="modulepreload" href="./src/audio-manager.js?v=20261227-1509">
-<link rel="modulepreload" href="./src/coop.js?v=20261227-1509">
-<link rel="modulepreload" href="./src/boss-audio.js?v=20261227-1509">
+<link rel="modulepreload" href="./vendor/three.module.js?v=20270101-1209">
+<link rel="modulepreload" href="./src/main.js?v=20270101-1209">
+<link rel="modulepreload" href="./src/game.js?v=20270101-1209">
+<link rel="modulepreload" href="./src/models/helpers.js?v=20270101-1209">
+<link rel="modulepreload" href="./src/weapon-system.js?v=20270101-1209">
+<link rel="modulepreload" href="./src/audio-manager.js?v=20270101-1209">
+<link rel="modulepreload" href="./src/coop.js?v=20270101-1209">
+<link rel="modulepreload" href="./src/boss-audio.js?v=20270101-1209">
 <link rel="modulepreload" href="./vendor/addons/postprocessing/EffectComposer.js">
 <link rel="modulepreload" href="./vendor/addons/postprocessing/RenderPass.js">
 <link rel="modulepreload" href="./vendor/addons/postprocessing/UnrealBloomPass.js">
@@ -158,8 +158,12 @@ d.onclick=function(){location.reload()};boot.appendChild(d);}
 /* 首载模块失败(断网/404/缓存混版)立即给重试入口, 不让用户对着88%等20秒;
    只是慢则12秒后给慢网提示。boot 已撤(菜单可点)后不再触发。 */
 addEventListener('error',function(e){var t=e.target;
-if(t&&(t.tagName==='SCRIPT'||t.tagName==='LINK'))
+/* 模块执行抛错(WebGL 不可用/初始化异常)target 是 window, 此前只认
+   SCRIPT/LINK, 用户对着慢网提示等满 12 秒; boot 还在就立即给重试。 */
+if((t&&(t.tagName==='SCRIPT'||t.tagName==='LINK'))||t===window)
 __bootRetry('加载失败，请检查网络后点此重试 · Load failed, tap to retry');},true);
+addEventListener('unhandledrejection',function(){
+__bootRetry('加载失败，请检查网络后点此重试 · Load failed, tap to retry');});
 setTimeout(function(){__bootRetry('加载较慢，网络不佳时请稍候，或点此重试 · Slow network, tap to retry');},12000);</script>
 <div id="hurtflash"></div><div id="hitdir"></div>
 
@@ -351,7 +355,7 @@ setTimeout(function(){__bootRetry('加载较慢，网络不佳时请稍候，或
   <button class="btn small cut hidden" id="loadretry">加载失败，点击重试 · Retry</button>
 </div>
 
-<script type="module" src="./src/main.js?v=20261227-1509"></script>
+<script type="module" src="./src/main.js?v=20270101-1209"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',function(){
 /* updateViaCache:'none': sw.js 更新检查绕过 HTTP 缓存(GitHub Pages max-age=600),
    否则新版 SW 最长迟到约10分钟才装; 注册后主动 update(), 长开页面切回前台再查一次(节流60s)。
@@ -362,12 +366,16 @@ var last=Date.now();r.update().catch(function(){});
 document.addEventListener('visibilitychange',function(){
 if(document.visibilityState==='visible'&&Date.now()-last>60000){last=Date.now();r.update().catch(function(){});}});
 }).catch(function(){});
-/* 新版 SW 接管后旧页面懒加载未缓存模块会拿到新内容混版: 菜单时自动刷新
-   升新版; 战斗/暂停/商店中不打断, 回到主菜单再刷新。首次安装接管不刷新。 */
+/* 新版 SW 接管后旧页面懒加载未缓存模块会拿到新内容混版: 菜单/选难度/
+   介绍屏(未开局, 下一步就是建关)自动刷新升新版, 此前只认菜单, 停在选
+   难度屏点开始必撞 503 加载失败; 战斗/暂停/商店/结算中不打断, 回到
+   主菜单再刷新。首次安装接管不刷新, 多次接管不叠定时器。 */
 navigator.serviceWorker.addEventListener('controllerchange',function(){
 if(!hadController){hadController=true;return;}
 window.__swUpdateReady=true;
-var iv=setInterval(function(){var g=window.__game;
-if(g&&g.curScreen==='menu'&&g.G.state==='menu'){clearInterval(iv);location.reload();}},1500);});});</script>
+if(window.__swReloadTimer)return;
+window.__swReloadTimer=setInterval(function(){var g=window.__game;
+if(g&&(g.curScreen==='menu'||g.curScreen==='diff'||g.curScreen==='intro')&&
+g.G.state==='menu'){clearInterval(window.__swReloadTimer);location.reload();}},1500);});});</script>
 </body>
 </html>

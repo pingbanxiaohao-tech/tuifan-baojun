@@ -119,7 +119,8 @@ const WEATHER_GAIN_TABLE = {
   fog: { rain: 0.015, wind: 0.01, ambienceScale: 0.8, eventIntervalScale: 1.3 },
   wind: { rain: 0, wind: 0.14, ambienceScale: 0.88, eventIntervalScale: 1.2 } };
 export function weatherGainTarget(input = {}) {
-  const type = normalizeWeather(input.type ?? input.weather ?? 'clear'); const ambVol = parseVol(input.ambVol, 0.7);
+  if (!input || typeof input !== 'object') input = {};
+  const type = normalizeWeather(input.type ?? input.weather ?? 'clear', input.stage); const ambVol = parseVol(input.ambVol, 0.7);
   const inFight = input.inFight !== false;
   const t = WEATHER_GAIN_TABLE[type] || WEATHER_GAIN_TABLE.clear;
   const scale = inFight ? ambVol : 0; // 菜单不播环境/天气声，由集成层控制 start
@@ -147,15 +148,22 @@ function parseBool(v, fallback) {
   return (v === true || v === 1 || v === 'true' || v === '1') ? true
     : (v === false || v === 0 || v === 'false' || v === '0') ? false : fallback; }
 function clampStage(s) { return clamp(Math.round(Number(s) || 1), 1, 7); }
-function normalizeWeather(w) {
-  const s = String(w ?? 'clear').toLowerCase(); if (/storm|暴雨|雷/.test(s)) return 'storm'; if (/rain|雨/.test(s)) return 'rain';
-  if (/snow|雪/.test(s)) return 'snow'; if (/fog|雾/.test(s)) return 'fog'; if (/wind|风/.test(s)) return 'wind'; return 'clear';
+function normalizeWeather(w, stage) {
+  // 游戏天气词表 sunny/overcast/drizzle/storm/fog/dust 与音频表对齐:
+  // 此前 drizzle/dust 不命中任何规则归 clear, 小雨/沙尘环境事件频率按晴天;
+  // 雪关 drizzle/storm 是小雪/暴风雪、焦土 drizzle/storm 是热浪/沙尘暴, 按关映射
+  const s = String(w ?? 'clear').toLowerCase(); const st = Number(stage);
+  if ((st === 4 || st === 7) && /drizzle|storm|snow|雪/.test(s)) return 'snow';
+  if (st === 6 && /drizzle|storm|dust|尘/.test(s)) return 'wind';
+  if (/storm|暴雨|雷/.test(s)) return 'storm'; if (/drizzle|rain|雨/.test(s)) return 'rain';
+  if (/snow|雪/.test(s)) return 'snow'; if (/fog|雾/.test(s)) return 'fog';
+  if (/dust|wind|风|尘/.test(s)) return 'wind'; return 'clear';
 }
 function priorityValue(p) {
   if (typeof p === 'string') {
     return { low: 1, normal: 5, high: 8, critical: 10 }[p] ?? 5;
   }
-  return clamp(p ?? 5, 0, 10);
+  return clamp(Math.round(Number(p ?? 5)) || 0, 0, 10); // 小数优先级取整, droppedByPriority 键有界
 }
 function seededRng(seed) {
   let a = (seed >>> 0) || 123456789;
@@ -184,7 +192,10 @@ function degreeSemitone(scale, degree) {
 //           各总线另有 reverb send -> 生成式卷积混响 -> master
 // ---------------------------------------------------------------------------
 export function createAudioManager(opts = {}) {
-  const rng = seededRng(opts.seed ?? 20261215); const maxVoices = Math.max(4, Math.round(opts.maxVoices ?? 28));
+  if (!opts || typeof opts !== 'object') opts = {};
+  const rng = seededRng(opts.seed ?? 20261215);
+  const _mv = Number(opts.maxVoices); // NaN/Infinity 毒值回默认/钳制, 声部池不得无界或恒满
+  const maxVoices = Number.isFinite(_mv) ? Math.min(64, Math.max(4, Math.round(_mv))) : 28;
   const storageKey = opts.storageKey ?? 'tuifan-audio-v1'; const injectedCtx = opts.context || null;
   const isOfflineCtx = (c) => !!c && typeof c.startRendering === 'function'; const offline = isOfflineCtx(injectedCtx);
   const volumes = { master: 0.9, music: 0.5, sfx: 0.9, ambience: 0.7, boss: 0.9, muted: false, musicOn: true, sfxOn: true };
@@ -267,6 +278,8 @@ export function createAudioManager(opts = {}) {
     for (const bus of Object.keys(reverbSends)) reverbSends[bus].connect(convolver);
     musicWetGain.connect(reverbSends.music);
     for (const k of ['white', 'pink', 'brown']) noiseBuffers[k] = makeNoiseBuffer(k); graphReady = true; applyVolumes(0);
+    if (!offline) ctx.onstatechange = () => { // iOS 中断结束 OS 自动恢复 running: 暂停/后台意图仍在必须再挂起, 否则暂停菜单漏音乐/环境
+      if ((pauseIntent || hiddenIntent) && ctx.state === 'running') syncSuspend(); };
     setListener({ pos: listenerPos, forward: { x: 0, y: 0, z: -1 } });
   }
   // 创建/恢复 AudioContext；应在用户手势内调用 ensure()。
@@ -302,8 +315,12 @@ export function createAudioManager(opts = {}) {
   }
   function handleVisibility(hidden) { hiddenIntent = !!hidden; syncSuspend(); }
   function setPaused(v) { pauseIntent = !!v; syncSuspend(); return pauseIntent; }
-  function setSpatial(v) { spatial = !!v; return spatial; }
-  function setBossSubVolumes({ voice, attack } = {}) {
+  function setSpatial(v) { spatial = !!v;
+    for (const e of emitters.values()) if (e._rewire) e._rewire(); // 长命 emitter 随开关直连/空间化
+    return spatial; }
+  function setBossSubVolumes(arg = {}) {
+    if (!arg || typeof arg !== 'object') return { ...bossSub };
+    const { voice, attack } = arg;
     const prevVoice = bossSub.voice, prevAttack = bossSub.attack;
     if (voice !== undefined) bossSub.voice = parseVol(voice, bossSub.voice);
     if (attack !== undefined) bossSub.attack = parseVol(attack, bossSub.attack);
@@ -336,6 +353,7 @@ export function createAudioManager(opts = {}) {
     set(reverbSends.bossAttack.gain, effBus('boss') * bossSub.attack);
   }
   function setVolumes(partial = {}) {
+    if (!partial || typeof partial !== 'object') return getVolumes();
     const prevEff = [effMaster(), effBus('music'), effBus('sfx'),
       effBus('ambience'), effBus('boss')];
     for (const k of ['master', 'music', 'sfx', 'ambience', 'boss']) {
@@ -484,8 +502,12 @@ export function createAudioManager(opts = {}) {
   }
   // 底层噪声合成，兼容旧 noiseLayer 语义：
   // type 可为滤波类型（lowpass/bandpass/highpass/peaking）或噪声颜色（white/pink/brown）。
+  const ctxBlocked = () => !!ctx && !offline && ctx.state !== 'running';
   function voiceNoise(o = {}) {
-    if (disposed || pauseIntent || hiddenIntent || !ensureGraph()) return null; // 暂停/后台期不排声, 防恢复瞬间堆积爆发
+    if (!o || typeof o !== 'object') o = {};
+    // 暂停/后台/外部挂起(iOS 中断/自动播放未解锁)期不排声: ctx 时间冻结时排的声
+    // 全挤在同一时刻, 恢复瞬间堆积爆发且占满声部池
+    if (disposed || pauseIntent || hiddenIntent || !ensureGraph() || ctxBlocked()) return null;
     const priority = priorityValue(o.priority); if (!allocate(priority)) return null;
     const dur = finClamp(o.dur ?? 0.3, 0.02, 15, 0.3);
     const t = now() + finClamp(o.delay ?? 0, 0, 15, 0);
@@ -515,7 +537,8 @@ export function createAudioManager(opts = {}) {
       return voiceTone(o.f0 ?? o.freq ?? 220, o.f1 ?? o.freqEnd ?? o.f0 ?? 220,
         o.dur ?? 0.3, o.type || 'sine', o.vol ?? 0.3, o.delay ?? 0, o.echo ?? 0.15, o.bus || 'sfx', o.pos || null, o.priority, o);
     }
-    if (disposed || pauseIntent || hiddenIntent || !ensureGraph()) return null; const pri = priorityValue(priority); if (!allocate(pri)) return null;
+    if (!extra || typeof extra !== 'object') extra = {};
+    if (disposed || pauseIntent || hiddenIntent || !ensureGraph() || ctxBlocked()) return null; const pri = priorityValue(priority); if (!allocate(pri)) return null;
     const d = finClamp(dur ?? 0.3, 0.02, 15, 0.3);
     const t = now() + finClamp(delay ?? 0, 0, 15, 0); const osc = ctx.createOscillator();
     osc.type = ['sine', 'triangle', 'sawtooth', 'square'].includes(type) ? type : 'sine';
@@ -553,7 +576,8 @@ export function createAudioManager(opts = {}) {
     if (dist !== undefined && dist !== null && !pos) return clamp(9 / (9 + Math.max(0, dist)), 0.05, 1);
     if (dist !== undefined && dist !== null && pos) return clamp(26 / (26 + Math.max(0, dist)), 0.45, 1); return 1; };
   // ---- 听者与移动声源 ---------------------------------------------------
-  function setListener({ pos, forward, up } = {}) {
+  function setListener(arg = {}) {
+    const { pos, forward, up } = (arg && typeof arg === 'object') ? arg : {};
     readPosInto(pos, listenerPos); if (!ctx) return; const L = ctx.listener;
     const vec = (v, d) => { const x = Number(v?.x), y = Number(v?.y), z = Number(v?.z);
       return (Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z)
@@ -574,14 +598,20 @@ export function createAudioManager(opts = {}) {
     if (disposed || !ensureGraph()) return null; if (emitters.has(id)) emitters.get(id).dispose(); const input = ctx.createGain();
     const occFilter = ctx.createBiquadFilter(); occFilter.type = 'lowpass'; occFilter.frequency.value = 18000;
     const panner = makePanner(listenerPos); const occGain = ctx.createGain();
-    input.connect(occFilter); occFilter.connect(occGain); occGain.connect(panner);
+    input.connect(occFilter); occFilter.connect(occGain);
     const sub = (bus === 'bossVoice' || bus === 'bossAttack') ? bus : null;
-    panner.connect(sub ? subGains[sub] : (busGains[bus] || busGains.sfx));
+    const dest = sub ? subGains[sub] : (busGains[bus] || busGains.sfx);
+    const rewire = () => { // 空间关直连子总线(与合成/采样层同口径), 开才走 panner
+      try { occGain.disconnect(); } catch (e) { /* 已断开 */ }
+      try { panner.disconnect(); } catch (e) { /* 已断开 */ }
+      if (spatial) { occGain.connect(panner); panner.connect(dest); }
+      else occGain.connect(dest); };
+    rewire();
     const send = ctx.createGain(); send.gain.value = 0.18;
     occFilter.connect(send);
     send.connect(sub ? reverbSends[sub] : (reverbSends[bus] || reverbSends.sfx));
     const emitter = {
-      id, input, setPosition(pos) { const p = readPos(pos); if (p) setPannerPos(panner, p); }, setOcclusion(v) {
+      id, input, _rewire: rewire, setPosition(pos) { const p = readPos(pos); if (p) setPannerPos(panner, p); }, setOcclusion(v) {
         const occ = clamp01(v); occFilter.frequency.setTargetAtTime(occlusionFreq(occ), now(), 0.05);
         occGain.gain.setTargetAtTime(1 - 0.55 * occ, now(), 0.05); }, dispose() {
         emitters.delete(id);
@@ -595,7 +625,9 @@ export function createAudioManager(opts = {}) {
   }
   // 可选 Three.js 集成：THREE 由集成层传入，不强制依赖。
   function attachThreeListener(THREE, camera) {
-    if (!THREE || !camera) return null; ensure();
+    if (!THREE || !camera || disposed) return null;
+    if (three) { three.camera = camera; updateThreeListener(); return null; } // 重复 attach 不叠 RAF 循环
+    ensure();
     // 不建 THREE.AudioListener: 它会另开一个 AudioContext(iOS 上下文数受限且恒挂起),
     // 本管理器直接把相机位姿写进自己 ctx 的 listener。
     three = { THREE, camera, listener: null, posV: THREE.Vector3 ? new THREE.Vector3() : null,
@@ -747,7 +779,7 @@ export function createAudioManager(opts = {}) {
   }
   function startAmbience(stage, opts2 = {}) {
     if (disposed || !ensureGraph()) return null; const st = clampStage(stage);
-    if (opts2.weather !== undefined) amb.weather = normalizeWeather(opts2.weather);
+    if (opts2.weather !== undefined) amb.weather = normalizeWeather(opts2.weather, st);
     if (amb.stage === st && amb.gain && !opts2.restart) {
       setAmbienceWeather(amb.weather); return st;
     }
@@ -807,7 +839,7 @@ export function createAudioManager(opts = {}) {
     if (!offline) setTimeout(() => { try { gain.disconnect(); } catch (e) { /* 已断开 */ } }, (f + 0.15) * 1000);
   }
   function setAmbienceWeather(weather) {
-    amb.weather = normalizeWeather(weather);
+    amb.weather = normalizeWeather(weather, amb.stage);
     const target = weatherGainTarget({ type: amb.weather, ambVol: 1, inFight: true });
     amb.eventScale = target.eventIntervalScale; // 暴雨时环境事件降频
     if (amb.rainGain && ctx) {
@@ -938,7 +970,7 @@ export function createAudioManager(opts = {}) {
         nz({ dur: 0.5, type: 'highpass', freq: 3600, vol: 0.12, ...o, delay: 0.18 }); // 烫
         break;
       case 'sizzle': nz({ dur, type: 'highpass', freq: 4200, vol: vol * 0.9, sustain: true, attack: 0.03, ...o });
-        debrisClicks(8, 0.12, { ...o, bus: 'boss' }, dur * 0.9);
+        debrisClicks(8, 0.12, { ...o }, dur * 0.9); // 碎屑同走 bossAttack 子总线, 攻击滑杆归零不残留
         tn(2400, 1500, 0.3, 'sine', 0.06, o); break;
       case 'tongue': tn(1500, 2600, 0.14, 'sine', 0.16, o); nz({ dur: 0.3, type: 'bandpass', freq: 1800, freqEnd: 700, q: 2.4,
           vol: vol * 0.8, ...o, delay: 0.1 });
@@ -1316,6 +1348,9 @@ export function createAudioManager(opts = {}) {
   }
   function musicSchedulerTick() {
     const profile = MUSIC_PROFILES[mus.stage - 1]; if (!profile || mus.state === 'off') return;
+    // 主线程长卡顿/定时器节流后 nextTime 大幅落后: 跳过错过步进, 不把数秒
+    // pad/bass/鼓点以 delay=0 同帧追赶爆发 (lookahead 调度器标准防追赶)
+    if (mus.nextTime < now() - 0.15) mus.nextTime = now() + 0.06;
     while (mus.nextTime < now() + 0.28) {
       scheduleMusicStep(mus.step, mus.nextTime); mus.nextTime += musicStepDur(profile); mus.step++;
     }
@@ -1396,7 +1431,7 @@ export function createAudioManager(opts = {}) {
     }
   }
   const manager = {
-    ensure, handleVisibility, setPaused, setSpatial, setBossSubVolumes, dispose, stopAllVoices, setVolumes, getVolumes, applyVolumes, voiceNoise, voiceTone, setReverbMode, stats,
+    ensure, handleVisibility, setPaused, setSpatial, setBossSubVolumes, dispose, stopAllVoices, stopVoicesByBus, setVolumes, getVolumes, applyVolumes, voiceNoise, voiceTone, setReverbMode, stats,
     setListener, createEmitter, updateEmitter, attachThreeListener, updateThreeListener,
     startAmbience, stopAmbience, setAmbienceWeather, bossBreath, bossStep, bossWindup, bossMelee, bossHit, bossHurt,
     bossEnrage, bossDeath, bossRoar, bossCharge, gun, gunReload, gunEmpty, shellLand, weaponSwitch,
@@ -1422,6 +1457,7 @@ export function createAudioManager(opts = {}) {
 // params 可含 { duration, volumes, weather, pos, attachment, scale }
 // ---------------------------------------------------------------------------
 export async function renderOfflineProbe(kind, params = {}) {
+  if (!params || typeof params !== 'object') params = {};
   const parts = String(kind || '').split(':'); const head = parts[0];
   if (head === 'concurrency') {
     const OAC = globalThis.OfflineAudioContext; if (!OAC) throw new Error('OfflineAudioContext unavailable');
@@ -1441,7 +1477,7 @@ export async function renderOfflineProbe(kind, params = {}) {
   }
   const defaultDur = head === 'ambience' || head === 'music' ? 2.5 : head === 'explosion' ? 2.0
     : head === 'boss' && (parts[2] === 'death' || parts[2] === 'enrage') ? 2.2 : head === 'gun' && parts[1] === '2' ? 1.8 : 1.4;
-  const duration = params.duration ?? defaultDur; const OAC = globalThis.OfflineAudioContext;
+  const duration = finClamp(params.duration ?? defaultDur, 0.1, 10, defaultDur); const OAC = globalThis.OfflineAudioContext;
   if (!OAC) throw new Error('OfflineAudioContext unavailable'); const ctx = new OAC(2, Math.ceil(44100 * duration), 44100);
   const m = createAudioManager({ context: ctx, defaults: params.volumes, maxVoices: params.maxVoices });
   m.setListener({ pos: { x: 0, y: 0, z: 0 }, forward: { x: 0, y: 0, z: -1 } });

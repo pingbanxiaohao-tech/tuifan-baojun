@@ -4,7 +4,7 @@
 // roughness maps + metalness maps for metals. Normal replaces the old
 // bump-from-roughness trick (one less texture fetch, correct lighting).
 import * as THREE from 'three';
-import { TEX_DATA as TEX_CORE } from './textures-core.js?v=20261227-1509'; // 核心贴图(肉/布/枪钢/天空); 砖木锈铁等由 Poly Haven 按关包提供
+import { TEX_DATA as TEX_CORE } from './textures-core.js?v=20270101-1209'; // 核心贴图(肉/布/枪钢/天空); 砖木锈铁等由 Poly Haven 按关包提供
 const TEX_DATA = TEX_CORE; // 直接用模块对象: 贴图建好后删字符串真释放(见 tex()); PH 包失败时并入 textures-fallback
 const _knownTex = new Set(Object.keys(TEX_DATA)); // 字符串释放后 _normal/_metal 存在性靠此集
 let _fallbackObj = null;
@@ -57,7 +57,7 @@ function phSlug(name) {
 export function tex(name, rx = 1, ry = 1, srgb = true, aniso = 8) {
   const key = `${name}|${rx}|${ry}|${srgb}|${aniso}`;
   if (cache.has(key)) return cache.get(key);
-  // 内存(20261227-1509): 此前每个 repeat 变体都 loader.load 同一 dataURL,
+  // 内存(20270101-1209): 此前每个 repeat 变体都 loader.load 同一 dataURL,
   // 新解码图+新 source 各上传一份 GPU 贴图(七关重复浪费 73-115MB)。
   // 改为每 name|srgb 只建一张 base, 变体 clone 共享 source(three r187
   // 按 source 上传, repeat/aniso 是采样器状态), 渲染逐像素一致。
@@ -66,7 +66,7 @@ export function tex(name, rx = 1, ry = 1, srgb = true, aniso = 8) {
   if (!base) {
     const fromData = !(PH_TEX && PH_TEX[name]) && !!TEX_DATA[name];
     base = loader.load((PH_TEX && PH_TEX[name]) || TEX_DATA[name] ||
-      `./assets/textures/${name}.jpg?v=20261227-1509`);
+      `./assets/textures/${name}.jpg?v=20270101-1209`);
     base.wrapS = base.wrapT = THREE.RepeatWrapping;
     base.generateMipmaps = true; base.minFilter = THREE.LinearMipmapLinearFilter;
     base.magFilter = THREE.LinearFilter;

@@ -255,7 +255,7 @@ export function mergeByMaterial(root, opts = {}) { // opts.sector: 按世界坐�
     if (!o.isMesh || o.isSkinnedMesh || o.userData._skip || o.userData.noMerge) return;
     if (Array.isArray(o.material)) return; // multi-material GLTF parts keep groups
     let geo = o.geometry.clone();
-    // 内存(20261227-1509): 不再 toNonIndexed 展开——非索引把共享顶点复制
+    // 内存(20270101-1209): 不再 toNonIndexed 展开——非索引把共享顶点复制
     // 约3份, 七关几何属性 155-187MB。保索引合并(mergeGeometries 支持全
     // 索引), 渲染结果逐顶点一致; 组内混有非索引几何时只把那几个
     // mergeVertices 焊回索引(容差1e-6m, 同源顶点浮点一致)。

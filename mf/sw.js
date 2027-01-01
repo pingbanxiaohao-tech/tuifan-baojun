@@ -28,7 +28,7 @@
 //   cached when first played (offline replay of a cached stage works).
 // Cache name carries the build version. Only our own tyrant-mf-* caches
 // are cleaned (CacheStorage is origin-wide; other projects share it).
-const CACHE = 'tyrant-mf-20261227-1509';
+const CACHE = 'tyrant-mf-20270101-1209';
 const PREFIX = 'tyrant-mf-';
 const VER = (CACHE.match(/\d{8}-\d{4}/) || [''])[0];
 const SHELL = [
@@ -69,7 +69,9 @@ self.addEventListener('activate', e => {
 });
 function putCopy(cacheName, req, res) {
   const copy = res.clone();
-  caches.open(cacheName).then(c => c.put(req, copy)).catch(() => {});
+  // 返回 promise 供 waitUntil 延长 SW 寿命: 此前 fire-and-forget, 浏览器
+  // 可能在 cache.put 完成前杀掉 SW, 离线缓存静默缺文件。
+  return caches.open(cacheName).then(c => c.put(req, copy)).catch(() => {});
 }
 async function cacheFallback(req, ignoreSearch) {
   const opts = ignoreSearch ? { ignoreSearch:true } : undefined;
@@ -87,8 +89,8 @@ self.addEventListener('fetch', e => {
     e.respondWith(fetch(req.url, { cache:'no-cache', credentials:'same-origin' })
       .then(async res => {
         if (res.ok) {
-          putCopy(CACHE, req, res);
-          putCopy(CACHE, new URL('./index.html', self.registration.scope).href, res);
+          e.waitUntil(Promise.all([putCopy(CACHE, req, res),
+            putCopy(CACHE, new URL('./index.html', self.registration.scope).href, res)]));
           return res;
         }
         const hit = await cacheFallback(req, true);
@@ -102,7 +104,7 @@ self.addEventListener('fetch', e => {
       if (url.searchParams.get('v') !== VER)
         return new Response('stale version asset', { status:503 });
       return fetch(req).then(res => {
-        if (res.ok) putCopy(CACHE, req, res);
+        if (res.ok) e.waitUntil(putCopy(CACHE, req, res));
         return res;
       });
     }));
@@ -111,16 +113,20 @@ self.addEventListener('fetch', e => {
   if (url.pathname.endsWith('.js')) { // unversioned JS: never pin stale code
     e.respondWith(fetch(req.url, { cache:'no-cache', credentials:'same-origin' })
       .then(async res => {
-        if (res.ok) { putCopy(CACHE, req, res); return res; }
+        if (res.ok) { e.waitUntil(putCopy(CACHE, req, res)); return res; }
         const hit = await cacheFallback(req, false);
         return hit.type === 'error' ? res : hit;
       }).catch(() => cacheFallback(req, false)));
     return;
   }
-  // Everything else: stale-while-revalidate.
-  e.respondWith(caches.match(req).then(hit => {
+  // Everything else: stale-while-revalidate. Match the current cache
+  // first: CacheStorage.match searches in creation order, so the kept
+  // previous generation (created earlier) shadowed every revalidated
+  // copy in the new cache and stale textures/manifest served forever.
+  e.respondWith(caches.open(CACHE).then(c => c.match(req))
+    .then(hit => hit || caches.match(req)).then(hit => {
     const net = fetch(req.url, { cache:'no-cache', credentials:'same-origin' })
-      .then(res => { if (res.ok) putCopy(CACHE, req, res); return res; });
+      .then(res => { if (res.ok) e.waitUntil(putCopy(CACHE, req, res)); return res; });
     if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
     return net.catch(() => Response.error());
   }));

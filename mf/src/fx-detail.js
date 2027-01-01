@@ -45,6 +45,9 @@ const QNAMES = Object.keys(FX_QUALITY);
 // 毒值有限化: NaN/Infinity/极大值进特效 API 不抛错/不挂死/不毒化池 (与音频批同口径)
 const fin = (v, d) => Number.isFinite(v) ? v : d;
 const clampN = (v, lo, hi, d) => Math.min(hi, Math.max(lo, fin(v, d)));
+// 原型键毒值(toString/constructor/__proto__)不进档案查表: 此前 setQuality
+// 毒化 qcfg 使 burst 发 0/灯预算 0, impactFx mat 原型键直接抛错
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined;
 
 // ------------------------------------------------------------ 武器枪口档案
 // 下标与 WEAPONS 一致：0步枪 1霰弹 2狙击 3激光 4冰冻；字符串 id 亦可。
@@ -409,7 +412,7 @@ class LightBudget {
   }
   // priority: 爆炸 3 / 命中闪光 2 / 枪口 1。返回是否拿到灯。
   request(pos, parent, color, peak, distance, life, priority, flicker = 0) {
-    peak = fin(peak, 0); distance = clampN(distance, 0, 120, 30);
+    peak = clampN(peak, 0, 900, 0); distance = clampN(distance, 0, 120, 30); // 峰值同钳: 大有限值不爆光
     life = clampN(life, 0.01, 5, 0.5); color = fin(color, 0xffa040);
     priority = clampN(priority, -1, 9, 0); flicker = clampN(flicker, 0, 1, 0);
     if (!this.budget || peak <= 0) return false;
@@ -663,7 +666,7 @@ export function createFxDetail(options = {}) {
           < Math.abs(FX_QUALITY[best].particles - particleScale) ? n : best, 'high');
       qcfg = FX_QUALITY[qualityName];
     } else {
-      qualityName = FX_QUALITY[q] ? q : 'high';
+      qualityName = QNAMES.includes(q) ? q : 'high';
       qcfg = FX_QUALITY[qualityName]; particleScale = qcfg.particles;
     }
     lights.setBudget(qcfg.lights);
@@ -822,7 +825,7 @@ export function createFxDetail(options = {}) {
   function explosionFx(pos, scale = 1, opts = EMPTY_OPTS) {
     if (disposed) return false;
     readVec(pos, _v1);
-    const kind = EXPLOSION_KINDS[opts.kind] || EXPLOSION_KINDS.fire;
+    const kind = own(EXPLOSION_KINDS, opts.kind) || EXPLOSION_KINDS.fire;
     scale = clampN(scale, 0, 4, 1);
     const rig = explosionRigs[explosionCursor++ % CAP.explosionRigs];
     rig.age = 0; rig.life = 0.62; rig.scale = scale; rig.kind = kind;
@@ -862,7 +865,7 @@ export function createFxDetail(options = {}) {
     readVec(point, _v1);
     const n = normal ? readVec(normal, _v2).normalize() : _v2.set(0, 1, 0);
     if (n.lengthSq() < 0.5) n.set(0, 1, 0);
-    const prof = FX_MATERIAL_PROFILES[mat] || DEFAULT_MAT;
+    const prof = own(FX_MATERIAL_PROFILES, mat) || DEFAULT_MAT;
     const power = clampN(opts.power, 0, 4, 1), wi = weaponIndex(opts.weapon ?? 0);
     // 反射方向（金属/玻璃火花沿镜面溅射更真实）；无入射方向时用法线
     const refl = _refl.copy(n);
@@ -902,7 +905,7 @@ export function createFxDetail(options = {}) {
     readVec(point, _v1);
     const n = normal ? readVec(normal, _v2).normalize() : _v2.set(0, 1, 0);
     if (n.lengthSq() < 0.5) n.set(0, 1, 0);
-    const prof = FX_MATERIAL_PROFILES[mat] || DEFAULT_MAT;
+    const prof = own(FX_MATERIAL_PROFILES, mat) || DEFAULT_MAT;
     const wi = weaponIndex(opts.weapon ?? 0);
     const cap = Math.min(qcfg.decals, CAP.decals);
     const idx = decalIdx % cap;
@@ -953,7 +956,7 @@ export function createFxDetail(options = {}) {
   function setAmbient(opts = EMPTY_OPTS) {
     if (typeof opts === 'number') opts = { stage: opts };
     if (opts.stage !== undefined) {
-      ambient.stage = FX_STAGE_AMBIENT[opts.stage] ? opts.stage : 1;
+      ambient.stage = own(FX_STAGE_AMBIENT, opts.stage) ? opts.stage : 1;
       ambient.profile = FX_STAGE_AMBIENT[ambient.stage];
       ambient.placed = false;                            // 换关重铺，避免旧关微粒残留
     }
@@ -1013,7 +1016,7 @@ export function createFxDetail(options = {}) {
   // ---- 每帧驱动：update(dt, focusPos?) focus 供环境微粒环绕（传 G.pos）
   function update(dt, focus) {
     if (disposed) return;
-    dt = Math.min(Math.max(dt || 0, 0), 0.05);          // 卡顿帧不让特效跳变
+    dt = Number.isFinite(dt) ? Math.min(Math.max(dt, 0), 0.05) : 0; // 卡顿帧不让特效跳变; 字符串等毒 dt 不使时钟 NaN 池永不回收
     time += dt;
     decalMat.uniforms.uTime.value = time;
     sparks.update(dt); dust.update(dt); debris.update(dt);

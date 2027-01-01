@@ -208,6 +208,12 @@ export class CoopNet {
       try { this.hooks.onMessage?.(JSON.parse(ev.data)); } catch {} };
   }
   async createInvite(T = (zh) => zh) {
+    // 已连接时误点建房/加入/确认(诊断面板同屏可达)不得静默杀掉现有会话:
+    // 此前 _newPC 直接关旧 pc 且不发断线通知, 游戏层 started 残留,
+    // 新会话连上后房主点开始被"已在联机战斗中"挡死, 只能整页刷新。
+    if (this.connected)
+      throw new Error(T('已连接：先点「断开联机」再重新建房',
+        'Already connected: disconnect first to create a new room'));
     let pc, gen;
     try {
       pc = this._newPC(T); this.role = 'host'; gen = this._gen;
@@ -225,6 +231,9 @@ export class CoopNet {
     return encodeSDP(pc.localDescription);
   }
   async joinInvite(code, T = (zh) => zh) {
+    if (this.connected)
+      throw new Error(T('已连接：先点「断开联机」再加入新房间',
+        'Already connected: disconnect first to join a new room'));
     // 先解码验类型再建 pc: 粘错码不杀已有会话, 应答码不能当邀请码用
     const desc = await decodeSDP(code, T);
     if (desc.type !== 'offer')
@@ -245,7 +254,22 @@ export class CoopNet {
     return encodeSDP(pc.localDescription);
   }
   async acceptAnswer(code, T = (zh) => zh) {
-    if (!this.pc) throw new Error(T('先创建房间生成邀请码', 'Create a room first'));
+    if (this._acceptBusy) // 并发双确认: 第二次在解码期穿过 remoteDescription 检查双消费
+      throw new Error(T('已确认过应答码，等待连接；连不上请重新「创建房间」发新邀请码',
+        'Answer already confirmed; if it does not connect, create a new invite'));
+    this._acceptBusy = true;
+    try { return await this._acceptAnswerInner(code, T); }
+    finally { this._acceptBusy = false; }
+  }
+  async _acceptAnswerInner(code, T = (zh) => zh) {
+    if (this.connected)
+      throw new Error(T('已连接：不用再确认，先点「断开联机」再重连',
+        'Already connected: no need to confirm again'));
+    if (!this.pc || this.role !== 'host')
+      throw new Error(T('先创建房间生成邀请码', 'Create a room first'));
+    if (this.pc.remoteDescription) // 邀请码已被应答消费: 二次确认只会抛英文 InvalidState
+      throw new Error(T('已确认过应答码，等待连接；连不上请重新「创建房间」发新邀请码',
+        'Answer already confirmed; if it does not connect, create a new invite'));
     const desc = await decodeSDP(code, T);
     if (desc.type !== 'answer')
       throw new Error(T('这是邀请码不是应答码：房主粘贴队员发回的应答码点「确认连接」',
@@ -385,7 +409,8 @@ export function createCoopPanel(hooks) {
   renderStatic();
   api = {
     panel, statusEl, diagFloat, refreshLang: renderStatic,
-    open() { panel.style.display = 'flex'; },
+    open() { panel.style.display = 'flex';
+      panel.querySelector('.panel').scrollTop = 0; }, // 重开回顶部, 标题不残留屏外
     close() { panel.style.display = 'none'; },
     setStatus(text, connected) {
       api._lastStatus = [text, connected]; // 双语对/原文存下, 切语言 refreshLang 重渲染
@@ -409,6 +434,7 @@ export function createCoopPanel(hooks) {
     },
     openDiag() {
       panel.style.display = 'flex';
+      panel.querySelector('.panel').scrollTop = 0;
       $('mp-diag-box').style.display = 'block';
       $('mp-diag-out').value = hooks.getDiagText();
       $('mp-diag-msg').textContent = T('已生成。点「复制诊断文本」；复制不了就长按文本全选复制。',

@@ -588,8 +588,11 @@ export async function installRealistic({ weaponModels, player, fpBody, version, 
               const dur = a.getClip().duration;
               const rd = clamp(fin(st.reloadDur, 0) > 0 ? st.reloadDur
                 : RELOAD_FALLBACK_DUR[w], 0.2, 4);
+              // 进度跳变(丢包/新一轮换弹)同样 resync 剪辑时间: 此前只认
+              // 大幅倒退, 前跳 0.6 时队友换弹动作落后发送方近一秒
               const fresh = (moving ? overlay !== a : cur !== a) ||
-                prevProg <= 0 || prog < prevProg - 0.5;
+                prevProg <= 0 || prog < prevProg - 0.15 ||
+                prog > prevProg + 0.25;
               if (moving) {
                 base();
                 const ov = setOverlay(name, dur / rd, 0.72, fresh);
@@ -836,7 +839,7 @@ let _pv = null;
 export async function mountCharacterPreview(canvas, version) {
   if (!_pv) {
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(Math.min(Number.isFinite(Number(devicePixelRatio)) && Number(devicePixelRatio) > 0 ? Number(devicePixelRatio) : 1, 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
@@ -884,7 +887,12 @@ export async function mountCharacterPreview(canvas, version) {
     if (!canvas.isConnected || canvas.offsetParent === null) return;
     const dt = Math.min((now - last) / 1000, 0.05); last = now;
     const w = canvas.clientWidth || 300, h = canvas.clientHeight || 300;
-    if (canvas.width !== Math.round(w * pv.renderer.getPixelRatio())) {
+    const dpr = Number(devicePixelRatio);
+    const pr = Math.min(Number.isFinite(dpr) && dpr > 0 ? dpr : 1, 1.5);
+    if (pv.renderer.getPixelRatio() !== pr) pv.renderer.setPixelRatio(pr);
+    // 宽或高任一变化都重设背板: 此前只查宽度, 仅高度变化(地址栏/分屏)
+    // 背板与 aspect 残留旧值画面拉伸
+    if (canvas.width !== Math.round(w * pr) || canvas.height !== Math.round(h * pr)) {
       pv.renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
     if (!pv.drag) pv.rotY += dt * 0.45;
     if (pv.root) pv.root.rotation.y = pv.rotY;
